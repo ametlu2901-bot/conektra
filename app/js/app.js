@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=21';
+import * as db from './datos.js?v=22';
 import { metaListo, registroIntegrado } from './meta.js?v=3';
 
 const $ = (s, c = document) => c.querySelector(s);

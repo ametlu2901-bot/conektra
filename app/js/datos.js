@@ -350,7 +350,10 @@ async function llamar(funcion, cuerpo) {
 /** Después de la ventana de Meta: el servidor guarda la conexión, suscribe el webhook y crea las plantillas. */
 export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexistencia }) {
   const r = await llamar('whatsapp-conectar', { negocio_id: nid(), code, waba_id, phone_number_id, coexistencia });
-  if (!r.ok) return { error: 'No se pudo conectar tu número. Inténtalo otra vez en un momento.' };
+  if (!r.ok) {
+    const meta = r.detalle?.error?.message || r.detalle?.message || '';
+    return { error: `No se pudo conectar tu número: ${r.error || 'error del servidor'}${meta ? ` (Meta: ${meta})` : ''}` };
+  }
   await cargarReal();
   return { numero: r.numero };
 }
