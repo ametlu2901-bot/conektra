@@ -48,6 +48,7 @@ export async function registroIntegrado() {
       if (!deFacebook(ev.origin)) return;
       let d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (_) { return; }
       if (d?.type !== 'WA_EMBEDDED_SIGNUP') return;
+      console.info('[Meta] registro integrado:', d.event, d.data);
       const ev2 = String(d.event || '');
       if (ev2.startsWith('FINISH')) {
         if (!d.data?.phone_number_id) return terminar('Se creó la cuenta de WhatsApp, pero no se eligió un número. Vuelve a intentarlo y elige tu número.');
@@ -67,8 +68,9 @@ export async function registroIntegrado() {
       if (!r?.authResponse?.code) return terminar('Cerraste la ventana de Meta antes de terminar. Puedes intentarlo otra vez cuando quieras.');
       code = r.authResponse.code;
       intentar();
-      // El aviso con el número a veces llega un instante después de cerrar la ventana.
-      espera = setTimeout(() => terminar('Meta no confirmó qué número se conectó. Inténtalo otra vez.'), 10000);
+      // El aviso con el número a veces llega un instante después de cerrar la ventana, y con números que ya
+      // estaban en el portafolio a veces no llega. Si no llega, el servidor busca la cuenta y el número con el code.
+      espera = setTimeout(() => terminar(null, { code, waba_id: null, phone_number_id: null, coexistencia: true }), 8000);
     }, {
       config_id: META.configId,
       response_type: 'code',
