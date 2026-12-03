@@ -3,7 +3,7 @@
    Modo demostración: datos de ejemplo en el navegador (localStorage), con fechas relativas a hoy.
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
-import { SUPABASE } from './config.js?v=5';
+import { SUPABASE } from './config.js?v=6';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;

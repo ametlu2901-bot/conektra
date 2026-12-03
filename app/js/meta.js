@@ -7,7 +7,7 @@
      • `waba_id` y `phone_number_id` (en un mensaje «WA_EMBEDDED_SIGNUP» de la ventana).
    Aquí solo se juntan esos datos; el token nunca pasa por el navegador.
 */
-import { META } from './config.js?v=5';
+import { META } from './config.js?v=6';
 
 export const metaListo = () => !!(META.appId && META.configId);
 
