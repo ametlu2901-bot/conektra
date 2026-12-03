@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Conectando con Enlaza Studio</title>
+  <style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fbfbf8;color:#0b1f18;display:grid;place-items:center;min-height:100vh}p{padding:24px;text-align:center}</style>
+</head>
+<body>
+  <p id="m">Conectando tu WhatsApp con Enlaza Studio…</p>
+  <script>
+    /* Regreso de la ventana de Meta (registro integrado). Meta manda aquí ?code=…&state=… y esta página se lo pasa
+       al portal que abrió la ventana. Debe estar en «URI de redireccionamiento de OAuth válidos» de la app de Meta. */
+    const p = new URLSearchParams(location.search);
+    const datos = { type: 'ENLAZA_META_CODE', code: p.get('code'), state: p.get('state'), error: p.get('error_description') || p.get('error') };
+    if (window.opener) {
+      window.opener.postMessage(datos, location.origin);
+      setTimeout(() => window.close(), 400);
+    } else {
+      document.getElementById('m').textContent = 'Listo. Vuelve a la pestaña del portal de Enlaza Studio.';
+    }
+  </script>
+</body>
+</html>

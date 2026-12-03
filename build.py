@@ -38,6 +38,9 @@ def copiar_portal():
     shutil.rmtree(destino, ignore_errors=True)
     os.makedirs(destino)
     shutil.copy2(os.path.join(PORTAL, "index.html"), destino)
+    # regreso de la ventana de Meta (registro integrado de WhatsApp)
+    if os.path.isfile(os.path.join(PORTAL, "meta-callback.html")):
+        shutil.copy2(os.path.join(PORTAL, "meta-callback.html"), destino)
     for carpeta in ("css", "js", "img"):
         shutil.copytree(os.path.join(PORTAL, carpeta), os.path.join(destino, carpeta))
     return True

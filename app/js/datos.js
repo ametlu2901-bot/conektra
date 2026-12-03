@@ -348,9 +348,8 @@ async function llamar(funcion, cuerpo) {
 }
 
 /** Después de la ventana de Meta: el servidor guarda la conexión, suscribe el webhook y crea las plantillas. */
-export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexistencia }) {
-  // Meta exige, al cambiar el code por el token, la misma dirección desde la que se abrió la ventana.
-  const redirect_uri = location.origin + location.pathname;
+export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexistencia, redirect_uri }) {
+  // Meta exige, al cambiar el code por el token, la misma dirección de regreso que usó la ventana (meta-callback.html).
   const r = await llamar('whatsapp-conectar', { negocio_id: nid(), code, waba_id, phone_number_id, coexistencia, redirect_uri });
   if (!r.ok) {
     const meta = r.detalle?.error?.message || r.detalle?.message || '';
