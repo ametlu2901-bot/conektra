@@ -21,7 +21,49 @@ export const TIPOS_PAGO = [['yappy', 'Yappy'], ['banco', 'Transferencia bancaria
 
 /* Bot de WhatsApp. Los textos fijos son los mismos del servidor (supabase/functions/_compartido/bot.ts). */
 export const BOT_HUMANO = 'Listo, ya le avisamos al equipo. En un momento te escribe una persona.';
-export const BOT_MAX_OPCIONES = 8;
+// WhatsApp muestra hasta 10 filas por lista: 10 opciones en el menú principal y 9 en cada submenú (+ «Volver al menú»).
+export const BOT_MAX_OPCIONES = 10;
+export const BOT_MAX_SUB = 9;
+/** Tipos de opción del bot. «texto» responde un mensaje; «submenu» abre otra lista; «pagos» y «humano» son automáticas. */
+export const BOT_TIPOS = [['texto', 'Responder con un mensaje'], ['submenu', 'Abrir otro menú'], ['pagos', 'Formas de pago'], ['humano', 'Pasar a una persona']];
+/** Sugerencias para agregar opciones con un clic (el texto se puede cambiar después). */
+export const BOT_SUGERENCIAS = [
+  { titulo: 'Precios y cotizaciones', tipo: 'texto', respuesta: 'Con gusto te cotizamos. Cuéntanos qué necesitas y para qué fecha, y te respondemos con el precio.' },
+  { titulo: 'Horario de atención', tipo: 'texto', respuesta: 'Atendemos de lunes a viernes de 8:00 a. m. a 5:00 p. m. y sábados de 8:00 a. m. a 12:00 m.' },
+  { titulo: 'Ubicación', tipo: 'texto', respuesta: 'Estamos en [dirección]. Aquí el mapa: [enlace de Google Maps]' },
+  { titulo: 'Nuestros servicios', tipo: 'submenu', respuesta: '¿Sobre cuál servicio quieres información?', opciones: [
+    { titulo: 'Servicio 1', respuesta: 'Te cuento sobre el servicio 1: …' },
+    { titulo: 'Servicio 2', respuesta: 'Te cuento sobre el servicio 2: …' },
+  ] },
+  { titulo: 'Formas de pago', tipo: 'pagos', respuesta: '' },
+  { titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '' },
+];
+/** Pone el bot en el formato con tipos. Los bots viejos guardaban «Formas de pago» y «Hablar con alguien» como casillas. */
+export function normalizarBot(b) {
+  const opciones = (Array.isArray(b?.opciones) ? b.opciones : []).map(o => ({
+    titulo: o?.titulo ?? '', tipo: BOT_TIPOS.some(([t]) => t === o?.tipo) ? o.tipo : 'texto', respuesta: o?.respuesta ?? '',
+    opciones: Array.isArray(o?.opciones) ? o.opciones.map(s => ({ titulo: s?.titulo ?? '', respuesta: s?.respuesta ?? '' })) : [],
+  }));
+  if (b?.pagos_en_menu && !opciones.some(o => o.tipo === 'pagos')) opciones.push({ titulo: 'Formas de pago', tipo: 'pagos', respuesta: '', opciones: [] });
+  if (b?.humano_en_menu && !opciones.some(o => o.tipo === 'humano')) opciones.push({ titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '', opciones: [] });
+  return { activo: !!b?.activo, saludo: b?.saludo ?? '', opciones: opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: false, humano_en_menu: false };
+}
+/** Qué le falta al bot para poder encenderlo (vacío = está completo). */
+export function faltaBot(b) {
+  const x = normalizarBot(b);
+  if (!x.saludo.trim()) return 'Escribe el saludo del bot';
+  if (!x.opciones.length) return 'Agrega al menos una opción al menú';
+  for (const [i, o] of x.opciones.entries()) {
+    const n = `la opción ${i + 1}`;
+    if (!o.titulo.trim()) return `Ponle nombre a ${n}`;
+    if (o.tipo === 'texto' && !o.respuesta.trim()) return `Escribe la respuesta de «${o.titulo}»`;
+    if (o.tipo === 'submenu') {
+      if (!o.opciones.length) return `Agrega opciones al submenú «${o.titulo}»`;
+      if (o.opciones.some(s => !s.titulo.trim() || !s.respuesta.trim())) return `Completa nombre y respuesta de cada opción de «${o.titulo}»`;
+    }
+  }
+  return '';
+}
 // En un negocio nuevo, las respuestas que dependen del negocio (horario, ubicación) empiezan vacías:
 // el bot no se puede encender hasta llenarlas, para no mandarle a un cliente un horario inventado.
 const botInicial = () => ({
@@ -419,16 +461,27 @@ export const cobros = () => [...D.cobros].sort((a, b) => a.vence.localeCompare(b
 export const actividad = () => [...D.actividad].sort((a, b) => b.fecha.localeCompare(a.fecha));
 export const conversaciones = () => [...D.conversaciones].sort((a, b) => ultima(b).localeCompare(ultima(a)));
 export const automatizaciones = () => D.automatizaciones;
-export const bot = () => D.bot;
+export const bot = () => normalizarBot(D.bot);
 export const pagos = () => D.pagos;
 /** Las formas de pago en un texto para WhatsApp (bot y recordatorios de cobro). Vacío si no hay. */
 export const textoPagos = () => D.pagos.length ? 'Formas de pago:\n' + D.pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
 /** Las filas del menú del bot, en el mismo orden que las ve el cliente (igual que en el servidor). */
 export function filasBot(b = D.bot) {
-  const filas = b.opciones.filter(o => o.titulo && o.respuesta).slice(0, BOT_MAX_OPCIONES).map((o, i) => ({ id: `op-${i}`, titulo: o.titulo.slice(0, 24), respuesta: o.respuesta }));
-  if (b.pagos_en_menu && D.pagos.length) filas.push({ id: 'pagos', titulo: 'Formas de pago', respuesta: textoPagos() });
-  if (b.humano_en_menu) filas.push({ id: 'humano', titulo: 'Hablar con alguien', respuesta: BOT_HUMANO });
-  return filas;
+  const filas = [];
+  normalizarBot(b).opciones.forEach((o, i) => {
+    const id = `op-${i}`, titulo = o.titulo.trim().slice(0, 24);
+    if (!titulo) return;
+    if (o.tipo === 'pagos') { if (D.pagos.length) filas.push({ id, tipo: 'pagos', titulo, respuesta: textoPagos() }); return; }
+    if (o.tipo === 'humano') return filas.push({ id, tipo: 'humano', titulo, respuesta: BOT_HUMANO });
+    if (o.tipo === 'submenu') {
+      const hijos = o.opciones.filter(s => s.titulo.trim() && s.respuesta.trim()).slice(0, BOT_MAX_SUB)
+        .map((s, j) => ({ id: `${id}-${j}`, titulo: s.titulo.trim().slice(0, 24), respuesta: s.respuesta }));
+      if (hijos.length) filas.push({ id, tipo: 'submenu', titulo, respuesta: o.respuesta.trim() || 'Elige una opción:', hijos });
+      return;
+    }
+    if (o.respuesta.trim()) filas.push({ id, tipo: 'texto', titulo, respuesta: o.respuesta });
+  });
+  return filas.slice(0, BOT_MAX_OPCIONES);
 }
 export const saludoBot = (b = D.bot) => (b.saludo || '¡Hola! ¿En qué te ayudamos?').replaceAll('{negocio}', D.negocio.nombre);
 const ultima = conv => conv.mensajes[conv.mensajes.length - 1].fecha;
@@ -678,7 +731,7 @@ export function alternarAutomatizacion(aid) {
   guardar(); return a;
 }
 export function guardarBot(b) {
-  D.bot = { activo: !!b.activo, saludo: b.saludo, opciones: b.opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: !!b.pagos_en_menu, humano_en_menu: !!b.humano_en_menu };
+  D.bot = normalizarBot(b);
   enSupabase(sb?.from('bots').upsert({ negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }));
   guardar(); return D.bot;
 }

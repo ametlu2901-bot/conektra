@@ -1,7 +1,10 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=26';
+import * as db from './datos.js?v=27';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=5';
+import * as flujo from './bot-flujo.js?v=2';
+
+try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -59,7 +62,7 @@ const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}
 function marco(ruta, contenido) {
   const N = db.negocio();
   const vencidos = db.resumen().vencidos.length;
-  const menu = RUTAS.map(([r, t, ic]) => `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}">${I[ic]}<span>${t}</span>${r === 'cobros' && vencidos ? `<b>${vencidos}</b>` : ''}</a>`).join('');
+  const menu = RUTAS.map(([r, t, ic]) => `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}" title="${t}">${I[ic]}<span>${t}</span>${r === 'cobros' && vencidos ? `<b>${vencidos}</b>` : ''}</a>`).join('');
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   return `<div class="portal">
@@ -67,7 +70,8 @@ function marco(ruta, contenido) {
       <a class="lado__marca" href="#/inicio">${LOGO}<span>Enlaza Studio</span></a>
       <nav class="lado__menu">${menu}</nav>
       <div class="lado__pie">
-        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}">${I.soporte}<span>Ajustes</span></a>
+        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}" title="Ajustes">${I.soporte}<span>Ajustes</span></a>
+        <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg><span>Ocultar menú</span></button>
         <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b><small>${!db.enModoReal() ? 'Modo demostración' : N.whatsapp_conectado ? 'WhatsApp conectado' : esc(db.correoUsuario())}</small></span></div>
       </div>
     </aside>
@@ -243,7 +247,7 @@ function hiloDe(c) {
 
 /** Respuestas rápidas: las respuestas del bot y las formas de pago, para no escribir lo mismo cada vez. */
 function rapidas() {
-  const r = db.bot().opciones.filter(o => o.titulo && o.respuesta).map(o => [o.titulo, o.respuesta]);
+  const r = db.filasBot().flatMap(f => f.tipo === 'submenu' ? f.hijos : f.tipo === 'texto' ? [f] : []).map(f => [f.titulo, f.respuesta]);
   const pagos = db.textoPagos(); if (pagos) r.push(['Formas de pago', pagos]);
   return r;
 }
@@ -388,77 +392,9 @@ V.automatizaciones = () => {
   return `<div class="cab-vista"><div><h1>Automatizaciones</h1><p>Lo que tu negocio hace solo, mientras tú trabajas. Se revisan cada hora y cada aviso se envía una sola vez.</p></div></div><div class="autos">${items}</div>`;
 };
 
-// ---------------------------------------------------------------- bot de WhatsApp
-const opcionBot = (o, i) => `<div class="bot-op">
-    <span class="bot-op__num">${i + 1}</span>
-    <div class="bot-op__campos">
-      <input name="titulo" value="${esc(o.titulo)}" maxlength="24" placeholder="Ej.: Horario de atención" aria-label="Nombre de la opción ${i + 1}">
-      <textarea name="respuesta" rows="2" maxlength="1000" placeholder="Lo que responde el bot cuando el cliente la elige" aria-label="Respuesta de la opción ${i + 1}">${esc(o.respuesta)}</textarea>
-    </div>
-    <button type="button" class="icono-btn" data-quitar-op="${i}" aria-label="Quitar la opción ${i + 1}">✕</button></div>`;
-
-V.bot = () => {
-  const B = db.bot(), N = db.negocio();
-  const estado = !db.enModoReal() ? 'En la demostración el bot se prueba aquí, en la vista previa.'
-    : !N.whatsapp_conectado ? 'Empieza a responder cuando conectes tu WhatsApp (en Ajustes).'
-    : B.activo ? 'Encendido: responde a los clientes que te escriben.' : 'Apagado: no responde a nadie.';
-  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Cuando un cliente te escribe, le responde al momento con un saludo y un menú de opciones.</p></div>
-      <label class="bot__encendido"><span>${B.activo ? 'Encendido' : 'Apagado'}</span><button class="interruptor" role="switch" aria-checked="${B.activo}" id="bot-activo" aria-label="Bot encendido"><i></i></button></label></div>
-    <div class="bot">
-      <form class="caja bot__editor" id="form-bot">
-        ${campo('Saludo', `<textarea name="saludo" rows="3" maxlength="900" required>${esc(B.saludo)}</textarea>`)}
-        <p class="nota">Escribe <code>{negocio}</code> y se cambia por el nombre de tu negocio.</p>
-        <h4>Opciones del menú</h4>
-        <div class="bot__ops" id="bot-ops">${B.opciones.map(opcionBot).join('')}</div>
-        <button type="button" class="btn btn--suave" id="bot-mas"${B.opciones.length >= db.BOT_MAX_OPCIONES ? ' disabled' : ''}>${I.mas} Agregar opción</button>
-        <label class="check"><input type="checkbox" name="pagos_en_menu"${B.pagos_en_menu ? ' checked' : ''}><span>Agregar <b>«Formas de pago»</b>: responde con tus <a href="#/ajustes">formas de pago</a>${db.pagos().length ? '' : ' (todavía no agregaste ninguna)'}.</span></label>
-        <label class="check"><input type="checkbox" name="humano_en_menu"${B.humano_en_menu ? ' checked' : ''}><span>Agregar <b>«Hablar con alguien»</b>: el bot se calla en ese chat y te avisa.</span></label>
-        <div class="bot__pie"><button class="btn btn--tinta">Guardar cambios</button><span class="nota" role="status">${estado}</span></div>
-      </form>
-      <aside class="bot__vista"><div class="cel" id="cel" aria-label="Vista previa del bot"></div>
-        <p class="nota">Vista previa: toca «Ver opciones» y elige una, como lo haría tu cliente.</p></aside>
-    </div>
-    <section class="caja bot__reglas"><h4>Cómo se comporta</h4><ul>
-      <li>Solo responde cuando un cliente te escribe. Nunca escribe primero.</li>
-      <li>Si tú o tu equipo respondieron ese chat en las últimas 12 horas, no se mete.</li>
-      <li>Muestra el menú una vez cada 12 horas por cliente. Si el cliente escribe «menú», lo vuelve a ver.</li>
-      <li>Los clientes también pueden responder con el número de la opción: 1, 2, 3…</li></ul></section>`;
-};
-
-/** Lee lo que está escrito en el editor del bot (sin guardar). */
-function leerBot() {
-  const f = $('#form-bot');
-  return {
-    activo: db.bot().activo,
-    saludo: $('[name=saludo]', f).value.trim(),
-    opciones: $$('.bot-op', f).map(op => ({ titulo: $('[name=titulo]', op).value.trim(), respuesta: $('[name=respuesta]', op).value.trim() })),
-    pagos_en_menu: $('[name=pagos_en_menu]', f).checked,
-    humano_en_menu: $('[name=humano_en_menu]', f).checked,
-  };
-}
-
-/** El celular de la vista previa, desde el punto de vista del cliente (sus mensajes a la derecha). */
-function pintarCelular(b, paso = {}) {
-  const cel = $('#cel'); if (!cel) return;
-  const filas = db.filasBot(b);
-  const elegida = filas.find(f => f.id === paso.elegida);
-  const hora = new Date().toLocaleTimeString('es-PA', { hour: 'numeric', minute: '2-digit' });
-  const burbuja = (lado, html) => `<div class="msg msg--${lado}">${html}<small>${hora}</small></div>`;
-  cel.innerHTML = `<header class="cel__barra"><span class="mini-av">${iniciales(db.negocio().nombre)}</span><span><b>${esc(db.negocio().nombre)}</b><small>en línea</small></span></header>
-    <div class="cel__chat">
-      ${burbuja('out', 'Hola, buenas')}
-      ${b.activo ? `<div class="msg msg--in msg--menu">${esc(db.saludoBot(b)).replace(/\n/g, '<br>')}<small>${hora}</small>
-          ${filas.length ? `<button type="button" class="cel__ver" id="cel-ver">${I.hoja} Ver opciones</button>` : ''}</div>`
-        : '<p class="cel__apagado">El bot está apagado: este mensaje lo contestas tú.</p>'}
-      ${elegida ? burbuja('out', esc(elegida.titulo)) + burbuja('in', esc(elegida.respuesta).replace(/\n/g, '<br>')) : ''}
-    </div>
-    ${paso.lista ? `<div class="cel__hoja"><header><button type="button" class="icono-btn" id="cel-cerrar" aria-label="Cerrar">✕</button><b>Opciones</b></header>
-        <ul>${filas.map(f => `<li><button type="button" data-fila="${f.id}">${esc(f.titulo)}<i></i></button></li>`).join('')}</ul></div>` : ''}`;
-  const ver = $('#cel-ver'); if (ver) ver.addEventListener('click', () => pintarCelular(b, { lista: true }));
-  const cerrar = $('#cel-cerrar'); if (cerrar) cerrar.addEventListener('click', () => pintarCelular(b));
-  $$('[data-fila]', cel).forEach(x => x.addEventListener('click', () => pintarCelular(b, { elegida: x.dataset.fila })));
-  const chat = $('.cel__chat', cel); chat.scrollTop = chat.scrollHeight;
-}
+// ---------------------------------------------------------------- bot de WhatsApp (editor visual en bot-flujo.js)
+flujo.configurar({ db, I, esc, iniciales, aviso, render, $, $$ });
+V.bot = () => flujo.vista();
 
 V.ajustes = () => {
   const N = db.negocio();
@@ -695,6 +631,11 @@ function render() {
 function enlazar(vista) {
   $('#abrir-menu').addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
   $$('.lado a').forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-abierto')));
+  // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
+  $('#plegar').addEventListener('click', () => {
+    const mini = document.body.classList.toggle('lado-mini');
+    try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  });
   $('#salir').addEventListener('click', async () => { await db.salir(); location.hash = ''; entrar(); });
   const demoCrear = $('#demo-crear');
   if (demoCrear) demoCrear.addEventListener('click', async () => { await db.salir(); location.hash = ''; registro(); });
@@ -839,40 +780,7 @@ function enlazar(vista) {
   });
 
   // ---- bot de WhatsApp
-  const formBot = $('#form-bot');
-  if (formBot) {
-    let paso = {};
-    const vista = () => pintarCelular(leerBot(), paso);
-    const ops = () => { const b = leerBot(); $('#bot-ops').innerHTML = b.opciones.map(opcionBot).join(''); $('#bot-mas').disabled = b.opciones.length >= db.BOT_MAX_OPCIONES; vista(); };
-    formBot.addEventListener('input', () => { paso = {}; vista(); });
-    $('#bot-mas').addEventListener('click', () => {
-      const b = leerBot(); if (b.opciones.length >= db.BOT_MAX_OPCIONES) return;
-      $('#bot-ops').insertAdjacentHTML('beforeend', opcionBot({ titulo: '', respuesta: '' }, b.opciones.length));
-      $('#bot-mas').disabled = b.opciones.length + 1 >= db.BOT_MAX_OPCIONES;
-      $$('.bot-op [name=titulo]').at(-1).focus(); vista();
-    });
-    $('#bot-ops').addEventListener('click', e => {
-      const q = e.target.closest('[data-quitar-op]'); if (!q) return;
-      q.closest('.bot-op').remove(); ops();
-    });
-    const limpio = b => ({ ...b, opciones: b.opciones.filter(o => o.titulo || o.respuesta) });
-    formBot.addEventListener('submit', e => {
-      e.preventDefault();
-      const b = limpio(leerBot());
-      if (!b.saludo) return aviso('Escribe el saludo del bot');
-      if (b.opciones.some(o => !o.titulo || !o.respuesta)) return aviso('Cada opción necesita un nombre y una respuesta');
-      db.guardarBot(b); aviso('Bot guardado'); render();
-    });
-    $('#bot-activo').addEventListener('click', () => {
-      const b = limpio(leerBot());
-      const completo = x => x.saludo && x.opciones.length && !x.opciones.some(o => !o.titulo || !o.respuesta);
-      // no se enciende con respuestas vacías: el cliente recibiría un mensaje a medias
-      if (!db.bot().activo && !completo(b)) return aviso('Completa el saludo y la respuesta de cada opción antes de encender el bot');
-      const guardado = db.guardarBot({ ...(completo(b) ? b : db.bot()), activo: !db.bot().activo });
-      aviso(guardado.activo ? 'Bot encendido' : 'Bot apagado'); render();
-    });
-    vista();
-  }
+  flujo.iniciar();
 
   // ---- formas de pago
   const nuevoPago = $('#nuevo-pago');
