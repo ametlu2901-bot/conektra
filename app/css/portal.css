@@ -598,3 +598,76 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
   .rep-et__barra { display: none; }
   .periodos { overflow-x: auto; max-width: 100%; }
 }
+
+/* ================= estilo de panel (como «Farmhouse App»): tarjetas suaves, menú en tarjeta y Plus Jakarta Sans ================= */
+:root {
+  --fondo: #f6f8f4; --fondo-2: #eef3ec; --tinta: #193b32; --tinta-2: #23463b; --gris: #5f6f66; --gris-2: #8a978f;
+  --linea: rgba(25, 59, 50, .09); --linea-2: rgba(25, 59, 50, .16);
+  --esmeralda: #246b4d; --borde: #e3eae2; --activo: #e6f0e6;
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sombra-tarjeta: 0 1px 2px rgba(25, 59, 50, .04), 0 6px 18px -8px rgba(25, 59, 50, .1);
+}
+body { font-size: 14px; }
+h1, h2, h3, h4 { letter-spacing: -.02em; }
+
+/* encabezado */
+.barra { padding: 18px 32px; background: rgba(255, 255, 255, .92); border-bottom: 1px solid var(--borde); }
+.barra b { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.barra small { font-size: 13px; }
+.chip { background: #fff; box-shadow: none; border: 1px solid var(--linea-2); border-radius: 8px; color: var(--gris); }
+.buscar { border-radius: 10px; background: #fff; border: 1px solid var(--borde); }
+
+/* menú lateral */
+.lado { background: #fff; }
+.lado__marca { padding: 6px 8px 16px; margin-bottom: 10px; border-bottom: 1px solid var(--borde); font-size: 17px; font-weight: 700; }
+.lado a.lado__marca svg { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--tinta); }
+.lado__marca svg path:first-child { stroke: #f6f8f4; }
+.lado__menu { gap: 3px; }
+.lado a:not(.lado__marca) { gap: 12px; padding: 12px 14px; border-radius: 13px; font-size: 15px; font-weight: 600; color: var(--gris); }
+.lado a svg { width: 18px; height: 18px; }
+.lado a:hover { background: var(--fondo); color: var(--tinta); }
+.lado a.activo { background: var(--activo); color: var(--esmeralda); font-weight: 600; box-shadow: none; }
+.lado__pie { border-top: 1px solid var(--borde); }
+.avatar { background: var(--activo); color: var(--esmeralda); font-weight: 700; }
+
+/* contenido */
+.vista { padding: 26px 34px 64px; gap: 20px; }
+.cab-vista h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.cab-vista p { font-size: 15px; color: var(--gris); }
+.demo-banda { margin: 20px 34px 0; border-radius: 14px; background: #fff8e8; box-shadow: none; border: 1px solid #f1dfb2; }
+.demo-banda svg { color: #a86b0c; }
+
+/* tarjetas de números: la primera resalta en verde */
+.kpis { gap: 16px; }
+.kpi { padding: 20px; border-radius: 20px; background: #fff; border: 1px solid var(--borde); box-shadow: var(--sombra-tarjeta); }
+a.kpi:hover { box-shadow: 0 1px 2px rgba(25, 59, 50, .06), 0 12px 26px -12px rgba(25, 59, 50, .22); transform: translateY(-1px); }
+.kpi { transition: box-shadow .2s, transform .2s var(--curva); }
+.kpi small { font-size: 13.5px; font-weight: 700; color: var(--gris); }
+.kpi b { margin-top: 14px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; color: var(--tinta); }
+.kpi span { display: block; margin-top: 8px; font-size: 12.5px; color: var(--gris); }
+.kpis > .kpi:first-child { background: linear-gradient(160deg, #2b7a57, #1d5a40); border-color: transparent; box-shadow: 0 10px 24px -12px rgba(29, 90, 64, .55); }
+.kpis > .kpi:first-child small, .kpis > .kpi:first-child span { color: rgba(255, 255, 255, .82); }
+.kpis > .kpi:first-child b { color: #fff; }
+
+/* cajas */
+.caja { padding: 22px 24px; border-radius: 20px; border: 1px solid var(--borde); box-shadow: var(--sombra-tarjeta); }
+.caja h4 { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.caja h4 svg { color: var(--esmeralda); }
+.caja h4 .ver { color: var(--esmeralda); font-weight: 600; }
+.caja--tabla { padding: 8px; }
+.caja--resumen { background: #fff; }
+.act:first-child { background: var(--activo); }
+.act__ico { border-radius: 11px; background: var(--activo); color: var(--esmeralda); }
+
+/* botones */
+.btn--tinta { background: var(--esmeralda); }
+.btn--tinta:hover { background: #1d5a40; }
+.btn--suave { box-shadow: none; border: 1px solid var(--linea-2); }
+
+/* en computadora el menú es una tarjeta flotante, como en el panel de referencia */
+@media (min-width: 861px) {
+  .portal { grid-template-columns: 276px minmax(0, 1fr); }
+  .lado { top: 22px; height: auto; max-height: calc(100vh - 44px); align-self: start; margin: 22px 0 22px 28px; padding: 14px; border: 1px solid var(--borde); border-right: 1px solid var(--borde); border-radius: 22px; box-shadow: var(--sombra-tarjeta); overflow-y: auto; }
+  .lado__pie { margin-top: 18px; }
+  .barra { border-radius: 0; }
+}
