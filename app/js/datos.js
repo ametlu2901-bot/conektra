@@ -404,11 +404,30 @@ export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexist
 /** Ventana de 24 h de Meta: dentro de ella se responde con texto libre; fuera, solo con plantilla aprobada. */
 export const dentroDe24h = conv => !!conv.ultimo_entrante && Date.now() - new Date(conv.ultimo_entrante) < 24 * 36e5;
 
+// Errores de Meta que el dueño puede resolver: se explican en vez de «inténtalo otra vez».
+const ERRORES_META = {
+  131030: 'Tu WhatsApp es el número de prueba de Meta y solo puede escribir a los números autorizados (hasta 5). Agrega este número en Meta o conecta tu número real.',
+  131047: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, escríbele desde tu celular.',
+  190: 'La conexión con WhatsApp venció. Vuelve a conectar tu número en Ajustes.',
+};
+
+/** Mandar una cotización al chat con botones «Aceptar / Rechazar / Tengo una duda». Al salir, pasa a «Cotizado». */
+export async function enviarCotizacionChat(conversacion_id, qid) {
+  await guardando.get(qid);   // si se acaba de crear, espera a que la base la tenga
+  const r = await llamar('whatsapp-enviar', { conversacion_id, cotizacion_id: qid });
+  if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, mándasela desde tu celular.', fuera24h: true };
+  if (!r.ok) return { error: ERRORES_META[r.meta_code] || r.error && !/^Error|Meta \d/.test(r.error) && r.error || 'No se pudo enviar la cotización. Inténtalo otra vez.' };
+  const conv = D.conversaciones.find(c => c.id === conversacion_id);
+  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto: r.texto, fecha: new Date().toISOString() });
+  enviarCotizacion(qid);
+  return { ok: true };
+}
+
 /** Responder desde la bandeja (sale por el WhatsApp del negocio). */
 export async function enviarMensaje(conversacion_id, texto) {
   const r = await llamar('whatsapp-enviar', { conversacion_id, texto });
   if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, escríbele desde tu celular.', fuera24h: true };
-  if (!r.ok) return { error: 'No se pudo enviar el mensaje. Inténtalo otra vez.' };
+  if (!r.ok) return { error: ERRORES_META[r.meta_code] || 'No se pudo enviar el mensaje. Inténtalo otra vez.' };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
   if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto, fecha: new Date().toISOString() });
   return { ok: true };
@@ -643,6 +662,7 @@ export function editarContacto(cid, { nombre, telefono, origen, nota }) {
 }
 /** Avisa a la pantalla cuando la base asigna el número definitivo (cotización o factura). */
 let alNumerar = () => {};
+const guardando = new Map();   // cotización recién creada → promesa de que ya está en la base
 export function cuandoNumere(fn) { alNumerar = fn; }
 export function crearCotizacion({ contacto_id, servicio, monto }) {
   // Número provisional (el siguiente del negocio); el definitivo lo pone la base y se actualiza al responder.
@@ -650,14 +670,15 @@ export function crearCotizacion({ contacto_id, servicio, monto }) {
   const q = { id: uuid(), numero: Math.max(base, ...D.cotizaciones.map(x => x.numero || 0)) + 1, contacto_id, servicio, monto: +monto || 0, etapa: 'nuevo', creada: new Date().toISOString(), ultimo_contacto: new Date().toISOString(), ganada_el: null };
   D.cotizaciones.push(q);
   if (modo === 'real') {
-    sb.from('cotizaciones').insert({ id: q.id, negocio_id: nid(), contacto_id, servicio, monto: q.monto }).select('numero').single()
+    const listo = sb.from('cotizaciones').insert({ id: q.id, negocio_id: nid(), contacto_id, servicio, monto: q.monto }).select('numero').single()
       .then(({ data, error }) => {
         if (error) throw error;
         const cambio = q.numero !== data.numero; q.numero = data.numero; D.negocio.ultima_cotizacion = Math.max(D.negocio.ultima_cotizacion || 0, data.numero);
         registrar('cotizacion', `Nueva cotización #${q.numero}`, `${contacto(contacto_id).nombre} · ${servicio}`);
         if (cambio) alNumerar();
-      })
-      .catch(e => enSupabase(Promise.reject(e)));
+      });
+    guardando.set(q.id, listo.catch(() => {}));
+    listo.catch(e => enSupabase(Promise.reject(e)));
   } else registrar('cotizacion', `Nueva cotización #${q.numero}`, `${contacto(contacto_id).nombre} · ${servicio}`);
   guardar(); return q;
 }

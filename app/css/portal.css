@@ -869,3 +869,11 @@ a.kpi:hover { box-shadow: 0 1px 2px rgba(25, 59, 50, .06), 0 12px 26px -12px rgb
 .cel__escribir input:focus { box-shadow: 0 0 0 2px rgba(54, 201, 138, .4); }
 .cel__enviar { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--esmeralda); color: #fff; cursor: pointer; }
 .panel__cab > b { white-space: nowrap; }
+.aviso--error { max-width: min(560px, calc(100vw - 32px)); align-items: flex-start; line-height: 1.4; }
+.aviso__error { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f26b6b; color: #fff; font-style: normal; font-weight: 800; font-size: 12px; }
+
+/* cotización al chat (ficha del cliente en Conversaciones y casilla del diálogo) */
+.ficha2__enviar { justify-self: start; align-self: flex-start; margin-top: 8px; }
+.ficha2__enviar:disabled { opacity: .5; cursor: default; }
+.check-linea { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; background: var(--activo); font-size: .86rem; line-height: 1.4; cursor: pointer; }
+.check-linea input { width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: var(--esmeralda); }
