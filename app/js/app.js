@@ -432,7 +432,9 @@ function cajaWhatsApp(N) {
   if (db.enModoReal() && N.whatsapp_conectado) {
     return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp <span class="pill pill--pagado">Conectado</span></h4>
       <p>Tu número <b class="mono">${esc(N.whatsapp_numero)}</b> está conectado. Los mensajes de tus clientes llegan a <a href="#/conversaciones">Conversaciones</a> y sigues usando WhatsApp en tu celular como siempre.</p>
-      <p class="nota">Los recordatorios y seguimientos usan mensajes aprobados por Meta. La aprobación de cada uno tarda de minutos a unas horas.</p></section>`;
+      <p class="nota">Los recordatorios y seguimientos usan mensajes aprobados por Meta. La aprobación de cada uno tarda de minutos a unas horas.</p>
+      ${metaListo() ? `<button class="btn btn--suave btn--mini" id="conectar-wa" title="Reemplaza el número conectado por otro (se abre la ventana de Meta)">${I.wa} Conectar otro número</button>
+      <p class="nota" id="nota-wa" role="status"></p>` : ''}</section>`;
   }
   const listo = db.enModoReal() && metaListo();
   const nota = listo ? 'Se abre una ventana de Meta. Ten tu celular a mano para escanear el código.'
