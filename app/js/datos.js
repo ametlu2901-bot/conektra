@@ -411,15 +411,16 @@ const ERRORES_META = {
   190: 'La conexión con WhatsApp venció. Vuelve a conectar tu número en Ajustes.',
 };
 
-/** Mandar una cotización al chat con botones «Aceptar / Rechazar / Tengo una duda». Al salir, pasa a «Cotizado». */
-export async function enviarCotizacionChat(conversacion_id, qid) {
-  await guardando.get(qid);   // si se acaba de crear, espera a que la base la tenga
-  const r = await llamar('whatsapp-enviar', { conversacion_id, cotizacion_id: qid });
-  if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, mándasela desde tu celular.', fuera24h: true };
-  if (!r.ok) return { error: ERRORES_META[r.meta_code] || r.error && !/^Error|Meta \d/.test(r.error) && r.error || 'No se pudo enviar la cotización. Inténtalo otra vez.' };
+/** Mandar al chat una cotización (botones «Aceptar / Rechazar / Tengo una duda») o un cobro
+ *  (botones «Formas de pago / Ya pagué / Tengo una duda»). Al salir, la cotización pasa a «Cotizado». */
+export async function enviarAlChat(conversacion_id, tipo, id) {
+  await guardando.get(id);   // si se acaba de crear, espera a que la base lo tenga
+  const r = await llamar('whatsapp-enviar', { conversacion_id, [tipo === 'cobro' ? 'cobro_id' : 'cotizacion_id']: id });
+  if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, mándaselo desde tu celular.', fuera24h: true };
+  if (!r.ok) return { error: ERRORES_META[r.meta_code] || r.error && !/^Error|Meta \d/.test(r.error) && r.error || 'No se pudo enviar. Inténtalo otra vez.' };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
   if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto: r.texto, fecha: new Date().toISOString() });
-  enviarCotizacion(qid);
+  if (tipo === 'cobro') marcarRecordatorio(id); else enviarCotizacion(id);
   return { ok: true };
 }
 
@@ -712,13 +713,14 @@ export function crearCobro({ contacto_id, concepto, monto, vence }) {
   const anotar = () => registrar('cobro', `Nuevo cobro · factura ${numFactura(cb.numero)}`, `${contacto(contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
   // En la base el número lo pone el servidor (así dos personas nunca sacan el mismo); se actualiza al responder.
   if (modo === 'real') {
-    sb.from('cobros').insert({ id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence }).select('numero').single()
+    const listo = sb.from('cobros').insert({ id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence }).select('numero').single()
       .then(({ data, error }) => {
         if (error) throw error;
         const cambio = cb.numero !== data.numero; cb.numero = data.numero; D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, data.numero);
         anotar(); if (cambio) alNumerar();
-      })
-      .catch(e => enSupabase(Promise.reject(e)));
+      });
+    guardando.set(cb.id, listo.catch(() => {}));
+    listo.catch(e => enSupabase(Promise.reject(e)));
   } else anotar();
   avanzarCliente(contacto_id, 'agendado', 'registraste un cobro');
   guardar(); return cb;

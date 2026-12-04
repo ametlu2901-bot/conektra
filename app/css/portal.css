@@ -877,3 +877,7 @@ a.kpi:hover { box-shadow: 0 1px 2px rgba(25, 59, 50, .06), 0 12px 26px -12px rgb
 .ficha2__enviar:disabled { opacity: .5; cursor: default; }
 .check-linea { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; background: var(--activo); font-size: .86rem; line-height: 1.4; cursor: pointer; }
 .check-linea input { width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: var(--esmeralda); }
+/* la ficha del cliente nunca se desplaza de lado: los textos largos se cortan con «…» */
+.ficha2 { overflow-x: hidden; }
+.ficha2__lista li, .ficha2__fila span:first-child:not(.pill) { min-width: 0; }
+.ficha2__fila > b { flex: none; }

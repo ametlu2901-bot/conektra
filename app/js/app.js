@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=28';
+import * as db from './datos.js?v=29';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=5';
 import * as flujo from './bot-flujo.js?v=2';
 
@@ -331,7 +331,8 @@ function fichaCliente(x) {
           <button type="button" class="btn btn--mini ficha2__enviar" data-cot-chat="${q.id}" title="Se la manda al cliente con los botones Aceptar, Rechazar y Tengo una duda">${I.wa} ${['cotizado', 'agendado'].includes(q.etapa) ? 'Volver a enviar' : 'Enviar al chat'}</button></li>`).join('')}</ul>`
         : '<p class="ficha2__vacio">Sin cotizaciones abiertas.</p>'}
       <h5>Cobros pendientes <span>${cbs.length}</span></h5>
-      ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${e.id === 'vencido' ? ' pill--vencido' : e.id === 'pronto' ? ' pill--pronto' : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span></li>`; }).join('')}</ul>`
+      ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${e.id === 'vencido' ? ' pill--vencido' : e.id === 'pronto' ? ' pill--pronto' : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span>
+          <button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I.wa} Enviar al chat</button></li>`; }).join('')}</ul>`
         : '<p class="ficha2__vacio">Al día: no debe nada.</p>'}
       <div class="ficha2__acciones">
         <button class="btn btn--tinta btn--ancho" data-cot-para="${esc(x.id)}">${I.mas} Nueva cotización</button>
@@ -681,28 +682,42 @@ function enlazar(vista) {
     d => {
       if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.';
       const q = db.crearCotizacion(d);
-      if (d.enviar) mandarCotAlChat(q.id); else { aviso('Cotización creada'); render(); }
+      if (d.enviar) mandarAlChat('cotizacion', q.id); else { aviso('Cotización creada'); render(); }
     }, enChat() ? 'Crear' : 'Guardar');
-  // Manda la cotización al chat abierto: con WhatsApp conectado y dentro de las 24 h sale con botones;
-  // si no (demostración, sin conectar o ventana cerrada), se abre WhatsApp con el texto escrito.
-  async function mandarCotAlChat(qid) {
-    const q = db.cotizaciones().find(c => c.id === qid), x = db.contacto(q.contacto_id);
-    const texto = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}. Te comparto la cotización #${q.numero}: ${q.servicio} por ${dinero(q.monto)}. ¿Te parece bien?`;
+  // Manda una cotización o un cobro al chat abierto: con WhatsApp conectado y dentro de las 24 h sale con
+  // botones; si no (demostración, sin conectar o ventana cerrada), se abre WhatsApp con el texto escrito.
+  async function mandarAlChat(tipo, id) {
+    const esCobro = tipo === 'cobro';
+    const doc = (esCobro ? db.cobros() : db.cotizaciones()).find(c => c.id === id), x = db.contacto(doc.contacto_id);
+    const hola = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}.`;
+    const pagos = db.textoPagos();
+    const texto = esCobro
+      ? `${hola} Te comparto el cobro ${db.numFactura(doc.numero)}: ${doc.concepto} por ${dinero(doc.monto)}, que vence el ${fechaCorta(doc.vence)}.${pagos ? `\n\n${pagos}` : ''}`
+      : `${hola} Te comparto la cotización #${doc.numero}: ${doc.servicio} por ${dinero(doc.monto)}. ¿Te parece bien?`;
+    const listo = esCobro ? 'Cobro enviado' : 'Cotización enviada: pasó a Cotizado';
     if ($('#chat-modo')?.value !== 'api') {
       window.open(wa(x.telefono, texto), '_blank', 'noopener');
-      db.enviarCotizacion(qid); aviso('Cotización enviada: pasó a Cotizado'); return render();
+      if (esCobro) db.marcarRecordatorio(id); else db.enviarCotizacion(id);
+      aviso(listo); return render();
     }
-    aviso('Enviando la cotización…');
-    const r = await db.enviarCotizacionChat($('#chat-id').value, qid);
+    aviso(esCobro ? 'Enviando el cobro…' : 'Enviando la cotización…');
+    const r = await db.enviarAlChat($('#chat-id').value, tipo, id);
     if (r.error) { aviso(r.error, true); if (r.fuera24h) window.open(wa(x.telefono, texto), '_blank', 'noopener'); return render(); }
-    aviso('Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat'); render();
+    aviso(esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó' : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat'); render();
   }
-  $$('[data-cot-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarCotAlChat(b.dataset.cotChat); }));
+  $$('[data-cot-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.cotChat); }));
+  $$('[data-cob-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.cobChat); }));
   const abrirCobro = sel => !sinClientes() && dialogo('Nuevo cobro',
     `<p class="dialogo__numero">Factura <b class="mono">${db.numFactura(db.siguienteFactura())}</b><span>El número se pone solo y sigue en orden.</span></p>` +
-    campo('Cliente', `<select name="contacto_id">${opcionesContactos(sel)}</select>`) + campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
-    campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`),
-    d => { if (!d.concepto.trim() || !(+d.monto > 0) || !d.vence) return 'Completa el concepto, el monto y la fecha.'; db.crearCobro(d); aviso('Cobro agregado'); render(); });
+    campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
+    campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
+    campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
+    (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con los botones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
+    d => {
+      if (!d.concepto.trim() || !(+d.monto > 0) || !d.vence) return 'Completa el concepto, el monto y la fecha.';
+      const cb = db.crearCobro(d);
+      if (d.enviar) mandarAlChat('cobro', cb.id); else { aviso('Cobro agregado'); render(); }
+    }, enChat() ? 'Crear' : 'Guardar');
   const nuevaCot = $('#nueva-cot'); if (nuevaCot) nuevaCot.addEventListener('click', () => abrirCot());
   const nuevoCobro = $('#nuevo-cobro'); if (nuevoCobro) nuevoCobro.addEventListener('click', () => abrirCobro());
   $$('[data-cot-para]').forEach(b => b.addEventListener('click', () => abrirCot(b.dataset.cotPara)));
