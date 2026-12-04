@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=24';
-import { metaListo, registroIntegrado } from './meta.js?v=4';
+import * as db from './datos.js?v=26';
+import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=5';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -823,6 +823,7 @@ function enlazar(vista) {
   }));
 
   const conectarWa = $('#conectar-wa');
+  if (conectarWa && !conectarWa.disabled) prepararMeta();
   if (conectarWa && !conectarWa.disabled) conectarWa.addEventListener('click', async () => {
     const nota = $('#nota-wa');
     conectarWa.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';

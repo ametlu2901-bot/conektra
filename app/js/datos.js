@@ -3,7 +3,7 @@
    Modo demostración: datos de ejemplo en el navegador (localStorage), con fechas relativas a hoy.
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
-import { SUPABASE } from './config.js?v=6';
+import { SUPABASE } from './config.js?v=7';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;
@@ -349,7 +349,7 @@ async function llamar(funcion, cuerpo) {
 
 /** Después de la ventana de Meta: el servidor guarda la conexión, suscribe el webhook y crea las plantillas. */
 export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexistencia, redirect_uri }) {
-  // Meta exige, al cambiar el code por el token, la misma dirección de regreso que usó la ventana (meta-callback.html).
+  // Con el SDK de JavaScript el servidor cambia el code sin redirect_uri (redirect_uri queda vacío).
   const r = await llamar('whatsapp-conectar', { negocio_id: nid(), code, waba_id, phone_number_id, coexistencia, redirect_uri });
   if (!r.ok) {
     const meta = r.detalle?.error?.message || r.detalle?.message || '';
