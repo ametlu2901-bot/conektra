@@ -876,6 +876,9 @@ async function arrancar() {
   });
   let estado = 'fuera';
   try { estado = await db.iniciar(); } catch (e) { console.error('[portal] no se pudo iniciar', e); }
+  // Desde la página principal: /app/#registro abre «Crea tu cuenta» y /app/#demo entra directo a la demostración.
+  if (estado === 'fuera' && location.hash === '#registro') return registro();
+  if (estado === 'fuera' && location.hash === '#demo') { await db.entrarDemo(); location.hash = '#/inicio'; return render(); }
   if (estado === 'fuera') return entrar();
   if (estado === 'error') return errorDeCarga();
   if (estado === 'recuperar') return claveNueva();

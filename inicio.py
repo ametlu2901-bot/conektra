@@ -10,8 +10,8 @@ import integraciones
 import paginas
 from iconos import I, LOGO
 
-V_CSS = "10"
-V_JS = "2"
+V_CSS = "16"
+V_JS = "3"
 FUENTES = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
 TEL = "+507 6552-3134"
 MARCA = LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="marca__simbolo"')
@@ -66,8 +66,8 @@ def _cabecera(T, wa, otra):
         {nav}
         <a class="cab__idioma" href="{otra}" hreflang="{T["otra"].lower()}" title="{T["otra_nombre"]}">{T["otra"]}</a>
         <a href="/app/">{T["entrar"]}</a>
-        <a class="btn btn--verde btn--chico" href="/app/#demo">{I["play"]} {T["sistema_corto"]}</a>
-        <a class="btn btn--tinta btn--chico" href="{wa}" target="_blank" rel="noopener">{T["cta"]} {I["flecha"]}</a>
+        <a class="btn btn--claro btn--chico" href="/app/#demo">{I["play"]} {T["sistema_corto"]}</a>
+        <a class="btn btn--verde btn--chico" href="/app/#registro">{T["cta"]} {I["flecha"]}</a>
       </nav>
       <button class="cab__menu" id="hamburguesa" type="button" aria-label="{T["menu"]}" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
     </div>
@@ -76,31 +76,32 @@ def _cabecera(T, wa, otra):
 
 
 def _panel(T):
+    """Vista de ejemplo del portal, igual a como se ve hoy: menú flotante blanco, primera tarjeta verde,
+    actividad reciente y «Cobrado por mes» en barras."""
     P = T["panel"]
-    iconos_menu = ["base", "crm", "factura", "pago", "grafica", "rayo"]
-    menu = "".join(f'<li{" class=\"activo\"" if j == 0 else ""}>{I[iconos_menu[j]]}<span>{m}</span>{"<b>3</b>" if j == 3 else ""}</li>' for j, m in enumerate(P["menu"]))
-    kpis = "".join(f'<div class="kpi"><small>{t}</small><b>{v}</b><span>{s}</span></div>' for t, v, s in P["kpis"])
+    iconos_menu = ["base", "crm", "factura", "pago", "chat", "bot", "grafica", "rayo"]
+    menu = "".join(f'<li{" class=\"activo\"" if j == 0 else ""}>{I[iconos_menu[j]]}<span>{m}</span>{"<b>2</b>" if j == 3 else ""}</li>' for j, m in enumerate(P["menu"]))
+    kpis = "".join(f'<div class="kpi{" kpi--verde" if j == 0 else ""}"><small>{t}</small><b>{v}</b><span>{s}</span></div>' for j, (t, v, s) in enumerate(P["kpis"]))
     filas = "".join(f'<li class="act" style="--i:{j}"><span class="act__ico act__ico--{ic}">{I[ic]}</span><span class="act__txt"><b>{t}</b><small>{s}</small></span><time>{h}</time></li>'
                     for j, (ic, t, s, h) in enumerate(P["actividad"]))
-    tope = max(v for _, v in P["embudo"])
-    barras = "".join(f'<li><span>{t}</span><i style="--v:{v / tope:.2f}"><b>{v}</b></i></li>' for t, v in P["embudo"])
+    tope = max(v for _, v, _m in P["cobrado"])
+    columnas = "".join(f'<li{" class=\"actual\"" if j == len(P["cobrado"]) - 1 else ""} style="--v:{v / tope:.2f};--i:{j}"><small>{t}</small><i></i><span>{m}</span></li>'
+                       for j, (t, v, m) in enumerate(P["cobrado"]))
     reporte = "".join(f"<li>{r}</li>" for r in P["reporte"])
     return f'''<div class="producto" aria-hidden="true">
           <div class="producto__rejilla"></div>
-          <div class="app">
+          <div class="app app--v2">
             <aside class="app__lado">
-              <span class="app__marca">{MARCA}</span>
+              <span class="app__marca"><i>{MARCA}</i>Enlaza Studio</span>
               <ul class="app__menu">{menu}</ul>
+              <div class="app__pie"><span class="app__neg"><i>AD</i><span><b>{P["negocio"]}</b><small>{P["plan"]}</small></span></span></div>
             </aside>
             <div class="app__main">
-              <div class="app__top"><div><small>{P["saludo"]}</small><b>Enlaza Studio</b></div><span class="app__chip"><i></i>{P["fecha"]}</span><span class="app__buscar">{I["lupa"]}<i></i></span><span class="app__avatar">AM</span></div>
+              <div class="app__top"><div><small>{P["saludo"]}</small><b>{P["negocio"]}</b></div><span class="app__chip"><i></i>{P["fecha"]}</span><span class="app__buscar">{I["lupa"]}<i></i></span><span class="app__avatar">A</span></div>
               <div class="app__kpis">{kpis}</div>
               <div class="app__cuerpo">
                 <section class="app__caja app__actividad"><h4><span class="vivo"></span>{P["actividad_t"]}</h4><ul class="act__lista" id="actividad">{filas}</ul></section>
-                <section class="app__caja app__embudo"><h4>{P["embudo_t"]}</h4><ul class="barras">{barras}</ul>
-                  <svg class="linea-graf" viewBox="0 0 200 60" preserveAspectRatio="none"><defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36c98a" stop-opacity=".35"/><stop offset="1" stop-color="#36c98a" stop-opacity="0"/></linearGradient></defs>
-                    <path d="M0 48 L25 44 L50 46 L75 34 L100 37 L125 26 L150 28 L175 15 L200 10 L200 60 L0 60Z" fill="url(#gArea)"/><path class="linea-graf__trazo" d="M0 48 L25 44 L50 46 L75 34 L100 37 L125 26 L150 28 L175 15 L200 10" fill="none" stroke="#1f9e66" stroke-width="2"/></svg>
-                </section>
+                <section class="app__caja app__cobrado"><h4>{P["cobrado_t"]}</h4><ul class="col-graf">{columnas}</ul></section>
               </div>
             </div>
           </div>
@@ -126,6 +127,15 @@ def _vis(clave, T):
               <div class="sitio"><div class="sitio__nav"><b>{MARCA}</b><i></i><i></i><i></i></div><h5>{V["web_h"]}</h5><p><i></i><i></i></p><span class="sitio__btn">{I["wa"]}{V["web_btn"]}</span><div class="sitio__fotos"><i></i><i></i><i></i></div></div></div>
             <div class="flot flot--google"><span class="flot__busca">{I["lupa"]}{V["google"]}</span><span class="res res--tu"><b>{V["google_tu"]}</b><small>★★★★★ · {I["wa"]}</small></span><span class="res"><i></i></span><span class="res"><i></i></span></div>
             <div class="flot flot--toast">{I["check"]}<span><b>{V["web_ok"]}</b><small>WhatsApp · {T["panel"]["fecha"]}</small></span></div>
+          </div>'''
+    if clave == "atiende":
+        A = V["atiende"]
+        opciones = "".join(f"<li>{o}</li>" for o in A["opciones"])
+        return f'''<div class="vis vis--atiende">
+            <div class="telefono telefono--chico"><div class="telefono__cab">{MARCA}<span><b>{A["negocio"]}</b><small>{A["linea"]}</small></span></div>
+              <div class="telefono__chat"><div class="globo globo--cliente">{A["cliente"]}<small>{A["hora"]} ✓✓</small></div>
+                <div class="globo"><b>{A["saludo"]}</b><ul>{opciones}</ul><span class="globo__btn">{I["hoja"]} {A["ver"]}</span><small>{A["bot"]}</small></div></div></div>
+            <div class="flot flot--toast">{I["chat"]}<span><b>{A["aviso_t"]}</b><small>{A["aviso_p"]}</small></span></div>
           </div>'''
     if clave == "vende":
         cols = "".join(f'<div class="kan__col"><h6>{t}<b>{len(c)}</b></h6>' + "".join(f'<span class="kan__tarj"><i>{x[0]}</i>{x}</span>' for x in c) + "</div>" for t, c in V["crm_cols"])
@@ -227,6 +237,189 @@ def _proceso(T):
 '''
 
 
+def _empezar(T):
+    """Cómo empezar: tres pasos para usar el sistema por tu cuenta, y la opción de que te lo dejemos listo."""
+    E = T["empezar"]
+    pasos = "".join(f'<li class="paso" data-revelar style="--i:{j}"><span class="paso__n">0{j + 1}</span><h3>{t}</h3><p>{p}</p><p class="paso__recibe"><small>{E["recibe"]}</small>{r}</p></li>'
+                    for j, (t, p, r) in enumerate(E["pasos"]))
+    modos = "".join(f'<article class="modo{" modo--destacado" if j == 0 else ""}" data-revelar><h3>{t}</h3><p>{p}</p><ul>' + "".join(f"<li>{I['check']}{x}</li>" for x in lst) + "</ul></article>"
+                    for j, (t, p, lst) in enumerate(E["modos"]))
+    return f'''    <section class="sec sec--oscura proceso" id="empezar">
+      <div class="cont">
+        <header class="encabezado encabezado--partido" data-revelar><div><p class="etq">{E["etiqueta"]}</p><h2>{E["h2"]}</h2></div><p>{E["p"]}</p></header>
+        <ol class="pasos pasos--3" id="pasos"><span class="pasos__linea" aria-hidden="true"><i></i></span>{pasos}</ol>
+        <div class="modos">{modos}</div>
+      </div>
+    </section>
+'''
+
+
+def _planes(T, wa):
+    """Planes mensuales: precio claro y qué incluye cada uno. Los cobros de Meta van aparte (ver notas)."""
+    P = T["planes"]
+    tarjetas = []
+    for j, pl in enumerate(P["lista"]):
+        incluye = "".join(f"<li>{I['check']}{x}</li>" for x in pl["incluye"])
+        boton = (f'<a class="btn btn--verde btn--ancho" href="/app/#registro">{P["cta"]} {I["flecha"]}</a>' if pl.get("registro")
+                 else f'<a class="btn btn--tinta btn--ancho" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {P["cta_wa"]}</a>')
+        tarjetas.append(f'''<article class="plan{" plan--destacado" if pl.get("destacado") else ""}" data-revelar style="--i:{j}">
+            {f'<span class="plan__sello">{P["sello"]}</span>' if pl.get("destacado") else ""}
+            <h3>{pl["nombre"]}</h3><p class="plan__para">{pl["para"]}</p>
+            <p class="plan__precio"><b>{pl["precio"]}</b><span>{pl["periodo"]}</span></p>
+            <ul class="plan__incluye">{incluye}</ul>
+            {boton}
+          </article>''')
+    notas = "".join(f"<li>{n}</li>" for n in P["notas"])
+    return f'''    <section class="sec sec--clara planes" id="planes">
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{P["etiqueta"]}</p><h2>{P["h2"]}</h2><p>{P["p"]}</p></header>
+        <div class="planes__grid">{"".join(tarjetas)}</div>
+        <ul class="planes__notas" data-revelar>{notas}</ul>
+      </div>
+    </section>
+'''
+
+
+def _nosotros(T):
+    """Quiénes somos: un párrafo honesto y tres compromisos (sin clientes ni cifras inventadas)."""
+    N = T["nosotros"]
+    principios = "".join(f'<li class="princ" data-revelar><span>{I[ic]}</span><h3>{t}</h3><p>{p}</p></li>' for ic, t, p in N["principios"])
+    return f'''    <section class="sec sec--oscura red" id="nosotros">
+      <div class="red__brillo" aria-hidden="true"></div>
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{N["etiqueta"]}</p><h2>{N["h2"]}</h2><p>{N["p"]}</p></header>
+        <ul class="principios">{principios}</ul>
+      </div>
+    </section>
+'''
+
+
+def _funciones(T):
+    """Qué hacemos, en corto: cuatro tarjetas blancas con ícono, título y una frase."""
+    F = T["funciones"]
+    tarjetas = "".join(f'<li class="func" data-revelar style="--i:{j}"><span class="func__ico">{I[ic]}</span><h3>{t}</h3><p>{p}</p></li>'
+                       for j, (ic, t, p) in enumerate(F["lista"]))
+    return f'''    <section class="sec sec--clara funciones" id="soluciones">
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{F["etiqueta"]}</p><h2>{F["h2"]}</h2></header>
+        <ul class="funciones__grid">{tarjetas}</ul>
+      </div>
+    </section>
+'''
+
+
+def _historia(T):
+    """Qué hacemos: un celular de WhatsApp que cuenta la historia (atiende → cotiza → cobra → controla).
+    A la izquierda los cuatro pasos; el chat cambia solo cada pocos segundos (js/v3.js) o al tocar un paso."""
+    H = T["historia"]
+
+    def chat(p):
+        piezas = []
+        for m in p["chat"]:
+            tipo = m[0]
+            if tipo == "in":      # el cliente escribe
+                piezas.append(f'<div class="hm hm--cli">{m[1]}<small>{H["hora"]} ✓✓</small></div>')
+            elif tipo == "bot":   # mensaje del negocio, con lista u opciones
+                lista = "".join(f"<li>{x}</li>" for x in m[2]) if len(m) > 2 and m[2] else ""
+                piezas.append(f'<div class="hm"><b>{m[1]}</b>{f"<ul>{lista}</ul>" if lista else ""}<small>{H["hora"]}</small>'
+                              + (f'<span class="hm__ver">{I["hoja"]} {H["ver"]}</span>' if lista else "") + "</div>")
+            elif tipo == "doc":   # cotización o cobro con botones
+                botones = "".join(f'<span class="hm__btn{" hm__btn--toca" if j == m[4] else ""}">{b}</span>' for j, b in enumerate(m[3]))
+                piezas.append(f'<div class="hm hm--doc"><b class="hm__cab">{m[1]}</b><span class="hm__cuerpo">{m[2]}</span><small>{H["hora"]}</small></div><div class="hm__btns">{botones}</div>')
+            elif tipo == "resumen":
+                lista = "".join(f"<li>{x}</li>" for x in m[2])
+                piezas.append(f'<div class="hm hm--resumen"><b>{m[1]}</b><ul>{lista}</ul><small>7:00 a. m.</small></div>')
+        return "".join(f'<div class="hm-fila" style="--k:{k}">{x}</div>' for k, x in enumerate(piezas))
+
+    pasos = "".join(f'''<li><button type="button" class="hist__paso{" activo" if j == 0 else ""}" data-hist="{j}" aria-pressed="{str(j == 0).lower()}">
+            <span class="hist__ico">{I[p["ico"]]}</span><span class="hist__txt"><b>{p["titulo"]}</b><small>{p["texto"]}</small></span><i class="hist__barra"><i></i></i></button></li>'''
+                    for j, p in enumerate(H["pasos"]))
+    pantallas = "".join(f'<div class="hist__chat{" activo" if j == 0 else ""}" data-chat="{j}"><p class="hist__quien">{p["quien"]}</p>{chat(p)}</div>' for j, p in enumerate(H["pasos"]))
+    return f'''    <section class="sec sec--clara historia" id="soluciones">
+      <div class="historia__brillo" aria-hidden="true"></div>
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{H["etiqueta"]}</p><h2>{H["h2"]}</h2><p>{H["p"]}</p></header>
+        <div class="hist" data-revelar>
+          <ol class="hist__pasos" id="hist-pasos">{pasos}</ol>
+          <div class="hist__tel" aria-hidden="true">
+            <div class="hist__cab">{MARCA}<span><b>{H["negocio"]}</b><small>{H["linea"]}</small></span></div>
+            <div class="hist__pantalla">{pantallas}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+'''
+
+
+def _ruta(T):
+    """Cómo empezar: una ruta con una línea que se llena y un dibujo pequeño de cada pantalla."""
+    E = T["empezar"]
+    mini = [
+        # 1. registro: un formulario
+        f'<div class="mini mini--form"><b>{E["mini"][0]}</b><i></i><i></i><span>{E["mini"][1]}</span></div>',
+        # 2. ventana de Meta: casillas que se marcan
+        f'<div class="mini mini--meta"><b>{I["escudo"]} {E["mini"][2]}</b><p><i>{I["check"]}</i><em></em></p><p><i>{I["check"]}</i><em></em></p><p><i>{I["check"]}</i><em></em></p></div>',
+        # 3. bot armado: tarjetas conectadas
+        f'<div class="mini mini--bot"><span>{E["mini"][3]}</span><i class="mini__l"></i><span>{E["mini"][4]}</span><div><span></span><span></span><span></span></div></div>',
+    ]
+    pasos = "".join(f'''<li class="ruta-p" style="--i:{j}">
+            {mini[j]}
+            <span class="ruta-p__punto">{j + 1}</span>
+            <span class="ruta-p__tiempo">{E["tiempos"][j]}</span>
+            <h3>{t}</h3><p>{p}</p>
+          </li>''' for j, (t, p, _r) in enumerate(E["pasos"]))
+    return f'''    <section class="sec sec--clara ruta-sec" id="empezar">
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{E["etiqueta"]}</p><h2>{E["h2"]}</h2><p>{E["p"]}</p></header>
+        <ol class="ruta-c" data-revelar><span class="ruta-c__linea" aria-hidden="true"><i></i></span>{pasos}</ol>
+      </div>
+    </section>
+'''
+
+
+def _empezar_claro(T):
+    """Cómo empezar en tres tarjetas blancas numeradas."""
+    E = T["empezar"]
+    pasos = "".join(f'<li class="paso-c" data-revelar style="--i:{j}"><span class="paso-c__n">{j + 1}</span><h3>{t}</h3><p>{p}</p></li>'
+                    for j, (t, p, _r) in enumerate(E["pasos"]))
+    return f'''    <section class="sec sec--clara empezar-c" id="empezar">
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{E["etiqueta"]}</p><h2>{E["h2"]}</h2><p>{E["p"]}</p></header>
+        <ol class="pasos-c">{pasos}</ol>
+      </div>
+    </section>
+'''
+
+
+def _nosotros_claro(T):
+    """Quiénes somos: un párrafo y tres compromisos cortos, en blanco."""
+    N = T["nosotros"]
+    puntos = "".join(f'<li><span>{I[ic]}</span><b>{t}</b></li>' for ic, t, _p in N["principios"])
+    return f'''    <section class="sec sec--clara nos-c" id="nosotros">
+      <div class="cont nos-c__caja" data-revelar>
+        <div><p class="etq">{N["etiqueta"]}</p><h2>{N["h2"]}</h2></div>
+        <div><p>{N["p"]}</p><ul class="nos-c__puntos">{puntos}</ul></div>
+      </div>
+    </section>
+'''
+
+
+def _contacto_corto(T, wa):
+    """Contacto en la portada: WhatsApp, correo y el formulario completo en su propia página."""
+    C = T["contacto_corto"]
+    return f'''    <section class="sec sec--clara contacto-corto" id="contacto">
+      <div class="cont contacto-corto__caja" data-revelar>
+        <div><p class="etq">{C["etiqueta"]}</p><h2>{C["h2"]}</h2><p>{C["p"]}</p></div>
+        <div class="contacto-corto__vias">
+          <a class="via" href="{wa}" target="_blank" rel="noopener"><span class="via__ico">{I["wa"]}</span><span><b>WhatsApp</b><small>{TEL}</small></span>{I["flecha"]}</a>
+          <a class="via" href="mailto:hola@enlazastudio.com"><span class="via__ico">✉</span><span><b>{C["correo"]}</b><small>hola@enlazastudio.com</small></span>{I["flecha"]}</a>
+          <a class="via" href="{C["form_href"]}"><span class="via__ico">{I["hoja"]}</span><span><b>{C["form"]}</b><small>{C["form_p"]}</small></span>{I["flecha"]}</a>
+        </div>
+      </div>
+    </section>
+'''
+
+
 def _real(T, pre):
     burbujas = "".join(f'<span class="escena-3d__burbuja escena-3d__burbuja--{n}" aria-hidden="true">{I["wa"]}<i></i><i></i></span>' for n in (1, 2, 3))
     rutas_sector = {"Mudanzas y transporte": "sistema-para-mudanzas/", "Talleres y servicios técnicos": "sistema-para-talleres/",
@@ -317,28 +510,30 @@ def _final_y_pie(T, wa, otra, rel):
     cobranza = "Cobranza automática" if T["lang"] == "es" else "Automatic collections"
     sol = "".join(f'<a href="{rel(S["enlace"][1]) if S["enlace"][1] and T["lang"] == "es" else "#sol-" + S["id"]}">{S["enlace"][0] if S["enlace"][1] else cobranza}</a>' for S in T["soluciones"])
     if T["lang"] == "es":
-        # En español, el pie enlaza todas las páginas de servicio (así Google las encuentra desde la portada).
-        import landing
-        sol = "".join(f'<a href="{landing.PAGINAS[k]["ruta"]}">{landing.PAGINAS[k]["menu"]}</a>' for k in landing.ORDEN)
+        # En español, el pie enlaza las páginas de servicio principales (el resto las encuentra Google por el sitemap).
+        sol = "".join(f'<a href="{r}">{t}</a>' for r, t in (("chatbot-whatsapp/", "Bot de WhatsApp"), ("crm-whatsapp/", "CRM para WhatsApp"),
+                      ("cobros-por-whatsapp/", "Cobros por WhatsApp"), ("paginas-web-panama/", "Páginas web"), ("integraciones/", "Integraciones")))
     emp = "".join(f'<a href="{h}">{t}</a>' for h, t in T["nav"][1:])
-    return f'''    <section class="final cierre" id="final">
+    C = T["contacto_corto"]
+    return f'''    <section class="final final--claro cierre" id="contacto">
       <canvas class="final__campo" id="campo-final" aria-hidden="true"></canvas>
       <div class="cont final__caja" data-revelar>
         <span class="final__marca">{MARCA}</span>
         <h2>{T["cierre_h2"]}</h2>
         <p>{T["cierre_p"]}</p>
-        <div class="final__botones"><a class="btn btn--verde btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cierre_cta"]}</a><a class="btn btn--claro btn--grande" href="mailto:hola@enlazastudio.com">✉ {T["correo_btn"]}</a></div>
+        <div class="final__botones"><a class="btn btn--verde btn--grande" href="/app/#registro">{T["cierre_cta"]} {I["flecha"]}</a><a class="btn btn--claro btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cierre_wa"]}</a></div>
+        <p class="final__vias"><a href="{wa}" target="_blank" rel="noopener">{I["wa"]} {TEL}</a><a href="mailto:hola@enlazastudio.com">✉ hola@enlazastudio.com</a><a href="{C["form_href"]}">{I["hoja"]} {C["form"]}</a></p>
       </div>
     </section>
   </main>
 
-  <footer class="pie cierre">
+  <footer class="pie pie--claro cierre">
     <div class="cont">
       <div class="pie__grid">
         <div class="pie__marca"><a class="marca" href="./">{MARCA}<span>Enlaza Studio</span></a><p>{T["eslogan"]}</p><p class="pie__desc">{P["desc"]}</p></div>
         <nav aria-label="{P["soluciones"]}"><h2>{P["soluciones"]}</h2>{sol}</nav>
         <nav aria-label="{P["empresa"]}"><h2>{P["empresa"]}</h2>{emp}<a href="{rel("privacidad")}">{P["privacidad"]}</a></nav>
-        <div><h2>{P["contacto"]}</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a><a href="{T["nav"][3][0]}">{P["form"]}</a><a href="{otra}">{T["otra_nombre"]} {I["flecha"]}</a></div>
+        <div><h2>{P["contacto"]}</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a><a href="{T["contacto_corto"]["form_href"]}">{P["form"]}</a><a href="{otra}">{T["otra_nombre"]} {I["flecha"]}</a></div>
       </div>
       <p class="pie__gigante" aria-hidden="true">Enlaza Studio</p>
       <div class="pie__base"><span>{P["derechos"]}</span><span>{P["hecho"]}</span></div>
@@ -375,25 +570,26 @@ def pagina(T, cfg, wa_link):
     <section class="hero">
       <canvas class="hero__campo" id="campo" aria-hidden="true"></canvas>
       <div class="cont hero__texto">
-        <a class="anuncio entra" style="--d:0s" href="#sol-cobra"><span class="anuncio__tag">{T["anuncio_tag"]}</span>{T["anuncio"]} {I["flecha"]}</a>
+        <a class="anuncio entra" style="--d:0s" href="{T["anuncio_href"]}"><span class="anuncio__tag">{T["anuncio_tag"]}</span>{T["anuncio"]} {I["flecha"]}</a>
         <h1 class="hero__h1 entra" style="--d:.04s">{T["h1_seo"]}</h1>
         <p class="hero__titular entra" style="--d:.08s">{T["h1_a"]}<br><span class="degradado">{T["h1_b"]}</span></p>
         <p class="hero__lead entra" style="--d:.18s">{T["lead"]}</p>
         <div class="hero__botones entra" style="--d:.28s">
-          <a class="btn btn--tinta btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cta1"]}</a>
-          <a class="btn btn--verde btn--grande" href="/app/#demo">{I["play"]} {T["sistema"]} {I["flecha"]}</a>
+          <a class="btn btn--verde btn--grande" href="/app/#registro">{T["cta1"]} {I["flecha"]}</a>
+          <a class="btn btn--claro btn--grande" href="/app/#demo">{I["play"]} {T["sistema"]}</a>
         </div>
-        <p class="hero__correo entra" style="--d:.32s">{T["correo_t"]} <a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a></p>
         <p class="hero__nota entra" style="--d:.36s"><i></i>{T["nota_hero"]}</p>
       </div>
       <div class="cont-ancho hero__producto entra" style="--d:.45s">
         {_panel(T)}
       </div>
-      <div class="cont">{_herramientas(T)}</div>
     </section>
 
-{_real(T, pre)}
-{_soluciones(T, rel, wa)}
+{_historia(T)}
+{_ruta(T)}
+{_planes(T, wa)}
+{_nosotros_claro(T)}
+{_preguntas(T)}
 {_final_y_pie(T, wa, otra, rel)}  <script>window.CONEKTRA_AVISOS = {avisos}; window.CONEKTRA_FORM = {form_cfg};</script>
   <script src="{pre}js/v3.js?v={V_JS}" defer></script>
 </body>

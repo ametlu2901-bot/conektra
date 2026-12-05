@@ -203,3 +203,22 @@
     });
   }
 })();
+
+/* Qué hacemos: el chat cambia solo cada 6 s mientras se ve, o al tocar un paso */
+(() => {
+  const pasos = [...document.querySelectorAll('.hist__paso')], chats = [...document.querySelectorAll('.hist__chat')];
+  const caja = document.querySelector('.hist');
+  if (!pasos.length || !caja) return;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let n = 0, reloj = null, visible = false;
+  const ir = k => {
+    n = k;
+    pasos.forEach((p, j) => { p.classList.toggle('activo', j === k); p.setAttribute('aria-pressed', String(j === k)); });
+    // se quita y se vuelve a poner para que los mensajes entren otra vez (también al volver a verlo)
+    chats.forEach(c => c.classList.remove('activo')); pasos[k].classList.remove('activo'); void caja.offsetWidth;
+    chats[k].classList.add('activo'); pasos[k].classList.add('activo');
+  };
+  const arrancar = () => { clearInterval(reloj); if (!quieto && visible) reloj = setInterval(() => ir((n + 1) % pasos.length), 6000); };
+  pasos.forEach((p, j) => p.addEventListener('click', () => { ir(j); arrancar(); }));
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { ir(n); arrancar(); } else clearInterval(reloj); }, { threshold: .3 }).observe(caja);
+})();
