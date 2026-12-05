@@ -133,7 +133,7 @@ function marco(ruta, contenido) {
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
         <button class="avatar avatar--btn" id="salir" title="Cerrar sesión" aria-label="Cerrar sesión">${iniciales(N.dueno || N.nombre)}</button>
       </header>
-      ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</div>`}
+      ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
       <main class="vista" id="vista">${contenido}</main>
     </div>
   </div>`;

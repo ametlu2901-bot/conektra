@@ -71,6 +71,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .demo-banda svg { width: 18px; height: 18px; color: var(--esmeralda); }
 .demo-banda > span { flex: 1; min-width: 0; }
 .demo-banda .btn { flex: none; }
+.demo-banda > .demo-banda__botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+.demo-banda__botones .btn--suave { background: #fff; box-shadow: 0 0 0 1px rgba(11, 31, 24, .14); }
 .vista { padding: 24px 28px 48px; display: grid; gap: 18px; align-content: start; animation: aparecer .4s var(--curva); }
 @keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
 .cab-vista { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -1025,3 +1027,11 @@ a.aviso__deshacer { display: inline-block; text-decoration: none; white-space: n
 /* cobro pagado: «Marcar pendiente» discreto */
 .btn--mini.btn--pendiente { opacity: .8; }
 .btn--mini.btn--pendiente:hover, .btn--mini.btn--pendiente:focus-visible { opacity: 1; }
+
+/* En celular el aviso de demo pone sus botones debajo del texto, a todo el ancho */
+@media (max-width: 640px) {
+  .demo-banda { flex-wrap: wrap; }
+  .demo-banda > span:not(.demo-banda__botones) { flex: 1 1 calc(100% - 28px); }
+  .demo-banda > .demo-banda__botones { flex: 1 1 100%; justify-content: stretch; }
+  .demo-banda__botones .btn { flex: 1; justify-content: center; }
+}
