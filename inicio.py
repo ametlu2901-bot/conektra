@@ -20,7 +20,7 @@ MARCA = LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="marca__sim
 def _head(T, cfg, pre, ld):
     d = cfg["dominio"]
     url = d + T["ruta"]
-    imagen = d + "img/" + ("compartir.jpg" if T["lang"] == "es" else "compartir-en.jpg")
+    imagen = d + "img/" + ("compartir-2.jpg" if T["lang"] == "es" else "compartir-en-2.jpg")
     alt = "".join(f'\n  <link rel="alternate" hreflang="{h}" href="{u}">' for h, u in (("es", d), ("en", d + "en/"), ("x-default", d)))
     return f'''<!doctype html>
 <html lang="{T["lang"]}">
@@ -555,7 +555,7 @@ def pagina(T, cfg, wa_link):
     d = cfg["dominio"]
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ProfessionalService", "@id": d + "#empresa", "name": "Enlaza Studio", "alternateName": ["EnlazaStudio", "Enlaza"], "url": d, "slogan": T["eslogan"], "description": T["descripcion"],
-         "areaServed": {"@type": "Country", "name": "Panamá"}, "telephone": "+" + cfg["whatsapp"], "email": "hola@enlazastudio.com", "image": d + "img/compartir.jpg", "logo": d + "img/icono-512.png",
+         "areaServed": {"@type": "Country", "name": "Panamá"}, "telephone": "+" + cfg["whatsapp"], "email": "hola@enlazastudio.com", "image": d + "img/compartir-2.jpg", "logo": d + "img/icono-512.png",
          "knowsAbout": ["Diseño de páginas web", "SEO local", "CRM para WhatsApp", "Cobranza automática", "Automatización de WhatsApp Business", "WhatsApp Business API", "Integraciones", "Google Sheets"],
          "priceRange": "$$", "address": {"@type": "PostalAddress", "addressLocality": "Ciudad de Panamá", "addressCountry": "PA"}},
         {"@type": "WebSite", "name": "Enlaza Studio", "alternateName": ["EnlazaStudio", "Enlaza", "enlazastudio.com"], "url": d, "inLanguage": ["es", "en"]}]}

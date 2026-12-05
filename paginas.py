@@ -275,7 +275,7 @@ def generar(raiz, cfg, I, LOGO, extra=()):
         otra = pre + (ruta_otra or "./")
         wa_attr = ' target="_blank" rel="noopener"'
         alternos = [(lang, d + ruta), ("en" if lang == "es" else "es", d + ruta_otra)]
-        imagen = d + "img/" + ("compartir.jpg" if lang == "es" else "compartir-en.jpg")
+        imagen = d + "img/" + ("compartir-2.jpg" if lang == "es" else "compartir-en-2.jpg")
         ld_todo = {"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": titulo, "url": d + ruta, "description": meta, "inLanguage": lang,
                                                                "isPartOf": {"@id": d + "#empresa"}}] + ld}
         serv = [(SERVICIOS[lang][k]["titulo"], pre + RUTAS[lang][k]) for k in ORDEN_SERVICIOS]

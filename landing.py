@@ -468,7 +468,7 @@ def _head(P, d, ld):
   <meta property="og:title" content="{P["titulo"]}">
   <meta property="og:description" content="{P["meta"]}">
   <meta property="og:locale" content="es_PA">
-  <meta property="og:image" content="{d}img/compartir.jpg">
+  <meta property="og:image" content="{d}img/compartir-2.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../img/favicon-48.png" sizes="48x48" type="image/png">

@@ -316,13 +316,13 @@ def pagina(T):
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ProfessionalService", "@id": CONFIG["dominio"] + "#empresa", "name": "Enlaza Studio", "url": CONFIG["dominio"],
          "slogan": T["eslogan"], "description": T["descripcion"], "areaServed": {"@type": "Country", "name": "Panamá"},
-         "telephone": "+" + CONFIG["whatsapp"], "image": CONFIG["dominio"] + "img/compartir.jpg",
+         "telephone": "+" + CONFIG["whatsapp"], "image": CONFIG["dominio"] + "img/compartir-2.jpg",
          "knowsAbout": ["Web development", "Local SEO", "CRM", "API integrations", "Automation", "Google Sheets"]},
         {"@type": "WebSite", "name": "Enlaza Studio", "url": CONFIG["dominio"], "inLanguage": ["es", "en"]},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
                                             for _, lista in T["faqs"] for q, a in lista]}]}
     alternos = [("es", CONFIG["dominio"]), ("en", CONFIG["dominio"] + "en/"), ("x-default", CONFIG["dominio"])]
-    imagen = CONFIG["dominio"] + "img/" + ("compartir.jpg" if lang == "es" else "compartir-en.jpg")
+    imagen = CONFIG["dominio"] + "img/" + ("compartir-2.jpg" if lang == "es" else "compartir-en-2.jpg")
     precarga = f'\n  <link rel="preload" as="image" href="{pre}img/escena-base.webp" type="image/webp">'
 
     linea = "".join(f"<li>{x}</li>" for x in T["linea"])
