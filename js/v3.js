@@ -148,7 +148,7 @@
     const medir = () => {
       const dpr = Math.min(2, devicePixelRatio || 1); w = zona.clientWidth; h = zona.clientHeight;
       red.width = w * dpr; red.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(70, Math.max(26, (w * h) / 16000)));
+      const n = Math.round(Math.min(95, Math.max(26, (w * h) / 16000)));
       nodos = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h,
         vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: 1.4 + Math.random() * 1.8,
         color: tonos[Math.floor(Math.random() * tonos.length)], fase: Math.random() * 6.28 }));
@@ -212,18 +212,17 @@
     }).observe(red);
   }
 
-  // Lazo, el león: vive escondido detrás de la franja. Cada tanto se asoma (a veces solo los ojos, a veces entero
-  // agarrado del borde), mira a los lados, parpadea, mueve las orejas y vuelve a esconderse. Si el cursor se acerca,
-  // se asoma a mirarlo; si lo tocas, se pone feliz.
+  // Lazo, el león: se queda asomado sobre la franja mientras ves la portada. Mira a los lados, parpadea, mueve las
+  // orejas y sigue el cursor. Cuando bajas por la página se esconde detrás de la franja; cuando vuelves, sale a saludar.
   const mascota = $('#mascota'), leon = $('#leon');
   if (mascota && leon) {
     const cabeza = $('#leon-cabeza'), pupilas = [...leon.querySelectorAll('.leon__pupila')];
     const dormir = ms => new Promise(r => setTimeout(r, ms));
     const azar = (a, b) => a + Math.random() * (b - a);
-    let raton = null, ocupado = false, arriba = false, visita = false;
-    const subir = (p, agarra, f) => { if (visita && !f) return; leon.style.transform = `translateY(${p}%)`; leon.classList.toggle('agarra', !!agarra); arriba = p < 100; };
-    const girar = (gr, x = 0, f) => { if (visita && !f) return; cabeza.style.transform = `translateX(${x}px) rotate(${gr}deg)`; };
-    const mirar = (dx, dy, f) => { if (visita && !f) return; for (const p of pupilas) p.style.transform = `translate(${dx}px, ${dy}px)`; };
+    let raton = null, arriba = false, visita = false, turno = 0;
+    const subir = (p, agarra) => { leon.style.transform = `translateY(${p}%)`; leon.classList.toggle('agarra', !!agarra); arriba = p < 100; };
+    const girar = (gr, x = 0) => { cabeza.style.transform = `translateX(${x}px) rotate(${gr}deg)`; };
+    const mirar = (dx, dy) => { for (const p of pupilas) p.style.transform = `translate(${dx}px, ${dy}px)`; };
     const parpadear = async () => { leon.classList.add('parpadea'); await dormir(110); leon.classList.remove('parpadea'); };
     const orejas = async () => { leon.classList.remove('orejas'); void leon.offsetWidth; leon.classList.add('orejas'); await dormir(950); leon.classList.remove('orejas'); };
     const mirarRaton = () => {
@@ -231,60 +230,46 @@
       const r = leon.getBoundingClientRect(), k = r.width / 220;
       const cx = r.left + 110 * k, cy = r.top + 104 * k, a = Math.atan2(raton.y - cy, raton.x - cx);
       const d = Math.min(4.5, Math.hypot(raton.x - cx, raton.y - cy) / 50);
-      mirar(+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2), true);
-      girar(Math.max(-8, Math.min(8, (raton.x - cx) / 60)), 0, true);
+      mirar(+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2));
+      girar(Math.max(-8, Math.min(8, (raton.x - cx) / 60)));
     };
-    if (quieto) { subir(38); }
+    if (quieto) { subir(0, true); }
     else {
-      if (fino) addEventListener('pointermove', e => { raton = { x: e.clientX, y: e.clientY }; if (arriba && (visita || !ocupado)) mirarRaton(); }, { passive: true });
-      // rutinas
-      const soloOjos = async () => {
-        subir(36); mirar(0, -2); await dormir(800);
-        mirar(-4, 0); girar(-5, -4); await dormir(azar(700, 1100));
-        mirar(4, 0); girar(5, 4); await dormir(azar(700, 1100));
-        await parpadear(); mirar(0, 0); girar(0); await dormir(400);
-        subir(102); await dormir(700);
+      // ¿la portada está a la vista? (el león en la mitad de abajo de la pantalla) → afuera; si bajaste → escondido
+      const enPortada = () => { const r = mascota.getBoundingClientRect(); return r.top > innerHeight * .22 && r.top < innerHeight; };
+      const saludar = async () => {
+        const mio = ++turno;
+        subir(0, true); girar(0); mirar(0, 0); leon.classList.add('feliz');
+        await dormir(650); if (mio !== turno) return;
+        await orejas(); leon.classList.remove('feliz');
       };
-      const asomarse = async () => {
-        subir(0, true); girar(0); mirar(0, 0); await dormir(750);
-        await orejas();
-        mirar(-4.5, 1); girar(-9, -6); await dormir(azar(900, 1300));
-        await parpadear();
-        mirar(4.5, 1); girar(9, 6); await dormir(azar(900, 1300));
-        girar(0); mirarRaton(); await dormir(azar(1200, 1800));
-        await parpadear(); await dormir(300); await parpadear();
-        mirar(0, 3); girar(0); await dormir(500);
-        subir(102); await dormir(800);
-      };
-      const deLado = async () => {
-        subir(30, true); girar(-14, -18); mirar(-4, -1); await dormir(1100);
-        await parpadear(); await dormir(500);
-        girar(12, 16); mirar(4, -1); await dormir(1000);
-        subir(102); girar(0); await dormir(800);
-      };
-      const ciclo = async () => {
-        await dormir(1400);
+      const esconder = () => { turno++; leon.classList.remove('feliz'); mirar(0, 3); girar(0); subir(102); };
+      const revisar = () => { const ver = enPortada(); if (ver && !arriba) saludar(); else if (!ver && arriba) esconder(); };
+      addEventListener('scroll', revisar, { passive: true });
+      addEventListener('resize', revisar);
+      setTimeout(revisar, 900);
+      if (fino) addEventListener('pointermove', e => { raton = { x: e.clientX, y: e.clientY }; if (arriba && visita) mirarRaton(); }, { passive: true });
+      // mientras está afuera, no se queda quieto: mira a los lados, parpadea, mueve las orejas y te busca con la mirada
+      const vivir = async () => {
         for (;;) {
-          if (document.hidden || visita) { await dormir(800); continue; }
-          ocupado = true;
-          const r = Math.random();
-          await (r < .4 ? asomarse() : r < .75 ? soloOjos() : deLado());
-          ocupado = false;
-          await dormir(azar(2800, 6500));
+          await dormir(azar(1800, 3600));
+          if (!arriba || visita || document.hidden) continue;
+          const r = Math.random(), mio = turno;
+          if (r < .3) { mirar(-4.5, 1); girar(-9, -6); await dormir(azar(900, 1300)); if (mio !== turno || visita) continue;
+                        mirar(4.5, 1); girar(9, 6); await dormir(azar(900, 1300)); if (mio !== turno || visita) continue; girar(0); mirar(0, 0); }
+          else if (r < .5) { await parpadear(); await dormir(250); await parpadear(); }
+          else if (r < .65) { await orejas(); }
+          else if (r < .85) { mirarRaton(); await dormir(azar(1200, 1800)); if (mio === turno && !visita) { girar(0); mirar(0, 0); } }
+          else { girar(-12, -10); mirar(-3, -2); await dormir(900); await parpadear(); if (mio === turno && !visita) { girar(0); mirar(0, 0); } }
         }
       };
-      ciclo();
-      // si el cursor se acerca o lo tocas, sale a verte
-      let soltar;
-      leon.addEventListener('pointerenter', () => {
-        clearTimeout(soltar); visita = true;
-        subir(0, true, true); leon.classList.add('feliz'); mirarRaton(); orejas();
-      });
-      leon.addEventListener('pointerleave', () => {
-        soltar = setTimeout(() => { leon.classList.remove('feliz'); subir(102, false, true); visita = false; }, 1400);
-      });
+      vivir();
+      // si le pasas el mouse, te mira contento; si le haces clic, salta
+      leon.addEventListener('pointerenter', () => { if (!arriba) return; visita = true; leon.classList.add('feliz'); mirarRaton(); orejas(); });
+      leon.addEventListener('pointerleave', () => { visita = false; leon.classList.remove('feliz'); });
       leon.addEventListener('click', async () => {
-        visita = true; leon.classList.add('feliz'); subir(-8, true, true); await dormir(220); subir(0, true, true); await orejas();
+        if (!arriba) return;
+        leon.classList.add('feliz'); subir(-8, true); await dormir(220); subir(0, true); await orejas(); if (!visita) leon.classList.remove('feliz');
       });
     }
   }

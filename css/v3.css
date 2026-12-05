@@ -1132,3 +1132,72 @@ button { font: inherit; color: inherit; }
   .cab__nav > .btn { transition: opacity .3s ease, transform .3s ease, visibility .3s; }
   .cab.sin-botones .cab__nav > .btn { opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none; }
 }
+
+/* Menú superior más ordenado (computadora): logo a la izquierda, secciones al centro, idioma y cuenta a la derecha.
+   Los botones grandes se pliegan (no dejan hueco) mientras se ven los de la portada y se despliegan al bajar */
+@media (min-width: 961px) {
+  .cab__nav { flex: 1; gap: 2px; }
+  .cab__nav > a:first-child { margin-left: auto; }
+  .cab__nav .cab__idioma { margin-left: auto; margin-right: 2px; padding-inline: 10px; }
+  .cab__nav > a[href="/app/"] { padding: 7px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--linea-2); font-weight: 500; color: var(--tinta); }
+  .cab__nav > a[href="/app/"]:hover { box-shadow: inset 0 0 0 1px var(--tinta); background: transparent; }
+  .cab__nav > a:not(.btn):not(.cab__idioma):not([href="/app/"]) { position: relative; }
+  .cab__nav > a:not(.btn):not(.cab__idioma):not([href="/app/"])::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 1.5px; border-radius: 2px;
+    background: var(--verde); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--curva); }
+  .cab__nav > a:not(.btn):not(.cab__idioma):not([href="/app/"]):hover::after { transform: scaleX(1); }
+  .cab__nav > a:not(.btn):not(.cab__idioma):not([href="/app/"]):hover { background: transparent; }
+  .cab__nav > .btn { max-width: 190px; overflow: hidden; white-space: nowrap;
+    transition: max-width .45s var(--curva), padding .45s var(--curva), margin .45s var(--curva), opacity .3s ease, transform .3s ease; }
+  .cab.sin-botones .cab__nav > .btn { max-width: 0; padding-inline: 0; margin-left: 0; border-width: 0; box-shadow: none; }
+}
+/* Las líneas del marco empiezan debajo del menú (antes lo cruzaban) */
+.hero__marco { border-inline: 0; }
+.hero__marco::before, .hero__marco::after { content: ""; position: absolute; top: 84px; bottom: 0; width: 1px; background: rgba(11, 31, 24, .09); pointer-events: none; }
+.hero__marco::before { left: 0; } .hero__marco::after { right: 0; }
+@media (max-width: 640px) { .hero__marco::before, .hero__marco::after { display: none; } }
+
+/* La portada ocupa todo el ancho de la pantalla: sin marco a los lados, la red de conexiones llega de borde a borde
+   (el texto sigue centrado en su columna) */
+.hero__marco { width: 100%; }
+.hero__marco::before, .hero__marco::after { display: none; }
+.esq--ai { left: 24px; } .esq--ad { right: 24px; }
+
+/* El celular de «Qué hacemos» es un iPhone: marco de titanio, botones a los lados, isla dinámica, barra de estado,
+   encabezado y barra de escribir de WhatsApp, indicador de inicio y reflejo del vidrio */
+.iphone { position: relative; width: 330px; padding: 3px; border-radius: 58px;
+  background: linear-gradient(150deg, #e4e6e8 0%, #9ea2a7 22%, #f1f2f3 45%, #8a8e93 68%, #d3d5d8 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 60px 100px -40px rgba(11, 31, 24, .5), 0 24px 60px -30px rgba(54, 201, 138, .45); }
+.iphone__bisel { padding: 10px; border-radius: 55px; background: #0b0c0d; box-shadow: inset 0 0 0 1.5px #2b2e31; }
+.iphone__pantalla { position: relative; overflow: hidden; border-radius: 46px; background: #fff; display: flex; flex-direction: column; }
+.iphone__pantalla::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .05) 28%, transparent 42%); }
+.iphone__btn { position: absolute; width: 4px; border-radius: 3px; background: linear-gradient(90deg, #6f7378, #c9ccd0 50%, #7c8085); }
+.iphone__btn--accion { left: -3px; top: 118px; height: 30px; }
+.iphone__btn--mas { left: -3px; top: 168px; height: 58px; }
+.iphone__btn--menos { left: -3px; top: 238px; height: 58px; }
+.iphone__btn--lado { right: -3px; top: 190px; height: 92px; }
+.iphone__isla { position: absolute; z-index: 7; top: 11px; left: 50%; width: 104px; height: 31px; transform: translateX(-50%); border-radius: 20px; background: #000; }
+.iphone__isla i { position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%); border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3a4a66 0, #0d1220 55%, #000 100%); box-shadow: 0 0 0 1.5px #0f1012; }
+.iphone__estado { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px;
+  font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #000; background: #f7f7f7; }
+.iphone__estado b { font-size: .95rem; font-weight: 600; letter-spacing: -.01em; }
+.iphone__estado span { display: inline-flex; align-items: center; gap: 5px; }
+.iphone__estado svg { fill: currentColor; }
+.iphone .hist__cab { border-radius: 0; background: #f7f7f7; padding: 6px 14px 10px 10px; gap: 8px; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.iphone__volver { color: #1f9a68; display: inline-flex; padding: 0 2px; }
+.iphone .hist__cab > span:not(.iphone__volver):not(.iphone__acc) { flex: 1; min-width: 0; }
+.iphone__acc { display: inline-flex; gap: 16px; color: #1f9a68; margin-right: 4px; }
+.iphone .hist__pantalla { height: 452px; border-radius: 0; }
+.iphone__escribir { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; background: #f7f7f7; color: #1f9a68; border-top: 1px solid rgba(0, 0, 0, .06); }
+.iphone__mas { font-size: 1.6rem; line-height: 1; font-weight: 300; color: #1f9a68; }
+.iphone__campo { flex: 1; padding: 6px 12px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); color: #9aa1a6; font-size: .82rem; }
+.iphone__inicio { flex: none; height: 26px; background: #f7f7f7; position: relative; }
+.iphone__inicio::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 128px; height: 5px; transform: translateX(-50%); border-radius: 3px; background: #0b0c0d; }
+@media (max-width: 400px) { .iphone { width: 100%; border-radius: 50px; } .iphone__bisel { border-radius: 47px; } .iphone__pantalla { border-radius: 38px; } .iphone .hist__pantalla { height: 400px; } }
+.iphone__estado { padding: 6px 22px 0 32px; }
+.iphone__estado span { gap: 4px; }
+.iphone__estado svg:nth-child(1) { width: 16px; } .iphone__estado svg:nth-child(2) { width: 14px; } .iphone__estado svg:nth-child(3) { width: 24px; }
+.iphone__isla { width: 96px; }
+.iphone .hist__cab .iphone__volver svg, .iphone .hist__cab .iphone__acc svg { width: auto; height: 20px; padding: 0; border-radius: 0; background: none; }
+.iphone .hist__cab .iphone__volver svg path, .iphone .hist__cab .iphone__acc svg path, .iphone .hist__cab .iphone__acc svg rect { stroke: currentColor; }

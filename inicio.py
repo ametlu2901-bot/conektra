@@ -10,8 +10,8 @@ import integraciones
 import paginas
 from iconos import I, LOGO
 
-V_CSS = "25"
-V_JS = "10"
+V_CSS = "29"
+V_JS = "12"
 FUENTES = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
 TEL = "+507 6552-3134"
 MARCA = LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="marca__simbolo"')
@@ -354,6 +354,19 @@ def _funciones(T):
 '''
 
 
+
+# Detalles del iPhone de «Qué hacemos»: barra de estado, encabezado y barra de escribir de WhatsApp
+_ICONOS_ESTADO = ('<svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/>'
+                  '<rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>'
+                  '<svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 11.2 5.6 8.6a3.4 3.4 0 0 1 4.8 0zM3.4 6.4a6.5 6.5 0 0 1 9.2 0l-1.3 1.4a4.6 4.6 0 0 0-6.6 0zM1.1 4.1a9.7 9.7 0 0 1 13.8 0l-1.3 1.4a7.8 7.8 0 0 0-11.2 0z"/></svg>'
+                  '<svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/>'
+                  '<rect x="2" y="2" width="17" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" opacity=".4"/></svg>')
+_CHEVRON = '<svg viewBox="0 0 12 20" width="11" height="18"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+_VIDEO = '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 10.5 5-3v9l-5-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+_LLAMADA = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6.6 3.5 9 3l1.6 4-2 1.4a11 11 0 0 0 7 7l1.4-2 4 1.6-.5 2.4c-.2 1-1 1.6-2 1.6A16.5 16.5 0 0 1 5 5.5c0-1 .6-1.8 1.6-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+_CAMARA = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 8.5c0-1 .8-1.8 1.8-1.8h2l1.4-2h5.6l1.4 2h2c1 0 1.8.8 1.8 1.8v8.7c0 1-.8 1.8-1.8 1.8H5.8c-1 0-1.8-.8-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>'
+_MICRO = '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+
 def _historia(T):
     """Qué hacemos: un celular de WhatsApp que cuenta la historia (atiende → cotiza → cobra → controla).
     A la izquierda los cuatro pasos; el chat cambia solo cada pocos segundos (js/v3.js) o al tocar un paso."""
@@ -387,9 +400,16 @@ def _historia(T):
         <header class="encabezado encabezado--centro" data-revelar><p class="etq">{H["etiqueta"]}</p><h2>{H["h2"]}</h2><p>{H["p"]}</p></header>
         <div class="hist" data-revelar>
           <ol class="hist__pasos" id="hist-pasos">{pasos}</ol>
-          <div class="hist__tel" aria-hidden="true">
-            <div class="hist__cab">{MARCA}<span><b>{H["negocio"]}</b><small>{H["linea"]}</small></span></div>
-            <div class="hist__pantalla">{pantallas}</div>
+          <div class="hist__tel iphone" aria-hidden="true">
+            <span class="iphone__btn iphone__btn--accion"></span><span class="iphone__btn iphone__btn--mas"></span><span class="iphone__btn iphone__btn--menos"></span><span class="iphone__btn iphone__btn--lado"></span>
+            <div class="iphone__bisel"><div class="iphone__pantalla">
+              <div class="iphone__isla"><i></i></div>
+              <div class="iphone__estado"><b>9:41</b><span>{_ICONOS_ESTADO}</span></div>
+              <div class="hist__cab"><span class="iphone__volver">{_CHEVRON}</span>{MARCA}<span><b>{H["negocio"]}</b><small>{H["linea"]}</small></span><span class="iphone__acc">{_VIDEO}{_LLAMADA}</span></div>
+              <div class="hist__pantalla">{pantallas}</div>
+              <div class="iphone__escribir"><span class="iphone__mas">+</span><span class="iphone__campo">Mensaje</span>{_CAMARA}{_MICRO}</div>
+              <div class="iphone__inicio"></div>
+            </div></div>
           </div>
         </div>
       </div>
