@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=31';
+import * as db from './datos.js?v=32';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
 import * as flujo from './bot-flujo.js?v=3';
 
@@ -34,14 +34,29 @@ const enlaceWa = (tel, texto, clase, contenido, extra = '') => {
   return url ? `<a class="${clase}" href="${url}" target="_blank" rel="noopener" ${extra}>${contenido}</a>`
     : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${contenido}</button>`;
 };
-/** Abre WhatsApp en otra pestaña. Si el navegador lo bloquea, el aviso trae el botón «Abrir WhatsApp». */
-function abrirWa(tel, texto, avisoTexto = 'Tu navegador no abrió WhatsApp.', error = false) {
+/** Botón que envía por WhatsApp desde la plataforma (no abre WhatsApp); sin teléfono válido, apagado. */
+const botonWa = (tel, clase, contenido, extra = '') => db.waNumero(tel)
+  ? `<button type="button" class="${clase}" ${extra}>${contenido}</button>`
+  : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${contenido}</button>`;
+/** Cuenta real sin WhatsApp conectado: se explica (nunca se abre WhatsApp solo) y, como segunda opción, se ofrece
+ *  mandarlo desde el celular. alTocar: lo que se marca si elige esa opción (p. ej. la cotización como enviada). */
+function avisoSinConectar(tel, texto, alTocar) {
   const url = wa(tel, texto);
-  if (!url) { aviso(SIN_TEL, true); return false; }
-  const w = window.open(url, '_blank');
-  if (w) { try { w.opener = null; } catch (_) { /* otra página */ } return true; }
-  aviso(avisoTexto, error, null, { texto: 'Abrir WhatsApp', href: url });
-  return false;
+  aviso('Conecta tu WhatsApp en Ajustes para enviar desde aquí.', true, null,
+    [{ texto: 'Ir a Ajustes', href: '#/ajustes' }, url && { texto: 'Enviar desde mi celular', href: url, alTocar }]);
+}
+/** Texto para mandarlo desde el celular (wa.me): solo como opción cuando la cuenta todavía no conecta su WhatsApp. */
+function textoCelular(tipo, doc, { recordar = false } = {}) {
+  const x = db.contacto(doc.contacto_id);
+  const hola = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}.`;
+  const pagos = db.textoPagos(), conPagos = pagos ? `\n\n${pagos}` : '';
+  if (tipo === 'seguimiento') return db.mensajeParaCliente('seguimiento', doc.id).texto;
+  if (tipo === 'cotizacion') return `${hola} Te comparto la cotización #${doc.numero}: ${doc.servicio} por ${dinero(doc.monto)}. ¿Te parece bien?`;
+  if (recordar) {
+    const vencio = db.estadoCobro(doc).id === 'vencido';
+    return `${hola} Te recordamos el pago de ${dinero(doc.monto)} por ${doc.concepto} (factura ${db.numFactura(doc.numero)}), ${vencio ? 'que venció' : 'que vence'} el ${fechaCorta(doc.vence)}. ¡Gracias!${conPagos}`;
+  }
+  return `${hola} Te comparto el cobro ${db.numFactura(doc.numero)}: ${doc.concepto} por ${dinero(doc.monto)}, que vence el ${fechaCorta(doc.vence)}.${conPagos}`;
 }
 /** Lee la parte de la dirección sin romperse con un «%» suelto. */
 const decodificar = t => { try { return decodeURIComponent(t); } catch (_) { return t; } };
@@ -59,15 +74,18 @@ const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
 // ---------------------------------------------------------------- avisos y diálogos
 // Aviso abajo de la pantalla. Lo anuncian los lectores de pantalla (role status/alert).
 // error: sin la palomita verde y se queda más tiempo. deshacer: botón «Deshacer» que revierte la acción.
-// enlace: { texto, href } para un botón que abre otra página (p. ej. «Abrir WhatsApp» si el navegador bloqueó la ventana).
+// enlace: { texto, href, alTocar? } (o varios en una lista) para botones que llevan a otra pantalla del portal
+// (href «#/…», misma pestaña) o a otra página (pestaña nueva). alTocar: lo que se hace además al tocarlo.
 function aviso(texto, error = false, deshacer = null, enlace = null) {
   document.querySelectorAll('.aviso').forEach(v => v.remove());   // uno a la vez
+  const enlaces = (Array.isArray(enlace) ? enlace : [enlace]).filter(Boolean);
   const t = document.createElement('div'); t.className = `aviso${error ? ' aviso--error' : ''}`;
   t.setAttribute('role', error ? 'alert' : 'status');
-  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>${deshacer ? '<button type="button" class="aviso__deshacer">Deshacer</button>' : ''}${enlace ? `<a class="aviso__deshacer" href="${esc(enlace.href)}" target="_blank" rel="noopener">${esc(enlace.texto)}</a>` : ''}`;
+  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>${deshacer ? '<button type="button" class="aviso__deshacer">Deshacer</button>' : ''}${enlaces.map(e =>
+    `<a class="aviso__deshacer" href="${esc(e.href)}"${e.href.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${esc(e.texto)}</a>`).join('')}`;
   document.body.append(t); requestAnimationFrame(() => t.classList.add('visible'));
   const cerrar = () => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); };
-  let reloj = setTimeout(cerrar, error || deshacer || enlace ? 7000 : 4000);
+  let reloj = setTimeout(cerrar, error || deshacer || enlaces.length ? 7000 : 4000);
   // mientras el mouse o el foco (teclado) están encima, no se va
   const pausar = () => clearTimeout(reloj);
   const seguir = () => { clearTimeout(reloj); if (!t.matches(':hover') && !t.contains(document.activeElement)) reloj = setTimeout(cerrar, 2500); };
@@ -76,7 +94,7 @@ function aviso(texto, error = false, deshacer = null, enlace = null) {
   t.addEventListener('focusin', pausar);
   t.addEventListener('focusout', () => setTimeout(seguir, 0));
   if (deshacer) t.querySelector('button.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); deshacer(); });
-  if (enlace) t.querySelector('a.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); });
+  t.querySelectorAll('a.aviso__deshacer').forEach((a, j) => a.addEventListener('click', () => { clearTimeout(reloj); cerrar(); enlaces[j].alTocar?.(); }));
 }
 let numDialogo = 0;
 /** Diálogo con formulario. Devuelve el <dialog> (para enlazar algo más, como una lista que depende de otra). */
@@ -242,12 +260,12 @@ V.cotizaciones = () => {
       const x = db.contacto(q.contacto_id); const dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
       const atrasada = dias >= 2 && ['contactado', 'cotizado'].includes(q.etapa);
       const porEnviar = ['nuevo', 'contactado'].includes(q.etapa);
-      const nombre = x.nombre.split(' ')[0];
-      // sin precio (p. ej. llegó del formulario de la página) no se puede enviar: primero ponerle precio
+      // sin precio (p. ej. llegó del formulario de la página) no se puede enviar: primero ponerle precio.
+      // «Enviar» y «Seguir» salen desde la plataforma (ver mandarAlChat): no abren WhatsApp.
       const boton = porEnviar && !q.monto ? `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>`
         : porEnviar
-        ? enlaceWa(x.telefono, `Hola ${nombre}, te saluda ${db.negocio().nombre}. Te comparto la cotización #${q.numero}: ${q.servicio} por ${dinero(q.monto)}. ¿Te parece bien? Si quieres, la agendamos.`, 'btn btn--mini', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Enviar la cotización por WhatsApp: pasa sola a Cotizado"`)
-        : atrasada ? enlaceWa(x.telefono, `Hola ${nombre}, te escribo de ${db.negocio().nombre} para saber si pudiste revisar la cotización #${q.numero} (${q.servicio}). ¿Te ayudo con algo?`, 'btn btn--mini', `${I.wa} Seguir`, `data-seguir="${q.id}"`) : '';
+        ? botonWa(x.telefono, 'btn btn--mini', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Enviar la cotización por WhatsApp con los botones Aceptar, Rechazar y Tengo una duda: pasa sola a Cotizado"`)
+        : atrasada ? botonWa(x.telefono, 'btn btn--mini', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Escribirle por WhatsApp para retomar la cotización"`) : '';
       return `<article class="tarj" draggable="true" data-id="${q.id}"><header><small class="mono">#${q.numero}</small>${atrasada ? `<span class="pill pill--pronto">${dias} días sin respuesta</span>` : ''}<button class="tarj__editar" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></header>
         <b>${esc(x.nombre)}</b><p>${esc(q.servicio)}</p><footer><b>${dinero(q.monto)}</b>${boton}</footer>
         <select class="tarj__mover" data-mover="${q.id}" aria-label="Mover a">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></article>`;
@@ -264,11 +282,9 @@ V.cobros = () => {
   const R = db.resumen();
   const filas = db.cobros().map(cb => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
-    const pagos = db.textoPagos();
-    const msg = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}. Te recordamos el pago de ${dinero(cb.monto)} por ${cb.concepto} (factura ${db.numFactura(cb.numero)}), ${e.id === 'vencido' ? `que venció el ${fechaCorta(cb.vence)}` : `que vence el ${fechaCorta(cb.vence)}`}. ¡Gracias!${pagos ? `\n\n${pagos}` : ''}`;
     return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
-        : `${enlaceWa(x.telefono, msg, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
+        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
     <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
@@ -326,7 +342,9 @@ function burbuja(m, previo) {
     : m.estado === 'fallido' ? '<span class="burb__fallo" title="Meta no entregó este mensaje">No se entregó</span>'
     : `<span class="burb__visto${m.estado === 'leido' ? ' burb__visto--leido' : ''}" title="${{ enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído' }[m.estado] || 'Enviado'}">${m.estado === 'entregado' || m.estado === 'leido' ? '✓✓' : '✓'}</span>`;
   const clases = ['burb', `burb--${m.dir}`, m.origen === 'bot' ? 'burb--bot' : '', m.estado === 'fallido' ? 'burb--fallo' : '', junto ? 'burb--junto' : ''].filter(Boolean).join(' ');
-  return `<div class="${clases}">${junto ? '' : quien}<p>${esc(m.texto).replace(/\n/g, '<br>')}</p><small>${horaDe(m.fecha)} ${estado}</small></div>`;
+  // los botones con que le llegó (cotización o cobro enviados desde el portal): así los ve el cliente
+  const botones = m.botones?.length ? `<span class="burb__botones" aria-label="Botones del mensaje">${m.botones.map(b => `<span>${esc(b)}</span>`).join('')}</span>` : '';
+  return `<div class="${clases}">${junto ? '' : quien}<p>${esc(m.texto).replace(/\n/g, '<br>')}</p>${botones}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
 }
 
 function hiloDe(c) {
@@ -349,7 +367,8 @@ function rapidas() {
 V.conversaciones = (abierta) => {
   const convs = db.conversaciones();
   const N = db.negocio();
-  const real = db.enModoReal() && N.whatsapp_conectado;   // chats reales: se responde desde aquí
+  const envio = db.modoEnvio();                 // 'api' | 'demo' | 'sin-conectar'
+  const real = envio === 'api';                 // chats reales: se responde desde aquí
   const estadoWa = N.whatsapp_conectado
     ? `<span class="cab-chat__estado cab-chat__estado--ok">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>`
     : `<span class="cab-chat__estado">${I.wa}<span><b>${db.enModoReal() ? 'WhatsApp sin conectar.' : 'Chats de ejemplo.'}</b> Conecta tu número y tus chats llegan aquí; sigues usándolo en tu celular.</span><a class="btn btn--verde btn--mini" href="#/ajustes">Conectar</a></span>`;
@@ -370,9 +389,24 @@ V.conversaciones = (abierta) => {
   const pausado = actual.bot_pausado_hasta && new Date(actual.bot_pausado_hasta) > new Date();
   const chips = [];
   if (real) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de WhatsApp, puedes escribir libremente hasta 24 h después del último mensaje del cliente">${I.reloj} Puedes responder · quedan ${quedan} h</span>`
-    : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje">${I.reloj} Ventana cerrada · responde desde tu celular</span>`);
+    : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con un mensaje aprobado">${I.reloj} Ventana cerrada · retoma con un mensaje aprobado</span>`);
   if (B.activo) chips.push(`<button class="chip2 chip2--btn${pausado ? ' chip2--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? 'El bot no responde en este chat hasta ' + horaDe(actual.bot_pausado_hasta) : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot} ${pausado ? 'Bot pausado · reanudar' : 'Bot activo · pausar'}</button>`);
 
+  // cómo sale lo que se escribe: 'api' (dentro de las 24 h), 'plantilla' (fuera: solo el mensaje para retomar),
+  // 'demo' (se simula aquí) o 'sin-conectar' (hay que conectar el WhatsApp). Nunca se abre WhatsApp solo.
+  const chatModo = real ? (abierto24 ? 'api' : 'plantilla') : envio;
+  const PISTA = {
+    api: 'Escribe un mensaje… (Enter para enviar)',
+    plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
+    demo: 'Escribe un mensaje… (demostración: se queda en este chat)',
+    'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
+  };
+  const u = ultimoDe(actual);
+  const yaRetomado = u.dir === 'out' && u.tipo === 'template';   // ya le mandaste el mensaje para retomar: falta que responda
+  const retomar = chatModo !== 'plantilla' ? '' : `<div class="chat2__retomar" role="note">${I.reloj}
+      <span><b>${yaRetomado ? 'Ya le enviaste el mensaje para retomar el chat.' : 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla.'}</b>
+        <small>${yaRetomado ? 'Cuando te responda, podrás escribirle libremente por 24 h.' : `Le llegará: «${esc(db.mensajeParaCliente('retomar', x.id).texto)}» Cuando responda, podrás escribirle libremente.`}</small></span>
+      <button type="button" class="btn btn--verde btn--mini" id="retomar-chat">${yaRetomado ? 'Enviarlo otra vez' : 'Enviar mensaje para retomar el chat'}</button></div>`;
   const r = rapidas();
   return `<div class="cab-chat"><h1>Conversaciones</h1>${estadoWa}</div>
     <div class="bandeja2">
@@ -393,14 +427,15 @@ V.conversaciones = (abierta) => {
           <span class="chat2__chips">${chips.join('')}</span></header>
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
+        ${retomar}
         <form class="chat2__escribir" id="escribir">
           ${r.length ? `<details class="rapidas"><summary title="Respuestas rápidas">${I.rayo}<span>Rápidas</span></summary>
             <div class="rapidas__menu">${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}"><b>${esc(t)}</b><small>${esc(txt.split('\n')[0])}</small></button>`).join('')}</div></details>` : ''}
-          <textarea name="texto" rows="1" maxlength="4096" placeholder="${real && abierto24 ? 'Escribe un mensaje… (Enter para enviar)' : 'Escribe un mensaje… se abrirá WhatsApp'}" aria-label="Mensaje"></textarea>
+          <textarea name="texto" rows="1" maxlength="4096" placeholder="${esc(PISTA[chatModo])}" title="${esc(PISTA[chatModo])}" aria-label="Mensaje"></textarea>
           <button class="chat2__enviar" aria-label="Enviar">${I.flecha}</button>
         </form>
         <input type="hidden" id="chat-tel" value="${esc(x.telefono)}"><input type="hidden" id="chat-id" value="${esc(actual.id)}"><input type="hidden" id="chat-contacto" value="${esc(x.id)}">
-        <input type="hidden" id="chat-modo" value="${real && abierto24 ? 'api' : 'celular'}">
+        <input type="hidden" id="chat-modo" value="${chatModo}">
       </section>
       ${fichaCliente(x)}</div>`;
 };
@@ -853,32 +888,42 @@ function enlazar(vista) {
       const q = db.crearCotizacion(d);
       if (d.enviar) mandarAlChat('cotizacion', q.id); else { aviso('Cotización creada'); render(); }
     }, enChat() ? 'Crear' : 'Guardar');
-  // Manda una cotización o un cobro al chat abierto: con WhatsApp conectado y dentro de las 24 h sale con
-  // botones; si no (demostración, sin conectar o ventana cerrada), se abre WhatsApp con el texto escrito.
-  async function mandarAlChat(tipo, id) {
-    const esCobro = tipo === 'cobro';
-    const doc = (esCobro ? db.cobros() : db.cotizaciones()).find(c => c.id === id), x = db.contacto(doc.contacto_id);
-    const hola = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}.`;
-    const pagos = db.textoPagos();
-    const texto = esCobro
-      ? `${hola} Te comparto el cobro ${db.numFactura(doc.numero)}: ${doc.concepto} por ${dinero(doc.monto)}, que vence el ${fechaCorta(doc.vence)}.${pagos ? `\n\n${pagos}` : ''}`
-      : `${hola} Te comparto la cotización #${doc.numero}: ${doc.servicio} por ${dinero(doc.monto)}. ¿Te parece bien?`;
-    const listo = esCobro ? 'Cobro enviado' : 'Cotización enviada: pasó a Cotizado';
-    if ($('#chat-modo')?.value !== 'api') {
-      // si el navegador bloquea la ventana, el aviso trae «Abrir WhatsApp» (y no se marca como enviado)
-      if (!abrirWa(x.telefono, texto, esCobro ? 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar el cobro.' : 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar la cotización.')) return redibujar();
-      if (esCobro) db.marcarRecordatorio(id); else db.enviarCotizacion(id);
-      aviso(listo); return redibujar();
+  // Manda al cliente una cotización, un cobro o un seguimiento ('cotizacion' | 'cobro' | 'seguimiento'), desde el chat,
+  // la ficha, el tablero o Cobros. Todo sale desde la plataforma; nunca se abre WhatsApp solo:
+  //  - cuenta real con WhatsApp conectado: por la API, sin importar las 24 h (el servidor manda el mensaje con
+  //    botones dentro de la ventana o el aprobado por Meta fuera de ella; si ese todavía no está aprobado, lo explica);
+  //  - demostración: se simula aquí mismo (aparece en el chat del cliente, con sus botones);
+  //  - cuenta real sin conectar: aviso para conectar y, como segunda opción, «Enviar desde mi celular».
+  async function mandarAlChat(tipo, id, { recordar = false } = {}) {
+    const esCobro = tipo === 'cobro', esSeguir = tipo === 'seguimiento';
+    const doc = (esCobro ? db.cobros() : db.cotizaciones()).find(c => c.id === id); if (!doc) return;
+    const x = db.contacto(doc.contacto_id);
+    // fuera del chat (tablero, Cobros), el aviso lleva a la conversación donde quedó el mensaje
+    const verChat = cid => (!cid || enChat() ? null : { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(cid)}` });
+    const botones = esCobro ? 'Formas de pago, Ya pagué y Tengo una duda' : 'Aceptar, Rechazar y Tengo una duda';
+    const envio = db.modoEnvio();
+    if (envio === 'demo') {
+      const { conv } = db.simularEnvio(x.id, tipo, id);
+      aviso(esSeguir ? 'Seguimiento enviado (demostración): ya aparece en su chat.'
+        : `${esCobro ? 'Enviado' : 'Enviada'} (demostración): así le llega a tu cliente, con los botones ${botones}.`, false, null, verChat(conv));
+      return redibujar();
     }
-    aviso(esCobro ? 'Enviando el cobro…' : 'Enviando la cotización…');
-    const r = await db.enviarAlChat($('#chat-id').value, tipo, id);
-    if (r.error) {
-      // fuera de las 24 h: se ofrece mandarlo desde WhatsApp (después de esperar, el navegador suele bloquear la ventana)
-      const url = r.fuera24h ? wa(x.telefono, texto) : '';
-      redibujar();
-      return aviso(r.error, true, null, url ? { texto: 'Abrir WhatsApp', href: url } : null);
+    if (envio === 'sin-conectar') {
+      avisoSinConectar(x.telefono, textoCelular(tipo, doc, { recordar }), () => {
+        if (esCobro) db.marcarRecordatorio(id); else if (esSeguir) db.marcarSeguimiento(id); else db.enviarCotizacion(id);
+        redibujar();
+      });
+      return redibujar();
     }
-    aviso(esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó' : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat'); redibujar();
+    aviso(esCobro ? 'Enviando el cobro…' : esSeguir ? 'Enviando el seguimiento…' : 'Enviando la cotización…');
+    const r = await db.enviarAlCliente(x.id, tipo, id);
+    redibujar();
+    // plantilla en revisión o rechazada, número sin permiso, etc.: se explica aquí (no se abre WhatsApp)
+    if (r.error) return aviso(r.error, true);
+    const listo = esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó.'
+      : esSeguir ? (r.plantilla ? 'Seguimiento enviado con el mensaje para retomar el chat (pasaron más de 24 h).' : 'Seguimiento enviado.')
+      : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat.';
+    aviso(r.plantilla && !esSeguir ? `${listo} Como pasaron más de 24 h, salió con el mensaje aprobado por WhatsApp.` : listo, false, null, verChat(r.conversacion_id));
   }
   $$('[data-cot-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.cotChat); }));
   $$('[data-cob-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.cobChat); }));
@@ -925,9 +970,10 @@ function enlazar(vista) {
       () => { db.marcarPendiente(cb.id); aviso('Listo: el cobro vuelve a estar pendiente'); render(); }, 'Marcar pendiente');
   }));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
-  $$('[data-recordar]').forEach(a => a.addEventListener('click', () => { db.marcarRecordatorio(a.dataset.recordar); setTimeout(() => { aviso('Recordatorio registrado'); render(); }, 300); }));
-  $$('[data-seguir]').forEach(a => a.addEventListener('click', () => { db.marcarSeguimiento(a.dataset.seguir); setTimeout(() => { aviso('Seguimiento registrado'); render(); }, 300); }));
-  $$('[data-enviar-cot]').forEach(a => a.addEventListener('click', () => { db.enviarCotizacion(a.dataset.enviarCot); setTimeout(() => { aviso('Cotización enviada: pasó a Cotizado'); render(); }, 300); }));
+  // Cobros («Recordar») y tablero de Cotizaciones («Enviar», «Seguir»): salen desde la plataforma, como desde el chat
+  $$('[data-recordar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.recordar, { recordar: true }); }));
+  $$('[data-seguir]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('seguimiento', b.dataset.seguir); }));
+  $$('[data-enviar-cot]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.enviarCot); }));
   $$('[data-escribir]').forEach(a => a.addEventListener('click', () => { if (db.escribioCliente(a.dataset.escribir)) setTimeout(() => { aviso('Su cotización pasó a Contactado'); redibujar(); }, 300); }));
   $$('[data-auto]').forEach(b => b.addEventListener('click', () => { const a = db.alternarAutomatizacion(b.dataset.auto); aviso(`${a.nombre}: ${a.activa ? 'activada' : 'pausada'}`); render(); }));
 
@@ -958,21 +1004,29 @@ function enlazar(vista) {
       e.preventDefault();
       const texto = campoTexto.value.trim();
       if (!texto) return;
-      // Demostración, sin conectar o fuera de las 24 h: se abre WhatsApp en el celular con el mensaje escrito.
-      if ($('#chat-modo').value !== 'api') {
-        // si no se abrió (bloqueado o sin teléfono), el borrador se queda y el aviso trae «Abrir WhatsApp»
-        if (!abrirWa($('#chat-tel').value, texto, 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar el mensaje.')) return;
+      const modoChat = $('#chat-modo').value, contactoChat = $('#chat-contacto').value;
+      // Demostración: el mensaje se agrega al chat (simulado), sin abrir WhatsApp.
+      if (modoChat === 'demo') {
+        const { movio } = db.simularEnvio(contactoChat, 'texto', null, texto);
         campoTexto.value = ''; crecer();
-        if (db.escribioCliente($('#chat-contacto').value)) { aviso('Su cotización pasó a Contactado'); redibujar(); }
-        return;
+        if (movio) aviso('Su cotización pasó a Contactado');
+        return redibujar();
       }
-      const chat = $('#chat-id').value, contactoId = $('#chat-contacto').value, telChat = $('#chat-tel').value;
+      // Cuenta real sin WhatsApp conectado: se explica; desde el celular solo si lo elige (el borrador se queda).
+      if (modoChat === 'sin-conectar') {
+        return avisoSinConectar($('#chat-tel').value, texto, () => { if (db.escribioCliente(contactoChat)) redibujar(); });
+      }
+      // Fuera de las 24 h: WhatsApp no deja mandar texto libre; el borrador se queda para cuando responda.
+      if (modoChat === 'plantilla') {
+        aviso('Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Toca «Enviar mensaje para retomar el chat».', true);
+        return $('#retomar-chat')?.focus();
+      }
+      const chat = $('#chat-id').value, contactoId = contactoChat;
       const boton = $('.chat2__enviar', escribir); boton.disabled = true; campoTexto.disabled = true;
       const r = await db.enviarMensaje(chat, texto);
       if (r.error) {
         if (boton.isConnected) { boton.disabled = false; campoTexto.disabled = false; }
-        const url = r.fuera24h ? wa(telChat, texto) : '';
-        return aviso(r.error, true, null, url ? { texto: 'Abrir WhatsApp', href: url } : null);
+        return aviso(r.error, true);
       }
       // solo si de verdad salió: su cotización pasa a Contactado (el servidor ya lo guardó y lo anotó)
       db.escribioCliente(contactoId, { soloLocal: true });
@@ -982,6 +1036,18 @@ function enlazar(vista) {
       redibujar();
     });
   }
+  // Fuera de las 24 h: el mensaje aprobado para retomar la conversación (plantilla retomar_conversacion)
+  const retomarChat = $('#retomar-chat');
+  if (retomarChat) retomarChat.addEventListener('click', async () => {
+    const chat = $('#chat-id').value, contactoId = $('#chat-contacto').value;
+    retomarChat.disabled = true;
+    aviso('Enviando el mensaje para retomar el chat…');
+    const r = await db.enviarMensaje(chat, '', { retomar: true });
+    if (r.error) { if (retomarChat.isConnected) retomarChat.disabled = false; return aviso(r.error, true); }
+    db.escribioCliente(contactoId, { soloLocal: true });   // el servidor ya movió sus cotizaciones
+    aviso('Mensaje enviado. Cuando te responda, podrás escribirle libremente por 24 h.');
+    redibujar();
+  });
   const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
   const chatId = $('#chat-id');
   if (chatId) {

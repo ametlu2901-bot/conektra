@@ -512,34 +512,111 @@ export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexist
 /** Ventana de 24 h de Meta: dentro de ella se responde con texto libre; fuera, solo con plantilla aprobada. */
 export const dentroDe24h = conv => !!conv.ultimo_entrante && Date.now() - new Date(conv.ultimo_entrante) < 24 * 36e5;
 
+/**
+ * Cómo sale lo que se le manda a un cliente. Nunca se abre WhatsApp solo:
+ *  - 'api': cuenta real con WhatsApp conectado → siempre por la plataforma (whatsapp-enviar decide si va con
+ *    botones dentro de las 24 h o con el mensaje aprobado por Meta fuera de ellas);
+ *  - 'demo': demostración → se simula aquí mismo (aparece en el chat del cliente);
+ *  - 'sin-conectar': cuenta real sin WhatsApp → se pide conectarlo (y se ofrece enviarlo desde el celular).
+ */
+export const modoEnvio = () => (modo !== 'real' ? 'demo' : D.negocio.whatsapp_conectado ? 'api' : 'sin-conectar');
+
 // Errores de Meta que el dueño puede resolver: se explican en vez de «inténtalo otra vez».
 const ERRORES_META = {
   131030: 'Tu WhatsApp es el número de prueba de Meta y solo puede escribir a los números autorizados (hasta 5). Agrega este número en Meta o conecta tu número real.',
-  131047: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, escríbele desde tu celular.',
+  131047: 'Pasaron más de 24 horas desde su último mensaje: WhatsApp solo deja escribirle con un mensaje aprobado. Toca «Enviar mensaje para retomar el chat».',
+  132001: 'WhatsApp no encontró el mensaje aprobado en tu cuenta. Vuelve a conectar tu número en Ajustes para crearlo otra vez.',
   190: 'La conexión con WhatsApp venció. Vuelve a conectar tu número en Ajustes.',
 };
+// El error que se muestra: el de Meta explicado, el del servidor si está escrito para el dueño, o uno genérico.
+const errorDeEnvio = (r, generico) => ERRORES_META[r.meta_code] || (r.error && !/^Error|Meta \d/.test(r.error) ? r.error : generico);
+const FUERA_24H = 'Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con una plantilla. Toca «Enviar mensaje para retomar el chat».';
 
-/** Mandar al chat una cotización (botones «Aceptar / Rechazar / Tengo una duda») o un cobro
- *  (botones «Formas de pago / Ya pagué / Tengo una duda»). Al salir, la cotización pasa a «Cotizado». */
-export async function enviarAlChat(conversacion_id, tipo, id) {
-  await guardando.get(id);   // si se acaba de crear, espera a que la base lo tenga
-  const r = await llamar('whatsapp-enviar', { conversacion_id, [tipo === 'cobro' ? 'cobro_id' : 'cotizacion_id']: id });
-  if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, mándaselo desde tu celular.', fuera24h: true };
-  if (!r.ok) return { error: ERRORES_META[r.meta_code] || r.error && !/^Error|Meta \d/.test(r.error) && r.error || 'No se pudo enviar. Inténtalo otra vez.' };
-  const conv = D.conversaciones.find(c => c.id === conversacion_id);
-  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto: r.texto, fecha: new Date().toISOString(), local: true });
-  if (tipo === 'cobro') marcarRecordatorio(id); else enviarCotizacion(id);
-  return { ok: true };
+/* Lo que le llega al cliente: el mismo texto de las plantillas del servidor (supabase/functions/_compartido/plantillas.ts)
+   y sus botones. Se usa en la demostración (para mostrar cómo le llega) y en la vista previa de «retomar». */
+const BOTONES = { cotizacion: ['Aceptar', 'Rechazar', 'Tengo una duda'], cobro: ['Formas de pago', 'Ya pagué', 'Tengo una duda'] };
+const pila = nombre => { const p = String(nombre ?? '').trim().split(/\s+/)[0] || ''; return /\p{L}/u.test(p) ? p : '👋'; };
+const dineroExacto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fechaLarga = d => new Date(d + 'T12:00:00').toLocaleDateString('es-PA', { day: 'numeric', month: 'long', ...(d.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) });
+/** Texto y botones de lo que se le manda al cliente: 'cotizacion' | 'cobro' | 'seguimiento' (ref = su id) o 'retomar' (ref = id del cliente). */
+export function mensajeParaCliente(tipo, ref) {
+  const N = D.negocio;
+  if (tipo === 'retomar') {
+    return { texto: `Hola ${pila(contacto(ref).nombre)}, te escribe ${N.nombre} para darle seguimiento a tu consulta. Respóndenos este mensaje y te atendemos por aquí.`, botones: [] };
+  }
+  if (tipo === 'cobro') {
+    const cb = D.cobros.find(x => x.id === ref); if (!cb) return null;
+    return { texto: `Hola ${pila(contacto(cb.contacto_id).nombre)}, te saluda ${N.nombre}. Te compartimos el cobro ${numFactura(cb.numero)}: ${cb.concepto}, por ${dineroExacto(cb.monto)}, que vence el ${fechaLarga(cb.vence)}. Abajo puedes ver las formas de pago.`, botones: BOTONES.cobro };
+  }
+  const q = D.cotizaciones.find(x => x.id === ref); if (!q) return null;
+  const x = contacto(q.contacto_id);
+  if (tipo === 'seguimiento') {
+    return { texto: `Hola ${x.nombre.split(' ')[0]}, te escribo de ${N.nombre} para saber si pudiste revisar la cotización #${q.numero} (${q.servicio}). ¿Te ayudo con algo?`, botones: [] };
+  }
+  return { texto: `Hola ${pila(x.nombre)}, te saluda ${N.nombre}. Te compartimos la cotización #${q.numero}: ${q.servicio}, por un total de ${dineroExacto(q.monto)}. ¿Te parece bien?`, botones: BOTONES.cotizacion };
 }
 
-/** Responder desde la bandeja (sale por el WhatsApp del negocio). */
-export async function enviarMensaje(conversacion_id, texto) {
-  const r = await llamar('whatsapp-enviar', { conversacion_id, texto });
-  if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, escríbele desde tu celular.', fuera24h: true };
-  if (!r.ok) return { error: ERRORES_META[r.meta_code] || 'No se pudo enviar el mensaje. Inténtalo otra vez.' };
+/** Lo enviado aparece enseguida en el chat del cliente (lo crea si todavía no estaba). Devuelve el chat. */
+function anotarEnChat(conversacion_id, contacto_id, mensaje) {
+  let conv = (conversacion_id && D.conversaciones.find(c => c.id === conversacion_id)) || D.conversaciones.find(c => c.contacto_id === contacto_id);
+  if (!conv) {
+    // chat nuevo (el cliente nunca había escrito): misma forma que los demás; ya tiene todos sus mensajes
+    conv = { id: conversacion_id || id(), contacto_id, no_leidos: 0, mensajes: [], ...(modo === 'real' ? { cargada: true, ultimo_entrante: null } : {}) };
+    D.conversaciones.push(conv);
+  }
+  conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', fecha: new Date().toISOString(), ...(modo === 'real' ? { local: true } : {}), ...mensaje });
+  return conv;
+}
+
+/**
+ * Mandar al cliente por WhatsApp (función whatsapp-enviar) una cotización (botones «Aceptar / Rechazar / Tengo una
+ * duda»), un cobro (botones «Formas de pago / Ya pagué / Tengo una duda») o un seguimiento de su cotización.
+ * El servidor elige: dentro de las 24 h, mensaje con botones (o el texto del seguimiento); fuera, el mensaje
+ * aprobado por Meta. La cotización pasa a «Cotizado» (lo guarda el servidor). Devuelve { ok, plantilla, conversacion_id } o { error }.
+ */
+export async function enviarAlCliente(contacto_id, tipo, ref) {
+  await guardando.get(ref);   // si se acaba de crear, espera a que la base lo tenga
+  const cuerpo = { contacto_id };
+  if (tipo === 'cobro') cuerpo.cobro_id = ref;
+  else if (tipo === 'cotizacion') cuerpo.cotizacion_id = ref;
+  else Object.assign(cuerpo, { texto: mensajeParaCliente('seguimiento', ref).texto, retomar: true });
+  const r = await llamar('whatsapp-enviar', cuerpo);
+  if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar. Inténtalo otra vez.'), codigo: r.codigo };
+  const conv = anotarEnChat(r.conversacion_id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: r.plantilla ? 'template' : 'interactive', botones: BOTONES[tipo] });
+  if (tipo === 'cobro') marcarRecordatorio(ref);
+  else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
+  else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }
+  return { ok: true, plantilla: !!r.plantilla, conversacion_id: conv.id };
+}
+
+/** Responder desde la bandeja (sale por el WhatsApp del negocio). Con retomar: fuera de las 24 h manda el mensaje
+ *  aprobado para retomar la conversación (texto puede ir vacío). */
+export async function enviarMensaje(conversacion_id, texto, { retomar = false } = {}) {
+  const r = await llamar('whatsapp-enviar', { conversacion_id, ...(texto ? { texto } : {}), ...(retomar ? { retomar: true } : {}) });
+  if (r.requiere_plantilla) return { error: FUERA_24H, fuera24h: true };
+  if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar el mensaje. Inténtalo otra vez.'), codigo: r.codigo };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
-  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto, fecha: new Date().toISOString(), local: true });
-  return { ok: true };
+  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', tipo: r.plantilla ? 'template' : 'text', texto: r.texto ?? texto, fecha: new Date().toISOString(), local: true });
+  return { ok: true, plantilla: !!r.plantilla };
+}
+
+/**
+ * Demostración: el envío se simula dentro de la plataforma (no se abre WhatsApp). El mensaje aparece en el chat del
+ * cliente con sus botones y la cotización o el cobro quedan como enviados. tipo: 'cotizacion' | 'cobro' |
+ * 'seguimiento' (ref = su id) o 'texto' (texto escrito en el chat). Devuelve { conv, movio } (movio: alguna
+ * cotización pasó a Contactado).
+ */
+export function simularEnvio(contacto_id, tipo, ref, texto) {
+  if (modo !== 'demo') return { conv: null, movio: false };
+  const m = tipo === 'texto' ? { texto, botones: [] } : mensajeParaCliente(tipo, ref);
+  if (!m) return { conv: null, movio: false };
+  const conv = anotarEnChat(null, contacto_id, { texto: m.texto, ...(m.botones.length ? { botones: m.botones } : {}) });
+  let movio = false;
+  if (tipo === 'cotizacion') enviarCotizacion(ref);
+  else if (tipo === 'cobro') marcarRecordatorio(ref);
+  else { if (tipo === 'seguimiento') marcarSeguimiento(ref); movio = escribioCliente(contacto_id); }
+  guardar();
+  return { conv: conv.id, movio };
 }
 
 /** Pausar (12 h) o reanudar el bot en un chat: para atender tú sin que el bot se meta. */
@@ -765,11 +842,12 @@ export function escribioCliente(contacto_id, { soloLocal = false } = {}) {
   if (movio) guardar();
   return movio;
 }
-/** Le enviaste la cotización: pasa a «Cotizado» (si ya iba más adelante, solo cuenta como contacto). */
-export function enviarCotizacion(qid) {
+/** Le enviaste la cotización: pasa a «Cotizado» (si ya iba más adelante, solo cuenta como contacto).
+ *  soloLocal: salió por la función whatsapp-enviar, que ya la movió y lo anotó en la base. */
+export function enviarCotizacion(qid, { soloLocal = false } = {}) {
   const q = D.cotizaciones.find(x => x.id === qid); if (!q) return;
-  if (AVANCE.indexOf(q.etapa) < AVANCE.indexOf('cotizado') && q.etapa !== 'perdido') moverSola(q, 'cotizado', 'le enviaste la cotización');
-  else { q.ultimo_contacto = new Date().toISOString(); enSupabase(sb?.from('cotizaciones').update({ ultimo_contacto: q.ultimo_contacto }).eq('id', qid)); }
+  if (AVANCE.indexOf(q.etapa) < AVANCE.indexOf('cotizado') && q.etapa !== 'perdido') moverSola(q, 'cotizado', 'le enviaste la cotización', true, soloLocal);
+  else { q.ultimo_contacto = new Date().toISOString(); if (!soloLocal) enSupabase(sb?.from('cotizaciones').update({ ultimo_contacto: q.ultimo_contacto }).eq('id', qid)); }
   guardar();
 }
 /** Al cargar la demostración: las que llevan 15 días sin respuesta pasan a «Perdido» (en un negocio real lo hace el servidor). */

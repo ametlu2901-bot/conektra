@@ -452,6 +452,16 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .chat2__escribir { display: flex; align-items: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--linea); background: var(--papel); }
 .chat2__escribir textarea { flex: 1; min-height: 42px; max-height: 160px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--fondo-2); outline: 0; resize: none; font-size: .9rem; line-height: 1.45; }
 .chat2__escribir textarea:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .14); }
+/* fuera de las 24 h: aviso + botón «Enviar mensaje para retomar el chat» encima de la caja de escribir */
+.chat2__retomar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--linea); background: #fff8eb; color: #6b4708; font-size: .82rem; line-height: 1.4; }
+.chat2__retomar > svg { width: 16px; height: 16px; flex: none; color: #b57417; }
+.chat2__retomar > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.chat2__retomar small { color: #8a6a2e; font-size: .76rem; overflow-wrap: anywhere; }
+.chat2__retomar .btn { flex: none; }
+@media (max-width: 640px) { .chat2__retomar { flex-wrap: wrap; } .chat2__retomar .btn { width: 100%; justify-content: center; } }
+/* botones con que le llegó el mensaje al cliente (cotización / cobro) */
+.burb__botones { display: grid; gap: 4px; margin: 6px 0 2px; }
+.burb__botones span { padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 1px rgba(22, 122, 80, .14); color: #1f7cc2; font-size: .82rem; font-weight: 600; text-align: center; }
 .chat2__enviar { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; background: var(--tinta); color: #fff; cursor: pointer; }
 .chat2__enviar svg { width: 16px; height: 16px; }
 .chat2__enviar:disabled { opacity: .5; }
