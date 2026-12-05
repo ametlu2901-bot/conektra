@@ -26,7 +26,12 @@ function cargarSdk() {
     };
     const s = document.createElement('script');
     s.src = 'https://connect.facebook.net/es_LA/sdk.js'; s.async = true; s.defer = true; s.crossOrigin = 'anonymous';
-    s.onerror = () => { sdk = null; mal(new Error('No se pudo abrir la ventana de Meta. Revisa tu conexión o desactiva el bloqueador de anuncios para esta página.')); };
+    const fallo = () => { sdk = null; s.remove(); mal(new Error('No se pudo abrir la ventana de Meta. Revisa tu conexión o desactiva el bloqueador de anuncios para esta página.')); };
+    s.onerror = fallo;
+    // si el SDK nunca termina de arrancar, no se espera para siempre
+    const reloj = setTimeout(() => { if (!window.FB) fallo(); }, 30e3);
+    const listo = window.fbAsyncInit;
+    window.fbAsyncInit = () => { clearTimeout(reloj); listo(); };
     document.head.append(s);
   });
   return sdk;
@@ -40,13 +45,16 @@ const deFacebook = origen => { try { return /(^|\.)facebook\.com$/.test(new URL(
  * Abre el registro integrado y espera a que termine.
  * Devuelve { code, waba_id, phone_number_id, coexistencia } o lanza un Error con el motivo para mostrarlo.
  */
+// Si la ventana de Meta se queda abierta (o se cerró sin avisar), a los 3 minutos se deja de esperar.
+const TIEMPO_LIMITE = 3 * 60e3;
 export async function registroIntegrado() {
   const FB = await cargarSdk();
   return new Promise((ok, mal) => {
     let code = null, sesion = null, listo = false, espera = 0;
+    const limite = setTimeout(() => terminar('La ventana de Meta tardó demasiado o se cerró. Puedes intentarlo otra vez cuando quieras.'), TIEMPO_LIMITE);
     const terminar = (error, datos) => {
       if (listo) return;
-      listo = true; clearTimeout(espera); removeEventListener('message', oir);
+      listo = true; clearTimeout(espera); clearTimeout(limite); removeEventListener('message', oir);
       error ? mal(new Error(error)) : ok(datos);
     };
     const entregar = () => terminar(null, { code, ...(sesion ?? { waba_id: null, phone_number_id: null, coexistencia: true }) });

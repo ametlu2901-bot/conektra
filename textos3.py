@@ -6,8 +6,8 @@ Las integraciones se describen según su estado real (ver integraciones.py).
 
 ES = dict(
     lang="es", ruta="", otra_ruta="en/", otra="EN", otra_nombre="English",
-    titulo="Sistema para atender, cotizar y cobrar por WhatsApp en Panamá | Enlaza Studio",
-    descripcion="Enlaza Studio es el sistema para negocios en Panamá que atienden por WhatsApp: bandeja de chats, bot, cotizaciones y cobros con botones, y un resumen diario. Crea tu cuenta y conecta tu WhatsApp en minutos.",
+    titulo="CRM de WhatsApp en Panamá: atiende, cotiza y cobra | Enlaza Studio",
+    descripcion="Sistema para negocios en Panamá que atienden por WhatsApp: bandeja de chats, chatbot con menú, cotizaciones y cobros con botones. Prueba la demo gratis.",
     eslogan="Tu negocio, mejor conectado.",
     wa_msg="Hola Enlaza Studio, quiero saber más del sistema para mi negocio.",
 
@@ -219,7 +219,7 @@ ES = dict(
 EN = dict(
     lang="en", ruta="en/", otra_ruta="", otra="ES", otra_nombre="Español",
     titulo="Answer, quote and get paid on WhatsApp in Panama | Enlaza Studio",
-    descripcion="Enlaza Studio is the system for businesses in Panama that serve customers on WhatsApp: a shared inbox, a bot, quotes and payment requests with buttons, and a daily summary. Sign up and connect your WhatsApp in minutes.",
+    descripcion="Enlaza Studio is the system for businesses in Panama that serve customers on WhatsApp: a shared inbox, a bot, quotes and payment requests with buttons, and a daily summary. Try the demo.",
     eslogan="Your business, better connected.",
     wa_msg="Hi Enlaza Studio, I'd like to know more about the system for my business.",
 

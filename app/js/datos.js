@@ -183,6 +183,17 @@ export const correoUsuario = () => usuario?.email ?? '';
 export function cuandoFalle(fn) { alFallar = fn; }
 
 const DEMO = 'conektra-portal-sesion';
+// La marca de «estoy en la demostración» va en localStorage y, por si el navegador no deja guardar, también en memoria.
+let demoEnMemoria = false;
+const marcaDemo = () => { if (demoEnMemoria) return true; try { return localStorage.getItem(DEMO) === '1'; } catch (_) { return false; } };
+function ponerMarcaDemo(si) {
+  demoEnMemoria = si;
+  try { if (si) localStorage.setItem(DEMO, '1'); else localStorage.removeItem(DEMO); } catch (_) { /* sin almacenamiento: dura hasta recargar */ }
+}
+// Después del enlace de «olvidé mi contraseña»: si recarga, sigue en «contraseña nueva» (no entra sin cambiarla).
+const RECUPERAR = 'enlaza-recuperar';
+function marcaRecuperar(si) { try { if (si) sessionStorage.setItem(RECUPERAR, '1'); else sessionStorage.removeItem(RECUPERAR); } catch (_) {} }
+const enRecuperacion = () => { try { return sessionStorage.getItem(RECUPERAR) === '1'; } catch (_) { return false; } };
 const guardar = () => { if (modo !== 'demo') return; try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (_) { /* sin almacenamiento: los cambios duran hasta recargar */ } };
 function cargarDemo() {
   modo = 'demo';
@@ -205,7 +216,40 @@ async function cliente() {
   // servía en el mismo donde se pidió). Vuelve con #access_token=…; supabase-js lo lee y lo borra
   // antes de que las rutas del portal miren la dirección.
   sb = createClient(SUPABASE.url, SUPABASE.anonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+  // Se cerró la sesión (en otra pestaña, o venció y no se pudo renovar): a la pantalla de entrar.
+  // (dentro de este aviso no se puede llamar a supabase: se hace en el siguiente turno)
+  sb.auth.onAuthStateChange(evento => {
+    if (evento === 'SIGNED_OUT' && usuario && !saliendo) setTimeout(() => terminarSesion('Se cerró tu sesión. Vuelve a entrar.'), 0);
+  });
   return sb;
+}
+
+// ---------- sesión vencida o cerrada ----------
+let alSalir = () => {};
+let saliendo = false;
+/** La pantalla avisa cuando la sesión se cerró sola (recibe el motivo para mostrarlo al entrar). */
+export function cuandoSalga(fn) { alSalir = fn; }
+/** ¿El error es de sesión vencida? (401, JWT expirado o inválido) */
+const esVencida = e => !!e && (e.status === 401 || e.context?.status === 401 || ['PGRST301', 'PGRST302', 'PGRST303'].includes(e.code) || /jwt/i.test(e.message || ''));
+async function cerrarLocal() {
+  if (canal) { try { await sb.removeChannel(canal); } catch (_) {} canal = null; }
+  usuario = null; D = null; modo = 'demo';
+  marcaRecuperar(false);
+}
+async function terminarSesion(motivo) {
+  if (saliendo || !usuario) return;
+  saliendo = true;
+  try { await cerrarLocal(); await sb.auth.signOut({ scope: 'local' }); } catch (_) { /* ya estaba cerrada */ }
+  saliendo = false;
+  alSalir(motivo);
+}
+/** Si el error es de sesión vencida, intenta renovarla; si no se puede, sale. Devuelve true si salió. */
+async function revisarSesion(e) {
+  if (!esVencida(e) || !sb || !usuario) return false;
+  const { error } = await sb.auth.refreshSession().catch(err => ({ error: err }));
+  if (!error) return false;
+  await terminarSesion('Tu sesión venció. Vuelve a entrar.');
+  return true;
 }
 
 /**
@@ -218,7 +262,7 @@ export let errorDelEnlace = '';
 
 export async function iniciar() {
   // «Mira nuestro sistema» desde la página de Enlaza: /app/#demo abre la demostración directo.
-  if (location.hash === '#demo') { try { localStorage.setItem(DEMO, '1'); } catch (_) {} history.replaceState(null, '', location.pathname + '#/inicio'); }
+  if (location.hash === '#demo') { ponerMarcaDemo(true); history.replaceState(null, '', location.pathname + '#/inicio'); }
   const datosUrl = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
   if (datosUrl.get('error_code') || datosUrl.get('error')) {
     errorDelEnlace = datosUrl.get('error_code') === 'otp_expired'
@@ -230,18 +274,21 @@ export async function iniciar() {
   const vieneDelCorreo = location.hash.includes('access_token=') || location.search.includes('code=');
   // ¿Es el enlace de «olvidé mi contraseña»? (se lee antes de que supabase-js borre la dirección)
   const esRecuperar = /type=recovery/.test(location.hash + location.search);
-  if (vieneDelCorreo) { try { localStorage.removeItem(DEMO); } catch (_) {} }
+  if (vieneDelCorreo) ponerMarcaDemo(false);
   // Solo la marca nueva ('1') cuenta: la versión anterior guardaba otra cosa con la misma clave.
-  if (localStorage.getItem(DEMO) === '1') { cargarDemo(); return 'demo'; }
-  try { localStorage.removeItem(DEMO); } catch (_) {}
+  if (marcaDemo()) { cargarDemo(); return 'demo'; }
+  ponerMarcaDemo(false);
   if (!hayConexion()) return 'fuera';
-  const s = await cliente();
+  // Si no se pudo bajar la librería de Supabase (sin red, bloqueador), no se puede entrar: se dice claro.
+  let s;
+  try { s = await cliente(); } catch (e) { console.error('[portal] no se pudo cargar Supabase', e); return 'sin-cdn'; }
   const { data: { session } } = await s.auth.getSession();
   // Quitar los restos del enlace de la dirección después de entrar.
   if (vieneDelCorreo) history.replaceState(null, '', location.pathname);
-  if (!session) return 'fuera';
+  if (!session) { marcaRecuperar(false); return 'fuera'; }
   usuario = session.user;
-  if (esRecuperar) return 'recuperar';
+  if (esRecuperar) marcaRecuperar(true);
+  if (esRecuperar || enRecuperacion()) return 'recuperar';
   const r = await cargarReal();
   if (r === 'error') return 'error';
   if (r) return 'real';
@@ -265,11 +312,12 @@ export async function olvideClave(correo) {
 export async function ponerClaveNueva(clave) {
   const { error } = await sb.auth.updateUser({ password: clave });
   if (error) return { error: /least|short|weak/i.test(error.message || '') ? 'La contraseña debe tener al menos 8 caracteres.' : 'No se pudo cambiar la contraseña. Pide otro enlace.' };
+  marcaRecuperar(false);
   { const r = await cargarReal(); if (r === 'error') return { error: 'No se pudo cargar tu negocio. Revisa tu conexión e inténtalo otra vez.' }; return { estado: r ? 'real' : 'sin-negocio' }; }
 }
 
 /** Entrar: en la demostración, al instante; con correo, se envía el enlace (devuelve el error si hubo). */
-export async function entrarDemo() { try { localStorage.setItem(DEMO, '1'); } catch (_) {} cargarDemo(); }
+export async function entrarDemo() { ponerMarcaDemo(true); cargarDemo(); }
 export async function enviarEnlace(correo) {
   const s = await cliente();
   const { error } = await s.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
@@ -280,7 +328,7 @@ export async function entrarConClave(correo, clave) {
   const s = await cliente();
   const { data, error } = await s.auth.signInWithPassword({ email: correo, password: clave });
   if (error || !data.session) return { error: error?.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'Correo o contraseña incorrectos.' };
-  try { localStorage.removeItem(DEMO); } catch (_) {}
+  ponerMarcaDemo(false); marcaRecuperar(false);
   usuario = data.session.user;
   { const r = await cargarReal(); if (r === 'error') return { error: 'No se pudo cargar tu negocio. Revisa tu conexión e inténtalo otra vez.' }; return { estado: r ? 'real' : 'sin-negocio' }; }
 }
@@ -300,41 +348,80 @@ export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
   }
   // Con «confirmar correo» encendido, Supabase no da sesión hasta tocar el enlace (y no avisa si el correo ya existía).
   if (!data.session) return { confirmar: true };
-  try { localStorage.removeItem(DEMO); } catch (_) {}
+  ponerMarcaDemo(false);
   usuario = data.session.user;
   const e = await crearNegocio(nombre, dueno);
   return e ? { error: e } : { estado: 'real' };
 }
 export async function salir() {
-  try { localStorage.removeItem(DEMO); } catch (_) {}
-  if (canal) { await sb.removeChannel(canal); canal = null; }
-  if (sb) await sb.auth.signOut();
+  ponerMarcaDemo(false);
+  saliendo = true;
+  try {
+    await cerrarLocal();
+    if (sb) await sb.auth.signOut();
+  } catch (e) { console.error('[portal] al salir', e); } finally { saliendo = false; }
   usuario = null; D = null; modo = 'demo';
 }
 
 /** La primera vez: crear su negocio (y quedar como dueño). */
 export async function crearNegocio(nombre, dueno) {
+  nombre = String(nombre ?? '').trim(); dueno = String(dueno ?? '').trim();
+  if (!nombre) return 'Escribe el nombre de tu negocio.';
   const { error } = await sb.rpc('crear_negocio', { p_nombre: nombre, p_dueno: dueno });
   if (error) return error.message || 'No se pudo crear el negocio.';
   return (await cargarReal()) === true ? null : 'No se pudo cargar el negocio.';
 }
 
 const num = v => Number(v ?? 0);
+
+// Supabase entrega como mucho 1000 filas por consulta: se piden por páginas con .range() hasta traer todo.
+const PAGINA = 1000;
+async function traerTodo(consulta, tope = Infinity) {
+  const filas = [];
+  while (filas.length < tope) {
+    const { data, error } = await consulta(filas.length, Math.min(filas.length + PAGINA, tope) - 1);
+    if (error) return { error };
+    filas.push(...data);
+    if (data.length < PAGINA) break;
+  }
+  return { data: filas };
+}
+// Columnas nuevas que la base de producción quizá todavía no tiene: si la base dice «no existe esa columna»
+// (PGRST204 o 42703), se repite sin ellas y el portal sigue funcionando como antes.
+const faltaColumna = e => !!e && ['PGRST204', '42703'].includes(e.code);
+async function sinColumnasNuevas(hacer, datos, nuevas) {
+  const r = await hacer(datos);
+  if (!faltaColumna(r.error) || !nuevas.some(k => k in datos)) return r;
+  const menos = { ...datos }; nuevas.forEach(k => delete menos[k]);
+  return hacer(menos);
+}
+/** Lectura con columnas nuevas opcionales: si la base no las tiene, se lee sin ellas. */
+async function leerConOpcionales(leer, columnas, nuevas) {
+  const r = await leer(`${columnas}, ${nuevas}`);
+  return faltaColumna(r.error) ? leer(columnas) : r;
+}
+const COL_MSJ = 'conversacion_id, direccion, origen, tipo, texto, estado, fecha';
+const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha });
+// Mensajes que se traen al cargar: los más recientes del negocio. Los chats más viejos se completan al abrirlos.
+const TOPE_MENSAJES = 3000;
+
 /** Carga el negocio. Devuelve true, false (no tiene negocio) o 'error' (falló la red: no es lo mismo que no tener negocio). */
 async function cargarReal() {
   const { data: m, error: errM } = await sb.from('miembros').select('negocio_id').eq('user_id', usuario.id).limit(1).maybeSingle();
-  if (errM) { console.error('[portal] no se pudo cargar', errM); return 'error'; }
+  if (errM) { console.error('[portal] no se pudo cargar', errM); revisarSesion(errM); return 'error'; }
   if (!m) return false;
   const n = m.negocio_id;
   const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos] = await Promise.all([
     sb.from('negocios').select('id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro').eq('id', n).single(),
-    sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n),
-    sb.from('cotizaciones').select('id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el').eq('negocio_id', n).order('creada'),
-    sb.from('cobros').select('id, numero, contacto_id, concepto, monto, vence, estado, pagado_el').eq('negocio_id', n).neq('estado', 'anulado'),
+    traerTodo((a, b) => sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n).order('creado').order('id').range(a, b)),
+    leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
+      'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
+    leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
+      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
-    sb.from('conversaciones').select('id, contacto_id, ultimo_entrante, no_leidos, bot_pausado_hasta').eq('negocio_id', n),
-    // los 2000 mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
-    sb.from('mensajes').select('conversacion_id, direccion, origen, tipo, texto, estado, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(2000),
+    traerTodo((a, b) => sb.from('conversaciones').select('id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta').eq('negocio_id', n).order('id').range(a, b)),
+    // los mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
+    traerTodo((a, b) => sb.from('mensajes').select(COL_MSJ).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
@@ -342,20 +429,27 @@ async function cargarReal() {
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
   ]);
   const error = [neg, con, cot, cob, act, conv, msj, aut].find(r => r.error);
-  if (error) { console.error('[portal] no se pudo cargar', error.error); return 'error'; }
+  if (error) { console.error('[portal] no se pudo cargar', error.error); revisarSesion(error.error); return 'error'; }
   msj.data.reverse();
+  // mensajes agrupados por chat; los chats que se completaron al abrirlos conservan lo que ya se trajo
+  const porConv = new Map();
+  for (const x of msj.data) { if (!porConv.has(x.conversacion_id)) porConv.set(x.conversacion_id, []); porConv.get(x.conversacion_id).push(aMensaje(x)); }
+  const completos = new Map((D?.conversaciones ?? []).filter(c => c.cargada).map(c => [c.id, c.mensajes]));
   const conexion = (wa.data ?? []).find(x => x.estado === 'activa');
   D = {
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
       whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '' },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
-    cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null) })),
-    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto) })),
+    cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
+    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null })),
     actividad: act.data.map(a => ({ ...a, detalle: a.detalle ?? '' })),
-    conversaciones: conv.data
-      .map(c => ({ ...c, no_leidos: c.no_leidos ?? 0,
-        mensajes: msj.data.filter(m => m.conversacion_id === c.id).map(m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha })) }))
-      .filter(c => c.mensajes.length),
+    // todos los chats, aunque sus mensajes no hayan entrado en la carga (se traen al abrirlos)
+    conversaciones: conv.data.map(c => {
+      const nuevos = porConv.get(c.id) ?? [], antes = completos.get(c.id);
+      if (!antes) return { ...c, no_leidos: c.no_leidos ?? 0, mensajes: nuevos };
+      const desde = nuevos[0]?.fecha ?? '￿';
+      return { ...c, no_leidos: c.no_leidos ?? 0, cargada: true, mensajes: [...antes.filter(x => !x.local && x.fecha < desde), ...nuevos] };
+    }),
     bot: bot.data ? { ...botInicial(), ...bot.data, opciones: Array.isArray(bot.data.opciones) ? bot.data.opciones : [] } : botInicial(),
     pagos: pagos.error ? [] : pagos.data,
     automatizaciones: ORDEN_AUTOS.map(clave => {
@@ -382,10 +476,24 @@ function escucharCambios() {
     .subscribe();
 }
 
+/** Un chat cuyos mensajes no entraron en la carga: trae sus últimos 200 al abrirlo. Devuelve true si trajo algo. */
+export async function cargarMensajes(cid) {
+  const conv = modo === 'real' && D?.conversaciones.find(c => c.id === cid);
+  if (!conv || conv.cargada) return false;
+  conv.cargada = true;   // una sola vez (si falla, no se reintenta en bucle)
+  const { data, error } = await sb.from('mensajes').select(COL_MSJ).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200);
+  if (error) { console.error('[portal] no se pudieron cargar los mensajes', error); conv.error_mensajes = true; revisarSesion(error); return true; }
+  const actual = D?.conversaciones.find(c => c.id === cid); if (!actual) return false;
+  actual.cargada = true;
+  actual.mensajes = data.reverse().map(aMensaje);
+  return true;
+}
+
 // ---------- WhatsApp (funciones del servidor: el token de Meta nunca llega al navegador) ----------
 async function llamar(funcion, cuerpo) {
   const { data, error } = await sb.functions.invoke(funcion, { body: cuerpo });
   if (!error) return data ?? {};
+  if (error.context?.status === 401 && await revisarSesion(error)) return { error: 'Tu sesión venció. Vuelve a entrar.' };
   try { return await error.context.json(); } catch (_) { return { error: 'No se pudo hablar con el servidor. Revisa tu conexión.' }; }
 }
 
@@ -419,7 +527,7 @@ export async function enviarAlChat(conversacion_id, tipo, id) {
   if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, mándaselo desde tu celular.', fuera24h: true };
   if (!r.ok) return { error: ERRORES_META[r.meta_code] || r.error && !/^Error|Meta \d/.test(r.error) && r.error || 'No se pudo enviar. Inténtalo otra vez.' };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
-  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto: r.texto, fecha: new Date().toISOString() });
+  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto: r.texto, fecha: new Date().toISOString(), local: true });
   if (tipo === 'cobro') marcarRecordatorio(id); else enviarCotizacion(id);
   return { ok: true };
 }
@@ -430,7 +538,7 @@ export async function enviarMensaje(conversacion_id, texto) {
   if (r.requiere_plantilla) return { error: 'Pasaron más de 24 horas desde su último mensaje. Por reglas de WhatsApp, escríbele desde tu celular.', fuera24h: true };
   if (!r.ok) return { error: ERRORES_META[r.meta_code] || 'No se pudo enviar el mensaje. Inténtalo otra vez.' };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
-  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto, fecha: new Date().toISOString() });
+  if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', texto, fecha: new Date().toISOString(), local: true });
   return { ok: true };
 }
 
@@ -455,6 +563,7 @@ function enSupabase(promesa) {
   if (modo !== 'real') return;
   Promise.resolve(promesa).then(r => { if (r?.error) throw r.error; }).catch(async e => {
     console.error('[portal] no se guardó', e);
+    if (await revisarSesion(e)) return;   // la sesión venció: ya se mandó a entrar
     await cargarReal();
     alFallar('No se pudo guardar el cambio. Revisa tu conexión e inténtalo otra vez.');
   });
@@ -463,14 +572,37 @@ const nid = () => D.negocio.id;
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : id());
 
 // ---------- sesión (para saber si se muestra el portal) ----------
-export const sesion = { actual: () => (modo === 'demo' ? localStorage.getItem(DEMO) === '1' && !!D : !!usuario && !!D) };
+export const sesion = { actual: () => (modo === 'demo' ? marcaDemo() && !!D : !!usuario && !!D) };
 
 // ---------- lecturas ----------
 export const negocio = () => D.negocio;
 export const contactos = () => [...D.contactos].sort((a, b) => b.creado.localeCompare(a.creado));
 export const contacto = cid => D.contactos.find(x => x.id === cid) || { id: cid, nombre: 'Cliente', telefono: '', nota: '', origen: '' };
-/** Teléfono para WhatsApp: solo dígitos; los números panameños de 7 u 8 dígitos llevan el 507 delante. */
+/**
+ * Teléfono válido → solo dígitos con código de país (50761112233), o null si no es válido.
+ * Panamá: celular de 8 dígitos que empieza por 6 o fijo de 7 dígitos (2-9), con o sin 507 delante.
+ * Otros países: con + (o 00) delante y de 8 a 15 dígitos en total. Se ignoran espacios, guiones y ceros iniciales.
+ */
+export function normalizarTelefono(tel) {
+  const t = String(tel ?? '').trim();
+  const internacional = /^(\+|00)/.test(t);
+  const d = t.replace(/\D/g, '').replace(/^00/, '').replace(/^0+/, '');
+  const local = d.startsWith('507') && (d.length === 10 || d.length === 11) ? d.slice(3) : (internacional ? null : d);
+  if (local !== null && (/^6\d{7}$/.test(local) || /^[2-9]\d{6}$/.test(local))) return '507' + local;
+  if (internacional && !d.startsWith('507') && d.length >= 8 && d.length <= 15) return d;
+  return null;
+}
+/** Cómo se muestra un teléfono: «+507 6111-2233», «+507 211-2233» u otro país con su «+». Si no se entiende, tal cual. */
+export function formatoTelefono(tel) {
+  const n = normalizarTelefono(tel) ?? (/^\d{9,15}$/.test(String(tel ?? '').replace(/[\s()+.-]/g, '')) ? String(tel).replace(/\D/g, '') : null);
+  if (!n) return String(tel ?? '').trim();
+  if (!n.startsWith('507')) return '+' + n;
+  const l = n.slice(3);
+  return l.length === 8 ? `+507 ${l.slice(0, 4)}-${l.slice(4)}` : l.length === 7 ? `+507 ${l.slice(0, 3)}-${l.slice(3)}` : '+' + n;
+}
+/** Teléfono para WhatsApp: solo dígitos con código de país; los panameños sin código llevan el 507 delante. */
 export function waNumero(tel) {
+  const n = normalizarTelefono(tel); if (n) return n;
   const d = String(tel ?? '').replace(/\D/g, '');
   return d.length === 7 || d.length === 8 ? '507' + d : d;
 }
@@ -504,7 +636,8 @@ export function filasBot(b = D.bot) {
   return filas.slice(0, BOT_MAX_OPCIONES);
 }
 export const saludoBot = (b = D.bot) => (b.saludo || '¡Hola! ¿En qué te ayudamos?').replaceAll('{negocio}', D.negocio.nombre);
-const ultima = conv => conv.mensajes[conv.mensajes.length - 1].fecha;
+// (un chat cuyos mensajes todavía no se trajeron se ordena por la fecha de su último mensaje en la base)
+const ultima = conv => conv.mensajes[conv.mensajes.length - 1]?.fecha ?? conv.ultimo_mensaje ?? conv.ultimo_entrante ?? '';
 
 export function estadoCobro(cb) {
   if (cb.estado === 'pagado') return { id: 'pagado', texto: 'Pagado' };
@@ -548,7 +681,8 @@ export function reporte(periodo = 'mes') {
   const desde = desdePeriodo(periodo).toISOString();
   const pagados = D.cobros.filter(cb => cb.estado === 'pagado' && (cb.pagado_el || '') >= desde);
   const ganadas = D.cotizaciones.filter(q => q.etapa === 'ganado' && (q.ganada_el || '') >= desde);
-  const perdidas = D.cotizaciones.filter(q => q.etapa === 'perdido' && q.ultimo_contacto >= desde);
+  // perdidas por la fecha en que se perdieron (las de antes de guardar esa fecha, por su último contacto)
+  const perdidas = D.cotizaciones.filter(q => q.etapa === 'perdido' && (q.perdida_el || q.ultimo_contacto || '') >= desde);
   const conMonto = ganadas.filter(q => q.monto > 0);
   const pendientes = D.cobros.filter(cb => cb.estado !== 'pagado');
   // de dónde vienen: clientes que llegaron en el periodo, agrupados por el origen que se registró
@@ -594,24 +728,40 @@ export function ventasPorMes(n = 6) {
 export const DIAS_PARA_PERDIDO = 15;
 const AVANCE = ['nuevo', 'contactado', 'cotizado', 'agendado', 'ganado'];
 const nombreEtapa = id => ETAPAS.find(e => e.id === id)?.nombre ?? id;
-function moverSola(q, etapa, motivo, tocar = true) {
+/** Guarda en la base la etapa y fechas de una cotización (perdida_el puede no existir todavía en la base). */
+function guardarEtapa(q) {
+  if (modo !== 'real') return;
+  enSupabase(sinColumnasNuevas(c => sb.from('cotizaciones').update(c).eq('id', q.id),
+    { etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null }, ['perdida_el']));
+}
+/** Cambia la etapa y sus fechas (ganada el / perdida el) solo en memoria. */
+function ponerEtapa(q, etapa, tocar = true) {
+  const ahora = new Date().toISOString();
   q.etapa = etapa;
-  if (tocar) q.ultimo_contacto = new Date().toISOString();
-  q.ganada_el = etapa === 'ganado' ? new Date().toISOString() : null;
-  enSupabase(sb?.from('cotizaciones').update({ etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el }).eq('id', q.id));
+  if (tocar) q.ultimo_contacto = ahora;
+  q.ganada_el = etapa === 'ganado' ? ahora : null;
+  q.perdida_el = etapa === 'perdido' ? ahora : null;
+}
+// soloLocal: el servidor ya lo cambió y lo anotó (p. ej. al enviar por la función whatsapp-enviar)
+function moverSola(q, etapa, motivo, tocar = true, soloLocal = false) {
+  ponerEtapa(q, etapa, tocar);
+  if (soloLocal) return;
+  guardarEtapa(q);
   registrar(etapa === 'ganado' ? 'pago' : 'cotizacion', `Cotización #${q.numero} pasó sola a ${nombreEtapa(etapa)}`, `${contacto(q.contacto_id).nombre} · ${motivo}`);
 }
+/** ¿La cotización va antes de «etapa» (y no está perdida)? Las etapas automáticas nunca retroceden. */
+const vaAntes = (q, etapa) => q.etapa !== 'perdido' && AVANCE.indexOf(q.etapa) < AVANCE.indexOf(etapa);
 /** Lleva a «etapa» las cotizaciones abiertas del cliente que van antes (todas, o solo la más reciente). */
-function avanzarCliente(contacto_id, etapa, motivo, todas = false) {
-  const pos = AVANCE.indexOf(etapa);
-  const atras = D.cotizaciones.filter(q => q.contacto_id === contacto_id && q.etapa !== 'perdido' && AVANCE.indexOf(q.etapa) < pos)
+function avanzarCliente(contacto_id, etapa, motivo, todas = false, soloLocal = false) {
+  const atras = D.cotizaciones.filter(q => q.contacto_id === contacto_id && vaAntes(q, etapa))
     .sort((a, b) => b.creada.localeCompare(a.creada));
-  (todas ? atras : atras.slice(0, 1)).forEach(q => moverSola(q, etapa, motivo));
+  (todas ? atras : atras.slice(0, 1)).forEach(q => moverSola(q, etapa, motivo, true, soloLocal));
   return atras.length > 0;
 }
-/** Le escribiste por WhatsApp: sus cotizaciones en «Nuevo» pasan a «Contactado». */
-export function escribioCliente(contacto_id) {
-  const movio = avanzarCliente(contacto_id, 'contactado', 'le escribiste por WhatsApp', true);
+/** Le escribiste por WhatsApp: sus cotizaciones en «Nuevo» pasan a «Contactado».
+ *  soloLocal: el mensaje salió por la función whatsapp-enviar, que ya las movió y lo anotó en la base. */
+export function escribioCliente(contacto_id, { soloLocal = false } = {}) {
+  const movio = avanzarCliente(contacto_id, 'contactado', 'le escribiste por WhatsApp', true, soloLocal);
   if (movio) guardar();
   return movio;
 }
@@ -690,10 +840,9 @@ export function editarCotizacion(qid, { servicio, monto }) {
   guardar();
 }
 export function moverCotizacion(qid, etapa) {
-  const q = D.cotizaciones.find(x => x.id === qid); if (!q || q.etapa === etapa) return;
-  q.etapa = etapa; q.ultimo_contacto = new Date().toISOString();
-  q.ganada_el = etapa === 'ganado' ? new Date().toISOString() : null;
-  enSupabase(sb?.from('cotizaciones').update({ etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el }).eq('id', qid));
+  const q = D.cotizaciones.find(x => x.id === qid); if (!q || q.etapa === etapa || !ETAPAS.some(e => e.id === etapa)) return;
+  ponerEtapa(q, etapa);
+  guardarEtapa(q);
   const nombre = ETAPAS.find(e => e.id === etapa).nombre;
   registrar(etapa === 'ganado' ? 'pago' : 'cotizacion', `Cotización #${q.numero} → ${nombre}`, `${contacto(q.contacto_id).nombre} · ${q.servicio}`); guardar();
 }
@@ -706,14 +855,25 @@ export function marcarSeguimiento(qid) {
 export const numFactura = n => n ? '#' + String(n).padStart(4, '0') : '#…';
 // el contador del negocio (incluye facturas anuladas, que no se muestran pero sí gastaron su número)
 export const siguienteFactura = () => Math.max(D.negocio.ultimo_cobro || 0, ...D.cobros.map(cb => cb.numero || 0)) + 1;
-export function crearCobro({ contacto_id, concepto, monto, vence }) {
-  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null };
+/** Cotizaciones abiertas del cliente (para elegir a cuál va un cobro), la más reciente primero. */
+export const cotizacionesAbiertas = contacto_id => D.cotizaciones.filter(q => q.contacto_id === contacto_id && !['ganado', 'perdido'].includes(q.etapa))
+  .sort((a, b) => b.creada.localeCompare(a.creada));
+/**
+ * Crear cobro. Con cotizacion_id, esa cotización pasa a «Agendado» (y a «Ganado» cuando se pague);
+ * sin ella, como siempre: la cotización abierta más reciente del cliente.
+ */
+export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id }) {
+  const q = cotizacion_id ? D.cotizaciones.find(x => x.id === cotizacion_id && x.contacto_id === contacto_id) : null;
+  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null, cotizacion_id: q?.id ?? null };
   D.cobros.push(cb);
   D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, cb.numero);
   const anotar = () => registrar('cobro', `Nuevo cobro · factura ${numFactura(cb.numero)}`, `${contacto(contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
   // En la base el número lo pone el servidor (así dos personas nunca sacan el mismo); se actualiza al responder.
   if (modo === 'real') {
-    const listo = sb.from('cobros').insert({ id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence }).select('numero').single()
+    const fila = { id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence, ...(q ? { cotizacion_id: q.id } : {}) };
+    // si la cotización se acaba de crear, primero tiene que estar en la base
+    const listo = Promise.resolve(q && guardando.get(q.id))
+      .then(() => sinColumnasNuevas(f => sb.from('cobros').insert(f).select('numero').single(), fila, ['cotizacion_id']))
       .then(({ data, error }) => {
         if (error) throw error;
         const cambio = cb.numero !== data.numero; cb.numero = data.numero; D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, data.numero);
@@ -722,41 +882,67 @@ export function crearCobro({ contacto_id, concepto, monto, vence }) {
     guardando.set(cb.id, listo.catch(() => {}));
     listo.catch(e => enSupabase(Promise.reject(e)));
   } else anotar();
-  avanzarCliente(contacto_id, 'agendado', 'registraste un cobro');
+  if (!q) avanzarCliente(contacto_id, 'agendado', 'registraste un cobro');
+  else if (vaAntes(q, 'agendado')) moverSola(q, 'agendado', `registraste la factura ${numFactura(cb.numero)}`);
   guardar(); return cb;
 }
 /** Marcar pagado. Devuelve true si además una cotización del cliente pasó sola a «Ganado». */
 let ultimoPago = null;   // para «Deshacer»: el cobro y cómo estaban las cotizaciones del cliente
 export function marcarPagado(cid) {
-  const cb = D.cobros.find(x => x.id === cid);
-  ultimoPago = { cid, cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el })) };
+  const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado === 'pagado') return false;
+  ultimoPago = { cid, cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
   cb.estado = 'pagado'; cb.pagado_el = new Date().toISOString();
   enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
   registrar('pago', `Pago registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
-  const movio = avanzarCliente(cb.contacto_id, 'ganado', `pagó ${dineroTexto(cb.monto)}`);
+  // con su cotización elegida, esa pasa a Ganado; si no, la abierta más reciente del cliente
+  const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
+  let movio;
+  if (q) { movio = q.etapa !== 'ganado'; if (movio) moverSola(q, 'ganado', `pagó ${dineroTexto(cb.monto)}`); }
+  else movio = avanzarCliente(cb.contacto_id, 'ganado', `pagó ${dineroTexto(cb.monto)}`);
   guardar(); return movio;
+}
+/** El cobro vuelve a pendiente (en pantalla y en la base). */
+function volverAPendiente(cb, detalle) {
+  cb.estado = 'pendiente'; cb.pagado_el = null;
+  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null }).eq('id', cb.id));
+  registrar('cobro', `Pago deshecho · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${detalle}`);
 }
 /** Deshace el último «Pagado»: el cobro vuelve a pendiente y sus cotizaciones a la etapa que tenían. */
 export function deshacerPago() {
   const u = ultimoPago; ultimoPago = null; if (!u) return;
-  const cb = D.cobros.find(x => x.id === u.cid); if (!cb) return;
-  cb.estado = 'pendiente'; cb.pagado_el = null;
-  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null }).eq('id', u.cid));
+  const cb = D.cobros.find(x => x.id === u.cid); if (!cb || cb.estado !== 'pagado') return;
+  volverAPendiente(cb, 'vuelve a pendiente');
   u.cotizaciones.forEach(antes => {
     const q = D.cotizaciones.find(x => x.id === antes.id); if (!q || q.etapa === antes.etapa) return;
     Object.assign(q, antes);
-    enSupabase(sb?.from('cotizaciones').update({ etapa: antes.etapa, ultimo_contacto: antes.ultimo_contacto, ganada_el: antes.ganada_el }).eq('id', q.id));
+    guardarEtapa(q);
   });
-  registrar('cobro', `Pago deshecho · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · vuelve a pendiente`);
   guardar();
 }
-/** Anular un cobro (error de tipeo, se canceló el trabajo). Su número de factura no se vuelve a usar. */
+/**
+ * «Marcar pendiente» un cobro ya pagado (se marcó por error o el pago no entró). Si es el último pago, es
+ * lo mismo que «Deshacer». Si no, su cotización (si tiene una elegida y no le queda otro cobro pagado) vuelve
+ * de Ganado a Agendado. Sin cotización elegida, las etapas no se tocan (no se sabe cuál fue).
+ */
+export function marcarPendiente(cid) {
+  if (ultimoPago?.cid === cid) return deshacerPago();
+  const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado !== 'pagado') return;
+  volverAPendiente(cb, 'se marcó pendiente');
+  const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
+  if (q && q.etapa === 'ganado' && !D.cobros.some(x => x.cotizacion_id === q.id && x.estado === 'pagado')) moverSola(q, 'agendado', `su factura ${numFactura(cb.numero)} volvió a pendiente`);
+  guardar();
+}
+/** Anular un cobro (error de tipeo, se canceló el trabajo). Su número de factura no se vuelve a usar.
+ *  Si su cotización estaba en «Agendado» y ya no le queda ningún cobro, vuelve a «Cotizado». */
 export function anularCobro(cid) {
   const cb = D.cobros.find(x => x.id === cid); if (!cb) return;
   D.cobros = D.cobros.filter(x => x.id !== cid);
+  if (ultimoPago?.cid === cid) ultimoPago = null;
   D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, cb.numero || 0);
   enSupabase(sb?.from('cobros').update({ estado: 'anulado' }).eq('id', cid));
   registrar('cobro', `Cobro anulado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
+  const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
+  if (q && q.etapa === 'agendado' && !D.cobros.some(x => x.cotizacion_id === q.id)) moverSola(q, 'cotizado', `se anuló la factura ${numFactura(cb.numero)}`);
   guardar();
 }
 /** Montos para textos: con centavos solo si los tiene ($49.99, $650). */
@@ -781,13 +967,24 @@ export function agregarPago({ tipo, titulo, detalle }) {
   enSupabase(sb?.from('metodos_pago').insert({ ...p, negocio_id: nid() }));
   guardar(); return p;
 }
+/** Quitar una forma de pago. Devuelve lo que se quitó (para «Deshacer» con restaurarPago). */
 export function quitarPago(pid) {
-  D.pagos = D.pagos.filter(p => p.id !== pid);
+  const pos = D.pagos.findIndex(p => p.id === pid); if (pos < 0) return null;
+  const [p] = D.pagos.splice(pos, 1);
   enSupabase(sb?.from('metodos_pago').delete().eq('id', pid));
+  guardar(); return { p, pos };
+}
+/** «Deshacer» de quitarPago: vuelve a su lugar, con el mismo id y orden. */
+export function restaurarPago({ p, pos }) {
+  if (D.pagos.some(x => x.id === p.id)) return;
+  D.pagos.splice(Math.min(pos, D.pagos.length), 0, p);
+  enSupabase(sb?.from('metodos_pago').insert({ ...p, negocio_id: nid() }));
   guardar();
 }
 export function actualizarNegocio(campos) {
-  Object.assign(D.negocio, campos);
+  const limpio = Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, String(v ?? '').trim()]));
+  if (!limpio.nombre) delete limpio.nombre;   // el negocio nunca queda sin nombre
+  Object.assign(D.negocio, limpio);
   const { nombre, dueno, correo, telefono } = D.negocio;
   enSupabase(sb?.from('negocios').update({ nombre, dueno, correo, telefono }).eq('id', nid()));
   guardar();

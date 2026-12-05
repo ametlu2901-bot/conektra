@@ -14,7 +14,7 @@ RUTAS = {
            "erp": "en/services/erp-automation/", "caso": "en/cases/acarreos-makena/", "privacidad": "en/privacy/"},
 }
 ORDEN_SERVICIOS = ["web", "crm", "api", "erp"]
-FECHA = "2026-11-26"
+FECHA = "2026-12-05"
 
 UI = {
     "es": dict(inicio="Inicio", servicios="Servicios", casos="Casos de éxito", resuelve="Lo que resuelve", incluye="Qué incluye",
@@ -417,7 +417,7 @@ def generar(raiz, cfg, I, LOGO, extra=()):
     import landing
     principales = {landing.PAGINAS[k]["ruta"] for k in landing.ORDEN}
     sectores = {landing.PAGINAS[k]["ruta"] for k in landing.SECTORES}
-    prioridad = lambda u: "1.0" if u == "" else "0.9" if u in principales else "0.8" if u == "en/" else "0.4" if u in sectores else "0.6"
+    prioridad = lambda u: "1.0" if u == "" else "0.9" if u in principales else "0.8" if u == "en/" or u.startswith("guias/") else "0.4" if u in sectores else "0.6"
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{d}{u}</loc><lastmod>{FECHA}</lastmod><priority>{prioridad(u)}</priority></url>\n" for u in urls) + "</urlset>\n"
     with open(os.path.join(raiz, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:

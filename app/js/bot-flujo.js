@@ -11,6 +11,11 @@ let zoom = 1;
 let paso = {};              // estado del celular de prueba
 
 export const configurar = ctx => { C = ctx; };
+/** ¿Hay cambios del bot sin guardar? (para preguntar antes de salir de la pantalla) */
+export const haySinGuardar = () => sucio;
+/** Al salir de la pantalla del bot: se olvidan los cambios y ya no se pregunta al cerrar la pestaña. */
+export function salir() { sucio = false; if (window.onbeforeunload === avisarAlCerrar) window.onbeforeunload = null; }
+const avisarAlCerrar = () => (sucio ? true : undefined);
 
 const TIPO = { texto: 'Responde un mensaje', submenu: 'Abre otro menú', pagos: 'Formas de pago', humano: 'Pasa a una persona' };
 const corto = (t, n = 70) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -193,9 +198,15 @@ export function iniciar() {
       B.opciones.splice(i + 1, 0, copia); marcarSucio(); return elegir(`op-${i + 1}`);
     }
     if (b.dataset.borrar) {
-      const o = opDe(b.dataset.borrar);
-      if (o.j === null) { B.opciones.splice(o.i, 1); marcarSucio(); return elegir('menu'); }
-      B.opciones[o.i].opciones.splice(o.j, 1); marcarSucio(); return elegir(`op-${o.i}`);
+      const o = opDe(b.dataset.borrar), x = B.opciones[o.i];
+      if (o.j !== null) { x.opciones.splice(o.j, 1); marcarSucio(); return elegir(`op-${o.i}`); }
+      const borrar = () => { B.opciones.splice(o.i, 1); marcarSucio(); elegir('menu'); };
+      // un submenú se lleva sus opciones: se pregunta antes
+      const conHijos = x.tipo === 'submenu' && x.opciones.some(s => s.titulo || s.respuesta);
+      if (!conHijos) return borrar();
+      return C.dialogo(`Eliminar «${corto(x.titulo || `Opción ${o.i + 1}`, 30)}»`,
+        `<p>Se elimina este submenú con sus ${x.opciones.length} ${x.opciones.length === 1 ? 'opción' : 'opciones'}. El cambio se aplica al guardar el bot.</p>`,
+        () => { borrar(); }, 'Eliminar');
     }
     if (b.dataset.zoom !== undefined) { const d = +b.dataset.zoom; zoom = d === 0 ? 1 : Math.min(1.4, Math.max(.5, +(zoom + d * .1).toFixed(2))); dibujarArbol(); return centrar(); }
     if (b.id === 'bot-probar') { probar = !probar; paso = {}; dibujarPanel(); C.$('#panel').scrollTop = 0; return; }
@@ -227,12 +238,13 @@ export function iniciar() {
   $('#bot-activo').addEventListener('click', () => {
     const falta = db.faltaBot(B);
     if (!db.bot().activo && falta) return aviso(`Para encenderlo: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}`);
-    const g = db.guardarBot({ ...(falta ? db.bot() : B), activo: !db.bot().activo });
+    // al apagarlo se guarda lo que está en pantalla (apagado puede quedar a medias): así no se pierden cambios
+    const g = db.guardarBot({ ...B, activo: !db.bot().activo });
     aviso(g.activo ? 'Bot encendido' : 'Bot apagado'); render();
   });
 
   // no perder cambios al salir de la pantalla
-  window.onbeforeunload = () => (sucio ? true : undefined);
+  window.onbeforeunload = avisarAlCerrar;
 }
 
 function guardar() {
@@ -243,7 +255,7 @@ function guardar() {
   const falta = db.faltaBot(limpio);
   // con el bot encendido no se guarda a medias: un cliente recibiría un mensaje incompleto
   if (falta && db.bot().activo) return aviso(falta);
-  B = db.guardarBot(limpio); sucio = false; window.onbeforeunload = null;
+  B = db.guardarBot(limpio); sucio = false;
   $('#bot-sucio').hidden = true;
   aviso(falta ? `Guardado. Para encenderlo falta: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}` : 'Bot guardado');
   if (!opDe(sel) || (opDe(sel) && !B.opciones[opDe(sel).i])) sel = 'menu';

@@ -13,14 +13,14 @@ import inicio
 import textos3
 from iconos import I
 
-FECHA = "2026-11-26"
+FECHA = "2026-12-05"
 
 # clave → (ruta, vista de la portada que la ilustra)
 PAGINAS = {
     "web": dict(
         ruta="paginas-web-panama/", vista="atrae", menu="Páginas web",
-        titulo="Páginas web y diseño web en Panamá para negocios | Enlaza Studio",
-        meta="Diseño y desarrollo de páginas web en Panamá: sitios web rápidos en celular, listos para Google y Google Maps, con botón de WhatsApp, formulario de cotización y pagos con Yappy o tarjeta. Diagnóstico gratis.",
+        titulo="Páginas web en Panamá: diseño web para negocios | Enlaza Studio",
+        meta="Diseño de páginas web en Panamá: rápidas en celular, listas para Google y Maps, con botón de WhatsApp, cotizaciones y pagos con Yappy. Diagnóstico gratis.",
         etq="Páginas web · Panamá",
         h1="Páginas web en Panamá que te traen clientes por WhatsApp",
         lead="Diseño y desarrollo web en Panamá para negocios: creamos el sitio web de tu negocio para que aparezca en Google, cargue rápido en el celular y lleve a cada persona directo a tu WhatsApp, a un formulario de cotización o a pagar en línea.",
@@ -46,8 +46,8 @@ PAGINAS = {
     ),
     "crm": dict(
         ruta="crm-whatsapp/", vista="vende", menu="CRM para WhatsApp",
-        titulo="CRM para WhatsApp: seguimiento de clientes y cotizaciones | Enlaza Studio",
-        meta="CRM para negocios que venden por WhatsApp en Panamá: cada cliente con su etapa, recordatorios de seguimiento automáticos y cotizaciones que no se quedan sin respuesta.",
+        titulo="CRM para WhatsApp: clientes y cotizaciones | Enlaza Studio",
+        meta="CRM para negocios que venden por WhatsApp en Panamá: cada cliente con su etapa, seguimiento automático y cotizaciones que el cliente acepta con un botón.",
         etq="CRM · Seguimiento de clientes",
         h1="CRM para WhatsApp: ninguna cotización sin seguimiento",
         lead="Un CRM sencillo para negocios que atienden por WhatsApp, para el seguimiento de clientes y cotizaciones. Cada cliente entra a un tablero con su etapa y el sistema te recuerda a quién responder antes de que se enfríe.",
@@ -72,8 +72,8 @@ PAGINAS = {
     ),
     "cobros": dict(
         ruta="cobros-por-whatsapp/", vista="cobra", menu="Cobros por WhatsApp",
-        titulo="Recordatorios de cobro por WhatsApp: cobranza automática | Enlaza Studio",
-        meta="Cobranza automática por WhatsApp para negocios en Panamá: recordatorios de pago antes y después del vencimiento y una lista al día de quién te debe y cuánto.",
+        titulo="Recordatorio de pago por WhatsApp automático | Enlaza Studio",
+        meta="Recordatorios de pago por WhatsApp antes y después del vencimiento, con botones para pagar con Yappy o transferencia. Ve quién te debe y cuánto en Panamá.",
         etq="Cobranza · Cuentas por cobrar",
         h1="Recordatorios de cobro por WhatsApp para cobrar a tiempo",
         lead="El sistema le recuerda a cada cliente su pago por WhatsApp antes y después del vencimiento, y tú ves en una sola lista quién te debe, cuánto y desde cuándo.",
@@ -98,8 +98,8 @@ PAGINAS = {
     ),
     "erp": dict(
         ruta="automatizacion-whatsapp/", vista="controla", menu="Automatización de WhatsApp",
-        titulo="Automatización de WhatsApp Business en Panamá: WhatsApp automatizado | Enlaza Studio",
-        meta="Automatización de WhatsApp Business para negocios en Panamá con la API oficial de Meta: mensajes automáticos, seguimientos, recordatorios y un reporte diario de tu negocio.",
+        titulo="Automatizar WhatsApp Business en Panamá | Enlaza Studio",
+        meta="Automatiza WhatsApp Business con la API oficial de Meta: respuestas automáticas, seguimientos, recordatorios de pago y un resumen diario. Sigue usando tu celular.",
         etq="Automatización · WhatsApp Business",
         h1="Automatización de WhatsApp Business para tu negocio",
         lead="Automatizamos lo que hoy haces a mano en WhatsApp: seguimientos, recordatorios, avisos y un resumen diario de tu negocio, con la API oficial de Meta y tu propio número.",
@@ -124,8 +124,8 @@ PAGINAS = {
     ),
     "api": dict(
         ruta="integraciones/", vista="conecta", menu="Integraciones",
-        titulo="Integraciones de WhatsApp, Google Sheets y tus herramientas | Enlaza Studio",
-        meta="Conectamos WhatsApp, tu página web, Google Sheets, Gmail y Calendar para que no copies datos a mano. Factura electrónica DGI y pagos según proyecto. Negocios en Panamá.",
+        titulo="Integraciones: WhatsApp, Google Sheets y más | Enlaza Studio",
+        meta="Conectamos WhatsApp con tu página web, Google Sheets, Gmail y Calendar para que no copies datos a mano. Factura electrónica DGI y pagos según proyecto.",
         etq="Integraciones · Conexiones",
         h1="Integraciones con WhatsApp, Google Sheets y tus herramientas",
         lead="Unimos las herramientas que ya usas para que la información pase sola de una a otra: tu página, tu WhatsApp, tus hojas de cálculo, tu correo y tu agenda.",
@@ -150,8 +150,8 @@ PAGINAS = {
     ),
     "conectar": dict(
         ruta="conectar-whatsapp/", vista="conecta", menu="Integración de WhatsApp",
-        titulo="Integración de WhatsApp en Panamá: con tu sistema, CRM o web | Enlaza Studio",
-        meta="Integración de WhatsApp para empresas en Panamá: conectamos WhatsApp con tu sistema, tu CRM, tu página web o Google Sheets con la API oficial de Meta. Cada cliente y mensaje queda registrado solo.",
+        titulo="Integración de WhatsApp con tu sistema o CRM | Enlaza Studio",
+        meta="Conectamos WhatsApp con tu sistema, CRM, página web o Google Sheets usando la API oficial de Meta. Cada cliente y cada mensaje quedan registrados solos.",
         etq="Integración de WhatsApp",
         h1="Integración de WhatsApp con tu sistema, sin copiar nada a mano",
         lead="Hacemos la integración de WhatsApp con el sistema que ya usas (un CRM, una hoja de Google, tu página web o tu propio programa) para que cada cliente, cotización y pago quede registrado sin que nadie lo copie.",
@@ -176,8 +176,8 @@ PAGINAS = {
     ),
     "chatbot": dict(
         ruta="chatbot-whatsapp/", vista="vende", menu="Chatbot y WhatsApp automatizado",
-        titulo="WhatsApp automatizado y chatbot para negocios en Panamá | Enlaza Studio",
-        meta="WhatsApp automatizado para tu negocio: respuestas automáticas, preguntas frecuentes, toma de datos y seguimiento, con la API oficial de Meta. Sin bots que pongan en riesgo tu número.",
+        titulo="Chatbot de WhatsApp para negocios en Panamá | Enlaza Studio",
+        meta="Chatbot de WhatsApp con menú de opciones: responde de día y de noche, toma datos y te pasa el chat cuando piden una persona. Con la API oficial de Meta.",
         etq="Chatbot · WhatsApp automatizado",
         h1="WhatsApp automatizado: un chatbot que atiende mientras trabajas",
         lead="Un bot de WhatsApp con respuestas automáticas, hecho con la API oficial: configuramos tu WhatsApp para que tus clientes reciban información al instante, dejen sus datos y tú solo atiendas lo que de verdad necesita una persona.",
@@ -202,8 +202,8 @@ PAGINAS = {
     ),
     "wabapi": dict(
         ruta="whatsapp-business-api/", vista="controla", menu="WhatsApp Business API",
-        titulo="WhatsApp Business API en Panamá: activación y automatización | Enlaza Studio",
-        meta="Te ayudamos a activar la API oficial de WhatsApp Business (Meta) a nombre de tu negocio y a usarla para automatizar mensajes, cobros y seguimiento. Negocios en Panamá.",
+        titulo="WhatsApp Business API en Panamá: precio y activación | Enlaza Studio",
+        meta="Activa la API oficial de WhatsApp Business a nombre de tu negocio y sigue usando la app en tu celular (coexistencia). Te explicamos el costo de Meta en Panamá.",
         etq="WhatsApp Business API · Meta",
         h1="WhatsApp Business API para tu negocio en Panamá",
         lead="La API oficial de WhatsApp Business es lo que permite automatizar mensajes de forma segura. Te ayudamos a activarla a nombre de tu negocio y la conectamos con tus clientes, tus cobros y tus reportes.",
@@ -228,8 +228,8 @@ PAGINAS = {
     ),
     "s_clinicas": dict(
         ruta="sistema-para-clinicas/", vista="cobra", menu="Clínicas y consultorios",
-        titulo="Sistema para clínicas y consultorios: citas y recordatorios por WhatsApp | Enlaza Studio",
-        meta="Sistema para clínicas, consultorios y odontólogos en Panamá: agenda de citas, recordatorios por WhatsApp para que no falten, seguimiento de pacientes y cobros ordenados.",
+        titulo="Sistema para clínicas: citas por WhatsApp | Enlaza Studio",
+        meta="Sistema para clínicas y consultorios en Panamá: agenda de citas, recordatorios por WhatsApp para que los pacientes no falten, seguimiento y cobros ordenados.",
         etq="Sector · Salud",
         h1="Sistema para clínicas y consultorios con recordatorios de citas por WhatsApp",
         lead="Tus pacientes escriben por WhatsApp para pedir cita. Ordenamos esas solicitudes, enviamos recordatorios automáticos para que no falten y te mostramos qué se cobró y qué está pendiente.",
@@ -254,7 +254,7 @@ PAGINAS = {
     ),
     "s_talleres": dict(
         ruta="sistema-para-talleres/", vista="vende", menu="Talleres mecánicos",
-        titulo="Sistema para talleres mecánicos: cotizaciones y avisos por WhatsApp | Enlaza Studio",
+        titulo="Sistema para talleres: cotizaciones por WhatsApp | Enlaza Studio",
         meta="Sistema para talleres mecánicos y de servicio en Panamá: cotizaciones ordenadas, avisos al cliente por WhatsApp cuando su carro está listo y cobros al día.",
         etq="Sector · Talleres",
         h1="Sistema para talleres: cotizaciones, avisos y cobros por WhatsApp",
@@ -280,7 +280,7 @@ PAGINAS = {
     ),
     "s_mudanzas": dict(
         ruta="sistema-para-mudanzas/", vista="atrae", menu="Mudanzas y transporte",
-        titulo="Sistema y página web para empresas de mudanzas y transporte | Enlaza Studio",
+        titulo="Sistema para mudanzas, acarreos y transporte | Enlaza Studio",
         meta="Página web y sistema para empresas de mudanzas, acarreos y transporte en Panamá: cotizaciones por WhatsApp, seguimiento de clientes y cobros ordenados.",
         etq="Sector · Mudanzas y transporte",
         h1="Sistema para empresas de mudanzas, acarreos y transporte",
@@ -306,8 +306,8 @@ PAGINAS = {
     ),
     "s_tiendas": dict(
         ruta="pedidos-por-whatsapp/", vista="cobra", menu="Tiendas y pedidos",
-        titulo="Pedidos por WhatsApp para tiendas: catálogo, pedidos y cobros | Enlaza Studio",
-        meta="Sistema de pedidos por WhatsApp para tiendas y negocios con catálogo en Panamá: pedidos ordenados, confirmaciones automáticas, cobros y clientes que vuelven a comprar.",
+        titulo="Pedidos por WhatsApp para tiendas en Panamá | Enlaza Studio",
+        meta="Sistema de pedidos por WhatsApp para tiendas con catálogo en Panamá: pedidos ordenados, confirmaciones automáticas, cobros con Yappy y clientes que vuelven.",
         etq="Sector · Tiendas y catálogos",
         h1="Pedidos por WhatsApp ordenados para tu tienda",
         lead="Si vendes por WhatsApp o Instagram, cada pedido queda registrado con lo que pidió el cliente, si ya pagó y cuándo se entrega, y tus clientes reciben confirmaciones y avisos automáticos.",
@@ -332,8 +332,8 @@ PAGINAS = {
     ),
     "s_tecnicos": dict(
         ruta="sistema-para-contratistas/", vista="controla", menu="Contratistas y servicios técnicos",
-        titulo="Sistema para contratistas y servicios técnicos: cotizaciones y cobros | Enlaza Studio",
-        meta="Sistema para contratistas, técnicos de aire acondicionado, electricistas y mantenimiento en Panamá: cotizaciones, visitas, avisos por WhatsApp y cobros ordenados.",
+        titulo="Sistema para contratistas y técnicos | Enlaza Studio",
+        meta="Sistema para contratistas, técnicos de aire acondicionado, electricistas y mantenimiento en Panamá: cotizaciones, visitas, avisos por WhatsApp y cobros.",
         etq="Sector · Construcción y mantenimiento",
         h1="Sistema para contratistas y servicios técnicos",
         lead="Cotizaciones, visitas técnicas y cobros en un solo lugar. Tus clientes reciben confirmaciones por WhatsApp y tú sabes qué trabajos están pendientes y cuánto te deben.",
@@ -363,8 +363,8 @@ PAGINAS = {
 PAGINAS.update({
     "yappy": dict(
         ruta="integracion-yappy/", vista="cobra", menu="Integración de Yappy y pagos en línea",
-        titulo="Integración de Yappy y pagos en línea en tu página web | Enlaza Studio",
-        meta="Integramos el Botón de Pago de Yappy y el pago con tarjeta en tu página web o sistema en Panamá: el cliente paga desde su celular y tu sistema se entera solo. Diagnóstico gratis.",
+        titulo="Integración de Yappy en tu página web | Enlaza Studio",
+        meta="Integramos el Botón de Pago de Yappy y el pago con tarjeta en tu página web o sistema en Panamá: el cliente paga desde su celular y tu sistema se entera solo.",
         etq="Pagos en línea · Yappy",
         h1="Integración de Yappy y pagos con tarjeta en tu página web",
         lead="Conectamos el Botón de Pago de Yappy (y, si lo necesitas, el pago con tarjeta) a tu página web, tu tienda o tu sistema. El cliente paga desde su celular y el pedido queda marcado como pagado, sin que nadie revise transferencias a mano.",
@@ -390,7 +390,7 @@ PAGINAS.update({
     "software": dict(
         ruta="software-a-medida-panama/", vista="controla", menu="Software a medida",
         titulo="Software a medida en Panamá: sistemas para tu empresa | Enlaza Studio",
-        meta="Desarrollo de software a medida en Panamá: sistemas web para pedidos, clientes, cobros, inventario y reportes, conectados con WhatsApp y pagos en línea. Proyecto por etapas y precio cerrado.",
+        meta="Software a medida en Panamá: sistemas web para pedidos, clientes, cobros, inventario y reportes, conectados con WhatsApp y pagos en línea. Precio cerrado.",
         etq="Software a medida · Panamá",
         h1="Software a medida para empresas en Panamá",
         lead="Cuando las hojas de cálculo y las apps genéricas ya no alcanzan, construimos un sistema hecho para tu forma de trabajar: pedidos, clientes, cobros, inventario o reportes, en la web y en el celular, conectado con WhatsApp y con tus pagos.",
@@ -415,8 +415,8 @@ PAGINAS.update({
     ),
     "tienda": dict(
         ruta="tienda-en-linea-panama/", vista="vende", menu="Tienda en línea",
-        titulo="Tienda en línea en Panamá con Yappy, tarjeta y WhatsApp | Enlaza Studio",
-        meta="Creamos tu tienda en línea en Panamá: catálogo con fotos, carrito, pagos con Yappy y tarjeta, pedidos ordenados y avisos por WhatsApp. Lista para Google y para el celular.",
+        titulo="Tienda en línea en Panamá con Yappy y WhatsApp | Enlaza Studio",
+        meta="Creamos tu tienda en línea en Panamá: catálogo con fotos, carrito, pagos con Yappy y tarjeta, pedidos ordenados y avisos por WhatsApp. Lista para Google.",
         etq="Tienda en línea · Ecommerce",
         h1="Tu tienda en línea en Panamá, con Yappy y WhatsApp",
         lead="Creamos tu tienda en línea para vender en Panamá: tu catálogo con fotos y precios, un carrito sencillo, pago con Yappy o tarjeta y cada pedido ordenado, con avisos al cliente por WhatsApp.",
@@ -510,7 +510,7 @@ def _pie(wa, actual):
         <div class="pie__marca"><a class="marca" href="../">{inicio.MARCA}<span>Enlaza Studio</span></a><p>{T["eslogan"]}</p><p class="pie__desc">{T["pie"]["desc"]}</p></div>
         <nav aria-label="Servicios"><h2>Servicios</h2>{serv}</nav>
         <nav aria-label="Por tipo de negocio"><h2>Por tipo de negocio</h2>{"".join(f'<a href="../{PAGINAS[k]["ruta"]}">{PAGINAS[k]["menu"]}</a>' for k in SECTORES)}<a href="../privacidad/">Política de privacidad</a></nav>
-        <div><h2>Contacto</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {inicio.TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a><a href="../contacto/">Escríbenos por el formulario</a></div>
+        <div><h2>Contacto</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {inicio.TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a><a href="../contacto/">Escríbenos por el formulario</a><a href="../guias/">Guías de WhatsApp</a></div>
       </div>
       <p class="pie__gigante" aria-hidden="true">Enlaza Studio</p>
       <div class="pie__base"><span>© 2026 Enlaza Studio</span><span>Hecho en Panamá</span></div>
@@ -685,7 +685,7 @@ def _pie_doc(T, pre, casa, wa):
         <div class="pie__marca"><a class="marca" href="{casa}">{inicio.MARCA}<span>Enlaza Studio</span></a><p>{T["eslogan"]}</p><p class="pie__desc">{P["desc"]}</p></div>
         <nav aria-label="{titulo_serv}"><h2>{titulo_serv}</h2>{serv}</nav>
         <nav aria-label="Enlaza Studio"><h2>{"Por tipo de negocio" if es else "Enlaza Studio"}</h2>{sect if es else emp}</nav>
-        <div><h2>{P["contacto"]}</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {inicio.TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a></div>
+        <div><h2>{P["contacto"]}</h2><a class="pie__wa" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {inicio.TEL}</a><a href="mailto:hola@enlazastudio.com">hola@enlazastudio.com</a>{f'<a href="{pre}guias/">Guías de WhatsApp</a>' if es else ""}</div>
       </div>
       <p class="pie__gigante" aria-hidden="true">Enlaza Studio</p>
       <div class="pie__base"><span>{P["derechos"]}</span><span>{P["hecho"]}</span></div>
@@ -802,6 +802,8 @@ def generar_secciones(raiz, cfg, wa_link):
                 form_cfg = json.dumps({"crm": cfg["crm"], "wa": cfg["whatsapp"], "lang": lang, "enviando": F["enviando"], "enviar": F["enviar"], "error": F["error"]},
                                       ensure_ascii=False).replace("</", "<\\/")
                 extra = f"  <script>window.CONEKTRA_FORM = {form_cfg};</script>\n"
+            # el primer encabezado de la sección es el título de la página: H1 (Google y lectores de pantalla)
+            cuerpo = cuerpo.replace("<h2>", "<h1>", 1).replace("</h2>", "</h1>", 1)
             html = (_head_doc(lang, pre, d + ruta, titulo, meta, alternos=alternos, ld=ld)
                     + '<body>\n' + _cab_doc(T, casa, wa)
                     + f'  <main id="contenido" class="pagina-seccion">\n{cuerpo}  </main>\n\n'

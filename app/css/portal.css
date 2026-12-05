@@ -1011,3 +1011,17 @@ body { background: radial-gradient(1100px 520px at 105% -8%, rgba(54, 201, 138, 
   .chip-f { flex: none; }
   .filtros-cli__orden { margin-left: 0; }
 }
+
+/* Accesibilidad: en computadora, el selector de etapa de la tarjeta aparece al llegar con el teclado
+   (así se puede cambiar de etapa sin arrastrar). El menú lateral cerrado en celular no recibe el foco. */
+.tarj:focus-within .tarj__mover { display: block; }
+@media (max-width: 860px) {
+  .lado { visibility: hidden; transition: transform .35s var(--curva), visibility 0s linear .35s; }
+  .menu-abierto .lado { visibility: visible; transition: transform .35s var(--curva), visibility 0s; }
+}
+/* aviso con enlace («Abrir WhatsApp») y chat cuyos mensajes se están trayendo */
+a.aviso__deshacer { display: inline-block; text-decoration: none; white-space: nowrap; }
+.hilo__cargando { margin: auto; color: var(--gris); font-size: .86rem; }
+/* cobro pagado: «Marcar pendiente» discreto */
+.btn--mini.btn--pendiente { opacity: .8; }
+.btn--mini.btn--pendiente:hover, .btn--mini.btn--pendiente:focus-visible { opacity: 1; }

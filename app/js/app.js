@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=30';
-import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=5';
-import * as flujo from './bot-flujo.js?v=2';
+import * as db from './datos.js?v=31';
+import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
+import * as flujo from './bot-flujo.js?v=3';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -13,7 +13,6 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<':
 const dinero = n => db.dineroTexto(n);
 // iniciales: solo letras y números (el nombre puede venir del perfil de WhatsApp de cualquiera)
 const iniciales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x.match(/[\p{L}\p{N}]/u)?.[0] || '').join('').toUpperCase();
-const digitos = tel => String(tel || '').replace(/\D/g, '');
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 /** Fecha local (no UTC) en formato AAAA-MM-DD, `dias` después de hoy. */
 const fechaLocal = (dias = 0) => { const d = new Date(Date.now() + dias * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -25,34 +24,67 @@ const hace = iso => {
   const d = Math.floor(s / 86400); return d === 1 ? 'ayer' : `${d} días`;
 };
 const fechaCorta = f => new Date(f.length === 10 ? f + 'T00:00' : f).toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
-// los números panameños sin código de país (7 u 8 dígitos) llevan el 507 delante
-const wa = (tel, texto) => `https://wa.me/${db.waNumero(tel)}?text=${encodeURIComponent(texto)}`;
+// los números panameños sin código de país (7 u 8 dígitos) llevan el 507 delante.
+// Sin número no hay enlace: un wa.me/ vacío deja elegir a cualquier contacto y el mensaje iría a otra persona.
+const wa = (tel, texto) => { const n = db.waNumero(tel); return n ? `https://wa.me/${n}?text=${encodeURIComponent(texto)}` : ''; };
+const SIN_TEL = 'Este cliente no tiene un teléfono válido. Agrégalo en Clientes.';
+/** Enlace a WhatsApp; si el cliente no tiene teléfono, un botón apagado. */
+const enlaceWa = (tel, texto, clase, contenido, extra = '') => {
+  const url = wa(tel, texto);
+  return url ? `<a class="${clase}" href="${url}" target="_blank" rel="noopener" ${extra}>${contenido}</a>`
+    : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${contenido}</button>`;
+};
+/** Abre WhatsApp en otra pestaña. Si el navegador lo bloquea, el aviso trae el botón «Abrir WhatsApp». */
+function abrirWa(tel, texto, avisoTexto = 'Tu navegador no abrió WhatsApp.', error = false) {
+  const url = wa(tel, texto);
+  if (!url) { aviso(SIN_TEL, true); return false; }
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch (_) { /* otra página */ } return true; }
+  aviso(avisoTexto, error, null, { texto: 'Abrir WhatsApp', href: url });
+  return false;
+}
+/** Lee la parte de la dirección sin romperse con un «%» suelto. */
+const decodificar = t => { try { return decodeURIComponent(t); } catch (_) { return t; } };
+/** Todos los teléfonos con el mismo formato: «+507 6111-2233». */
+const telTexto = t => db.formatoTelefono(t);
 
 const RUTAS = [
   ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Cotizaciones', 'factura'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
 const ICO_ACT = { whatsapp: 'wa', web: 'web', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
+// el tipo de actividad viene de la base: solo se usa como clase si es uno conocido
+const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
 
 // ---------------------------------------------------------------- avisos y diálogos
 // Aviso abajo de la pantalla. Lo anuncian los lectores de pantalla (role status/alert).
 // error: sin la palomita verde y se queda más tiempo. deshacer: botón «Deshacer» que revierte la acción.
-function aviso(texto, error = false, deshacer = null) {
+// enlace: { texto, href } para un botón que abre otra página (p. ej. «Abrir WhatsApp» si el navegador bloqueó la ventana).
+function aviso(texto, error = false, deshacer = null, enlace = null) {
   document.querySelectorAll('.aviso').forEach(v => v.remove());   // uno a la vez
   const t = document.createElement('div'); t.className = `aviso${error ? ' aviso--error' : ''}`;
   t.setAttribute('role', error ? 'alert' : 'status');
-  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>${deshacer ? '<button type="button" class="aviso__deshacer">Deshacer</button>' : ''}`;
+  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>${deshacer ? '<button type="button" class="aviso__deshacer">Deshacer</button>' : ''}${enlace ? `<a class="aviso__deshacer" href="${esc(enlace.href)}" target="_blank" rel="noopener">${esc(enlace.texto)}</a>` : ''}`;
   document.body.append(t); requestAnimationFrame(() => t.classList.add('visible'));
   const cerrar = () => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); };
-  let reloj = setTimeout(cerrar, error ? 7000 : deshacer ? 7000 : 4000);
-  // mientras el mouse o el foco están encima, no se va
-  t.addEventListener('pointerenter', () => clearTimeout(reloj));
-  t.addEventListener('pointerleave', () => { reloj = setTimeout(cerrar, 2500); });
-  if (deshacer) t.querySelector('.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); deshacer(); });
+  let reloj = setTimeout(cerrar, error || deshacer || enlace ? 7000 : 4000);
+  // mientras el mouse o el foco (teclado) están encima, no se va
+  const pausar = () => clearTimeout(reloj);
+  const seguir = () => { clearTimeout(reloj); if (!t.matches(':hover') && !t.contains(document.activeElement)) reloj = setTimeout(cerrar, 2500); };
+  t.addEventListener('pointerenter', pausar);
+  t.addEventListener('pointerleave', seguir);
+  t.addEventListener('focusin', pausar);
+  t.addEventListener('focusout', () => setTimeout(seguir, 0));
+  if (deshacer) t.querySelector('button.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); deshacer(); });
+  if (enlace) t.querySelector('a.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); });
 }
+let numDialogo = 0;
+/** Diálogo con formulario. Devuelve el <dialog> (para enlazar algo más, como una lista que depende de otra). */
 function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   const d = document.createElement('dialog'); d.className = 'dialogo';
-  d.innerHTML = `<form method="dialog"><header><h3>${esc(titulo)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+  const tid = `dialogo-t-${++numDialogo}`;
+  d.setAttribute('aria-labelledby', tid);
+  d.innerHTML = `<form method="dialog"><header><h3 id="${tid}">${esc(titulo)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
     <div class="dialogo__campos">${campos}</div><p class="dialogo__error" role="alert"></p>
     <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok">${esc(boton)}</button></footer></form>`;
   document.body.append(d); d.showModal();
@@ -63,9 +95,17 @@ function dialogo(titulo, campos, enviar, boton = 'Guardar') {
     const error = enviar(datos);
     if (error) { e.preventDefault(); $('.dialogo__error', d).textContent = error; }
   });
-  const primero = $('input, select, textarea', d); if (primero) primero.focus();
+  const primero = $('input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea', d); if (primero) primero.focus();
+  return d;
 }
-const campo = (etq, html) => `<label class="campo"><span>${etq}</span>${html}</label>`;
+// cada campo con su etiqueta asociada (for + id), para los lectores de pantalla
+let numCampo = 0;
+const campo = (etq, html) => {
+  const propio = /\sid="([^"]+)"/.exec(html)?.[1];
+  const id = propio ?? `campo-${++numCampo}`;
+  const control = propio ? html : html.replace(/<(input|select|textarea)\b/, `<$1 id="${id}"`);
+  return `<label class="campo" for="${id}"><span>${etq}</span>${control}</label>`;
+};
 const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
 
 // ---------------------------------------------------------------- marco
@@ -87,11 +127,11 @@ function marco(ruta, contenido) {
     </aside>
     <div class="principal">
       <header class="barra">
-        <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú">☰</button>
+        <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">☰</button>
         <div><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
         <span class="chip"><i></i>${(f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
-        <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off"></label>
-        <button class="avatar avatar--btn" id="salir" title="Cerrar sesión">${iniciales(N.dueno || N.nombre)}</button>
+        <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
+        <button class="avatar avatar--btn" id="salir" title="Cerrar sesión" aria-label="Cerrar sesión">${iniciales(N.dueno || N.nombre)}</button>
       </header>
       ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</div>`}
       <main class="vista" id="vista">${contenido}</main>
@@ -134,7 +174,7 @@ function primerosPasos(N) {
 
 V.inicio = () => {
   const R = db.resumen(), N = db.negocio();
-  const act = db.actividad().slice(0, 6).map(a => `<li class="act"><span class="act__ico act__ico--${a.tipo}">${I[ICO_ACT[a.tipo]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time></li>`).join('');
+  const act = db.actividad().slice(0, 6).map(a => `<li class="act"><span class="act__ico act__ico--${tipoAct(a.tipo)}">${I[ICO_ACT[tipoAct(a.tipo)]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time></li>`).join('');
   const proximos = db.cobros().filter(cb => cb.estado !== 'pagado').slice(0, 4).map(cb => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
     return `<li><span class="mini-av">${esc(iniciales(x.nombre))}</span><span class="crece"><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span><b>${dinero(cb.monto)}</b><span class="pill pill--${e.id}">${e.texto}</span></li>`;
@@ -185,8 +225,8 @@ V.clientes = (filtro = '') => {
         ${[['recientes', 'Más recientes'], ['az', 'Nombre A–Z'], ['za', 'Nombre Z–A']].map(([v, t]) => `<option value="${v}"${filtroCli.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>` : '';
   const filas = lista.map(x => { const e = etapaDe(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
-    <td class="mono">${esc(x.telefono)}</td><td>${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td>${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue">${fechaCorta(x.creado)}</td>
-    <td class="acciones"><button class="icono-btn" data-editar-cliente="${x.id}" title="Editar cliente" aria-label="Editar ${esc(x.nombre)}">${I.lapiz}</button><a class="icono-btn" href="${wa(x.telefono, `Hola ${x.nombre.split(' ')[0]}, `)}" target="_blank" rel="noopener" title="Escribir por WhatsApp" data-escribir="${x.id}">${I.wa}</a></td></tr>`; }).join('');
+    <td class="mono">${esc(telTexto(x.telefono))}</td><td>${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td>${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue">${fechaCorta(x.creado)}</td>
+    <td class="acciones"><button class="icono-btn" data-editar-cliente="${x.id}" title="Editar cliente" aria-label="Editar ${esc(x.nombre)}">${I.lapiz}</button>${enlaceWa(x.telefono, `Hola ${x.nombre.split(' ')[0]}, `, 'icono-btn', I.wa, `title="Escribir por WhatsApp" aria-label="Escribir a ${esc(x.nombre)} por WhatsApp" data-escribir="${x.id}"`)}</td></tr>`; }).join('');
   const vacio = 'Todavía no tienes clientes. Agrega el primero, o espera: los que te escriban por WhatsApp o llenen el formulario de tu página llegan solos.';
   return `<div class="cab-vista"><div><h1>Clientes</h1><p id="cuenta-cli" aria-live="polite">${plural(lista.length, 'cliente', 'clientes')}</p></div><button class="btn btn--tinta" id="nuevo-cliente">${I.mas} Nuevo cliente</button></div>
     ${barraFiltros}
@@ -206,8 +246,8 @@ V.cotizaciones = () => {
       // sin precio (p. ej. llegó del formulario de la página) no se puede enviar: primero ponerle precio
       const boton = porEnviar && !q.monto ? `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>`
         : porEnviar
-        ? `<a class="btn btn--mini" href="${wa(x.telefono, `Hola ${nombre}, te saluda ${db.negocio().nombre}. Te comparto la cotización #${q.numero}: ${q.servicio} por ${dinero(q.monto)}. ¿Te parece bien? Si quieres, la agendamos.`)}" target="_blank" rel="noopener" data-enviar-cot="${q.id}" title="Enviar la cotización por WhatsApp: pasa sola a Cotizado">${I.wa} Enviar</a>`
-        : atrasada ? `<a class="btn btn--mini" href="${wa(x.telefono, `Hola ${nombre}, te escribo de ${db.negocio().nombre} para saber si pudiste revisar la cotización #${q.numero} (${q.servicio}). ¿Te ayudo con algo?`)}" target="_blank" rel="noopener" data-seguir="${q.id}">${I.wa} Seguir</a>` : '';
+        ? enlaceWa(x.telefono, `Hola ${nombre}, te saluda ${db.negocio().nombre}. Te comparto la cotización #${q.numero}: ${q.servicio} por ${dinero(q.monto)}. ¿Te parece bien? Si quieres, la agendamos.`, 'btn btn--mini', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Enviar la cotización por WhatsApp: pasa sola a Cotizado"`)
+        : atrasada ? enlaceWa(x.telefono, `Hola ${nombre}, te escribo de ${db.negocio().nombre} para saber si pudiste revisar la cotización #${q.numero} (${q.servicio}). ¿Te ayudo con algo?`, 'btn btn--mini', `${I.wa} Seguir`, `data-seguir="${q.id}"`) : '';
       return `<article class="tarj" draggable="true" data-id="${q.id}"><header><small class="mono">#${q.numero}</small>${atrasada ? `<span class="pill pill--pronto">${dias} días sin respuesta</span>` : ''}<button class="tarj__editar" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></header>
         <b>${esc(x.nombre)}</b><p>${esc(q.servicio)}</p><footer><b>${dinero(q.monto)}</b>${boton}</footer>
         <select class="tarj__mover" data-mover="${q.id}" aria-label="Mover a">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></article>`;
@@ -227,7 +267,8 @@ V.cobros = () => {
     const pagos = db.textoPagos();
     const msg = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}. Te recordamos el pago de ${dinero(cb.monto)} por ${cb.concepto} (factura ${db.numFactura(cb.numero)}), ${e.id === 'vencido' ? `que venció el ${fechaCorta(cb.vence)}` : `que vence el ${fechaCorta(cb.vence)}`}. ¡Gracias!${pagos ? `\n\n${pagos}` : ''}`;
     return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
-      <td class="acciones">${cb.estado === 'pagado' ? '' : `<a class="btn btn--mini" href="${wa(x.telefono, msg)}" target="_blank" rel="noopener" data-recordar="${cb.id}">${I.wa} Recordar</a><button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
+      <td class="acciones">${cb.estado === 'pagado' ? `<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
+        : `${enlaceWa(x.telefono, msg, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
     <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
@@ -250,21 +291,25 @@ function diaDe(iso) {
   return t[0].toUpperCase() + t.slice(1);
 }
 function cuandoCorto(iso) {
+  if (!iso) return '';
   const d = new Date(iso);
   if (mismoDia(d, new Date())) return horaDe(iso);
   if (mismoDia(d, new Date(Date.now() - 864e5))) return 'Ayer';
   return d.toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
 }
-const ultimoDe = c => c.mensajes[c.mensajes.length - 1];
+// un chat cuyos mensajes todavía no se trajeron (no entraron en la carga) muestra «Toca para ver los mensajes»
+const ultimoDe = c => c.mensajes[c.mensajes.length - 1] || { dir: '', origen: '', texto: 'Toca para ver los mensajes', fecha: c.ultimo_mensaje || c.ultimo_entrante || '' };
 /** «Por responder»: el último mensaje es del cliente. */
 const porResponder = c => ultimoDe(c).dir === 'in';
+// pestaña de la lista de chats (Todos / Sin leer / Pendientes): se conserva al redibujar
+let filtroChat = 'todos';
 const QUIEN = { bot: 'Bot: ', portal: 'Tú: ', celular: 'Tú: ', automatizacion: 'Auto: ' };
 
 function filaConversacion(c, actual) {
   const x = db.contacto(c.contacto_id), u = ultimoDe(c);
   const pre = u.dir === 'out' ? (QUIEN[u.origen] || 'Tú: ') : '';
   const nuevos = c !== actual && c.no_leidos ? `<b class="conv2__nuevos">${c.no_leidos}</b>` : '';
-  const buscar = `${x.nombre} ${x.telefono} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
+  const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
       data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) ? 1 : 0}">
       ${avatar(x.nombre)}
@@ -306,7 +351,7 @@ V.conversaciones = (abierta) => {
   const N = db.negocio();
   const real = db.enModoReal() && N.whatsapp_conectado;   // chats reales: se responde desde aquí
   const estadoWa = N.whatsapp_conectado
-    ? `<span class="cab-chat__estado cab-chat__estado--ok">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(N.whatsapp_numero)}</b>` : ''}</span></span>`
+    ? `<span class="cab-chat__estado cab-chat__estado--ok">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>`
     : `<span class="cab-chat__estado">${I.wa}<span><b>${db.enModoReal() ? 'WhatsApp sin conectar.' : 'Chats de ejemplo.'}</b> Conecta tu número y tus chats llegan aquí; sigues usándolo en tu celular.</span><a class="btn btn--verde btn--mini" href="#/ajustes">Conectar</a></span>`;
   if (!convs.length) {
     return `<div class="cab-chat"><h1>Conversaciones</h1>${estadoWa}</div>
@@ -333,20 +378,21 @@ V.conversaciones = (abierta) => {
     <div class="bandeja2">
       <nav class="lista2" aria-label="Conversaciones">
         <div class="lista2__cab">
-          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar chat o mensaje" autocomplete="off"></label>
-          <div class="lista2__tabs" role="tablist">
-            <button role="tab" aria-selected="true" data-filtro="todos">Todos <span>${convs.length}</span></button>
-            <button role="tab" aria-selected="false" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
-            <button role="tab" aria-selected="false" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
+          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar chat o mensaje" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
+          <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
+            <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'sinleer'}" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'responder'}" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
           </div>
         </div>
         <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
       </nav>
       <section class="chat2">
         <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
-          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="mono">${esc(x.telefono)}</small></span>
+          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="mono">${esc(telTexto(x.telefono))}</small></span>
           <span class="chat2__chips">${chips.join('')}</span></header>
-        <div class="chat2__hilo" id="hilo">${hiloDe(actual)}</div>
+        <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
+          : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
         <form class="chat2__escribir" id="escribir">
           ${r.length ? `<details class="rapidas"><summary title="Respuestas rápidas">${I.rayo}<span>Rápidas</span></summary>
             <div class="rapidas__menu">${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}"><b>${esc(t)}</b><small>${esc(txt.split('\n')[0])}</small></button>`).join('')}</div></details>` : ''}
@@ -366,7 +412,7 @@ function fichaCliente(x) {
   const pagado = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado === 'pagado').reduce((s, cb) => s + cb.monto, 0);
   const etapa = id => db.ETAPAS.find(e => e.id === id)?.nombre ?? id;
   return `<aside class="ficha2">
-      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b><small class="mono">${esc(x.telefono)}</small></div>
+      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b><small class="mono">${esc(telTexto(x.telefono))}</small></div>
       <dl class="ficha2__datos">
         <div><dt>Origen</dt><dd>${esc(x.origen || '—')}</dd></div>
         <div><dt>Cliente desde</dt><dd>${x.creado ? new Date(x.creado).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</dd></div>
@@ -444,7 +490,7 @@ V.automatizaciones = () => {
 };
 
 // ---------------------------------------------------------------- bot de WhatsApp (editor visual en bot-flujo.js)
-flujo.configurar({ db, I, esc, iniciales, aviso, render, $, $$ });
+flujo.configurar({ db, I, esc, iniciales, aviso, dialogo, render, $, $$ });
 V.bot = () => flujo.vista();
 
 V.ajustes = () => {
@@ -478,7 +524,7 @@ V.ajustes = () => {
 function cajaWhatsApp(N) {
   if (db.enModoReal() && N.whatsapp_conectado) {
     return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp <span class="pill pill--pagado">Conectado</span></h4>
-      <p>Tu número <b class="mono">${esc(N.whatsapp_numero)}</b> está conectado. Los mensajes de tus clientes llegan a <a href="#/conversaciones">Conversaciones</a> y sigues usando WhatsApp en tu celular como siempre.</p>
+      <p>Tu número <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b> está conectado. Los mensajes de tus clientes llegan a <a href="#/conversaciones">Conversaciones</a> y sigues usando WhatsApp en tu celular como siempre.</p>
       <p class="nota">Los recordatorios y seguimientos usan mensajes aprobados por Meta. La aprobación de cada uno tarda de minutos a unas horas.</p>
       ${metaListo() ? `<button class="btn btn--suave btn--mini" id="conectar-wa" title="Reemplaza el número conectado por otro (se abre la ventana de Meta)">${I.wa} Conectar otro número</button>
       <p class="nota" id="nota-wa" role="status"></p>` : ''}</section>`;
@@ -517,14 +563,28 @@ const pantallaEntrada = cuerpo => `<main class="entrar">
       <div class="entrar__lema"><b>Tu negocio, mejor <em>conectado.</em></b><span>Clientes, cotizaciones, cobros y WhatsApp en un solo lugar.</span>
         <ul><li>${I.check} Cada cliente con su seguimiento</li><li>${I.check} Cobros que se recuerdan solos</li><li>${I.check} Hecho en Panamá</li></ul></div></div></main>`;
 
-function entrar() {
+/** Envía un formulario de entrada: apaga el botón mientras tanto y, si algo falla (sin red, el servidor no
+ *  responde), lo vuelve a encender y dice qué pasó. `accion` devuelve el texto del error, o nada si siguió. */
+const FALLO_RED = 'No se pudo conectar. Revisa tu conexión e inténtalo otra vez.';
+async function enviarEntrada(boton, cargando, errorEl, accion) {
+  const antes = boton.textContent;
+  boton.disabled = true; boton.textContent = cargando; errorEl.textContent = '';
+  let error;
+  try { error = await accion(); } catch (e) { console.error('[portal]', e); error = FALLO_RED; }
+  if (error && boton.isConnected) { errorEl.textContent = error; boton.disabled = false; boton.textContent = antes; }
+}
+
+/** Pantalla de entrar. motivo: por qué se volvió aquí (p. ej. la sesión venció). */
+function entrar(motivo = '') {
+  if (typeof motivo !== 'string') motivo = '';   // cuando se usa directo como manejador de un clic
+  flujo.salir();
   const real = db.hayConexion();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Entra a tu negocio</h1><p>Con tu correo y tu contraseña.</p>
       ${real
         ? `<form id="form-entrar">${campo('Correo', '<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email">')}
             <div id="caja-clave">${campo('Contraseña', '<input name="clave" type="password" autocomplete="current-password" required>')}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
-            <p class="dialogo__error" role="alert" id="error-entrar">${esc(db.errorDelEnlace)}</p>
+            <p class="dialogo__error" role="alert" id="error-entrar">${esc(motivo || db.errorDelEnlace)}</p>
             <button class="btn btn--tinta btn--ancho" id="boton-entrar">Entrar</button>
             <button type="button" class="btn btn--suave btn--ancho" id="usar-clave">Mejor envíame un enlace al correo</button></form>
            <div class="separador"><span>o</span></div>`
@@ -548,26 +608,39 @@ function entrar() {
     $('.entrar__caja h1 + p').textContent = conClave ? 'Con tu correo y tu contraseña.' : 'Te enviamos un enlace a tu correo para entrar, sin contraseña.';
     if (conClave) $('[name=clave]', form).focus();
   });
-  if (form) form.addEventListener('submit', async e => {
+  if (form) form.addEventListener('submit', e => {
     e.preventDefault();
     const correo = String(new FormData(form).get('correo')).trim();
     const boton = $('#boton-entrar');
-    if (conClave) {
-      boton.disabled = true; boton.textContent = 'Entrando…';
+    if (conClave) return enviarEntrada(boton, 'Entrando…', $('#error-entrar'), async () => {
       const r = await db.entrarConClave(correo, String(new FormData(form).get('clave')));
-      if (r.error) { $('#error-entrar').textContent = r.error; boton.disabled = false; boton.textContent = 'Entrar'; return; }
+      if (r.error) return r.error;
       if (r.estado === 'sin-negocio') return bienvenida();
-      location.hash = '#/inicio'; render(); return;
-    }
-    boton.disabled = true; boton.textContent = 'Enviando…';
-    const error = await db.enviarEnlace(correo);
-    if (error) { $('#error-entrar').textContent = error; boton.disabled = false; boton.textContent = 'Enviar enlace'; return; }
-    document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
-      <p>Te enviamos un correo a <b>${esc(correo)}</b>. Toca el botón del correo y entrarás al portal en el navegador donde se abra.</p>
-      <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto. Puedes cerrar esta pestaña.</p>
-      <button class="btn btn--suave btn--ancho" id="otra-vez">Usar otro correo</button>`);
-    $('#otra-vez').addEventListener('click', entrar);
+      location.hash = '#/inicio'; render();
+    });
+    enviarEntrada(boton, 'Enviando…', $('#error-entrar'), async () => {
+      const error = await db.enviarEnlace(correo);
+      if (error) return error;
+      document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
+        <p>Te enviamos un correo a <b>${esc(correo)}</b>. Toca el botón del correo y entrarás al portal en el navegador donde se abra.</p>
+        <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto. Puedes cerrar esta pestaña.</p>
+        <button class="btn btn--suave btn--ancho" id="otra-vez">Usar otro correo</button>`);
+      $('#otra-vez').addEventListener('click', () => entrar());
+    });
   });
+  $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
+}
+
+/** No se pudo bajar la librería de Supabase (sin red, bloqueador, la CDN caída): no se puede entrar. */
+function sinLibreria() {
+  document.body.innerHTML = pantallaEntrada(`
+      <h1>No se pudo abrir el portal</h1>
+      <p>No logramos cargar una parte del portal que hace falta para entrar. Suele ser la conexión, o un bloqueador de anuncios o una red que no deja pasar <b>cdn.jsdelivr.net</b>.</p>
+      <p class="dialogo__error" role="alert">Revisa tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn--tinta btn--ancho" id="recargar">Intentar otra vez</button>
+      <button class="btn btn--suave btn--ancho" id="demo">Ver la demostración</button>`);
+  document.title = 'Sin conexión · Enlaza Studio';
+  $('#recargar').addEventListener('click', () => location.reload());
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
 }
 
@@ -582,17 +655,18 @@ function olvide(correoInicial = '') {
   document.title = 'Recuperar contraseña · Enlaza Studio';
   $('#volver-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
   const form = $('#form-olvide');
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
     const correo = String(new FormData(form).get('correo')).trim();
-    const b = $('button', form); b.disabled = true; b.textContent = 'Enviando…';
-    const error = await db.olvideClave(correo);
-    if (error) { $('#error-olvide').textContent = error; b.disabled = false; b.textContent = 'Enviar enlace'; return; }
-    document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
-      <p>Si <b>${esc(correo)}</b> tiene cuenta, te llegó un correo con un enlace. Tócalo <b>una sola vez</b> y podrás poner tu contraseña nueva.</p>
-      <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto.</p>
-      <button class="btn btn--suave btn--ancho" id="volver">Volver a entrar</button>`);
-    $('#volver').addEventListener('click', entrar);
+    enviarEntrada($('button', form), 'Enviando…', $('#error-olvide'), async () => {
+      const error = await db.olvideClave(correo);
+      if (error) return error;
+      document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
+        <p>Si <b>${esc(correo)}</b> tiene cuenta, te llegó un correo con un enlace. Tócalo <b>una sola vez</b> y podrás poner tu contraseña nueva.</p>
+        <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto.</p>
+        <button class="btn btn--suave btn--ancho" id="volver">Volver a entrar</button>`);
+      $('#volver').addEventListener('click', () => entrar());
+    });
   });
 }
 
@@ -602,18 +676,21 @@ function claveNueva() {
       <h1>Contraseña nueva</h1><p>Para <b>${esc(db.correoUsuario())}</b>.</p>
       <form id="form-clave">${campo('Contraseña nueva', '<input name="clave" type="password" required minlength="8" placeholder="Al menos 8 caracteres" autocomplete="new-password">')}
         <p class="dialogo__error" role="alert" id="error-clave"></p>
-        <button class="btn btn--tinta btn--ancho">Guardar y entrar</button></form>`);
+        <button class="btn btn--tinta btn--ancho">Guardar y entrar</button></form>
+      <button class="btn btn--suave btn--ancho" id="cancelar-clave">Cancelar y salir</button>`);
   document.title = 'Contraseña nueva · Enlaza Studio';
   const form = $('#form-clave');
   $('input', form).focus();
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
-    const b = $('button', form); b.disabled = true; b.textContent = 'Guardando…';
-    const r = await db.ponerClaveNueva(String(new FormData(form).get('clave')));
-    if (r.error) { $('#error-clave').textContent = r.error; b.disabled = false; b.textContent = 'Guardar y entrar'; return; }
-    if (r.estado === 'sin-negocio') return bienvenida();
-    location.hash = '#/inicio'; render();
+    enviarEntrada($('button', form), 'Guardando…', $('#error-clave'), async () => {
+      const r = await db.ponerClaveNueva(String(new FormData(form).get('clave')));
+      if (r.error) return r.error;
+      if (r.estado === 'sin-negocio') return bienvenida();
+      location.hash = '#/inicio'; render();
+    });
   });
+  $('#cancelar-clave').addEventListener('click', async () => { await db.salir(); entrar(); });
 }
 
 /** Crear cuenta: correo, contraseña y el negocio, en un solo paso. */
@@ -631,20 +708,23 @@ function registro() {
   document.title = 'Crear cuenta · Enlaza Studio';
   $('#ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
   const form = $('#form-registro');
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
-    const boton = $('button', form); boton.disabled = true; boton.textContent = 'Creando…';
-    const r = await db.crearCuenta({ correo: String(d.correo).trim(), clave: String(d.clave), negocio: String(d.negocio).trim(), dueno: String(d.dueno).trim() });
-    if (r.error) { $('#error-registro').textContent = r.error; boton.disabled = false; boton.textContent = 'Crear cuenta'; return; }
-    if (r.confirmar) {
-      document.body.innerHTML = pantallaEntrada(`<h1>Confirma tu correo</h1>
-        <p>Te enviamos un correo a <b>${esc(d.correo)}</b>. Toca el botón del correo y después entra con tu contraseña.</p>
-        <button class="btn btn--suave btn--ancho" id="volver">Ir a entrar</button>`);
-      $('#volver').addEventListener('click', entrar);
-      return;
-    }
-    location.hash = '#/inicio'; render();
+    const negocio = String(d.negocio).trim();
+    if (!negocio) { $('#error-registro').textContent = 'Escribe el nombre de tu negocio.'; return $('[name=negocio]', form).focus(); }
+    enviarEntrada($('button', form), 'Creando…', $('#error-registro'), async () => {
+      const r = await db.crearCuenta({ correo: String(d.correo).trim(), clave: String(d.clave), negocio, dueno: String(d.dueno).trim() });
+      if (r.error) return r.error;
+      if (r.confirmar) {
+        document.body.innerHTML = pantallaEntrada(`<h1>Confirma tu correo</h1>
+          <p>Te enviamos un correo a <b>${esc(d.correo)}</b>. Toca el botón del correo y después entra con tu contraseña.</p>
+          <button class="btn btn--suave btn--ancho" id="volver">Ir a entrar</button>`);
+        $('#volver').addEventListener('click', () => entrar());
+        return;
+      }
+      location.hash = '#/inicio'; render();
+    });
   });
 }
 
@@ -659,58 +739,95 @@ function bienvenida() {
       <button class="btn btn--suave btn--ancho" id="salir-bienvenida">Usar otro correo</button>`);
   document.title = 'Bienvenido · Enlaza Studio';
   const form = $('#form-negocio-nuevo');
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
-    const boton = $('button', form); boton.disabled = true; boton.textContent = 'Creando…';
-    const error = await db.crearNegocio(String(d.nombre).trim(), String(d.dueno).trim());
-    if (error) { $('#error-negocio').textContent = error; boton.disabled = false; boton.textContent = 'Crear mi negocio'; return; }
-    location.hash = '#/inicio'; render();
+    const nombre = String(d.nombre).trim();
+    if (!nombre) { $('#error-negocio').textContent = 'Escribe el nombre de tu negocio.'; return $('[name=nombre]', form).focus(); }
+    enviarEntrada($('button', form), 'Creando…', $('#error-negocio'), async () => {
+      const error = await db.crearNegocio(nombre, String(d.dueno).trim());
+      if (error) return error;
+      location.hash = '#/inicio'; render();
+    });
   });
   $('#salir-bienvenida').addEventListener('click', async () => { await db.salir(); entrar(); });
 }
 
 // ---------------------------------------------------------------- render y eventos
+const rutaDe = h => String(h || '').split('/')[1] || 'inicio';
+let hashMostrado = '';          // la dirección de la pantalla dibujada (para volver si se cancela la salida del bot)
+let redibujoPendiente = false;  // llegó un cambio en tiempo real mientras se arrastraba una tarjeta
 function render() {
+  redibujoPendiente = false;
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   const vista = V[ruta] ? ruta : 'inicio';
+  if (vista !== 'bot') flujo.salir();   // fuera del editor del bot ya no hay cambios pendientes ni aviso al cerrar
   // los avisos sobreviven al redibujo (antes se borraban al instante si se avisaba y luego se dibujaba)
   const avisos = [...document.querySelectorAll('.aviso')];
-  document.body.innerHTML = marco(vista, V[vista](extra ? decodeURIComponent(extra) : undefined));
+  document.body.innerHTML = marco(vista, V[vista](extra ? decodificar(extra) : undefined));
   avisos.forEach(a => document.body.append(a));
   document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
   enlazar(vista);
+  hashMostrado = location.hash;
 }
 
+/** Vuelve a dibujar (p. ej. llegó un mensaje) sin perder lo que se estaba escribiendo: texto, foco y cursor de las
+ *  búsquedas y el borrador del chat (este solo si sigue abierto el mismo chat). */
+const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea'];
+function redibujar() {
+  const chat = $('#chat-id')?.value;
+  const campos = CONSERVAR.map(s => { const el = $(s); return el && { s, valor: el.value, foco: document.activeElement === el, ini: el.selectionStart, fin: el.selectionEnd }; }).filter(Boolean);
+  const hilo = $('#hilo'), alFondo = !hilo || hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 40, arriba = hilo?.scrollTop;
+  render();
+  const mismoChat = $('#chat-id')?.value === chat;
+  for (const c of campos) {
+    const el = $(c.s); if (!el) continue;
+    if (c.s === '#escribir textarea' && !mismoChat) continue;   // el borrador era de otro chat
+    if (el.value !== c.valor) { el.value = c.valor; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (c.foco) { el.focus(); try { el.setSelectionRange(c.ini, c.fin); } catch (_) { /* este campo no tiene cursor */ } }
+  }
+  // si estaba leyendo mensajes viejos, no se le salta al final
+  const nuevo = $('#hilo'); if (nuevo && mismoChat && !alFondo) nuevo.scrollTop = arriba;
+}
+/** ¿Se puede redibujar sin estorbar? No con un diálogo abierto. */
+const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dialog[open]');
+/** Salir del editor del bot con cambios sin guardar: se pregunta. */
+const dejarElBot = () => !(rutaDe(hashMostrado) === 'bot' && flujo.haySinGuardar()) || confirm('Tienes cambios del bot sin guardar. ¿Salir sin guardarlos?');
+
 function enlazar(vista) {
-  $('#abrir-menu').addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
-  $$('.lado a').forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-abierto')));
+  const abrirMenu = $('#abrir-menu');
+  abrirMenu.setAttribute('aria-expanded', String(document.body.classList.contains('menu-abierto')));
+  abrirMenu.addEventListener('click', () => abrirMenu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
+  $$('.lado a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-abierto'); abrirMenu.setAttribute('aria-expanded', 'false'); }));
   // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
   $('#plegar').addEventListener('click', () => {
     const mini = document.body.classList.toggle('lado-mini');
     try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
   });
-  $('#salir').addEventListener('click', async () => { await db.salir(); location.hash = ''; entrar(); });
+  $('#salir').addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   const demoCrear = $('#demo-crear');
-  if (demoCrear) demoCrear.addEventListener('click', async () => { await db.salir(); location.hash = ''; registro(); });
+  if (demoCrear) demoCrear.addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); registro(); });
   const buscar = $('#buscar');
   buscar.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/clientes/' + encodeURIComponent(buscar.value.trim()); });
-  if (vista === 'clientes') { const [, , f] = location.hash.split('/'); if (f) buscar.value = decodeURIComponent(f); }
+  if (vista === 'clientes') { const [, , f] = location.hash.split('/'); if (f) buscar.value = decodificar(f); }
 
   const camposCliente = (x = {}) => {
     const origenes = [...new Set([...db.ORIGENES, ...(x.origen ? [x.origen] : [])])];
-    return campo('Nombre', `<input name="nombre" required value="${esc(x.nombre || '')}">`) + campo('Teléfono (WhatsApp)', `<input name="telefono" placeholder="6000-0000" required value="${esc(x.telefono || '')}">`) +
+    return campo('Nombre', `<input name="nombre" required maxlength="80" value="${esc(x.nombre || '')}" autocomplete="off">`) + campo('Teléfono (WhatsApp)', `<input name="telefono" type="tel" placeholder="6000-0000" required value="${esc(x.telefono ? telTexto(x.telefono) : '')}">`) +
       campo('¿Cómo llegó?', `<select name="origen">${origenes.map(o => `<option${o === x.origen ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`) + campo('Qué necesita', `<input name="nota" placeholder="Ej.: mudanza local" value="${esc(x.nota || '')}">`);
   };
-  const validoCliente = d => (!d.nombre.trim() || digitos(d.telefono).length < 7) ? 'Escribe el nombre y un teléfono válido.' : null;
+  // nombre sin espacios sueltos y teléfono válido (Panamá: celular de 8 dígitos o fijo de 7; otro país: con +)
+  const validoCliente = d => !d.nombre.trim() ? 'Escribe el nombre del cliente.'
+    : !db.normalizarTelefono(d.telefono) ? 'Escribe un teléfono válido: celular de Panamá (6000-0000) o, si es de otro país, con + y su código (+1 305 555 0100).' : null;
+  const datosCliente = d => ({ ...d, nombre: d.nombre.trim(), nota: String(d.nota || '').trim(), telefono: telTexto(d.telefono) });
   const nuevoCliente = $('#nuevo-cliente');
   if (nuevoCliente) nuevoCliente.addEventListener('click', () => dialogo('Nuevo cliente', camposCliente(),
-    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto({ ...d, nombre: d.nombre.trim() }); if (r.error) return r.error; aviso('Cliente agregado'); render(); }));
+    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto(datosCliente(d)); if (r.error) return r.error; aviso('Cliente agregado'); render(); }));
   $$('[data-editar-cliente]').forEach(b => b.addEventListener('click', () => {
     const x = db.contacto(b.dataset.editarCliente);
-    dialogo('Editar cliente', camposCliente(x), d => { const mal = validoCliente(d); if (mal) return mal; const r = db.editarContacto(x.id, { ...d, nombre: d.nombre.trim() }); if (r.error) return r.error; aviso('Cliente actualizado'); render(); });
+    dialogo('Editar cliente', camposCliente(x), d => { const mal = validoCliente(d); if (mal) return mal; const r = db.editarContacto(x.id, datosCliente(d)); if (r.error) return r.error; aviso('Cliente actualizado'); render(); });
   }));
   $$('[data-editar-cot]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
@@ -748,28 +865,47 @@ function enlazar(vista) {
       : `${hola} Te comparto la cotización #${doc.numero}: ${doc.servicio} por ${dinero(doc.monto)}. ¿Te parece bien?`;
     const listo = esCobro ? 'Cobro enviado' : 'Cotización enviada: pasó a Cotizado';
     if ($('#chat-modo')?.value !== 'api') {
-      window.open(wa(x.telefono, texto), '_blank', 'noopener');
+      // si el navegador bloquea la ventana, el aviso trae «Abrir WhatsApp» (y no se marca como enviado)
+      if (!abrirWa(x.telefono, texto, esCobro ? 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar el cobro.' : 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar la cotización.')) return redibujar();
       if (esCobro) db.marcarRecordatorio(id); else db.enviarCotizacion(id);
-      aviso(listo); return render();
+      aviso(listo); return redibujar();
     }
     aviso(esCobro ? 'Enviando el cobro…' : 'Enviando la cotización…');
     const r = await db.enviarAlChat($('#chat-id').value, tipo, id);
-    if (r.error) { aviso(r.error, true); if (r.fuera24h) window.open(wa(x.telefono, texto), '_blank', 'noopener'); return render(); }
-    aviso(esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó' : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat'); render();
+    if (r.error) {
+      // fuera de las 24 h: se ofrece mandarlo desde WhatsApp (después de esperar, el navegador suele bloquear la ventana)
+      const url = r.fuera24h ? wa(x.telefono, texto) : '';
+      redibujar();
+      return aviso(r.error, true, null, url ? { texto: 'Abrir WhatsApp', href: url } : null);
+    }
+    aviso(esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó' : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat'); redibujar();
   }
   $$('[data-cot-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.cotChat); }));
   $$('[data-cob-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.cobChat); }));
-  const abrirCobro = sel => !sinClientes() && dialogo('Nuevo cobro',
-    `<p class="dialogo__numero">Factura <b class="mono">${db.numFactura(db.siguienteFactura())}</b><span>El número se pone solo y sigue en orden.</span></p>` +
-    campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
-    campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
-    campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
-    (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con los botones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
-    d => {
-      if (!d.concepto.trim() || !(+d.monto > 0) || !d.vence) return 'Completa el concepto, el monto y la fecha.';
-      const cb = db.crearCobro(d);
-      if (d.enviar) mandarAlChat('cobro', cb.id); else { aviso('Cobro agregado'); render(); }
-    }, enChat() ? 'Crear' : 'Guardar');
+  // A qué cotización va el cobro (opcional): por defecto, la abierta más reciente del cliente.
+  // Esa pasa a Agendado al crear el cobro y a Ganado cuando se pague.
+  const opcionesCotizacion = cid => `<option value="">Ninguna</option>` + db.cotizacionesAbiertas(cid)
+    .map((q, k) => `<option value="${esc(q.id)}"${k === 0 ? ' selected' : ''}>#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)}</option>`).join('');
+  const abrirCobro = sel => {
+    if (sinClientes()) return;
+    const cliente = sel || db.contactos()[0]?.id;
+    const d = dialogo('Nuevo cobro',
+      `<p class="dialogo__numero">Factura <b class="mono">${db.numFactura(db.siguienteFactura())}</b><span>El número se pone solo y sigue en orden.</span></p>` +
+      campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(cliente)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
+      campo('Cotización', `<select name="cotizacion_id" aria-describedby="nota-cot-cobro">${opcionesCotizacion(cliente)}</select>`) +
+      '<p class="nota" id="nota-cot-cobro">Al crear el cobro, esa cotización pasa a Agendado; cuando te pague, a Ganado.</p>' +
+      campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
+      campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
+      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con los botones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
+      datos => {
+        if (!datos.concepto.trim() || !(+datos.monto > 0) || !datos.vence) return 'Completa el concepto, el monto y la fecha.';
+        const cb = db.crearCobro({ ...datos, concepto: datos.concepto.trim() });
+        if (datos.enviar) mandarAlChat('cobro', cb.id); else { aviso('Cobro agregado'); render(); }
+      }, enChat() ? 'Crear' : 'Guardar');
+    // al cambiar de cliente, cambian sus cotizaciones
+    const selCli = $('select[name=contacto_id]', d), selCot = $('select[name=cotizacion_id]', d);
+    if (selCli && !selCli.disabled) selCli.addEventListener('change', () => { selCot.innerHTML = opcionesCotizacion(selCli.value); });
+  };
   const nuevaCot = $('#nueva-cot'); if (nuevaCot) nuevaCot.addEventListener('click', () => abrirCot());
   const nuevoCobro = $('#nuevo-cobro'); if (nuevoCobro) nuevoCobro.addEventListener('click', () => abrirCobro());
   $$('[data-cot-para]').forEach(b => b.addEventListener('click', () => abrirCot(b.dataset.cotPara)));
@@ -780,16 +916,25 @@ function enlazar(vista) {
     aviso(movio ? 'Pago registrado: su cotización pasó a Ganado' : 'Pago registrado', false, () => { db.deshacerPago(); aviso('Listo: el cobro vuelve a estar pendiente'); render(); });
     render();
   }));
+  // un cobro pagado por error (o cuyo pago no entró) vuelve a pendiente
+  $$('[data-pendiente]').forEach(b => b.addEventListener('click', () => {
+    const cb = db.cobros().find(x => x.id === b.dataset.pendiente); if (!cb) return;
+    const x = db.contacto(cb.contacto_id);
+    dialogo(`Marcar pendiente la factura ${db.numFactura(cb.numero)}`,
+      `<p>${esc(x.nombre)} · ${esc(cb.concepto)} · ${dinero(cb.monto)}. El pago se quita de lo cobrado y el cobro vuelve a «pendiente»${cb.cotizacion_id ? '. Si su cotización está en Ganado por este pago, vuelve a Agendado' : ''}.</p>`,
+      () => { db.marcarPendiente(cb.id); aviso('Listo: el cobro vuelve a estar pendiente'); render(); }, 'Marcar pendiente');
+  }));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
   $$('[data-recordar]').forEach(a => a.addEventListener('click', () => { db.marcarRecordatorio(a.dataset.recordar); setTimeout(() => { aviso('Recordatorio registrado'); render(); }, 300); }));
   $$('[data-seguir]').forEach(a => a.addEventListener('click', () => { db.marcarSeguimiento(a.dataset.seguir); setTimeout(() => { aviso('Seguimiento registrado'); render(); }, 300); }));
   $$('[data-enviar-cot]').forEach(a => a.addEventListener('click', () => { db.enviarCotizacion(a.dataset.enviarCot); setTimeout(() => { aviso('Cotización enviada: pasó a Cotizado'); render(); }, 300); }));
-  $$('[data-escribir]').forEach(a => a.addEventListener('click', () => { if (db.escribioCliente(a.dataset.escribir)) setTimeout(() => { aviso('Su cotización pasó a Contactado'); render(); }, 300); }));
+  $$('[data-escribir]').forEach(a => a.addEventListener('click', () => { if (db.escribioCliente(a.dataset.escribir)) setTimeout(() => { aviso('Su cotización pasó a Contactado'); redibujar(); }, 300); }));
   $$('[data-auto]').forEach(b => b.addEventListener('click', () => { const a = db.alternarAutomatizacion(b.dataset.auto); aviso(`${a.nombre}: ${a.activa ? 'activada' : 'pausada'}`); render(); }));
 
   // tablero: arrastrar y soltar (computadora) y selector «Mover a» (celular)
   $$('.tarj').forEach(t => t.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', t.dataset.id); t.classList.add('arrastrando'); }));
-  $$('.tarj').forEach(t => t.addEventListener('dragend', () => t.classList.remove('arrastrando')));
+  // si llegó un cambio en tiempo real durante el arrastre, se dibuja al soltar
+  $$('.tarj').forEach(t => t.addEventListener('dragend', () => { t.classList.remove('arrastrando'); if (redibujoPendiente) redibujar(); }));
   $$('.col').forEach(col => {
     col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('encima'); });
     col.addEventListener('dragleave', () => col.classList.remove('encima'));
@@ -815,43 +960,57 @@ function enlazar(vista) {
       if (!texto) return;
       // Demostración, sin conectar o fuera de las 24 h: se abre WhatsApp en el celular con el mensaje escrito.
       if ($('#chat-modo').value !== 'api') {
-        window.open(wa($('#chat-tel').value, texto), '_blank', 'noopener');
+        // si no se abrió (bloqueado o sin teléfono), el borrador se queda y el aviso trae «Abrir WhatsApp»
+        if (!abrirWa($('#chat-tel').value, texto, 'Tu navegador no abrió WhatsApp. Ábrelo aquí para mandar el mensaje.')) return;
         campoTexto.value = ''; crecer();
-        if (db.escribioCliente($('#chat-contacto').value)) { aviso('Su cotización pasó a Contactado'); render(); }
+        if (db.escribioCliente($('#chat-contacto').value)) { aviso('Su cotización pasó a Contactado'); redibujar(); }
         return;
       }
+      const chat = $('#chat-id').value, contactoId = $('#chat-contacto').value, telChat = $('#chat-tel').value;
       const boton = $('.chat2__enviar', escribir); boton.disabled = true; campoTexto.disabled = true;
-      const r = await db.enviarMensaje($('#chat-id').value, texto);
+      const r = await db.enviarMensaje(chat, texto);
       if (r.error) {
-        aviso(r.error, true); boton.disabled = false; campoTexto.disabled = false;
-        if (r.fuera24h) window.open(wa($('#chat-tel').value, texto), '_blank', 'noopener');
-        return;
+        if (boton.isConnected) { boton.disabled = false; campoTexto.disabled = false; }
+        const url = r.fuera24h ? wa(telChat, texto) : '';
+        return aviso(r.error, true, null, url ? { texto: 'Abrir WhatsApp', href: url } : null);
       }
-      // solo si de verdad salió: su cotización pasa a Contactado
-      db.escribioCliente($('#chat-contacto').value);
-      render();
+      // solo si de verdad salió: su cotización pasa a Contactado (el servidor ya lo guardó y lo anotó)
+      db.escribioCliente(contactoId, { soloLocal: true });
+      // el texto enviado no se queda en la caja (aunque mientras tanto se haya redibujado la pantalla)
+      const caja = $('#escribir textarea');
+      if (caja && $('#chat-id')?.value === chat && caja.value.trim() === texto) caja.value = '';
+      redibujar();
     });
   }
   const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
-  const chatId = $('#chat-id'); if (chatId && db.enModoReal()) db.leerConversacion(chatId.value);
+  const chatId = $('#chat-id');
+  if (chatId) {
+    const id = chatId.value;
+    // el chat abierto queda fijo en la dirección: si llega un mensaje de otro cliente y se redibuja, sigue este
+    if (decodificar(location.hash.split('/')[2] || '') !== id) history.replaceState(null, '', `#/conversaciones/${encodeURIComponent(id)}`);
+    // «leído» solo si de verdad se está viendo (no con la pestaña en segundo plano)
+    if (db.enModoReal() && document.visibilityState === 'visible') db.leerConversacion(id);
+    // un chat cuyos mensajes no entraron en la carga: se traen ahora
+    if ($('#hilo[data-cargar]')) db.cargarMensajes(id).then(ok => { if (ok && $('#chat-id')?.value === id && puedeRedibujar()) redibujar(); });
+  }
   const buscarChat = $('#buscar-chat');
   if (buscarChat) {
-    let filtro = 'todos';
     const aplicar = () => {
       const q = buscarChat.value.trim().toLowerCase();
       let vistos = 0;
       $$('#lista-chats .conv2').forEach(a => {
-        const ok = (!q || a.dataset.buscar.includes(q)) && (filtro === 'todos' || (filtro === 'sinleer' && a.dataset.sinleer === '1') || (filtro === 'responder' && a.dataset.responder === '1'));
+        const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || (filtroChat === 'sinleer' && a.dataset.sinleer === '1') || (filtroChat === 'responder' && a.dataset.responder === '1'));
         a.hidden = !ok; if (ok) vistos++;
       });
       $('.lista2__nada').hidden = vistos > 0;
     };
     buscarChat.addEventListener('input', aplicar);
     $$('[data-filtro]').forEach(b => b.addEventListener('click', () => {
-      filtro = b.dataset.filtro;
+      filtroChat = b.dataset.filtro;
       $$('[data-filtro]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
       aplicar();
     }));
+    aplicar();
   }
   $$('[data-pausar-bot]').forEach(b => b.addEventListener('click', () => {
     const pausar = b.dataset.pausado !== '1';
@@ -934,12 +1093,24 @@ function enlazar(vista) {
       db.agregarPago({ tipo: d.tipo, titulo: d.titulo.trim() || db.TIPOS_PAGO.find(t => t[0] === d.tipo)[1], detalle: d.detalle.trim() });
       aviso('Forma de pago agregada'); render();
     }, 'Agregar'));
-  $$('[data-quitar-pago]').forEach(b => b.addEventListener('click', () => { db.quitarPago(b.dataset.quitarPago); aviso('Forma de pago quitada'); render(); }));
+  $$('[data-quitar-pago]').forEach(b => b.addEventListener('click', () => {
+    const quitado = db.quitarPago(b.dataset.quitarPago); if (!quitado) return;
+    aviso(`Forma de pago quitada: ${quitado.p.titulo}`, false, () => { db.restaurarPago(quitado); aviso('Forma de pago restaurada'); render(); });
+    render();
+  }));
 
   const formN = $('#form-negocio');
-  if (formN) formN.addEventListener('submit', e => { e.preventDefault(); db.actualizarNegocio(Object.fromEntries(new FormData(formN))); aviso('Datos guardados'); render(); });
+  if (formN) formN.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(formN));
+    if (!String(d.nombre).trim()) { aviso('Escribe el nombre de tu negocio.', true); return $('[name=nombre]', formN).focus(); }
+    // el teléfono, con el mismo formato que los demás (si se entiende; si no, tal cual)
+    db.actualizarNegocio({ ...d, telefono: d.telefono.trim() ? telTexto(d.telefono) : '' }); aviso('Datos guardados'); render();
+  });
   const rein = $('#reiniciar');
-  if (rein) rein.addEventListener('click', () => { db.reiniciar(); aviso('Datos de ejemplo restablecidos'); location.hash = '#/inicio'; render(); });
+  if (rein) rein.addEventListener('click', () => dialogo('Restablecer datos de ejemplo',
+    '<p>Se borra todo lo que agregaste o cambiaste en esta demostración (clientes, cotizaciones, cobros, bot y formas de pago) y vuelven los datos de ejemplo. No se puede deshacer.</p>',
+    () => { db.reiniciar(); aviso('Datos de ejemplo restablecidos'); location.hash = '#/inicio'; render(); }, 'Restablecer'));
 }
 
 /** Falló la red al cargar el negocio: no es lo mismo que no tener negocio. */
@@ -947,7 +1118,8 @@ function errorDeCarga() {
   document.body.innerHTML = `<main class="error-carga"><div class="vacio2">${I.escudo}<b>No se pudo cargar tu negocio</b>
     <p>Parece un problema de conexión. Tus datos están bien guardados.</p><button class="btn btn--tinta" id="reintentar">Reintentar</button></div></main>`;
   $('#reintentar').addEventListener('click', async () => {
-    const r = await db.reintentar();
+    let r = 'error';
+    try { r = await db.reintentar(); } catch (e) { console.error('[portal]', e); }
     if (r === 'error') return aviso('Todavía sin conexión. Inténtalo en un momento.');
     if (r === 'sin-negocio') return bienvenida();
     if (!location.hash || location.hash === '#/') location.hash = '#/inicio';
@@ -957,22 +1129,34 @@ function errorDeCarga() {
 
 async function arrancar() {
   // Si algo no se pudo guardar en Supabase, se avisa y se muestra lo que de verdad quedó.
-  db.cuandoFalle(texto => { aviso(texto); if (db.sesion.actual()) render(); });
+  // (en el editor del bot con cambios sin guardar no se redibuja: se perderían)
+  db.cuandoFalle(texto => {
+    aviso(texto, true);
+    if (!puedeRedibujar() || (rutaDe(location.hash) === 'bot' && flujo.haySinGuardar())) return;
+    if ($('.tarj.arrastrando')) redibujoPendiente = true; else redibujar();
+  });
   // Llegó un mensaje (tiempo real): se vuelve a dibujar sin perder lo que estaba escribiendo.
   // Cuando la base pone el número definitivo de una cotización o factura, se vuelve a dibujar.
-  db.cuandoNumere(() => { if (db.sesion.actual() && !document.querySelector('dialog[open]')) render(); });
-  db.cuandoCambie(() => {
-    if (!db.sesion.actual() || document.querySelector('dialog[open]')) return;
+  const alCambiarDatos = () => {
+    if (!puedeRedibujar()) return;
     // en el editor del bot y en Ajustes no se vuelve a dibujar: borraría lo que está escribiendo
-    if (['bot', 'ajustes'].includes(location.hash.split('/')[1])) return;
-    const campo = $('#escribir textarea'), borrador = campo?.value ?? '', enfocado = document.activeElement === campo;
-    render();
-    const nuevo = $('#escribir textarea');
-    if (nuevo && borrador) nuevo.value = borrador;
-    if (nuevo && enfocado) nuevo.focus();
+    if (['bot', 'ajustes'].includes(rutaDe(location.hash))) return;
+    // arrastrando una tarjeta de Cotizaciones: se dibuja al soltarla
+    if ($('.tarj.arrastrando')) { redibujoPendiente = true; return; }
+    redibujar();
+  };
+  db.cuandoNumere(alCambiarDatos);
+  db.cuandoCambie(alCambiarDatos);
+  // La sesión se cerró (en otra pestaña) o venció: a la pantalla de entrar, con el motivo.
+  db.cuandoSalga(motivo => {
+    $$('dialog').forEach(d => d.remove());
+    flujo.salir();
+    history.replaceState(null, '', location.pathname);
+    entrar(motivo);
   });
   let estado = 'fuera';
   try { estado = await db.iniciar(); } catch (e) { console.error('[portal] no se pudo iniciar', e); }
+  if (estado === 'sin-cdn') return sinLibreria();
   // Desde la página principal: /app/#registro abre «Crea tu cuenta» y /app/#demo entra directo a la demostración.
   if (estado === 'fuera' && location.hash === '#registro') return registro();
   if (estado === 'fuera' && location.hash === '#demo') { await db.entrarDemo(); location.hash = '#/inicio'; return render(); }
@@ -983,5 +1167,15 @@ async function arrancar() {
   if (!location.hash || location.hash === '#/') location.hash = '#/inicio';
   render();
 }
-addEventListener('hashchange', () => { if (db.sesion.actual()) render(); });
+addEventListener('hashchange', () => {
+  if (!db.sesion.actual()) return;
+  // salir del editor del bot con cambios sin guardar: si cancela, se queda en el bot
+  if (!dejarElBot()) { history.replaceState(null, '', hashMostrado); return; }
+  render();
+});
+// al volver a la pestaña, el chat abierto queda leído (con la pestaña oculta no se marca)
+document.addEventListener('visibilitychange', () => {
+  const chat = $('#chat-id')?.value;
+  if (document.visibilityState === 'visible' && chat && db.enModoReal() && db.sesion.actual()) db.leerConversacion(chat);
+});
 arrancar();
