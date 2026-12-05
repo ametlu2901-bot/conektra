@@ -1125,3 +1125,10 @@ button { font: inherit; color: inherit; }
   mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0, 0, 0, .28) 0%, #000 78%); }
 .hero--limpio .hero__texto { z-index: 1; }
 .hero__red { top: 84px; height: calc(100% - 84px); }
+
+/* Sin botones repetidos: mientras se ven los botones grandes de la portada, los del menú se esconden (solo en
+   computadora; en celular van dentro del menú) y aparecen al bajar */
+@media (min-width: 961px) {
+  .cab__nav > .btn { transition: opacity .3s ease, transform .3s ease, visibility .3s; }
+  .cab.sin-botones .cab__nav > .btn { opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none; }
+}

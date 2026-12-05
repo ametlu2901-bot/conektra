@@ -10,8 +10,8 @@ import integraciones
 import paginas
 from iconos import I, LOGO
 
-V_CSS = "24"
-V_JS = "9"
+V_CSS = "25"
+V_JS = "10"
 FUENTES = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
 TEL = "+507 6552-3134"
 MARCA = LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="marca__simbolo"')

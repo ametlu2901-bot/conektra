@@ -130,6 +130,13 @@
   campo($('#campo'), { colores: ['#36c98a', '#1f9e66', '#a8e6c3'], densidad: 7000, max: 220, centroY: .36, radioMin: 340, vel: .7, alfa: [.12, .38] });
   campo($('#campo-final'), { colores: ['#36c98a', '#a8e6c3', '#1f9e66'], densidad: 3200, max: 380, centroY: .5, radioMin: 220, vel: .8 });
 
+  // Sin botones repetidos: los del menú se esconden mientras se ven los de la portada
+  const botonesHero = $('.hero__botones');
+  if (botonesHero && cab) {
+    cab.classList.add('sin-botones');
+    new IntersectionObserver(([e]) => cab.classList.toggle('sin-botones', e.isIntersecting), { rootMargin: '-72px 0px 0px 0px' }).observe(botonesHero);
+  }
+
   // Red de conexiones detrás del título: nodos que flotan, líneas cuando se acercan, mensajes que viajan por las
   // líneas y el cursor como un nodo más que se enlaza con los cercanos
   const red = $('#red');
