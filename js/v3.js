@@ -93,7 +93,7 @@
         const ang = Math.random() * Math.PI * 2;
         const rad = opts.radioMin + Math.pow(Math.random(), .8) * Math.max(w, h) * .62;
         return { ang, rad, cx, cy, vel: (Math.random() * .5 + .5) * opts.vel * (rad < 300 ? 1.4 : 1), largo: 2 + Math.random() * 4.5,
-                 color: colores[Math.floor(Math.random() * colores.length)], alfa: .25 + Math.random() * .6, dx: 0, dy: 0 };
+                 color: colores[Math.floor(Math.random() * colores.length)], alfa: opts.alfa ? opts.alfa[0] + Math.random() * (opts.alfa[1] - opts.alfa[0]) : .25 + Math.random() * .6, dx: 0, dy: 0 };
       });
     };
     const dibujar = (ahora) => {
@@ -127,8 +127,193 @@
       else if (!e.isIntersecting) corriendo = false;
     }).observe(canvas);
   };
-  campo($('#campo'), { colores: ['#167a50', '#36c98a', '#1f9e66', '#a8e6c3', '#0b1f18'], densidad: 2600, max: 520, centroY: .36, radioMin: 260, vel: 1 });
+  campo($('#campo'), { colores: ['#36c98a', '#1f9e66', '#a8e6c3'], densidad: 7000, max: 220, centroY: .36, radioMin: 340, vel: .7, alfa: [.12, .38] });
   campo($('#campo-final'), { colores: ['#36c98a', '#a8e6c3', '#1f9e66'], densidad: 3200, max: 380, centroY: .5, radioMin: 220, vel: .8 });
+
+  // Red de conexiones detrás del título: nodos que flotan, líneas cuando se acercan, mensajes que viajan por las
+  // líneas y el cursor como un nodo más que se enlaza con los cercanos
+  const red = $('#red');
+  if (red) {
+    const ctx = red.getContext('2d'), zona = red.parentElement;
+    const tonos = ['#1f9a68', '#36c98a', '#7fd3c6', '#e9cf8f', '#0b2a20'];
+    let w = 0, h = 0, nodos = [], viajes = [], raton = null, andando = false, ultimo = performance.now();
+    const ENLACE = 150;
+    const medir = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1); w = zona.clientWidth; h = zona.clientHeight;
+      red.width = w * dpr; red.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(70, Math.max(26, (w * h) / 16000)));
+      nodos = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: 1.4 + Math.random() * 1.8,
+        color: tonos[Math.floor(Math.random() * tonos.length)], fase: Math.random() * 6.28 }));
+      viajes = [];
+    };
+    const dibujar = (ahora) => {
+      const dt = Math.min(40, ahora - ultimo); ultimo = ahora;
+      ctx.clearRect(0, 0, w, h);
+      if (!quieto) for (const n of nodos) {
+        n.x += n.vx * dt * .06; n.y += n.vy * dt * .06;
+        if (n.x < -20) n.x = w + 20; else if (n.x > w + 20) n.x = -20;
+        if (n.y < -20) n.y = h + 20; else if (n.y > h + 20) n.y = -20;
+      }
+      // líneas entre nodos cercanos
+      const pares = [];
+      for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
+        const a = nodos[i], b = nodos[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < ENLACE) { const f = 1 - d / ENLACE; ctx.strokeStyle = `rgba(31,154,104,${(f * .32).toFixed(3)})`; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); pares.push([a, b]); }
+      }
+      // el cursor se enlaza con lo que tiene cerca
+      if (raton) for (const n of nodos) {
+        const d = Math.hypot(n.x - raton.x, n.y - raton.y);
+        if (d < 190) { ctx.strokeStyle = `rgba(54,201,138,${((1 - d / 190) * .55).toFixed(3)})`; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(raton.x, raton.y); ctx.lineTo(n.x, n.y); ctx.stroke(); }
+      }
+      // de vez en cuando sale un mensaje por una línea
+      if (!quieto && pares.length && viajes.length < 6 && Math.random() < .035) {
+        const [a, b] = pares[Math.floor(Math.random() * pares.length)];
+        viajes.push(Math.random() < .5 ? { a, b, t: 0 } : { a: b, b: a, t: 0 });
+      }
+      for (const v of viajes) {
+        v.t += dt / 900;
+        const x = v.a.x + (v.b.x - v.a.x) * v.t, y = v.a.y + (v.b.y - v.a.y) * v.t;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+        g.addColorStop(0, 'rgba(54,201,138,.9)'); g.addColorStop(1, 'rgba(54,201,138,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.29); ctx.fill();
+        if (v.t >= 1) v.b.latido = 1;
+      }
+      viajes = viajes.filter(v => v.t < 1);
+      // nodos (el que recibe un mensaje late un momento)
+      for (const n of nodos) {
+        const lat = n.latido || 0;
+        if (lat) { ctx.strokeStyle = `rgba(54,201,138,${(lat * .6).toFixed(3)})`; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(n.x, n.y, n.r + (1 - lat) * 12, 0, 6.29); ctx.stroke(); n.latido = Math.max(0, lat - dt / 600); }
+        ctx.fillStyle = n.color; ctx.globalAlpha = .75 + Math.sin(ahora / 900 + n.fase) * .2;
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1;
+      }
+      if (andando) requestAnimationFrame(dibujar);
+    };
+    medir(); addEventListener('resize', () => { medir(); if (!andando) dibujar(performance.now()); });
+    if (fino) {
+      zona.addEventListener('pointermove', e => { const r = red.getBoundingClientRect(); raton = { x: e.clientX - r.left, y: e.clientY - r.top }; }, { passive: true });
+      zona.addEventListener('pointerleave', () => { raton = null; });
+    }
+    if (quieto) dibujar(performance.now());
+    else new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !andando) { andando = true; ultimo = performance.now(); requestAnimationFrame(dibujar); }
+      else if (!e.isIntersecting) andando = false;
+    }).observe(red);
+  }
+
+  // Lazo, el león: vive escondido detrás de la franja. Cada tanto se asoma (a veces solo los ojos, a veces entero
+  // agarrado del borde), mira a los lados, parpadea, mueve las orejas y vuelve a esconderse. Si el cursor se acerca,
+  // se asoma a mirarlo; si lo tocas, se pone feliz.
+  const mascota = $('#mascota'), leon = $('#leon');
+  if (mascota && leon) {
+    const cabeza = $('#leon-cabeza'), pupilas = [...leon.querySelectorAll('.leon__pupila')];
+    const dormir = ms => new Promise(r => setTimeout(r, ms));
+    const azar = (a, b) => a + Math.random() * (b - a);
+    let raton = null, ocupado = false, arriba = false, visita = false;
+    const subir = (p, agarra, f) => { if (visita && !f) return; leon.style.transform = `translateY(${p}%)`; leon.classList.toggle('agarra', !!agarra); arriba = p < 100; };
+    const girar = (gr, x = 0, f) => { if (visita && !f) return; cabeza.style.transform = `translateX(${x}px) rotate(${gr}deg)`; };
+    const mirar = (dx, dy, f) => { if (visita && !f) return; for (const p of pupilas) p.style.transform = `translate(${dx}px, ${dy}px)`; };
+    const parpadear = async () => { leon.classList.add('parpadea'); await dormir(110); leon.classList.remove('parpadea'); };
+    const orejas = async () => { leon.classList.remove('orejas'); void leon.offsetWidth; leon.classList.add('orejas'); await dormir(950); leon.classList.remove('orejas'); };
+    const mirarRaton = () => {
+      if (!raton) return mirar(0, 0);
+      const r = leon.getBoundingClientRect(), k = r.width / 220;
+      const cx = r.left + 110 * k, cy = r.top + 104 * k, a = Math.atan2(raton.y - cy, raton.x - cx);
+      const d = Math.min(4.5, Math.hypot(raton.x - cx, raton.y - cy) / 50);
+      mirar(+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2), true);
+      girar(Math.max(-8, Math.min(8, (raton.x - cx) / 60)), 0, true);
+    };
+    if (quieto) { subir(38); }
+    else {
+      if (fino) addEventListener('pointermove', e => { raton = { x: e.clientX, y: e.clientY }; if (arriba && (visita || !ocupado)) mirarRaton(); }, { passive: true });
+      // rutinas
+      const soloOjos = async () => {
+        subir(36); mirar(0, -2); await dormir(800);
+        mirar(-4, 0); girar(-5, -4); await dormir(azar(700, 1100));
+        mirar(4, 0); girar(5, 4); await dormir(azar(700, 1100));
+        await parpadear(); mirar(0, 0); girar(0); await dormir(400);
+        subir(102); await dormir(700);
+      };
+      const asomarse = async () => {
+        subir(0, true); girar(0); mirar(0, 0); await dormir(750);
+        await orejas();
+        mirar(-4.5, 1); girar(-9, -6); await dormir(azar(900, 1300));
+        await parpadear();
+        mirar(4.5, 1); girar(9, 6); await dormir(azar(900, 1300));
+        girar(0); mirarRaton(); await dormir(azar(1200, 1800));
+        await parpadear(); await dormir(300); await parpadear();
+        mirar(0, 3); girar(0); await dormir(500);
+        subir(102); await dormir(800);
+      };
+      const deLado = async () => {
+        subir(30, true); girar(-14, -18); mirar(-4, -1); await dormir(1100);
+        await parpadear(); await dormir(500);
+        girar(12, 16); mirar(4, -1); await dormir(1000);
+        subir(102); girar(0); await dormir(800);
+      };
+      const ciclo = async () => {
+        await dormir(1400);
+        for (;;) {
+          if (document.hidden || visita) { await dormir(800); continue; }
+          ocupado = true;
+          const r = Math.random();
+          await (r < .4 ? asomarse() : r < .75 ? soloOjos() : deLado());
+          ocupado = false;
+          await dormir(azar(2800, 6500));
+        }
+      };
+      ciclo();
+      // si el cursor se acerca o lo tocas, sale a verte
+      let soltar;
+      leon.addEventListener('pointerenter', () => {
+        clearTimeout(soltar); visita = true;
+        subir(0, true, true); leon.classList.add('feliz'); mirarRaton(); orejas();
+      });
+      leon.addEventListener('pointerleave', () => {
+        soltar = setTimeout(() => { leon.classList.remove('feliz'); subir(102, false, true); visita = false; }, 1400);
+      });
+      leon.addEventListener('click', async () => {
+        visita = true; leon.classList.add('feliz'); subir(-8, true, true); await dormir(220); subir(0, true, true); await orejas();
+      });
+    }
+  }
+
+  // Rejilla que se enciende: cada cuadrito por donde pasa el cursor se pinta con un color de la marca y se apaga solo
+  const luces = $('#luces');
+  if (luces && fino && !quieto) {
+    const ctx = luces.getContext('2d'), zona = luces.parentElement, LADO = 14;
+    const tonos = ['54,201,138', '31,154,104', '127,211,198', '233,207,143', '168,230,195'];
+    const vivas = new Map(); let w = 0, h = 0, andando = false;
+    const medir = () => { const dpr = Math.min(2, devicePixelRatio || 1); w = zona.clientWidth; h = zona.clientHeight;
+      luces.width = w * dpr; luces.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    medir(); addEventListener('resize', medir);
+    const encender = (cx, cy, fuerza) => { const k = cx + ',' + cy, v = vivas.get(k);
+      if (v) v.vida = Math.max(v.vida, fuerza); else vivas.set(k, { cx, cy, vida: fuerza, tono: tonos[Math.floor(Math.random() * tonos.length)] }); };
+    const pintar = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const [k, c] of vivas) {
+        c.vida -= .022; if (c.vida <= 0) { vivas.delete(k); continue; }
+        ctx.fillStyle = `rgba(${c.tono},${(c.vida * .55).toFixed(3)})`; ctx.fillRect(c.cx * LADO + 1, c.cy * LADO + 1, LADO - 1, LADO - 1);
+      }
+      if (vivas.size) requestAnimationFrame(pintar); else andando = false;
+    };
+    // solo el cuadrito bajo el cursor; si el cursor va rápido, se encienden los del camino, uno detrás de otro (sin saltos)
+    let previo = null;
+    zona.addEventListener('pointermove', e => {
+      const r = zona.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / LADO), cy = Math.floor((e.clientY - r.top) / LADO);
+      if (previo && (previo.cx !== cx || previo.cy !== cy)) {
+        const pasos = Math.max(Math.abs(cx - previo.cx), Math.abs(cy - previo.cy));
+        for (let i = 1; i < pasos; i++) encender(Math.round(previo.cx + (cx - previo.cx) * i / pasos), Math.round(previo.cy + (cy - previo.cy) * i / pasos), .85);
+      }
+      encender(cx, cy, 1); previo = { cx, cy };
+      if (!andando) { andando = true; requestAnimationFrame(pintar); }
+    }, { passive: true });
+    zona.addEventListener('pointerleave', () => { previo = null; });
+  }
 
   // Luz que sigue al cursor en tarjetas oscuras
   if (fino) $$('.princ').forEach(el => el.addEventListener('pointermove', e => {

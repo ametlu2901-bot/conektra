@@ -1034,3 +1034,94 @@ button { font: inherit; color: inherit; }
 .guia__otras { padding-top: 0; }
 .guia .doc__cont + .guia__otras { padding-top: 36px; }
 .guia__faq .faq__lista { margin-top: 12px; }
+
+.hero__lead { max-width: 34rem; text-wrap: balance; }
+.hero__nota { padding: 6px 14px 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px var(--linea-2); backdrop-filter: blur(6px); font-size: .84rem; }
+.hero__nota i { background: #e0a526; box-shadow: 0 0 0 4px rgba(224, 165, 38, .18); }
+.hero__titular { text-wrap: balance; }
+.cab__nav .cab__idioma, .cab--oscura .cab__nav .cab__idioma { box-shadow: none; opacity: .75; }
+.cab__nav .cab__idioma:hover { opacity: 1; }
+@media (max-width: 480px) { .hero__nota { font-size: .78rem; white-space: nowrap; } }
+
+/* Portada limpia: hoja en blanco enmarcada por líneas finas, franja de colores de la marca y el panel sobre una mesa con rejilla */
+.hero--limpio { padding-top: 0; background: #fff; }
+.hero__marco { position: relative; width: min(1200px, 100% - 32px); margin-inline: auto; padding: clamp(130px, 14vw, 170px) 0 clamp(64px, 8vw, 96px);
+  border-inline: 1px solid rgba(11, 31, 24, .09); }
+.hero__franja { display: flex; height: 3px; }
+.hero__franja i { flex: 1; }
+.hero__franja i:nth-child(1) { background: #08271e; } .hero__franja i:nth-child(2) { background: #1f9a68; } .hero__franja i:nth-child(3) { background: #36c98a; }
+.hero__franja i:nth-child(4) { background: #7fd3c6; } .hero__franja i:nth-child(5) { background: #e9cf8f; } .hero__franja i:nth-child(6) { background: #a8e6c3; }
+.hero__escena { position: relative; padding: clamp(48px, 6vw, 80px) 0 clamp(56px, 7vw, 96px); background-color: #f5f7f4;
+  background-image: linear-gradient(rgba(11, 31, 24, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(11, 31, 24, .045) 1px, transparent 1px);
+  background-size: 14px 14px; }
+.hero--limpio .hero__producto { margin-top: 0; }
+/* marcas de esquina: dos nodos enlazados, como el logo */
+.esq { position: absolute; width: 18px; height: 10px; pointer-events: none; }
+.esq::before, .esq::after { content: ""; position: absolute; top: 0; width: 10px; height: 10px; border-radius: 50%; }
+.esq::before { left: 0; background: #1f9a68; }
+.esq::after { left: 7px; box-shadow: inset 0 0 0 2px #36c98a; background: rgba(255, 255, 255, .6); }
+.esq--ai { left: 14px; top: 92px; } .esq--ad { right: 14px; top: 92px; }
+.esq--ei { left: 16px; top: 16px; } .esq--ed { right: 16px; top: 16px; }
+.esq--ad::before, .esq--ed::before { background: #e9cf8f; } .esq--ad::after, .esq--ed::after { box-shadow: inset 0 0 0 2px #7fd3c6; }
+/* el final del título se escribe solo al cargar */
+.escribe { display: inline-block; animation: escribir 1.1s steps(16, end) .35s both; }
+@keyframes escribir { from { clip-path: inset(-10% 100% -20% 0); } to { clip-path: inset(-10% 0 -20% 0); } }
+@media (prefers-reduced-motion: reduce) { .escribe { animation: none; } }
+.hero__nota { padding: 6px 14px 6px 12px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2); font-size: .84rem; }
+.hero__nota i { background: #e0a526; box-shadow: 0 0 0 4px rgba(224, 165, 38, .18); }
+@media (max-width: 640px) { .hero__marco { border-inline: 0; } .esq--ai, .esq--ad { display: none; } }
+
+/* Lazo, el león: vive detrás de la franja. La caja recorta por abajo, así que al bajar se esconde detrás de la pantalla */
+.hero__marco { padding-bottom: clamp(170px, 16vw, 210px); }
+.mascota { position: absolute; left: 50%; bottom: 0; width: clamp(210px, 21vw, 270px); aspect-ratio: 360 / 176; transform: translateX(-50%);
+  overflow: hidden; z-index: 2; pointer-events: none; }
+.leon { position: absolute; top: 0; bottom: 0; left: 19.44%; right: 19.44%; pointer-events: auto; cursor: pointer; transform: translateY(102%); transition: transform .7s cubic-bezier(.3, 1.35, .5, 1); will-change: transform; }
+.leon svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 -4px 12px rgba(184, 97, 26, .18)); }
+.leon__cabeza { transform-origin: 110px 150px; transition: transform .55s cubic-bezier(.3, 1.3, .5, 1); }
+.leon__melena { transform-origin: 110px 100px; animation: melena 3.2s ease-in-out infinite; }
+.leon__oreja--i { transform-origin: 72px 72px; } .leon__oreja--d { transform-origin: 148px 72px; }
+.leon.orejas .leon__oreja--i { animation: oreja .45s ease 2; } .leon.orejas .leon__oreja--d { animation: oreja .45s ease .15s 2; }
+.leon__pupila { transition: transform .18s ease-out; }
+.leon__parpados rect { transition: height .07s ease, y .07s ease; }
+.leon.parpadea .leon__parpados rect { height: 24px; }
+.leon__arete { transform-origin: 63px 73px; animation: arete 2.4s ease-in-out infinite; }
+.leon__patas { transition: transform .45s cubic-bezier(.3, 1.4, .5, 1) .12s; transform: translateY(14px); }
+.leon.agarra .leon__patas { transform: translateY(0); }
+.leon.feliz .leon__boca { d: path("M110 129 v3 M100 132 q10 10 20 0"); }
+.leon.feliz .leon__ceja { transform: translateY(-3px); }
+.leon__ceja { transition: transform .25s ease; }
+@keyframes melena { 0%, 100% { transform: rotate(-1.5deg) scale(1); } 50% { transform: rotate(1.5deg) scale(1.02); } }
+@keyframes oreja { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-14deg); } 70% { transform: rotate(8deg); } }
+@keyframes arete { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.hero__franja { position: relative; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .leon { transform: translateY(38%); transition: none; } .leon__melena, .leon__arete { animation: none; } }
+/* la rejilla de la mesa se enciende donde pasa el cursor */
+.hero__luces { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero__escena .hero__producto { position: relative; z-index: 1; }
+
+/* Lazo en 3D (js/leon3d.js): el lienzo ocupa la caja; el dibujo plano queda invisible pero sigue recibiendo el mouse */
+.mascota__3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mascota.en3d .leon svg { visibility: hidden; }
+
+/* Fondo animado suave detrás del título: un brillo de colores de la marca que respira lento y el degradado del título
+   que pasa como un reflejo */
+.hero__texto { position: relative; isolation: isolate; }
+.hero__texto::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 46%; width: min(900px, 92vw); height: 420px;
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: .55; filter: blur(46px);
+  background: radial-gradient(40% 50% at 30% 50%, rgba(54, 201, 138, .32), transparent 70%),
+              radial-gradient(35% 45% at 70% 45%, rgba(127, 211, 198, .3), transparent 70%),
+              radial-gradient(30% 40% at 52% 70%, rgba(233, 207, 143, .3), transparent 70%);
+  animation: respirar 14s ease-in-out infinite alternate; }
+@keyframes respirar { 0% { transform: translate(-52%, -50%) scale(.95) rotate(0deg); } 50% { transform: translate(-48%, -52%) scale(1.04) rotate(4deg); }
+  100% { transform: translate(-50%, -48%) scale(1) rotate(-3deg); } }
+.hero__titular .degradado { background-size: 220% 100%; animation: escribir 1.1s steps(16, end) .35s both, reflejo 9s ease-in-out 1.6s infinite; }
+@keyframes reflejo { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .hero__texto::before, .hero__titular .degradado { animation: none; } }
+
+/* Red de conexiones detrás del título: puntos que se mueven lento, se enlazan cuando están cerca y de vez en cuando
+   un mensaje viaja de un punto a otro. Se aclara en el centro para no competir con el texto */
+.hero__red { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0, 0, 0, .28) 0%, #000 78%);
+  mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0, 0, 0, .28) 0%, #000 78%); }
+.hero--limpio .hero__texto { z-index: 1; }
+.hero__red { top: 84px; height: calc(100% - 84px); }

@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/v3.css?v=17">
+  <link rel="stylesheet" href="../css/v3.css?v=24">
 </head>
 <body>
   <a class="saltar" href="#contenido">Skip to content</a>
@@ -50,21 +50,68 @@
   </header>
 
   <main id="contenido">
-    <section class="hero">
-      <canvas class="hero__campo" id="campo" aria-hidden="true"></canvas>
+    <section class="hero hero--limpio">
+      <div class="hero__marco">
+      <canvas class="hero__red" id="red" aria-hidden="true"></canvas>
+      <span class="esq esq--ai" aria-hidden="true"></span><span class="esq esq--ad" aria-hidden="true"></span>
       <div class="cont hero__texto">
         <a class="anuncio entra" style="--d:0s" href="#soluciones"><span class="anuncio__tag">New</span>Quotes and payment requests with WhatsApp buttons <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
         <h1 class="hero__h1 entra" style="--d:.04s">System to answer, quote and get paid on WhatsApp in Panama</h1>
-        <p class="hero__titular entra" style="--d:.08s">Your business,<br><span class="degradado">better connected.</span></p>
-        <p class="hero__lead entra" style="--d:.18s">Your WhatsApp chats, a bot that answers for you, your quotes and your payments in one place. Sign up and start today with your customers; the official WhatsApp connection is pending Meta's approval.</p>
+        <p class="hero__titular entra" style="--d:.08s">Your business, <br><span class="degradado escribe">better connected.</span></p>
+        <p class="hero__lead entra" style="--d:.18s">Chats, bot, quotes and payments from WhatsApp in one dashboard. Built for businesses in Panama.</p>
         <div class="hero__botones entra" style="--d:.28s">
           <a class="btn btn--verde btn--grande" href="/app/#registro">Create my account <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           <a class="btn btn--claro btn--grande" href="/app/#demo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg> View the demo</a>
         </div>
-        <p class="hero__nota entra" style="--d:.36s"><i></i>For businesses in Panama that serve customers on WhatsApp</p>
+        <p class="hero__nota entra" style="--d:.36s"><i></i>WhatsApp connection under review by Meta</p>
       </div>
-      <div class="cont-ancho hero__producto entra" style="--d:.45s">
-        <div class="producto" aria-hidden="true">
+      <div class="mascota" id="mascota" aria-hidden="true">
+          <div class="leon" id="leon">
+          <svg viewBox="0 0 220 176">
+            <defs>
+              <radialGradient id="l-melena" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f7b955"/><stop offset=".6" stop-color="#e08a2c"/><stop offset="1" stop-color="#b8611a"/></radialGradient>
+              <radialGradient id="l-melena2" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f5c46b"/><stop offset=".6" stop-color="#e99b3a"/><stop offset="1" stop-color="#c46e20"/></radialGradient>
+              <radialGradient id="l-cara" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff1c9"/><stop offset=".55" stop-color="#f7d589"/><stop offset="1" stop-color="#e3ad55"/></radialGradient>
+              <radialGradient id="l-hocico" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f3dcae"/></radialGradient>
+              <radialGradient id="l-ojo" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9e2d3"/></radialGradient>
+              <radialGradient id="l-pata" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#fff0c4"/><stop offset=".65" stop-color="#f2c873"/><stop offset="1" stop-color="#d99a45"/></radialGradient>
+            </defs>
+            <g class="leon__cabeza" id="leon-cabeza">
+              <g class="leon__melena"><circle cx="164.0" cy="100.0" r="24" fill="url(#l-melena)"/><circle cx="158.7" cy="121.7" r="27" fill="url(#l-melena2)"/><circle cx="143.7" cy="139.1" r="24" fill="url(#l-melena)"/><circle cx="122.0" cy="148.7" r="27" fill="url(#l-melena2)"/><circle cx="98.0" cy="148.7" r="24" fill="url(#l-melena)"/><circle cx="76.3" cy="139.1" r="27" fill="url(#l-melena2)"/><circle cx="61.3" cy="121.7" r="24" fill="url(#l-melena)"/><circle cx="56.0" cy="100.0" r="27" fill="url(#l-melena2)"/><circle cx="61.3" cy="78.3" r="24" fill="url(#l-melena)"/><circle cx="76.3" cy="60.9" r="27" fill="url(#l-melena2)"/><circle cx="98.0" cy="51.3" r="24" fill="url(#l-melena)"/><circle cx="122.0" cy="51.3" r="27" fill="url(#l-melena2)"/><circle cx="143.7" cy="60.9" r="24" fill="url(#l-melena)"/><circle cx="158.7" cy="78.3" r="27" fill="url(#l-melena2)"/><circle cx="110" cy="100" r="62" fill="url(#l-melena)"/></g>
+              <g class="leon__oreja leon__oreja--i"><circle cx="72" cy="62" r="14" fill="url(#l-cara)"/><circle cx="72" cy="63" r="7.5" fill="#f1b394"/>
+                <g class="leon__arete"><path d="M63 73 v4" stroke="#b8611a" stroke-width="1.6"/><circle cx="59" cy="83" r="5.2" fill="none" stroke="#08271e" stroke-width="2.3"/><circle cx="66" cy="83" r="5.2" fill="none" stroke="#36c98a" stroke-width="2.3"/></g></g>
+              <g class="leon__oreja leon__oreja--d"><circle cx="148" cy="62" r="14" fill="url(#l-cara)"/><circle cx="148" cy="63" r="7.5" fill="#f1b394"/></g>
+              <ellipse cx="110" cy="108" rx="48" ry="45" fill="url(#l-cara)"/>
+              <ellipse cx="94" cy="80" rx="16" ry="8" fill="#fff" opacity=".35" transform="rotate(-18 94 80)"/>
+              <path class="leon__ceja" d="M80 89 q9 -6 18 -1" stroke="#a8641f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <path class="leon__ceja" d="M122 88 q9 -5 18 1" stroke="#a8641f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <g class="leon__ojos">
+                <ellipse cx="90" cy="103" rx="9.5" ry="11" fill="url(#l-ojo)"/><ellipse cx="130" cy="103" rx="9.5" ry="11" fill="url(#l-ojo)"/>
+                <g class="leon__pupila" data-cx="90" data-cy="104"><circle cx="90" cy="104" r="6" fill="#2a1a10"/><circle cx="88" cy="101.2" r="2" fill="#fff"/></g>
+                <g class="leon__pupila" data-cx="130" data-cy="104"><circle cx="130" cy="104" r="6" fill="#2a1a10"/><circle cx="128" cy="101.2" r="2" fill="#fff"/></g>
+                <g class="leon__parpados"><rect x="78" y="90" width="24" height="0" rx="4" fill="#efc670"/><rect x="118" y="90" width="24" height="0" rx="4" fill="#efc670"/></g>
+              </g>
+              <ellipse cx="78" cy="122" rx="8" ry="4.6" fill="#f2a08c" opacity=".5"/><ellipse cx="142" cy="122" rx="8" ry="4.6" fill="#f2a08c" opacity=".5"/>
+              <ellipse cx="110" cy="130" rx="23" ry="16" fill="url(#l-hocico)"/>
+              <path d="M102 120 q8 -4 16 0 q-2 7 -8 9 q-6 -2 -8 -9z" fill="#6b3b22"/>
+              <path class="leon__boca" d="M110 129 v4 M110 133 q-5 5 -10 1 M110 133 q5 5 10 1" stroke="#6b3b22" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <g fill="#b07a3a" opacity=".6"><circle cx="98" cy="134" r="1.2"/><circle cx="94" cy="130" r="1.2"/><circle cx="122" cy="134" r="1.2"/><circle cx="126" cy="130" r="1.2"/></g>
+            </g>
+            <g class="leon__patas">
+              <ellipse cx="74" cy="166" rx="17" ry="11" fill="url(#l-pata)" stroke="#c4873a" stroke-opacity=".35"/>
+              <ellipse cx="146" cy="166" rx="17" ry="11" fill="url(#l-pata)" stroke="#c4873a" stroke-opacity=".35"/>
+              <path d="M66 166 v5 M74 165 v6 M82 166 v5 M138 166 v5 M146 165 v6 M154 166 v5" stroke="#b9792f" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+            </g>
+          </svg>
+          </div>
+        </div>
+      </div>
+      <div class="hero__franja" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hero__escena">
+        <canvas class="hero__luces" id="luces" aria-hidden="true"></canvas>
+        <span class="esq esq--ei" aria-hidden="true"></span><span class="esq esq--ed" aria-hidden="true"></span>
+        <div class="cont-ancho hero__producto entra" style="--d:.45s">
+          <div class="producto" aria-hidden="true">
           <div class="producto__rejilla"></div>
           <div class="app app--v2">
             <aside class="app__lado">
@@ -86,6 +133,7 @@
             <div class="telefono__chat"><div class="globo"><b>Daily summary ☀️</b><ul><li>3 new customers</li><li>5 quotes sent</li><li>$480 collected</li><li>2 payments due tomorrow</li></ul><small>7:00 a.m. ✓✓</small></div></div>
           </div>
           <span class="producto__ejemplo">Sample view</span>
+        </div>
         </div>
       </div>
     </section>
@@ -199,6 +247,7 @@
     <a class="btn btn--verde btn--chico" href="https://wa.me/50765523134?text=Hi%20Enlaza%20Studio%2C%20I%27d%20like%20to%20know%20more%20about%20the%20system%20for%20my%20business." target="_blank" rel="noopener" tabindex="-1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> WhatsApp</a>
   </div>
   <script>window.CONEKTRA_AVISOS = [["Customer from Google", "Asked for a price on the website"], ["New quote", "Saved to your customer sheet"], ["Follow-up sent", "Quote with no reply"], ["Payment reminder", "Due tomorrow"]]; window.CONEKTRA_FORM = {"crm": "https://script.google.com/macros/s/AKfycbxvoagKEQKMfhn8mdVk7cknuZfPJyKL1HPd4mb6tjxPWa29TSFh78hAsZ2qJBwcZGWl/exec", "wa": "50765523134", "lang": "en", "enviando": "Sending…", "enviar": "Send", "error": "Please enter your name and WhatsApp so we can reply."};</script>
-  <script src="../js/v3.js?v=3" defer></script>
+  <script src="../js/v3.js?v=9" defer></script>
+  <script type="module" src="../js/leon3d.js?v=9"></script>
 </body>
 </html>

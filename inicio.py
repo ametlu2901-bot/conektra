@@ -10,8 +10,8 @@ import integraciones
 import paginas
 from iconos import I, LOGO
 
-V_CSS = "17"
-V_JS = "3"
+V_CSS = "24"
+V_JS = "9"
 FUENTES = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
 TEL = "+507 6552-3134"
 MARCA = LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="marca__simbolo"')
@@ -111,6 +111,52 @@ def _panel(T):
           </div>
           <span class="producto__ejemplo">{P["ejemplo"]}</span>
         </div>'''
+
+
+
+def _mascota():
+    """Lazo, el león de Enlaza Studio: vive detrás de la franja, se asoma de vez en cuando, mira a los lados, parpadea,
+    mueve las orejas y sigue el cursor con los ojos. Lleva los dos anillos del logo como arete (js/v3.js)."""
+    return """<div class="mascota" id="mascota" aria-hidden="true">
+          <div class="leon" id="leon">
+          <svg viewBox="0 0 220 176">
+            <defs>
+              <radialGradient id="l-melena" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f7b955"/><stop offset=".6" stop-color="#e08a2c"/><stop offset="1" stop-color="#b8611a"/></radialGradient>
+              <radialGradient id="l-melena2" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f5c46b"/><stop offset=".6" stop-color="#e99b3a"/><stop offset="1" stop-color="#c46e20"/></radialGradient>
+              <radialGradient id="l-cara" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff1c9"/><stop offset=".55" stop-color="#f7d589"/><stop offset="1" stop-color="#e3ad55"/></radialGradient>
+              <radialGradient id="l-hocico" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f3dcae"/></radialGradient>
+              <radialGradient id="l-ojo" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9e2d3"/></radialGradient>
+              <radialGradient id="l-pata" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#fff0c4"/><stop offset=".65" stop-color="#f2c873"/><stop offset="1" stop-color="#d99a45"/></radialGradient>
+            </defs>
+            <g class="leon__cabeza" id="leon-cabeza">
+              <g class="leon__melena"><circle cx="164.0" cy="100.0" r="24" fill="url(#l-melena)"/><circle cx="158.7" cy="121.7" r="27" fill="url(#l-melena2)"/><circle cx="143.7" cy="139.1" r="24" fill="url(#l-melena)"/><circle cx="122.0" cy="148.7" r="27" fill="url(#l-melena2)"/><circle cx="98.0" cy="148.7" r="24" fill="url(#l-melena)"/><circle cx="76.3" cy="139.1" r="27" fill="url(#l-melena2)"/><circle cx="61.3" cy="121.7" r="24" fill="url(#l-melena)"/><circle cx="56.0" cy="100.0" r="27" fill="url(#l-melena2)"/><circle cx="61.3" cy="78.3" r="24" fill="url(#l-melena)"/><circle cx="76.3" cy="60.9" r="27" fill="url(#l-melena2)"/><circle cx="98.0" cy="51.3" r="24" fill="url(#l-melena)"/><circle cx="122.0" cy="51.3" r="27" fill="url(#l-melena2)"/><circle cx="143.7" cy="60.9" r="24" fill="url(#l-melena)"/><circle cx="158.7" cy="78.3" r="27" fill="url(#l-melena2)"/><circle cx="110" cy="100" r="62" fill="url(#l-melena)"/></g>
+              <g class="leon__oreja leon__oreja--i"><circle cx="72" cy="62" r="14" fill="url(#l-cara)"/><circle cx="72" cy="63" r="7.5" fill="#f1b394"/>
+                <g class="leon__arete"><path d="M63 73 v4" stroke="#b8611a" stroke-width="1.6"/><circle cx="59" cy="83" r="5.2" fill="none" stroke="#08271e" stroke-width="2.3"/><circle cx="66" cy="83" r="5.2" fill="none" stroke="#36c98a" stroke-width="2.3"/></g></g>
+              <g class="leon__oreja leon__oreja--d"><circle cx="148" cy="62" r="14" fill="url(#l-cara)"/><circle cx="148" cy="63" r="7.5" fill="#f1b394"/></g>
+              <ellipse cx="110" cy="108" rx="48" ry="45" fill="url(#l-cara)"/>
+              <ellipse cx="94" cy="80" rx="16" ry="8" fill="#fff" opacity=".35" transform="rotate(-18 94 80)"/>
+              <path class="leon__ceja" d="M80 89 q9 -6 18 -1" stroke="#a8641f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <path class="leon__ceja" d="M122 88 q9 -5 18 1" stroke="#a8641f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <g class="leon__ojos">
+                <ellipse cx="90" cy="103" rx="9.5" ry="11" fill="url(#l-ojo)"/><ellipse cx="130" cy="103" rx="9.5" ry="11" fill="url(#l-ojo)"/>
+                <g class="leon__pupila" data-cx="90" data-cy="104"><circle cx="90" cy="104" r="6" fill="#2a1a10"/><circle cx="88" cy="101.2" r="2" fill="#fff"/></g>
+                <g class="leon__pupila" data-cx="130" data-cy="104"><circle cx="130" cy="104" r="6" fill="#2a1a10"/><circle cx="128" cy="101.2" r="2" fill="#fff"/></g>
+                <g class="leon__parpados"><rect x="78" y="90" width="24" height="0" rx="4" fill="#efc670"/><rect x="118" y="90" width="24" height="0" rx="4" fill="#efc670"/></g>
+              </g>
+              <ellipse cx="78" cy="122" rx="8" ry="4.6" fill="#f2a08c" opacity=".5"/><ellipse cx="142" cy="122" rx="8" ry="4.6" fill="#f2a08c" opacity=".5"/>
+              <ellipse cx="110" cy="130" rx="23" ry="16" fill="url(#l-hocico)"/>
+              <path d="M102 120 q8 -4 16 0 q-2 7 -8 9 q-6 -2 -8 -9z" fill="#6b3b22"/>
+              <path class="leon__boca" d="M110 129 v4 M110 133 q-5 5 -10 1 M110 133 q5 5 10 1" stroke="#6b3b22" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <g fill="#b07a3a" opacity=".6"><circle cx="98" cy="134" r="1.2"/><circle cx="94" cy="130" r="1.2"/><circle cx="122" cy="134" r="1.2"/><circle cx="126" cy="130" r="1.2"/></g>
+            </g>
+            <g class="leon__patas">
+              <ellipse cx="74" cy="166" rx="17" ry="11" fill="url(#l-pata)" stroke="#c4873a" stroke-opacity=".35"/>
+              <ellipse cx="146" cy="166" rx="17" ry="11" fill="url(#l-pata)" stroke="#c4873a" stroke-opacity=".35"/>
+              <path d="M66 166 v5 M74 165 v6 M82 166 v5 M138 166 v5 M146 165 v6 M154 166 v5" stroke="#b9792f" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+            </g>
+          </svg>
+          </div>
+        </div>"""
 
 
 def _herramientas(T):
@@ -567,12 +613,14 @@ def pagina(T, cfg, wa_link):
     return (_head(T, cfg, pre, ld) + '<body>\n  <a class="saltar" href="#contenido">' + ("Saltar al contenido" if lang == "es" else "Skip to content") + "</a>\n"
             + _cabecera(T, wa, otra) + f'''
   <main id="contenido">
-    <section class="hero">
-      <canvas class="hero__campo" id="campo" aria-hidden="true"></canvas>
+    <section class="hero hero--limpio">
+      <div class="hero__marco">
+      <canvas class="hero__red" id="red" aria-hidden="true"></canvas>
+      <span class="esq esq--ai" aria-hidden="true"></span><span class="esq esq--ad" aria-hidden="true"></span>
       <div class="cont hero__texto">
         <a class="anuncio entra" style="--d:0s" href="{T["anuncio_href"]}"><span class="anuncio__tag">{T["anuncio_tag"]}</span>{T["anuncio"]} {I["flecha"]}</a>
         <h1 class="hero__h1 entra" style="--d:.04s">{T["h1_seo"]}</h1>
-        <p class="hero__titular entra" style="--d:.08s">{T["h1_a"]}<br><span class="degradado">{T["h1_b"]}</span></p>
+        <p class="hero__titular entra" style="--d:.08s">{T["h1_a"]} <br><span class="degradado escribe">{T["h1_b"]}</span></p>
         <p class="hero__lead entra" style="--d:.18s">{T["lead"]}</p>
         <div class="hero__botones entra" style="--d:.28s">
           <a class="btn btn--verde btn--grande" href="/app/#registro">{T["cta1"]} {I["flecha"]}</a>
@@ -580,8 +628,15 @@ def pagina(T, cfg, wa_link):
         </div>
         <p class="hero__nota entra" style="--d:.36s"><i></i>{T["nota_hero"]}</p>
       </div>
-      <div class="cont-ancho hero__producto entra" style="--d:.45s">
-        {_panel(T)}
+      {_mascota()}
+      </div>
+      <div class="hero__franja" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hero__escena">
+        <canvas class="hero__luces" id="luces" aria-hidden="true"></canvas>
+        <span class="esq esq--ei" aria-hidden="true"></span><span class="esq esq--ed" aria-hidden="true"></span>
+        <div class="cont-ancho hero__producto entra" style="--d:.45s">
+          {_panel(T)}
+        </div>
       </div>
     </section>
 
@@ -592,6 +647,7 @@ def pagina(T, cfg, wa_link):
 {_preguntas(T)}
 {_final_y_pie(T, wa, otra, rel)}  <script>window.CONEKTRA_AVISOS = {avisos}; window.CONEKTRA_FORM = {form_cfg};</script>
   <script src="{pre}js/v3.js?v={V_JS}" defer></script>
+  <script type="module" src="{pre}js/leon3d.js?v={V_JS}"></script>
 </body>
 </html>
 ''')

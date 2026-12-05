@@ -18,9 +18,9 @@ ES = dict(
     anuncio_tag="Nuevo", anuncio="Cotizaciones y cobros con botones en WhatsApp", anuncio_href="#soluciones",
     h1_seo="Sistema para atender, cotizar y cobrar por WhatsApp en Panamá",
     h1_a="Tu negocio,", h1_b="mejor conectado.",
-    lead="Tus chats de WhatsApp, un bot que responde por ti, tus cotizaciones y tus cobros en un solo lugar. Crea tu cuenta y empieza hoy con tus clientes; la conexión oficial con WhatsApp está en aprobación de Meta.",
+    lead="Chats, bot, cotizaciones y cobros de WhatsApp en un solo panel. Hecho para negocios en Panamá.",
     cta1="Crear mi cuenta", cta2="Ver qué hace", sistema="Ver la demo", sistema_corto="Ver demo", entrar="Entrar", correo_t="¿Tienes dudas? Escríbenos:", correo_btn="Escríbenos un correo",
-    nota_hero="Para negocios en Panamá que atienden por WhatsApp",
+    nota_hero="Conexión con WhatsApp en revisión de Meta",
 
     # panel de ejemplo de la portada
     panel=dict(
@@ -229,9 +229,9 @@ EN = dict(
     anuncio_tag="New", anuncio="Quotes and payment requests with WhatsApp buttons", anuncio_href="#soluciones",
     h1_seo="System to answer, quote and get paid on WhatsApp in Panama",
     h1_a="Your business,", h1_b="better connected.",
-    lead="Your WhatsApp chats, a bot that answers for you, your quotes and your payments in one place. Sign up and start today with your customers; the official WhatsApp connection is pending Meta's approval.",
+    lead="Chats, bot, quotes and payments from WhatsApp in one dashboard. Built for businesses in Panama.",
     cta1="Create my account", cta2="See what it does", sistema="View the demo", sistema_corto="View demo", entrar="Log in", correo_t="Questions? Write to us:", correo_btn="Send us an email",
-    nota_hero="For businesses in Panama that serve customers on WhatsApp",
+    nota_hero="WhatsApp connection under review by Meta",
 
     panel=dict(
         ejemplo="Sample view",
