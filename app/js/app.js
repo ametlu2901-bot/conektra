@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=29';
+import * as db from './datos.js?v=30';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=5';
 import * as flujo from './bot-flujo.js?v=2';
 
@@ -35,12 +35,20 @@ const RUTAS = [
 const ICO_ACT = { whatsapp: 'wa', web: 'web', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
 
 // ---------------------------------------------------------------- avisos y diálogos
-// error: sin la palomita verde y se queda más tiempo, para poder leerlo.
-function aviso(texto, error = false) {
+// Aviso abajo de la pantalla. Lo anuncian los lectores de pantalla (role status/alert).
+// error: sin la palomita verde y se queda más tiempo. deshacer: botón «Deshacer» que revierte la acción.
+function aviso(texto, error = false, deshacer = null) {
+  document.querySelectorAll('.aviso').forEach(v => v.remove());   // uno a la vez
   const t = document.createElement('div'); t.className = `aviso${error ? ' aviso--error' : ''}`;
-  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>`;
+  t.setAttribute('role', error ? 'alert' : 'status');
+  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>${deshacer ? '<button type="button" class="aviso__deshacer">Deshacer</button>' : ''}`;
   document.body.append(t); requestAnimationFrame(() => t.classList.add('visible'));
-  setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); }, error ? 7000 : 2600);
+  const cerrar = () => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); };
+  let reloj = setTimeout(cerrar, error ? 7000 : deshacer ? 7000 : 4000);
+  // mientras el mouse o el foco están encima, no se va
+  t.addEventListener('pointerenter', () => clearTimeout(reloj));
+  t.addEventListener('pointerleave', () => { reloj = setTimeout(cerrar, 2500); });
+  if (deshacer) t.querySelector('.aviso__deshacer').addEventListener('click', () => { clearTimeout(reloj); cerrar(); deshacer(); });
 }
 function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   const d = document.createElement('dialog'); d.className = 'dialogo';
@@ -101,6 +109,29 @@ function graficaMeses(vm) {
 }
 const vacioCaja = (icono, titulo, texto) => `<div class="vacio2 vacio2--caja">${icono}<b>${titulo}</b><p>${texto}</p></div>`;
 
+/** Primeros pasos para un negocio nuevo: cuatro tareas que se marcan solas. Se esconde al completarlas
+ *  (o con «Ocultar»). Solo con una cuenta real: la demostración ya trae todo armado. */
+const CLAVE_PASOS = 'enlaza-pasos-ocultos';
+function primerosPasos(N) {
+  if (!db.enModoReal()) return '';
+  try { if (localStorage.getItem(CLAVE_PASOS) === '1') return ''; } catch { /* sin almacenamiento */ }
+  const pasos = [
+    [N.whatsapp_conectado, 'Conecta tu WhatsApp', 'Tus chats llegan aquí y el bot puede responder.', '#/ajustes', I.wa],
+    [db.pagos().length > 0, 'Agrega tus formas de pago', 'Yappy, transferencia o efectivo: salen en los cobros.', '#/ajustes', I.pago],
+    [db.bot().activo, 'Arma y enciende tu bot', 'Elige lo que responde cuando un cliente te escribe.', '#/bot', I.bot],
+    [db.contactos().length > 0, 'Agrega tu primer cliente', 'O espera: los que te escriban por WhatsApp llegan solos.', '#/clientes', I.crm],
+  ];
+  const hechos = pasos.filter(p => p[0]).length;
+  if (hechos === pasos.length) return '';
+  const filas = pasos.map(([ok, t, d, href, ico]) => `<li class="paso-ini${ok ? ' paso-ini--ok' : ''}"><span class="paso-ini__ico">${ok ? I.check : ico}</span>
+      <span class="paso-ini__txt"><b>${t}</b><small>${ok ? 'Listo' : d}</small></span>${ok ? '' : `<a class="btn btn--mini btn--tinta" href="${href}">Empezar ${I.flecha}</a>`}</li>`).join('');
+  return `<section class="caja pasos-ini" aria-labelledby="pasos-ini-t">
+      <header><div><h4 id="pasos-ini-t">Primeros pasos</h4><p>${hechos} de ${pasos.length} listos. Al completarlos, tu negocio queda funcionando solo.</p></div>
+        <button type="button" class="btn btn--mini btn--suave" id="ocultar-pasos">Ocultar</button></header>
+      <div class="pasos-ini__barra" role="progressbar" aria-valuemin="0" aria-valuemax="${pasos.length}" aria-valuenow="${hechos}" aria-label="Primeros pasos completados"><i style="width:${hechos / pasos.length * 100}%"></i></div>
+      <ol>${filas}</ol></section>`;
+}
+
 V.inicio = () => {
   const R = db.resumen(), N = db.negocio();
   const act = db.actividad().slice(0, 6).map(a => `<li class="act"><span class="act__ico act__ico--${a.tipo}">${I[ICO_ACT[a.tipo]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time></li>`).join('');
@@ -116,7 +147,7 @@ V.inicio = () => {
     : !N.correo ? 'Para recibirlo cada mañana, pon tu correo en <a href="#/ajustes">Ajustes</a>.'
     : autoResumen?.activa ? `Te llega cada mañana a las 7:00 a <b>${esc(N.correo)}</b>.`
     : 'Está apagado. Actívalo en <a href="#/automatizaciones">Automatizaciones</a> para recibirlo cada mañana.';
-  return `
+  return `${primerosPasos(N)}
     <div class="kpis">
       <a class="kpi" href="#/clientes"><small>Clientes nuevos (mes)</small><b>${R.clientesNuevos}</b><span>${R.clientesHoy ? `+${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
       <a class="kpi" href="#/cotizaciones"><small>Cotizaciones abiertas</small><b>${R.abiertas}</b><span class="${R.porSeguir ? 'ambar' : ''}">${R.porSeguir ? plural(R.porSeguir, 'sin respuesta hace 2+ días', 'sin respuesta hace 2+ días') : 'Todas al día'}</span></a>
@@ -134,17 +165,33 @@ V.inicio = () => {
     </div>`;
 };
 
+// Filtros de Clientes: se aplican en la pantalla sin redibujar (así no se pierde lo que estás escribiendo).
+const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const filtroCli = { etapa: 'todos', orden: 'recientes' };
 V.clientes = (filtro = '') => {
-  const q = filtro.toLowerCase();
-  const lista = db.contactos().filter(x => !q || (x.nombre + x.telefono + x.nota + x.origen).toLowerCase().includes(q));
+  const lista = db.contactos();
   // la etapa del cliente es la de su cotización más reciente
   const etapaDe = cid => { const qs = db.cotizaciones().filter(c => c.contacto_id === cid).sort((a, b) => a.creada.localeCompare(b.creada)); return qs.length ? db.ETAPAS.find(e => e.id === qs[qs.length - 1].etapa) : null; };
-  const filas = lista.map(x => { const e = etapaDe(x.id); return `<tr data-id="${x.id}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
+  const cuenta = {};
+  lista.forEach(x => { const k = etapaDe(x.id)?.id || 'sin'; cuenta[k] = (cuenta[k] || 0) + 1; });
+  if (filtroCli.etapa !== 'todos' && !cuenta[filtroCli.etapa]) filtroCli.etapa = 'todos';   // esa etapa ya no tiene clientes
+  const chips = [['todos', 'Todos', lista.length], ...db.ETAPAS.map(e => [e.id, e.nombre, cuenta[e.id] || 0]), ['sin', 'Sin cotización', cuenta.sin || 0]]
+    .filter(([id, , n]) => id === 'todos' || n)
+    .map(([id, t, n]) => `<button type="button" class="chip-f${id !== 'todos' ? ` chip-f--${id}` : ''}" data-etapa-f="${id}" aria-pressed="${filtroCli.etapa === id}">${t} <span>${n}</span></button>`).join('');
+  const barraFiltros = lista.length ? `<div class="filtros-cli caja">
+      <label class="filtros-cli__buscar">${I.lupa}<input id="filtro-cli" type="search" placeholder="Buscar por nombre o teléfono…" value="${esc(filtro)}" autocomplete="off" aria-label="Buscar cliente por nombre o teléfono"></label>
+      <div class="filtros-cli__etapas" role="group" aria-label="Filtrar por etapa">${chips}</div>
+      <label class="filtros-cli__orden"><span>Ordenar</span><select id="orden-cli" aria-label="Ordenar clientes">
+        ${[['recientes', 'Más recientes'], ['az', 'Nombre A–Z'], ['za', 'Nombre Z–A']].map(([v, t]) => `<option value="${v}"${filtroCli.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    </div>` : '';
+  const filas = lista.map(x => { const e = etapaDe(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
     <td class="mono">${esc(x.telefono)}</td><td>${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td>${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue">${fechaCorta(x.creado)}</td>
     <td class="acciones"><button class="icono-btn" data-editar-cliente="${x.id}" title="Editar cliente" aria-label="Editar ${esc(x.nombre)}">${I.lapiz}</button><a class="icono-btn" href="${wa(x.telefono, `Hola ${x.nombre.split(' ')[0]}, `)}" target="_blank" rel="noopener" title="Escribir por WhatsApp" data-escribir="${x.id}">${I.wa}</a></td></tr>`; }).join('');
-  const vacio = q ? 'No hay clientes que coincidan.' : 'Todavía no tienes clientes. Agrega el primero, o espera: los que te escriban por WhatsApp o llenen el formulario de tu página llegan solos.';
-  return `<div class="cab-vista"><div><h1>Clientes</h1><p>${plural(lista.length, 'cliente', 'clientes')}${q ? ` para «${esc(filtro)}»` : ''}</p></div><button class="btn btn--tinta" id="nuevo-cliente">${I.mas} Nuevo cliente</button></div>
-    <div class="caja caja--tabla"><table class="tabla"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Origen</th><th>Etapa</th><th>Desde</th><th></th></tr></thead><tbody>${filas || `<tr><td colspan="6" class="vacio">${vacio}</td></tr>`}</tbody></table></div>`;
+  const vacio = 'Todavía no tienes clientes. Agrega el primero, o espera: los que te escriban por WhatsApp o llenen el formulario de tu página llegan solos.';
+  return `<div class="cab-vista"><div><h1>Clientes</h1><p id="cuenta-cli" aria-live="polite">${plural(lista.length, 'cliente', 'clientes')}</p></div><button class="btn btn--tinta" id="nuevo-cliente">${I.mas} Nuevo cliente</button></div>
+    ${barraFiltros}
+    <div class="caja caja--tabla"><table class="tabla tabla--clientes"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Origen</th><th>Etapa</th><th>Desde</th><th></th></tr></thead><tbody id="filas-cli">${filas || `<tr><td colspan="6" class="vacio">${vacio}</td></tr>`}
+      <tr class="sin-resultados" hidden><td colspan="6" class="vacio">No hay clientes que coincidan. <button type="button" class="enlace-btn" id="limpiar-filtros">Quitar filtros</button></td></tr></tbody></table></div>`;
 };
 
 V.cotizaciones = () => {
@@ -186,7 +233,7 @@ V.cobros = () => {
     <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
       <div class="kpi"><small>Vencido</small><b class="${R.vencidos.length ? 'rojo' : ''}">${dinero(R.vencidos.reduce((s, cb) => s + cb.monto, 0))}</b><span>${plural(R.vencidos.length, 'cobro', 'cobros')}</span></div>
       <div class="kpi"><small>Cobrado este mes</small><b>${dinero(R.cobradoMes)}</b><span>Pagos registrados</span></div></div>
-    <div class="caja caja--tabla"><table class="tabla"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table></div>`;
+    <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table></div>`;
 };
 
 // ---------------------------------------------------------------- conversaciones
@@ -627,7 +674,10 @@ function bienvenida() {
 function render() {
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   const vista = V[ruta] ? ruta : 'inicio';
+  // los avisos sobreviven al redibujo (antes se borraban al instante si se avisaba y luego se dibujaba)
+  const avisos = [...document.querySelectorAll('.aviso')];
   document.body.innerHTML = marco(vista, V[vista](extra ? decodeURIComponent(extra) : undefined));
+  avisos.forEach(a => document.body.append(a));
   document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
@@ -725,7 +775,11 @@ function enlazar(vista) {
   $$('[data-cot-para]').forEach(b => b.addEventListener('click', () => abrirCot(b.dataset.cotPara)));
   $$('[data-cobro-para]').forEach(b => b.addEventListener('click', () => abrirCobro(b.dataset.cobroPara)));
 
-  $$('[data-pagado]').forEach(b => b.addEventListener('click', () => { const movio = db.marcarPagado(b.dataset.pagado); aviso(movio ? 'Pago registrado: su cotización pasó a Ganado' : 'Pago registrado'); render(); }));
+  $$('[data-pagado]').forEach(b => b.addEventListener('click', () => {
+    const movio = db.marcarPagado(b.dataset.pagado);
+    aviso(movio ? 'Pago registrado: su cotización pasó a Ganado' : 'Pago registrado', false, () => { db.deshacerPago(); aviso('Listo: el cobro vuelve a estar pendiente'); render(); });
+    render();
+  }));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
   $$('[data-recordar]').forEach(a => a.addEventListener('click', () => { db.marcarRecordatorio(a.dataset.recordar); setTimeout(() => { aviso('Recordatorio registrado'); render(); }, 300); }));
   $$('[data-seguir]').forEach(a => a.addEventListener('click', () => { db.marcarSeguimiento(a.dataset.seguir); setTimeout(() => { aviso('Seguimiento registrado'); render(); }, 300); }));
@@ -820,6 +874,49 @@ function enlazar(vista) {
     } catch (e) {
       nota.textContent = e.message; conectarWa.disabled = false;
     }
+  });
+
+  // ---- filtros de Clientes: nombre o teléfono, etapa y orden
+  const filtroInput = $('#filtro-cli');
+  if (filtroInput) {
+    const tbody = $('#filas-cli');
+    const filas = $$('tr[data-id]', tbody);
+    const aplicar = () => {
+      const q = sinTildes(filtroInput.value.trim()), digitos = filtroInput.value.replace(/\D/g, '');
+      const orden = $('#orden-cli').value; filtroCli.orden = orden;
+      const ordenadas = [...filas].sort((a, b) => orden === 'az' ? a.dataset.nombre.localeCompare(b.dataset.nombre, 'es')
+        : orden === 'za' ? b.dataset.nombre.localeCompare(a.dataset.nombre, 'es') : b.dataset.creado.localeCompare(a.dataset.creado));
+      let vistos = 0;
+      ordenadas.forEach(tr => {
+        const ok = (!q || tr.dataset.nombre.includes(q) || (digitos.length >= 3 && tr.dataset.tel.includes(digitos)))
+          && (filtroCli.etapa === 'todos' || tr.dataset.etapa === filtroCli.etapa);
+        tr.hidden = !ok; if (ok) vistos++;
+        tbody.insertBefore(tr, $('.sin-resultados', tbody));
+      });
+      $('.sin-resultados', tbody).hidden = vistos > 0;
+      const total = filas.length;
+      $('#cuenta-cli').textContent = vistos === total ? plural(total, 'cliente', 'clientes') : `${vistos} de ${plural(total, 'cliente', 'clientes')}`;
+    };
+    filtroInput.addEventListener('input', aplicar);
+    $('#orden-cli').addEventListener('change', aplicar);
+    $$('[data-etapa-f]').forEach(b => b.addEventListener('click', () => {
+      filtroCli.etapa = b.dataset.etapaF;
+      $$('[data-etapa-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      aplicar();
+    }));
+    $('#limpiar-filtros').addEventListener('click', () => {
+      filtroInput.value = ''; filtroCli.etapa = 'todos';
+      $$('[data-etapa-f]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.etapaF === 'todos')));
+      aplicar(); filtroInput.focus();
+    });
+    aplicar();
+  }
+
+  // ---- primeros pasos (Inicio)
+  const ocultarPasos = $('#ocultar-pasos');
+  if (ocultarPasos) ocultarPasos.addEventListener('click', () => {
+    try { localStorage.setItem(CLAVE_PASOS, '1'); } catch { /* sin almacenamiento: vuelve a salir al recargar */ }
+    $('.pasos-ini')?.remove();
   });
 
   // ---- bot de WhatsApp

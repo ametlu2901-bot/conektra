@@ -726,12 +726,29 @@ export function crearCobro({ contacto_id, concepto, monto, vence }) {
   guardar(); return cb;
 }
 /** Marcar pagado. Devuelve true si además una cotización del cliente pasó sola a «Ganado». */
+let ultimoPago = null;   // para «Deshacer»: el cobro y cómo estaban las cotizaciones del cliente
 export function marcarPagado(cid) {
-  const cb = D.cobros.find(x => x.id === cid); cb.estado = 'pagado'; cb.pagado_el = new Date().toISOString();
+  const cb = D.cobros.find(x => x.id === cid);
+  ultimoPago = { cid, cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el })) };
+  cb.estado = 'pagado'; cb.pagado_el = new Date().toISOString();
   enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
   registrar('pago', `Pago registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
   const movio = avanzarCliente(cb.contacto_id, 'ganado', `pagó ${dineroTexto(cb.monto)}`);
   guardar(); return movio;
+}
+/** Deshace el último «Pagado»: el cobro vuelve a pendiente y sus cotizaciones a la etapa que tenían. */
+export function deshacerPago() {
+  const u = ultimoPago; ultimoPago = null; if (!u) return;
+  const cb = D.cobros.find(x => x.id === u.cid); if (!cb) return;
+  cb.estado = 'pendiente'; cb.pagado_el = null;
+  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null }).eq('id', u.cid));
+  u.cotizaciones.forEach(antes => {
+    const q = D.cotizaciones.find(x => x.id === antes.id); if (!q || q.etapa === antes.etapa) return;
+    Object.assign(q, antes);
+    enSupabase(sb?.from('cotizaciones').update({ etapa: antes.etapa, ultimo_contacto: antes.ultimo_contacto, ganada_el: antes.ganada_el }).eq('id', q.id));
+  });
+  registrar('cobro', `Pago deshecho · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · vuelve a pendiente`);
+  guardar();
 }
 /** Anular un cobro (error de tipeo, se canceló el trabajo). Su número de factura no se vuelve a usar. */
 export function anularCobro(cid) {
