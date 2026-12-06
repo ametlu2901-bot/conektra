@@ -1060,3 +1060,30 @@ a.aviso__deshacer { display: inline-block; text-decoration: none; white-space: n
 .ficha2__botones .btn { padding: 5px 9px; }
 .burb__adjunto { font-weight: 600; }
 .burb__adjunto .enlace-btn { margin-left: 4px; }
+
+/* Menú de la cuenta (arriba a la derecha): avatar visible con el nombre; al tocarlo se abre un menú y desde ahí
+   se cierra la sesión (antes el avatar sacaba del portal al primer toque) */
+.micuenta { position: relative; flex: none; }
+.micuenta__btn { list-style: none; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; cursor: pointer;
+  background: #fff; box-shadow: 0 0 0 1px var(--linea), 0 4px 12px -8px rgba(11, 31, 24, .3); color: var(--tinta-2); font-size: .86rem; font-weight: 600; user-select: none;
+  transition: box-shadow .2s; }
+.micuenta__btn::-webkit-details-marker { display: none; }
+.micuenta__btn:hover, .micuenta[open] .micuenta__btn { box-shadow: 0 0 0 1px var(--esmeralda), 0 6px 16px -8px rgba(11, 31, 24, .35); }
+.micuenta__btn svg { color: var(--gris); transition: transform .2s; }
+.micuenta[open] .micuenta__btn svg { transform: rotate(180deg); }
+.micuenta__av { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: .8rem; font-weight: 700; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(140deg, #36c98a, #1f9a68 60%, #167a50); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.micuenta__av--grande { width: 40px; height: 40px; font-size: .95rem; }
+.micuenta__menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 250px; padding: 8px; border-radius: 16px; background: #fff;
+  box-shadow: 0 0 0 1px var(--linea), 0 24px 50px -18px rgba(11, 31, 24, .35); display: grid; gap: 2px; animation: cuenta-abre .16s ease; }
+@keyframes cuenta-abre { from { opacity: 0; transform: translateY(-4px); } }
+.micuenta__quien { display: flex; gap: 10px; align-items: center; padding: 8px 8px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--linea); }
+.micuenta__quien b { display: block; font-size: .92rem; color: var(--tinta); }
+.micuenta__quien small { display: block; font-size: .76rem; color: var(--gris); word-break: break-all; }
+.micuenta__quien .micuenta__negocio { color: var(--esmeralda); font-weight: 600; }
+.micuenta__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; text-align: left;
+  font: inherit; font-size: .88rem; color: var(--tinta-2); cursor: pointer; text-decoration: none; }
+.micuenta__item:hover, .micuenta__item:focus-visible { background: #eef7f1; color: var(--tinta); }
+.micuenta__salir { margin-top: 4px; border-top: 1px solid var(--linea); border-radius: 0 0 10px 10px; color: #b42318; }
+.micuenta__salir:hover { background: #fdecea; color: #9b1c12; }
+@media (max-width: 720px) { .micuenta__nom, .micuenta__btn svg { display: none; } .micuenta__btn { padding: 3px; } }

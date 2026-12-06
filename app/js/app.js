@@ -149,7 +149,15 @@ function marco(ruta, contenido) {
         <div><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
         <span class="chip"><i></i>${(f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
-        <button class="avatar avatar--btn" id="salir" title="Cerrar sesión" aria-label="Cerrar sesión">${iniciales(N.dueno || N.nombre)}</button>
+        <details class="micuenta" id="cuenta">
+          <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="micuenta__menu">
+            <div class="micuenta__quien"><span class="micuenta__av micuenta__av--grande">${iniciales(N.dueno || N.nombre)}</span><span><b>${esc(N.dueno || N.nombre)}</b><small>${db.enModoReal() ? esc(db.correoUsuario()) : 'Modo demostración'}</small><small class="micuenta__negocio">${esc(N.nombre)}</small></span></div>
+            <a href="#/ajustes" class="micuenta__item"><span>Ajustes del negocio</span></a>
+            <a href="/" class="micuenta__item"><span>Ir a enlazastudio.com</span></a>
+            <button type="button" class="micuenta__item micuenta__salir" id="salir">${db.enModoReal() ? 'Cerrar sesión' : 'Salir de la demostración'}</button>
+          </div>
+        </details>
       </header>
       ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
       <main class="vista" id="vista">${contenido}</main>
@@ -923,6 +931,13 @@ function enlazar(vista) {
     const mini = document.body.classList.toggle('lado-mini');
     try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
   });
+  // menú de la cuenta: se cierra al tocar fuera, con Escape o al elegir una opción
+  const cuenta = $('#cuenta');
+  if (cuenta) {
+    document.addEventListener('click', e => { if (cuenta.open && !cuenta.contains(e.target)) cuenta.open = false; });
+    cuenta.addEventListener('keydown', e => { if (e.key === 'Escape') { cuenta.open = false; $('summary', cuenta).focus(); } });
+    $$('.micuenta__item', cuenta).forEach(x => x.addEventListener('click', () => { cuenta.open = false; }));
+  }
   $('#salir').addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   const demoCrear = $('#demo-crear');
   if (demoCrear) demoCrear.addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); registro(); });
