@@ -150,6 +150,7 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .etq-origen { padding: 3px 9px; border-radius: 6px; background: var(--fondo-2); font-size: .76rem; }
 .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 500; white-space: nowrap; background: var(--fondo-2); color: var(--gris); }
 .pill--pronto { background: rgba(232, 163, 58, .15); color: #7d4f06; }
+.pill--por_confirmar { background: #fdefd3; color: #8a5300; box-shadow: inset 0 0 0 1px rgba(232, 163, 58, .55); font-weight: 600; }
 .pill--vencido { background: rgba(214, 69, 69, .12); color: var(--rojo); }
 .pill--pagado, .pill--etapa-ganado { background: rgba(54, 201, 138, .15); color: var(--esmeralda); }
 .pill--etapa-nuevo { background: rgba(66, 133, 244, .1); color: #2a62c9; }
@@ -1045,3 +1046,17 @@ a.aviso__deshacer { display: inline-block; text-decoration: none; white-space: n
   .demo-banda > .demo-banda__botones { flex: 1 1 100%; justify-content: stretch; }
   .demo-banda__botones .btn { flex: 1; justify-content: center; }
 }
+
+/* ---------- comprobantes de pago («Por confirmar») ---------- */
+.dialogo--comprobante { width: min(560px, calc(100% - 32px)); }
+.dialogo__cuerpo { display: grid; gap: 14px; padding: 22px; }
+.dialogo__cuerpo footer { flex-wrap: wrap; }
+.comprobante { display: grid; place-items: center; min-height: 160px; max-height: 62vh; overflow: auto; border-radius: 14px; background: var(--fondo-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.comprobante img { display: block; max-width: 100%; max-height: 62vh; object-fit: contain; }
+.comprobante iframe { width: 100%; height: 62vh; border: 0; background: #fff; }
+.comprobante__abrir { margin-right: auto; }
+.comprobante__abrir[hidden] { display: none; }
+.ficha2__botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ficha2__botones .btn { padding: 5px 9px; }
+.burb__adjunto { font-weight: 600; }
+.burb__adjunto .enlace-btn { margin-left: 4px; }

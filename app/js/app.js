@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=32';
+import * as db from './datos.js?v=33';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
 import * as flujo from './bot-flujo.js?v=3';
 
@@ -209,7 +209,7 @@ V.inicio = () => {
     <div class="kpis">
       <a class="kpi" href="#/clientes"><small>Clientes nuevos (mes)</small><b>${R.clientesNuevos}</b><span>${R.clientesHoy ? `+${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
       <a class="kpi" href="#/cotizaciones"><small>Cotizaciones abiertas</small><b>${R.abiertas}</b><span class="${R.porSeguir ? 'ambar' : ''}">${R.porSeguir ? plural(R.porSeguir, 'sin respuesta hace 2+ días', 'sin respuesta hace 2+ días') : 'Todas al día'}</span></a>
-      <a class="kpi" href="#/cobros"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span class="${R.vencidos.length ? 'rojo' : ''}">${R.vencidos.length ? `${plural(R.vencidos.length, 'vencido', 'vencidos')} · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : (R.vencidos.length ? '' : 'Nada vence esta semana')}</span></a>
+      <a class="kpi" href="#/cobros"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span class="${R.vencidos.length ? 'rojo' : ''}">${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.vencidos.length ? `${plural(R.vencidos.length, 'vencido', 'vencidos')} · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : (R.vencidos.length ? '' : 'Nada vence esta semana')}</span></a>
       <a class="kpi" href="#/reportes"><small>Cobrado (mes)</small><b>${dinero(R.cobradoMes)}</b><span>${R.ganadoMes ? `${dinero(R.ganadoMes)} en cotizaciones ganadas` : 'Pagos registrados este mes'}</span></a>
     </div>
     <div class="rejilla-inicio">
@@ -284,14 +284,85 @@ V.cobros = () => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
     return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
+        : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
         : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
-    <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
+    <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
       <div class="kpi"><small>Vencido</small><b class="${R.vencidos.length ? 'rojo' : ''}">${dinero(R.vencidos.reduce((s, cb) => s + cb.monto, 0))}</b><span>${plural(R.vencidos.length, 'cobro', 'cobros')}</span></div>
       <div class="kpi"><small>Cobrado este mes</small><b>${dinero(R.cobradoMes)}</b><span>Pagos registrados</span></div></div>
     <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table></div>`;
 };
+
+/** Un cobro «por confirmar» (el cliente mandó el comprobante): verlo, confirmar el pago o decir que no corresponde. */
+const botonesComprobante = cb => `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}"${cb.comprobante_ruta ? '' : ' disabled title="No hay archivo guardado"'}>${I.factura} Ver comprobante</button>`
+  + `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente por WhatsApp">${I.check} Confirmar pago</button>`
+  + `<button type="button" class="btn btn--mini btn--suave" data-no-corresponde="${esc(cb.id)}" title="Vuelve a pendiente y se le pide otra foto al cliente">No corresponde</button>`;
+
+/** Muestra el comprobante (imagen o PDF) en un diálogo. Con el cobro «por confirmar», ahí mismo se confirma o se rechaza. */
+async function verComprobante(ruta, cb = null) {
+  const d = document.createElement('dialog'); d.className = 'dialogo dialogo--comprobante';
+  const tid = `dialogo-t-${++numDialogo}`;
+  d.setAttribute('aria-labelledby', tid);
+  const x = cb && db.contacto(cb.contacto_id);
+  const recibido = cb?.comprobante_recibido ? ` · recibido el ${new Date(cb.comprobante_recibido).toLocaleString('es-PA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+  const acciones = cb?.estado === 'por_confirmar'
+    ? `<button type="button" class="btn btn--suave" data-dlg-no>No corresponde</button><button type="button" class="btn btn--tinta" data-dlg-si>${I.check} Confirmar pago</button>` : '';
+  d.innerHTML = `<div class="dialogo__cuerpo"><header><h3 id="${tid}">Comprobante${cb ? ` · factura ${db.numFactura(cb.numero)}` : ''}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+    ${cb ? `<p class="tenue">${esc(x.nombre)} · ${esc(cb.concepto)} · <b>${dinero(cb.monto)}</b>${recibido}</p>` : ''}
+    <div class="comprobante" aria-live="polite"><p class="tenue">Cargando el comprobante…</p></div>
+    <footer><a class="btn btn--suave comprobante__abrir" data-abrir hidden target="_blank" rel="noopener">Abrir en otra pestaña</a>${acciones || '<button type="button" class="btn btn--tinta" data-cerrar>Cerrar</button>'}</footer></div>`;
+  document.body.append(d); d.showModal();
+  $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
+  d.addEventListener('close', () => d.remove());
+  const si = $('[data-dlg-si]', d), no = $('[data-dlg-no]', d);
+  if (si) si.addEventListener('click', () => { d.close(); confirmarPagoUI(cb.id); });
+  if (no) no.addEventListener('click', () => { d.close(); noCorrespondeUI(cb.id); });
+  const r = await db.urlComprobante(ruta);
+  if (!d.isConnected) return;
+  const caja = $('.comprobante', d);
+  if (r.error) { caja.innerHTML = `<p class="dialogo__error" role="alert">${esc(r.error)}</p>`; return; }
+  caja.innerHTML = r.pdf ? `<iframe src="${esc(r.url)}" title="Comprobante en PDF"></iframe>` : `<img src="${esc(r.url)}" alt="Comprobante de pago${cb ? ` de ${esc(x.nombre)}` : ''}">`;
+  // (el enlace firmado vence a los 10 minutos; la imagen de ejemplo de la demostración no se abre aparte)
+  if (!r.url.startsWith('data:')) { const a = $('[data-abrir]', d); a.href = r.url; a.hidden = false; }
+}
+
+/** «Confirmar pago»: queda pagado y se le avisa al cliente (en la demostración, en su chat). */
+async function confirmarPagoUI(cid, boton = null) {
+  if (boton) boton.disabled = true;
+  const demo = !db.enModoReal();
+  if (!demo) aviso('Confirmando el pago…');
+  const r = await db.confirmarPago(cid);
+  redibujar();
+  if (r.error) return aviso(r.error, true);
+  if (r.ya_pagado) return aviso('Ese cobro ya estaba pagado: no le volvimos a escribir al cliente.');
+  const base = r.movio ? 'Pago confirmado: su cotización pasó a Ganado.' : 'Pago confirmado.';
+  if (!r.avisado) return aviso(`${base} No se pudo avisar al cliente: ${r.aviso}`, true);
+  const verChat = r.conversacion_id && !$('#chat-id') ? { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(r.conversacion_id)}` } : null;
+  aviso(`${base} ${demo ? 'Le avisamos en su chat (demostración).' : r.plantilla ? 'Le avisamos por WhatsApp con el mensaje aprobado (pasaron más de 24 h).' : 'Le avisamos por WhatsApp.'}`, false, null, verChat);
+}
+
+/** «No corresponde»: se pregunta primero (al cliente le llega un mensaje); el cobro vuelve a pendiente. */
+function noCorrespondeUI(cid) {
+  const cb = db.cobros().find(c => c.id === cid); if (!cb) return;
+  const x = db.contacto(cb.contacto_id);
+  const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
+  const puedeEscribir = !db.enModoReal() || (!!conv && db.dentroDe24h(conv));
+  dialogo('El comprobante no corresponde',
+    `<p>La factura <b class="mono">${db.numFactura(cb.numero)}</b> de ${esc(x.nombre)} (${dinero(cb.monto)}) vuelve a <b>pendiente</b>. El archivo se queda guardado.</p>` +
+    (puedeEscribir ? `<p class="nota">Le escribiremos: «${esc(db.textoOtraFoto(cb))}»</p>`
+      : '<p class="nota">Pasaron más de 24 h desde su último mensaje: WhatsApp no deja escribirle ahora, así que solo se marca como pendiente.</p>'),
+    () => { rechazar(); }, 'No corresponde');
+  async function rechazar() {
+    if (db.enModoReal()) aviso('Marcando el comprobante…');
+    const r = await db.rechazarComprobante(cid);
+    redibujar();
+    if (r.error) return aviso(r.error, true);
+    if (!r.avisado) return aviso(`El cobro volvió a pendiente. No se le pudo escribir al cliente: ${r.aviso}`, true);
+    const verChat = r.conversacion_id && !$('#chat-id') ? { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(r.conversacion_id)}` } : null;
+    aviso(`El cobro volvió a pendiente y le pedimos otra foto del pago${db.enModoReal() ? '' : ' (demostración)'}.`, false, null, verChat);
+  }
+}
 
 // ---------------------------------------------------------------- conversaciones
 const COLORES_AV = ['#0f6b4a', '#2a62c9', '#a0620e', '#7a3fb8', '#b4436c', '#2f7d86'];
@@ -333,7 +404,7 @@ function filaConversacion(c, actual) {
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos}</span></span></a>`;
 }
 
-function burbuja(m, previo) {
+function burbuja(m, previo, j) {
   const junto = previo && previo.dir === m.dir && previo.origen === m.origen && new Date(m.fecha) - new Date(previo.fecha) < 5 * 60e3;
   const quien = m.dir !== 'out' ? '' : m.origen === 'bot' ? `<span class="burb__quien">${I.bot} Bot</span>`
     : m.origen === 'celular' ? '<span class="burb__quien">Desde tu celular</span>'
@@ -344,7 +415,17 @@ function burbuja(m, previo) {
   const clases = ['burb', `burb--${m.dir}`, m.origen === 'bot' ? 'burb--bot' : '', m.estado === 'fallido' ? 'burb--fallo' : '', junto ? 'burb--junto' : ''].filter(Boolean).join(' ');
   // los botones con que le llegó (cotización o cobro enviados desde el portal): así los ve el cliente
   const botones = m.botones?.length ? `<span class="burb__botones" aria-label="Botones del mensaje">${m.botones.map(b => `<span>${esc(b)}</span>`).join('')}</span>` : '';
-  return `<div class="${clases}">${junto ? '' : quien}<p>${esc(m.texto).replace(/\n/g, '<br>')}</p>${botones}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
+  // el comprobante que mandó el cliente: «📎 Comprobante · factura #0007» con su enlace «Ver»
+  // (lo que escribió junto a la foto va debajo)
+  const parrafo = t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`;
+  let cuerpo = parrafo(m.texto);
+  if (m.comprobante) {
+    const lineas = String(m.texto).split('\n');
+    const titulo = lineas[0].startsWith('📎') ? lineas.shift() : '📎 Comprobante';
+    const pie = lineas.join('\n').trim();
+    cuerpo = `<p class="burb__adjunto">${esc(titulo)} <button type="button" class="enlace-btn" data-ver-msj="${j}">Ver</button></p>${pie ? parrafo(pie) : ''}`;
+  }
+  return `<div class="${clases}">${junto ? '' : quien}${cuerpo}${botones}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
 }
 
 function hiloDe(c) {
@@ -352,7 +433,7 @@ function hiloDe(c) {
   c.mensajes.forEach((m, j) => {
     const d = diaDe(m.fecha);
     if (d !== dia) { html += `<div class="hilo__dia"><span>${d}</span></div>`; dia = d; }
-    html += burbuja(m, j && diaDe(c.mensajes[j - 1].fecha) === d ? c.mensajes[j - 1] : null);
+    html += burbuja(m, j && diaDe(c.mensajes[j - 1].fecha) === d ? c.mensajes[j - 1] : null, j);
   });
   return html;
 }
@@ -459,8 +540,9 @@ function fichaCliente(x) {
           <button type="button" class="btn btn--mini ficha2__enviar" data-cot-chat="${q.id}" title="Se la manda al cliente con los botones Aceptar, Rechazar y Tengo una duda">${I.wa} ${['cotizado', 'agendado'].includes(q.etapa) ? 'Volver a enviar' : 'Enviar al chat'}</button></li>`).join('')}</ul>`
         : '<p class="ficha2__vacio">Sin cotizaciones abiertas.</p>'}
       <h5>Cobros pendientes <span>${cbs.length}</span></h5>
-      ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${e.id === 'vencido' ? ' pill--vencido' : e.id === 'pronto' ? ' pill--pronto' : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span>
-          <button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I.wa} Enviar al chat</button></li>`; }).join('')}</ul>`
+      ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${['vencido', 'pronto', 'por_confirmar'].includes(e.id) ? ` pill--${e.id}` : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span>
+          ${cb.estado === 'por_confirmar' ? `<span class="ficha2__botones">${botonesComprobante(cb)}</span>`
+            : `<button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I.wa} Enviar al chat</button>`}</li>`; }).join('')}</ul>`
         : '<p class="ficha2__vacio">Al día: no debe nada.</p>'}
       <div class="ficha2__acciones">
         <button class="btn btn--tinta btn--ancho" data-cot-para="${esc(x.id)}">${I.mas} Nueva cotización</button>
@@ -969,6 +1051,18 @@ function enlazar(vista) {
       `<p>${esc(x.nombre)} · ${esc(cb.concepto)} · ${dinero(cb.monto)}. El pago se quita de lo cobrado y el cobro vuelve a «pendiente»${cb.cotizacion_id ? '. Si su cotización está en Ganado por este pago, vuelve a Agendado' : ''}.</p>`,
       () => { db.marcarPendiente(cb.id); aviso('Listo: el cobro vuelve a estar pendiente'); render(); }, 'Marcar pendiente');
   }));
+  // comprobantes de pago: ver (Cobros, ficha y chat), confirmar el pago o decir que no corresponde
+  $$('[data-ver-comprobante]').forEach(b => b.addEventListener('click', () => {
+    const cb = db.cobros().find(x => x.id === b.dataset.verComprobante); if (cb) verComprobante(cb.comprobante_ruta, cb);
+  }));
+  $$('[data-ver-msj]').forEach(b => b.addEventListener('click', () => {
+    const conv = db.conversaciones().find(c => c.id === $('#chat-id')?.value);
+    const m = conv?.mensajes[+b.dataset.verMsj]; if (!m?.comprobante) return;
+    // si es el comprobante que el cobro está esperando confirmar, se puede confirmar desde ahí mismo
+    verComprobante(m.comprobante, db.cobros().find(cb => cb.comprobante_ruta === m.comprobante) ?? null);
+  }));
+  $$('[data-confirmar]').forEach(b => b.addEventListener('click', () => confirmarPagoUI(b.dataset.confirmar, b)));
+  $$('[data-no-corresponde]').forEach(b => b.addEventListener('click', () => noCorrespondeUI(b.dataset.noCorresponde)));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
   // Cobros («Recordar») y tablero de Cotizaciones («Enviar», «Seguir»): salen desde la plataforma, como desde el chat
   $$('[data-recordar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.recordar, { recordar: true }); }));

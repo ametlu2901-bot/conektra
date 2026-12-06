@@ -146,11 +146,63 @@ function semilla() {
     { id: 'resena', nombre: 'Pedir reseña', detalle: 'Cuando una cotización pasa a «Ganado», al terminar el trabajo se le pide una reseña al cliente.', activa: false, canal: 'whatsapp' },
     { id: 'reactivar', nombre: 'Reactivar clientes', detalle: 'A los clientes que no han vuelto en 6 meses se les envía un mensaje para recordarles que estás.', activa: false, canal: 'whatsapp' },
   ];
-  return {
+  const datos = {
     negocio: { nombre: 'Acarreos Demo', dueno: 'Amet', correo: 'hola@ejemplo.com', telefono: '+507 6000-0000', whatsapp_conectado: false },
     contactos, cotizaciones, cobros, actividad, conversaciones, automatizaciones,
     bot: botDemo(), pagos: pagosDemo(),
   };
+  ejemploComprobante(datos);
+  return datos;
+}
+
+/* ---------- comprobantes de pago (mismos textos que el servidor: supabase/functions/_compartido/comprobantes.ts) ---------- */
+export const textoPedirComprobante = cb => `¡Gracias! Envíanos aquí la foto o captura del comprobante del pago de ${dineroExacto(cb.monto)} (cobro ${numFactura(cb.numero)}).`;
+const COMPROBANTE_RECIBIDO = '¡Recibido! Lo revisamos y te confirmamos por aquí.';
+const textoPagoRecibido = cb => `Recibimos tu pago de ${dineroExacto(cb.monto)} (cobro ${numFactura(cb.numero)}). ¡Gracias por tu confianza!`;
+export const textoOtraFoto = cb => `No pudimos confirmar ese comprobante. ¿Nos envías otra foto del pago de ${dineroExacto(cb.monto)}?`;
+
+/** Demostración: una captura de Yappy dibujada (SVG) como comprobante de ejemplo. */
+function imagenComprobante(monto, negocio, ref = '847261') {
+  const e = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const fecha = new Date(Date.now() - 36e5).toLocaleString('es-PA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560" viewBox="0 0 360 560" font-family="Helvetica, Arial, sans-serif">
+  <rect width="360" height="560" rx="28" fill="#f4f6fb"/>
+  <rect width="360" height="120" rx="28" fill="#1a3fa0"/><rect y="90" width="360" height="30" fill="#1a3fa0"/>
+  <text x="180" y="72" fill="#fff" font-size="34" font-weight="700" text-anchor="middle">Yappy</text>
+  <circle cx="180" cy="178" r="38" fill="#36c98a"/><path d="m162 178 12 12 24-26" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="252" fill="#0b1f18" font-size="20" font-weight="700" text-anchor="middle">¡Pago enviado!</text>
+  <text x="180" y="310" fill="#0b1f18" font-size="42" font-weight="800" text-anchor="middle">${e(dineroExacto(monto))}</text>
+  <line x1="36" y1="345" x2="324" y2="345" stroke="#d9deea"/>
+  <text x="36" y="380" fill="#6b7280" font-size="15">Para</text><text x="324" y="380" fill="#0b1f18" font-size="15" font-weight="700" text-anchor="end">${e(negocio)}</text>
+  <text x="36" y="415" fill="#6b7280" font-size="15">Fecha</text><text x="324" y="415" fill="#0b1f18" font-size="15" text-anchor="end">${e(fecha)}</text>
+  <text x="36" y="450" fill="#6b7280" font-size="15">Referencia</text><text x="324" y="450" fill="#0b1f18" font-size="15" font-weight="700" text-anchor="end">Ref. ${e(ref)}</text>
+  <rect x="36" y="482" width="288" height="44" rx="22" fill="#e8edf9"/><text x="180" y="510" fill="#1a3fa0" font-size="15" font-weight="700" text-anchor="middle">Comprobante Yappy · Ejemplo</text>
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/** Demostración: Rosa tocó «Ya pagué», el bot le pidió el comprobante y mandó la captura → cobro «por confirmar». */
+function ejemploComprobante(datos) {
+  datos.ejemplo_comprobante = true;
+  const rosa = datos.contactos.find(x => x.nombre === 'Rosa Martínez');
+  const cb = rosa && datos.cobros.find(x => x.contacto_id === rosa.id && x.estado === 'pendiente' && x.concepto === 'Mudanza de apartamento');
+  if (!cb) return;
+  const ruta = imagenComprobante(cb.monto, datos.negocio.nombre);
+  Object.assign(cb, { estado: 'por_confirmar', comprobante_ruta: ruta, comprobante_recibido: hace(0, .5) });
+  let conv = datos.conversaciones.find(c => c.contacto_id === rosa.id);
+  if (!conv) { conv = { id: id(), contacto_id: rosa.id, no_leidos: 0, mensajes: [] }; datos.conversaciones.push(conv); }
+  const vencio = cb.vence < en(0);
+  conv.mensajes.push(
+    { dir: 'out', origen: 'portal', estado: 'leido', tipo: 'interactive', fecha: hace(0, 3), botones: BOTONES.cobro,
+      texto: `Cobro ${numFactura(cb.numero)}\n${cb.concepto}\nTotal: ${dineroExacto(cb.monto)}\n${vencio ? 'Venció' : 'Vence'} el ${fechaLarga(cb.vence)}` },
+    { dir: 'in', origen: 'cliente', tipo: 'button', texto: 'Ya pagué', fecha: hace(0, .9) },
+    { dir: 'out', origen: 'bot', estado: 'leido', tipo: 'text', texto: textoPedirComprobante(cb), fecha: hace(0, .89) },
+    { dir: 'in', origen: 'cliente', tipo: 'image', texto: `📎 Comprobante · factura ${numFactura(cb.numero)}`, comprobante: ruta, fecha: hace(0, .5) },
+    { dir: 'out', origen: 'bot', estado: 'leido', tipo: 'text', texto: COMPROBANTE_RECIBIDO, fecha: hace(0, .49) },
+  );
+  conv.mensajes.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  conv.no_leidos = Math.max(conv.no_leidos || 0, 1);
+  datos.actividad.push({ id: id(), tipo: 'cobro', titulo: `Comprobante recibido · factura ${numFactura(cb.numero)}`, detalle: `${rosa.nombre} · ${dineroTexto(cb.monto)} · confírmalo en Cobros`, fecha: hace(0, .5) });
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -204,6 +256,8 @@ function cargarDemo() {
   // datos guardados antes de que los cobros tuvieran número de factura
   if (D.cobros.some(cb => !cb.numero)) { D.cobros.forEach((cb, j) => { cb.numero ??= j + 1; }); guardar(); }
   if (D.cotizaciones.some(q => q.etapa === 'ganado' && !q.ganada_el)) { D.cotizaciones.forEach(q => { if (q.etapa === 'ganado') q.ganada_el ??= q.ultimo_contacto; }); guardar(); }
+  // datos guardados antes de los comprobantes de pago: se agrega el ejemplo (si el cobro de Rosa sigue pendiente)
+  if (!D.ejemplo_comprobante) { ejemploComprobante(D); guardar(); }
   revisarSinRespuesta();
   return D;
 }
@@ -395,13 +449,18 @@ async function sinColumnasNuevas(hacer, datos, nuevas) {
   const menos = { ...datos }; nuevas.forEach(k => delete menos[k]);
   return hacer(menos);
 }
-/** Lectura con columnas nuevas opcionales: si la base no las tiene, se lee sin ellas. */
-async function leerConOpcionales(leer, columnas, nuevas) {
-  const r = await leer(`${columnas}, ${nuevas}`);
-  return faltaColumna(r.error) ? leer(columnas) : r;
+/** Lectura con columnas nuevas opcionales: si la base no las tiene, se lee sin ellas. Con varios grupos (de la
+ *  migración más vieja a la más nueva), se van quitando desde el más nuevo: una base sin la 005 sigue leyendo los de la 004. */
+async function leerConOpcionales(leer, columnas, ...nuevas) {
+  for (let k = nuevas.length; k > 0; k--) {
+    const r = await leer([columnas, ...nuevas.slice(0, k)].join(', '));
+    if (!faltaColumna(r.error)) return r;
+  }
+  return leer(columnas);
 }
 const COL_MSJ = 'conversacion_id, direccion, origen, tipo, texto, estado, fecha';
-const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha });
+const COL_MSJ_NUEVAS = 'comprobante_ruta';   // migración 005
+const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha, ...(m.comprobante_ruta ? { comprobante: m.comprobante_ruta } : {}) });
 // Mensajes que se traen al cargar: los más recientes del negocio. Los chats más viejos se completan al abrirlos.
 const TOPE_MENSAJES = 3000;
 
@@ -417,11 +476,13 @@ async function cargarReal() {
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
-      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id'),
+      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
-    traerTodo((a, b) => sb.from('conversaciones').select('id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta').eq('negocio_id', n).order('id').range(a, b)),
+    leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
+      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde'),
     // los mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
-    traerTodo((a, b) => sb.from('mensajes').select(COL_MSJ).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
+    leerConOpcionales(cols => traerTodo((a, b) => sb.from('mensajes').select(cols).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
+      COL_MSJ, COL_MSJ_NUEVAS),
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
@@ -441,7 +502,7 @@ async function cargarReal() {
       whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '' },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
     cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
-    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null })),
+    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null, comprobante_ruta: cb.comprobante_ruta ?? null, comprobante_recibido: cb.comprobante_recibido ?? null })),
     actividad: act.data.map(a => ({ ...a, detalle: a.detalle ?? '' })),
     // todos los chats, aunque sus mensajes no hayan entrado en la carga (se traen al abrirlos)
     conversaciones: conv.data.map(c => {
@@ -481,7 +542,7 @@ export async function cargarMensajes(cid) {
   const conv = modo === 'real' && D?.conversaciones.find(c => c.id === cid);
   if (!conv || conv.cargada) return false;
   conv.cargada = true;   // una sola vez (si falla, no se reintenta en bucle)
-  const { data, error } = await sb.from('mensajes').select(COL_MSJ).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200);
+  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS);
   if (error) { console.error('[portal] no se pudieron cargar los mensajes', error); conv.error_mensajes = true; revisarSesion(error); return true; }
   const actual = D?.conversaciones.find(c => c.id === cid); if (!actual) return false;
   actual.cargada = true;
@@ -719,6 +780,8 @@ const ultima = conv => conv.mensajes[conv.mensajes.length - 1]?.fecha ?? conv.ul
 export function estadoCobro(cb) {
   if (cb.estado === 'pagado') return { id: 'pagado', texto: 'Pagado' };
   const dias = Math.round((new Date(cb.vence + 'T00:00') - hoy()) / DIA);
+  // el cliente mandó el comprobante y falta revisarlo: sigue por cobrar, pero no se cuenta como vencido
+  if (cb.estado === 'por_confirmar') return { id: 'por_confirmar', texto: 'Por confirmar', dias };
   if (dias < 0) return { id: 'vencido', texto: `Vencido hace ${-dias} ${-dias === 1 ? 'día' : 'días'}`, dias };
   if (dias === 0) return { id: 'pronto', texto: 'Vence hoy', dias };
   if (dias <= 2) return { id: 'pronto', texto: dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`, dias };
@@ -738,6 +801,7 @@ export function resumen() {
     clientesHoy: D.contactos.filter(x => x.creado >= inicioHoy).length,
     abiertas: abiertas.length, porSeguir: porSeguir.length,
     porCobrar: pendientes.reduce((s, cb) => s + cb.monto, 0), venceSemana: semana.length,
+    porConfirmar: pendientes.filter(cb => cb.estado === 'por_confirmar').length,
     vencidos: pendientes.filter(cb => estadoCobro(cb).id === 'vencido'),
     cobradoMes: D.cobros.filter(cb => cb.estado === 'pagado' && cb.pagado_el >= inicioMes).reduce((s, cb) => s + cb.monto, 0),
     ganadoMes: D.cotizaciones.filter(q => q.etapa === 'ganado' && (q.ganada_el || '') >= inicioMes).reduce((s, q) => s + q.monto, 0),
@@ -964,13 +1028,16 @@ export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id 
   else if (vaAntes(q, 'agendado')) moverSola(q, 'agendado', `registraste la factura ${numFactura(cb.numero)}`);
   guardar(); return cb;
 }
-/** Marcar pagado. Devuelve true si además una cotización del cliente pasó sola a «Ganado». */
+/** Marcar pagado. Devuelve true si además una cotización del cliente pasó sola a «Ganado».
+ *  pagado_el: el servidor ya guardó el pago («Confirmar pago», función whatsapp-enviar): aquí solo se anota. */
 let ultimoPago = null;   // para «Deshacer»: el cobro y cómo estaban las cotizaciones del cliente
-export function marcarPagado(cid) {
+export function marcarPagado(cid, { pagado_el = null } = {}) {
   const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado === 'pagado') return false;
   ultimoPago = { cid, cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
-  cb.estado = 'pagado'; cb.pagado_el = new Date().toISOString();
-  enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
+  cb.estado = 'pagado'; cb.pagado_el = pagado_el || new Date().toISOString();
+  if (!pagado_el) enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
+  // el chat ya no espera el comprobante de este cobro
+  D.conversaciones.forEach(c => { if (c.espera_comprobante === cid) { c.espera_comprobante = null; c.espera_desde = null; } });
   registrar('pago', `Pago registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
   // con su cotización elegida, esa pasa a Ganado; si no, la abierta más reciente del cliente
   const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
@@ -1023,6 +1090,79 @@ export function anularCobro(cid) {
   if (q && q.etapa === 'agendado' && !D.cobros.some(x => x.cotizacion_id === q.id)) moverSola(q, 'cotizado', `se anuló la factura ${numFactura(cb.numero)}`);
   guardar();
 }
+/**
+ * «Confirmar pago»: el cobro queda pagado (su cotización pasa a Ganado, como con «Pagado») y se le avisa al cliente
+ * por WhatsApp. En la cuenta real lo hace la función whatsapp-enviar (accion confirmar_pago): si el aviso no sale,
+ * el pago queda confirmado igual. En la demostración se simula en el chat.
+ * Devuelve { ok, movio, avisado, plantilla, aviso, conversacion_id } o { error }.
+ */
+export async function confirmarPago(cid) {
+  const cb = D.cobros.find(x => x.id === cid);
+  if (!cb) return { error: 'No encontramos ese cobro.' };
+  if (cb.estado === 'pagado') return { error: 'Ese cobro ya está pagado.' };
+  if (modo === 'demo') {
+    const movio = marcarPagado(cid);
+    const conv = anotarEnChat(null, cb.contacto_id, { texto: textoPagoRecibido(cb), tipo: 'text' });
+    guardar();
+    return { ok: true, movio, avisado: true, conversacion_id: conv.id };
+  }
+  await guardando.get(cid);
+  const r = await llamar('whatsapp-enviar', { accion: 'confirmar_pago', cobro_id: cid });
+  if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo confirmar el pago. Inténtalo otra vez.') };
+  // ya estaba pagado (otra persona o pestaña): se trae lo que hay en la base
+  if (r.ya_pagado) { await cargarReal(); return { ok: true, ya_pagado: true, avisado: false, aviso: r.aviso }; }
+  const movio = marcarPagado(cid, { pagado_el: r.pagado_el || new Date().toISOString() });
+  if (r.avisado) anotarEnChat(r.conversacion_id, cb.contacto_id, { texto: r.texto ?? textoPagoRecibido(cb), tipo: r.plantilla ? 'template' : 'text' });
+  return { ok: true, movio, avisado: !!r.avisado, plantilla: !!r.plantilla, conversacion_id: r.conversacion_id,
+    aviso: r.avisado ? '' : (ERRORES_META[r.meta_code] || r.aviso || 'No se pudo enviar el mensaje por WhatsApp.') };
+}
+
+/**
+ * «No corresponde»: el comprobante no sirve. El cobro vuelve a pendiente (el archivo se queda) y, dentro de las 24 h,
+ * se le pide otra foto al cliente y el chat vuelve a esperar el comprobante; fuera de las 24 h, solo se marca.
+ * Devuelve { ok, avisado, fuera24h, aviso, conversacion_id } o { error }.
+ */
+export async function rechazarComprobante(cid) {
+  const cb = D.cobros.find(x => x.id === cid);
+  if (!cb || cb.estado !== 'por_confirmar') return { error: 'Ese cobro no tiene un comprobante por confirmar.' };
+  const anotar = avisado => registrar('cobro', `Comprobante no corresponde · factura ${numFactura(cb.numero)}`,
+    `${contacto(cb.contacto_id).nombre} · ${avisado ? 'le pedimos otra foto' : 'vuelve a pendiente'}`);
+  const esperar = conv => { if (conv) { conv.espera_comprobante = cid; conv.espera_desde = new Date().toISOString(); } };
+  if (modo === 'demo') {
+    cb.estado = 'pendiente'; cb.comprobante_recibido = null;
+    const conv = anotarEnChat(null, cb.contacto_id, { texto: textoOtraFoto(cb), tipo: 'text' });
+    esperar(conv); anotar(true); guardar();
+    return { ok: true, avisado: true, conversacion_id: conv.id };
+  }
+  const r = await llamar('whatsapp-enviar', { accion: 'rechazar_comprobante', cobro_id: cid });
+  if (!r.ok) {
+    if (r.codigo === 'sin_comprobante') await cargarReal();   // cambió mientras tanto: se trae lo que hay
+    return { error: errorDeEnvio(r, 'No se pudo marcar el comprobante. Inténtalo otra vez.') };
+  }
+  cb.estado = 'pendiente'; cb.comprobante_recibido = null;
+  anotar(!!r.avisado);
+  if (r.avisado) esperar(anotarEnChat(r.conversacion_id, cb.contacto_id, { texto: r.texto ?? textoOtraFoto(cb), tipo: 'text' }));
+  return { ok: true, avisado: !!r.avisado, fuera24h: !!r.fuera24h, conversacion_id: r.conversacion_id,
+    aviso: r.avisado ? '' : (ERRORES_META[r.meta_code] || r.aviso || 'No se pudo enviar el mensaje por WhatsApp.') };
+}
+
+/**
+ * Enlace para ver un comprobante: en la cuenta real, un enlace firmado de Storage que dura 10 minutos (el bucket es
+ * privado: solo los miembros del negocio pueden pedirlo); en la demostración, la imagen de ejemplo.
+ * Devuelve { url, pdf } o { error }.
+ */
+export async function urlComprobante(ruta) {
+  if (!ruta) return { error: 'No hay comprobante.' };
+  if (modo !== 'real') return /^data:image\//.test(ruta) ? { url: ruta, pdf: false } : { error: 'No se pudo abrir el comprobante.' };
+  const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(ruta, 600);
+  if (error || !data?.signedUrl) {
+    console.error('[portal] comprobante', error);
+    if (await revisarSesion(error)) return { error: 'Tu sesión venció. Vuelve a entrar.' };
+    return { error: 'No se pudo abrir el comprobante. Inténtalo otra vez.' };
+  }
+  return { url: data.signedUrl, pdf: /\.pdf$/i.test(ruta) };
+}
+
 /** Montos para textos: con centavos solo si los tiene ($49.99, $650). */
 export const dineroTexto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 });
 export function marcarRecordatorio(cid) {
