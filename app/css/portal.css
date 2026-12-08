@@ -1087,3 +1087,144 @@ a.aviso__deshacer { display: inline-block; text-decoration: none; white-space: n
 .micuenta__salir { margin-top: 4px; border-top: 1px solid var(--linea); border-radius: 0 0 10px 10px; color: #b42318; }
 .micuenta__salir:hover { background: #fdecea; color: #9b1c12; }
 @media (max-width: 720px) { .micuenta__nom, .micuenta__btn svg { display: none; } .micuenta__btn { padding: 3px; } }
+
+/* ===== Modo claro más limpio (dic 2026): base neutra (gris muy claro + blanco + casi negro) y el verde solo
+   para lo importante (menú activo, botones, cifras clave). Quita el tinte salvia, los brillos y los degradados pastel. ===== */
+:root {
+  --fondo: #f5f6f5; --fondo-2: #eef0ef; --papel: #fff;
+  --tinta: #121916; --tinta-2: #2b3430; --gris: #5f6964; --gris-2: #6c7570;
+  --linea: rgba(18, 25, 22, .08); --linea-2: rgba(18, 25, 22, .14);
+  --borde: #e4e7e5; --salvia: #f5f6f5; --salvia-2: #e9ecea;
+  --esmeralda: #17744b; --menta-s: #e8f4ed; --menta-t: #17744b; --activo: #e8f4ed;
+  --sombra-tarjeta: 0 1px 2px rgba(18, 25, 22, .04), 0 4px 14px -8px rgba(18, 25, 22, .08);
+}
+body { background: var(--fondo); }
+.barra { background: rgba(245, 246, 245, .88); border-bottom-color: var(--borde); }
+.lado { background: #fff; border-right-color: var(--borde); }
+.lado a.lado__marca svg { background: var(--tinta); }
+.lado a:hover { background: var(--fondo); }
+.lado a.activo { background: var(--activo); color: var(--esmeralda); }
+.avatar { background: var(--activo); color: var(--esmeralda); }
+.btn--tinta { background: var(--tinta); }
+.btn--tinta:hover { background: #26302b; }
+
+/* aviso de demo: blanco con el ícono ámbar, sin el bloque crema */
+.demo-banda { background: #fff; border-color: var(--borde); }
+
+/* tarjetas de números: todas blancas; la primera en verde sólido como ancla */
+.kpis > .kpi, .kpis--3 > .kpi { background: #fff !important; border-color: var(--borde) !important; }
+.kpis > .kpi small, .kpis--3 > .kpi small { color: var(--gris) !important; }
+.kpis > .kpi:first-child { background: #17744b !important; border-color: transparent !important; box-shadow: 0 8px 20px -12px rgba(23, 116, 75, .6); }
+.kpis > .kpi:first-child small, .kpis > .kpi:first-child span { color: rgba(255, 255, 255, .85) !important; }
+.kpis--3 > .kpi:nth-child(2) small { color: #b42318 !important; }
+
+/* cajas y tablas */
+.caja { border-color: var(--borde); }
+.caja h4 svg { background: var(--menta-s); color: var(--esmeralda); }
+.tabla th { background: #f7f8f7; }
+.etq-origen, .pill { background: var(--fondo-2); }
+
+/* gráfico: verde sólido, el mes actual más oscuro */
+.columnas i { background: #8fd3b0; }
+.columnas div:last-child i { background: var(--esmeralda); }
+
+/* tablero: columnas grises iguales; la etapa se distingue por su punto de color */
+.col, .col--nuevo, .col--contactado, .col--cotizado, .col--agendado, .col--ganado, .col--perdido { background: var(--fondo-2); box-shadow: none; }
+
+/* conversaciones y bot */
+.lista2 { background: #fff; }
+.flujo2__panel { background: #fff; }
+.filtros-cli__buscar { background: var(--fondo); }
+.chip-f[aria-pressed="true"] { background: var(--tinta); }
+.micuenta__item:hover, .micuenta__item:focus-visible { background: var(--fondo); }
+
+/* ===== Bot de WhatsApp en pasos (dic 2026): reemplaza el diagrama. Pasos de arriba a abajo a la izquierda,
+   celular de prueba siempre visible a la derecha. ===== */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bot3 { border-radius: 20px; background: #fff; border: 1px solid var(--borde); box-shadow: var(--sombra-tarjeta); }
+.bot3__barra { position: sticky; top: 72px; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--borde); background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 20px 20px 0 0; }
+.bot3__barra .nota { margin: 0; }
+.bot3__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+.bot3__pasos { padding: 24px 26px 30px; min-width: 0; }
+.bot3__prueba { position: sticky; top: 140px; display: grid; justify-items: center; gap: 12px; padding: 20px 18px 24px; border-left: 1px solid var(--borde); background: var(--fondo); border-radius: 0 0 20px 0; }
+.bot3__prueba header { display: flex; align-items: center; justify-content: space-between; width: 320px; max-width: 100%; }
+.bot3__prueba header b { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 800; }
+.bot3__prueba header svg { width: 16px; height: 16px; color: var(--esmeralda); }
+.bot3__prueba .cel { height: min(600px, calc(100vh - 260px)); min-height: 460px; }
+.bot3__prueba .nota { max-width: 320px; text-align: center; }
+
+/* los pasos: números en un riel vertical que los une */
+.pasos { position: relative; display: grid; gap: 18px; }
+.pasos::before { content: ""; position: absolute; left: 15px; top: 20px; bottom: 20px; border-left: 2px solid var(--borde); }
+.paso { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; }
+.paso__num { position: relative; z-index: 1; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--tinta); color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 0 0 5px #fff; }
+.paso__caja { display: grid; gap: 10px; min-width: 0; padding: 16px 18px; border: 1px solid var(--borde); border-radius: 16px; background: #fff; }
+.paso__caja > h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.paso__caja > h3 svg { width: 26px; height: 26px; padding: 5px; border-radius: 8px; background: var(--menta-s); color: var(--esmeralda); }
+.paso__caja > p { color: var(--gris); font-size: 13.5px; }
+.paso__caja textarea { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2) inset; outline: 0; resize: vertical; font-size: 14px; }
+.paso__caja textarea:focus { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
+.paso__reglas summary { width: max-content; cursor: pointer; color: var(--esmeralda); font-size: 13px; font-weight: 600; }
+.paso__reglas ul { display: grid; gap: 4px; margin-top: 8px; padding-left: 18px; list-style: disc; color: var(--gris); font-size: 13px; }
+
+/* las opciones: filas que se abren ahí mismo */
+.opcs { display: grid; gap: 8px; }
+.opc { border: 1px solid var(--borde); border-radius: 14px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.opc:hover { border-color: #c9d6cd; }
+.opc--abierta { border-color: var(--esmeralda); box-shadow: 0 0 0 4px rgba(23, 116, 75, .08); }
+.opc__cab { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
+.opc__abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border: 0; background: none; font: inherit; color: var(--tinta); text-align: left; cursor: pointer; }
+.opc__tit { flex: 1; min-width: 0; display: grid; }
+.opc__tit b { font-size: 14.5px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.opc__tit small { color: var(--gris); font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.opc__falta { flex: none; padding: 3px 8px; border-radius: 999px; background: #fdf0d8; color: #8a5a0a; font-size: 11.5px; font-weight: 700; }
+.opc__flecha { flex: none; width: 8px; height: 8px; margin: 0 4px; border-right: 2px solid var(--gris); border-bottom: 2px solid var(--gris); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+.opc--abierta .opc__flecha { transform: rotate(-135deg) translate(-2px, -2px); }
+.opc__cuerpo { display: grid; gap: 14px; padding: 4px 16px 16px 48px; font-size: 13.5px; }
+.opc__pie { display: flex; gap: 8px; justify-content: flex-end; padding-top: 4px; }
+.opc__pie .btn--tinta { min-width: 72px; }
+.panel__auto span { flex: 1; }
+/* sub-opciones de un menú */
+.subs { display: grid; gap: 8px; }
+.sub { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--fondo); }
+.sub__cab { display: flex; align-items: center; gap: 8px; }
+.sub input { width: 100%; padding: 8px 52px 8px 10px; border: 0; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2) inset; outline: 0; font-weight: 600; }
+.sub input:focus { box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.sub textarea { margin-left: 34px; width: calc(100% - 34px); }
+.mini-num--sub { width: 26px; border-radius: 8px; background: var(--tinta-2); font-size: 10px; }
+.sub__mas { justify-self: start; }
+
+@media (max-width: 1100px) {
+  .bot3__cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .bot3__prueba { position: static; border-left: 0; border-top: 1px solid var(--borde); border-radius: 0 0 20px 20px; }
+}
+@media (max-width: 640px) {
+  .bot3__barra { top: 60px; padding: 10px 12px; }
+  .bot3__pasos { padding: 16px 12px 20px; }
+  .pasos::before { left: 13px; }
+  .paso { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+  .paso__num { width: 28px; height: 28px; font-size: 13px; }
+  .paso__caja { padding: 14px 12px; }
+  .opc__abrir { padding-left: 10px; gap: 10px; }
+  .opc__cuerpo { padding: 4px 12px 14px; }
+  .opc__falta { display: none; }
+  .sub textarea { margin-left: 0; width: 100%; }
+}
+/* celular: los pasos sin riel (el número queda en la esquina de su caja) y las flechas no aprietan los nombres */
+@media (max-width: 640px) {
+  .pasos::before { display: none; }
+  .paso { display: block; }
+  .paso__num { position: absolute; top: -9px; left: -6px; width: 24px; height: 24px; font-size: 12px; box-shadow: 0 0 0 3px #fff; }
+  .paso__caja > h3 { font-size: 15px; }
+  .opc__flecha { display: none; }
+  .opc__cab { padding-right: 4px; gap: 0; }
+  .opc__cab .panel__mover .icono-btn { width: 26px; }
+  .sub__cab { flex-wrap: wrap; }
+  .sub__cab .con-cuenta { flex: 1 1 calc(100% - 34px); }
+  .sub__cab .panel__mover { margin-left: auto; }
+}
+@media (max-width: 640px) {
+  .bot3__prueba { padding: 16px 10px 20px; }
+  .bot3__prueba header { width: 100%; }
+  .bot3__prueba .cel { width: 100%; max-width: 320px; }
+}
