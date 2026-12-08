@@ -1201,3 +1201,80 @@ button { font: inherit; color: inherit; }
 .iphone__isla { width: 96px; }
 .iphone .hist__cab .iphone__volver svg, .iphone .hist__cab .iphone__acc svg { width: auto; height: 20px; padding: 0; border-radius: 0; background: none; }
 .iphone .hist__cab .iphone__volver svg path, .iphone .hist__cab .iphone__acc svg path, .iphone .hist__cab .iphone__acc svg rect { stroke: currentColor; }
+
+
+/* ============ Portada, diciembre 2026: camino del cliente, problemas, estudio y caso real ============ */
+/* ¿Qué quieres resolver primero?: cinco pasos unidos por una línea (el «enlace») */
+.nec { padding-bottom: clamp(64px, 8vw, 110px); }
+.nec__camino { position: relative; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; }
+.nec__linea { position: absolute; left: 8%; right: 8%; top: 38px; height: 2px; background: var(--linea-2); border-radius: 2px; overflow: hidden; }
+.nec__linea i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--verde), var(--esmeralda)); transform: scaleX(0); transform-origin: left; transition: transform 1.4s cubic-bezier(.2, .7, .2, 1) .2s; }
+.nec__camino.visible .nec__linea i { transform: scaleX(1); }
+.nec-p { position: relative; }
+.nec-p a { display: flex; flex-direction: column; height: 100%; padding: 20px 18px 18px; border-radius: 20px; background: var(--papel); color: inherit; text-decoration: none;
+  box-shadow: 0 0 0 1px var(--linea), 0 14px 30px -24px rgba(11, 31, 24, .45); transition: transform .25s, box-shadow .25s; }
+.nec-p a:hover, .nec-p a:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(54, 201, 138, .55), 0 22px 40px -24px rgba(22, 122, 80, .5); }
+.nec-p__ico { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #e9f7ef; color: var(--esmeralda); position: relative; z-index: 1; box-shadow: 0 0 0 6px var(--papel); }
+.nec-p__tipo { align-self: flex-start; margin-top: 14px; padding: 3px 9px; border-radius: 999px; font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; }
+.nec-p__tipo--sistema { background: #e9f7ef; color: var(--esmeralda); }
+.nec-p__tipo--estudio { background: #f3efe4; color: #8a6418; }
+.nec-p h3 { margin-top: 10px; font-size: 1.08rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.nec-p p { margin-top: 8px; font-size: .9rem; line-height: 1.5; color: var(--gris); flex: 1; }
+.nec-p__ver { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 600; color: var(--esmeralda); }
+.nec-p__ver svg { width: 14px; height: 14px; transition: transform .2s; }
+.nec-p a:hover .nec-p__ver svg { transform: translateX(3px); }
+
+/* Problemas que conocemos: la frase del dueño y, debajo, lo que hace Enlaza */
+.probs { padding-top: clamp(56px, 7vw, 96px); }
+.probs__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.prob { padding: 24px 22px; border-radius: 20px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea); display: flex; flex-direction: column; gap: 16px; }
+.prob__q { font-size: 1.12rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; color: var(--tinta); }
+.prob__q::before { content: "“"; display: block; font-size: 2.2rem; line-height: .6; color: var(--verde); margin-bottom: 8px; }
+.prob__a { display: flex; gap: 10px; align-items: flex-start; padding-top: 14px; border-top: 1px dashed var(--linea-2); font-size: .92rem; line-height: 1.5; color: var(--gris); }
+.prob__a svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--esmeralda); }
+
+/* Además del sistema: tres servicios del estudio */
+.estudio__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.serv { display: flex; flex-direction: column; padding: 26px 24px; border-radius: 22px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea), 0 18px 40px -30px rgba(11, 31, 24, .45); }
+.serv__ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: #f3efe4; color: #8a6418; }
+.serv__tag { margin-top: 18px; font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gris-2); }
+.serv h3 { margin-top: 6px; font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+.serv > p:not(.serv__tag) { margin-top: 10px; color: var(--gris); line-height: 1.55; flex: 1; }
+.serv__ver { margin-top: 18px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .9rem; color: var(--esmeralda); text-decoration: none; }
+.serv__ver svg { width: 14px; height: 14px; }
+.estudio__precio { margin-top: 18px; font-size: .92rem; color: var(--gris); text-align: center; }
+
+/* Caso real: Acarreos Makena */
+.caso-dest { margin-top: clamp(40px, 5vw, 64px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 56px); align-items: center;
+  padding: clamp(24px, 4vw, 48px); border-radius: 28px; background: var(--noche-2); color: #e8f3ec; overflow: hidden; position: relative; }
+.caso-dest::before { content: ""; position: absolute; inset: -40% auto auto -20%; width: 70%; aspect-ratio: 1; background: radial-gradient(circle, rgba(54, 201, 138, .18), transparent 65%); pointer-events: none; }
+.caso-dest .etq { color: var(--menta); }
+.caso-dest h3 { margin-top: 14px; font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -.04em; line-height: 1; color: #fff; }
+.caso-dest__sector { margin-top: 8px; font-family: var(--mono); font-size: .78rem; color: var(--menta); }
+.caso-dest__texto > p:not(.etq):not(.caso-dest__sector) { margin-top: 16px; color: var(--texto-o); line-height: 1.6; }
+.caso-dest ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+.caso-dest li { display: flex; gap: 10px; align-items: flex-start; font-size: .94rem; color: #dcebe2; }
+.caso-dest li svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--verde); }
+.caso-dest__botones { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px; }
+.caso-dest .btn--tinta { background: var(--verde); color: #04170f; }
+.caso-dest__img { margin: 0; position: relative; }
+.caso-dest__img img { display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: 0 0 0 1px rgba(168, 230, 195, .18), 0 40px 80px -40px rgba(0, 0, 0, .8); }
+
+@media (max-width: 1080px) {
+  .nec__camino { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nec__linea { display: none; }
+}
+@media (max-width: 900px) {
+  .probs__grid, .estudio__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .caso-dest { grid-template-columns: 1fr; }
+  .caso-dest__img { order: -1; }
+}
+@media (max-width: 640px) {
+  /* en el celular, el camino se desliza de lado como tarjetas */
+  .nec__camino { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin-inline: -16px; padding: 4px 16px 12px; scrollbar-width: none; }
+  .nec__camino::-webkit-scrollbar { display: none; }
+  .nec-p { flex: 0 0 78%; scroll-snap-align: start; }
+  .probs__grid, .estudio__grid { grid-template-columns: 1fr; }
+  .prob { padding: 20px 18px; }
+  .caso-dest { border-radius: 22px; }
+}

@@ -10,7 +10,7 @@ import integraciones
 import paginas
 from iconos import I, LOGO
 
-V_CSS = "29"
+V_CSS = "30"
 V_JS = "12"
 FUENTES = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
 TEL = "+507 6552-3134"
@@ -67,7 +67,7 @@ def _cabecera(T, wa, otra):
         <a class="cab__idioma" href="{otra}" hreflang="{T["otra"].lower()}" title="{T["otra_nombre"]}">{T["otra"]}</a>
         <a href="/app/">{T["entrar"]}</a>
         <a class="btn btn--claro btn--chico" href="/app/#demo">{I["play"]} {T["sistema_corto"]}</a>
-        <a class="btn btn--verde btn--chico" href="/app/#registro">{T["cta"]} {I["flecha"]}</a>
+        <a class="btn btn--verde btn--chico" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["hablemos"]}</a>
       </nav>
       <button class="cab__menu" id="hamburguesa" type="button" aria-label="{T["menu"]}" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
     </div>
@@ -587,7 +587,7 @@ def _final_y_pie(T, wa, otra, rel):
         <span class="final__marca">{MARCA}</span>
         <h2>{T["cierre_h2"]}</h2>
         <p>{T["cierre_p"]}</p>
-        <div class="final__botones"><a class="btn btn--verde btn--grande" href="/app/#registro">{T["cierre_cta"]} {I["flecha"]}</a><a class="btn btn--claro btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cierre_wa"]}</a></div>
+        <div class="final__botones"><a class="btn btn--verde btn--grande" href="/app/#demo">{I["play"]} {T["cierre_demo"]}</a><a class="btn btn--claro btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cierre_wa"]}</a></div>
         <p class="final__vias"><a href="{wa}" target="_blank" rel="noopener">{I["wa"]} {TEL}</a><a href="mailto:hola@enlazastudio.com">✉ hola@enlazastudio.com</a><a href="{C["form_href"]}">{I["hoja"]} {C["form"]}</a></p>
       </div>
     </section>
@@ -611,6 +611,75 @@ def _final_y_pie(T, wa, otra, rel):
   </div>
 '''
 
+
+
+# Íconos extra de las secciones nuevas (trazo, como los demás)
+_ICO = {
+    "lupa": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+    "enlace": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+}
+def _ico(k):
+    return _ICO.get(k) or I.get(k, "")
+
+
+def _necesidad(T, rel):
+    # ¿Qué quieres resolver primero?: el camino del cliente en cinco pasos; cada uno dice si lo resuelve el sistema o el estudio.
+    N = T["necesidad"]
+    destino = lambda d: d if d.startswith("#") else rel(d)
+    pasos = "".join(f'''<li class="nec-p" style="--i:{j}">
+            <a href="{destino(d)}"><span class="nec-p__ico">{_ico(ic)}</span><span class="nec-p__tipo nec-p__tipo--{tipo}">{N[tipo]}</span>
+            <h3>{t}</h3><p>{p}</p><span class="nec-p__ver">{N["ver"]} {I["flecha"]}</span></a>
+          </li>''' for j, (ic, t, p, tipo, d) in enumerate(N["pasos"]))
+    return f'''    <section class="sec sec--clara nec" id="resolver">
+      <div class="cont">
+        <header class="encabezado encabezado--centro" data-revelar><p class="etq">{N["etiqueta"]}</p><h2>{N["h2"]}</h2><p>{N["p"]}</p></header>
+        <ol class="nec__camino" data-revelar><span class="nec__linea" aria-hidden="true"><i></i></span>{pasos}</ol>
+      </div>
+    </section>
+'''
+
+
+def _problemas(T):
+    # Problemas reales de todos los días, cada uno con lo que hace Enlaza.
+    P = T["problemas"]
+    tarjetas = "".join(f'<li class="prob" data-revelar style="--i:{j}"><p class="prob__q">{q}</p><p class="prob__a">{I["check"]}<span>{a}</span></p></li>'
+                       for j, (q, a) in enumerate(P["lista"]))
+    return f'''    <section class="sec sec--clara probs" id="problemas">
+      <div class="cont">
+        <header class="encabezado encabezado--partido" data-revelar><div><p class="etq">{P["etiqueta"]}</p><h2>{P["h2"]}</h2></div><p>{P["p"]}</p></header>
+        <ul class="probs__grid">{tarjetas}</ul>
+      </div>
+    </section>
+'''
+
+
+def _estudio(T, rel, pre):
+    # Además del sistema: páginas web, integraciones y sistemas a medida, con el caso real de Acarreos Makena.
+    E = T["estudio"]
+    C = E["caso"]
+    servicios = "".join(f'''<article class="serv" data-revelar style="--i:{j}">
+            <span class="serv__ico">{_ico(ic)}</span><p class="serv__tag">{tag}</p><h3>{t}</h3><p>{p}</p>
+            <a class="serv__ver" href="{rel(k)}">{ver} {I["flecha"]}</a>
+          </article>''' for j, (ic, tag, t, p, k, ver) in enumerate(E["servicios"]))
+    puntos = "".join(f'<li>{I["check"]}{x}</li>' for x in C["puntos"])
+    return f'''    <section class="sec sec--clara estudio" id="estudio">
+      <div class="cont">
+        <header class="encabezado encabezado--partido" data-revelar><div><p class="etq">{E["etiqueta"]}</p><h2>{E["h2"]}</h2></div><p>{E["p"]}</p></header>
+        <div class="estudio__grid">{servicios}</div>
+        <p class="estudio__precio" data-revelar>{E["precio"]}</p>
+        <article class="caso-dest" data-revelar>
+          <div class="caso-dest__texto">
+            <p class="etq">{C["etiqueta"]}</p>
+            <h3>{C["titulo"]}</h3><p class="caso-dest__sector">{C["sector"]}</p>
+            <p>{C["texto"]}</p>
+            <ul>{puntos}</ul>
+            <div class="caso-dest__botones"><a class="btn btn--tinta" href="{rel("caso")}">{C["ver"]} {I["flecha"]}</a><a class="btn btn--claro" href="https://acarreosmakena.com/" target="_blank" rel="noopener">{C["vivo"]}</a></div>
+          </div>
+          <figure class="caso-dest__img"><img src="{pre}img/caso-acarreos-escritorio.webp" alt="{C["alt"]}" loading="lazy" decoding="async"></figure>
+        </article>
+      </div>
+    </section>
+'''
 
 def pagina(T, cfg, wa_link):
     lang = T["lang"]
@@ -643,8 +712,8 @@ def pagina(T, cfg, wa_link):
         <p class="hero__titular entra" style="--d:.08s">{T["h1_a"]} <br><span class="degradado escribe">{T["h1_b"]}</span></p>
         <p class="hero__lead entra" style="--d:.18s">{T["lead"]}</p>
         <div class="hero__botones entra" style="--d:.28s">
-          <a class="btn btn--verde btn--grande" href="/app/#registro">{T["cta1"]} {I["flecha"]}</a>
-          <a class="btn btn--claro btn--grande" href="/app/#demo">{I["play"]} {T["sistema"]}</a>
+          <a class="btn btn--verde btn--grande" href="/app/#demo">{I["play"]} {T["cta_demo"]}</a>
+          <a class="btn btn--claro btn--grande" href="{wa}" target="_blank" rel="noopener">{I["wa"]} {T["cta_hablar"]}</a>
         </div>
         <p class="hero__nota entra" style="--d:.36s"><i></i>{T["nota_hero"]}</p>
       </div>
@@ -660,9 +729,13 @@ def pagina(T, cfg, wa_link):
       </div>
     </section>
 
+{_necesidad(T, rel)}
+{_problemas(T)}
 {_historia(T)}
 {_ruta(T)}
 {_planes(T, wa)}
+{_estudio(T, rel, pre)}
+{_proceso(T)}
 {_nosotros_claro(T)}
 {_preguntas(T)}
 {_final_y_pie(T, wa, otra, rel)}  <script>window.CONEKTRA_AVISOS = {avisos}; window.CONEKTRA_FORM = {form_cfg};</script>

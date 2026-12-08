@@ -412,3 +412,158 @@ EN = dict(
              desc="Tech studio that connects the sales, payments and customers of small businesses."),
     barra_t="Questions?", barra_p="We reply on WhatsApp",
 )
+
+
+
+# ---------------------------------------------------------------------------------------------------
+# Portada, diciembre 2026: producto + estudio. El sistema de WhatsApp sigue al frente; páginas web,
+# integraciones y sistemas a medida aparecen como parte del mismo camino: del primer mensaje al pago.
+# Solo hechos comprobables: el caso real es Acarreos Makena; no hay testimonios ni cifras inventadas.
+# ---------------------------------------------------------------------------------------------------
+ES.update(
+    nav=[("#soluciones", "Sistema"), ("#estudio", "Servicios"), ("#planes", "Planes"), ("#como-trabajamos", "Proceso"), ("#preguntas", "Preguntas")],
+    hablemos="Hablemos",
+    anuncio_tag="Nuevo", anuncio="El cliente manda su comprobante y el cobro queda por confirmar", anuncio_href="#soluciones",
+    h1_a="Del primer mensaje", h1_b="al pago, todo conectado.",
+    lead="Somos un estudio tecnológico en Panamá. Hacemos un sistema para atender, cotizar y cobrar por WhatsApp, y páginas web e integraciones para que tu negocio no dependa de copiar y pegar.",
+    cta_demo="Ver el sistema en acción", cta_hablar="Cuéntanos qué necesitas",
+
+    necesidad=dict(
+        etiqueta="Por dónde empezar", h2="¿Qué quieres resolver primero?",
+        p="Cada negocio se traba en un punto distinto del camino de su cliente. Elige el tuyo y te mostramos cómo lo resolvemos.",
+        sistema="Sistema", estudio="Estudio",
+        pasos=[("lupa", "Que te encuentren", "Una página rápida que aparece en Google y manda cada visita a tu WhatsApp.", "estudio", "web"),
+               ("chat", "Responder a tiempo", "Tus chats en una bandeja y un bot que contesta de día y de noche.", "sistema", "#soluciones"),
+               ("hoja", "Que acepten tu cotización", "La cotización llega al chat con botones y se le da seguimiento sola.", "sistema", "#soluciones"),
+               ("pago", "Cobrar sin perseguir", "Cobros con recordatorios y el comprobante que llega directo al cobro.", "sistema", "cobros"),
+               ("enlace", "Tener todo en un lugar", "Conectamos tu WhatsApp, formularios, hojas y correo para no copiar a mano.", "estudio", "api")],
+        ver="Ver cómo",
+    ),
+
+    problemas=dict(
+        etiqueta="Problemas que conocemos", h2="Lo que se pierde entre un chat y otro.",
+        p="No hace falta un sistema complicado. Hace falta que lo de todos los días no dependa de tu memoria.",
+        lista=[("Te escribieron el domingo y respondiste el martes.", "El bot contesta al momento y te avisa cuando el cliente pide hablar con alguien."),
+               ("Mandaste la cotización y nunca supiste si la vio.", "Llega con botones para aceptar, rechazar o preguntar. Si no responde, el sistema le escribe de nuevo."),
+               ("Sabes que te deben, pero no cuánto ni desde cuándo.", "Cada cobro tiene su fecha y su estado, y los recordatorios salen solos."),
+               ("El cliente dice «ya pagué» y hay que buscar la captura.", "El comprobante llega pegado a su cobro y lo confirmas con un toque."),
+               ("Tus clientes están en un cuaderno, un Excel y cien chats.", "Una ficha por cliente con sus mensajes, cotizaciones y pagos."),
+               ("Te buscan en Google y aparece la competencia.", "Una página con tus servicios y tus zonas, pensada para que te escriban.")],
+    ),
+
+    estudio=dict(
+        etiqueta="Además del sistema", h2="Cuando tu negocio necesita más que una bandeja de chats.",
+        p="El sistema resuelve el día a día. Si hace falta que te encuentren, conectar tus herramientas o algo hecho a tu medida, lo construimos contigo.",
+        servicios=[("lupa", "Páginas web", "Tu página, pensada para que te escriban.", "Diseño propio, rápida en el celular, con una página por servicio y por zona para Google, y un botón directo a tu WhatsApp.", "web", "Ver páginas web"),
+                   ("enlace", "Integraciones", "Que tus herramientas hablen entre sí.", "Unimos WhatsApp, formularios, Google Sheets, correo y cobros. Antes de empezar te decimos qué está probado y qué requiere desarrollo.", "api", "Ver integraciones"),
+                   ("grafica", "Sistemas a medida", "Cuando lo estándar no alcanza.", "Paneles, reportes y automatizaciones hechos para tu forma de trabajar, por etapas y con precio cerrado antes de empezar.", "erp", "Ver sistemas a medida")],
+        precio="Cada proyecto se cotiza aparte: después de conversar te mandamos alcance, precio y tiempos por escrito.",
+        caso=dict(etiqueta="Trabajo real", titulo="Acarreos Makena", sector="Mudanzas, acarreos y fletes · Panamá",
+                  texto="Los clientes llegaban solo por WhatsApp y las cotizaciones quedaban repartidas entre chats. Hoy tienen su página, aparecen en Google por servicio y por zona, y cada solicitud queda guardada en su hoja con su estado.",
+                  puntos=["Página publicada en acarreosmakena.com", "10 páginas pensadas para búsquedas en Google", "Formulario conectado a Google Sheets y a WhatsApp", "Reseñas con estrellas y aprobación del dueño"],
+                  ver="Leer el caso", vivo="Ver la página en vivo", alt="Página web de Acarreos Makena en una computadora"),
+    ),
+
+    proc_etiqueta="Cómo trabajamos", proc_h2="Qué pasa después de escribirnos.",
+    proc_p="Sin compromiso: primero entendemos tu caso y después te decimos por escrito qué haríamos, en qué orden y cuánto cuesta.",
+    proceso=[("Conversamos", "Por WhatsApp o en una llamada, nos cuentas cómo te llegan los clientes y dónde se traba el trabajo.", "Te decimos si podemos ayudarte"),
+             ("Propuesta por escrito", "Qué conviene hacer primero, qué se conecta con qué y qué queda para después.", "Alcance, precio y tiempos claros"),
+             ("Construcción por etapas", "Te mostramos avances que pruebas en tu celular antes de seguir con lo siguiente.", "Avances que puedes probar"),
+             ("Acompañamiento", "Después de entregar seguimos contigo: cambios, mejoras y nuevas conexiones.", "Alguien que te responde")],
+    modos=[("Usas el sistema", "Plan mensual desde $19. Lo configuras tú o te lo dejamos listo.", ["Sin costo de instalación", "Sin contratos largos", "Ayuda por WhatsApp"]),
+           ("Un proyecto con nosotros", "Página web, integración o sistema a medida, con precio cerrado antes de empezar.", ["Propuesta por escrito", "Entrega por etapas", "Capacitación incluida"])],
+
+    faqs=[
+        ("¿Qué es Enlaza Studio: una app o una agencia?", "Las dos cosas, con un mismo objetivo. Tenemos un sistema propio para atender, cotizar y cobrar por WhatsApp, que pagas por mes. Y como estudio hacemos páginas web, integraciones y sistemas a medida cuando un negocio necesita más."),
+        ("¿Ya puedo conectar mi WhatsApp?", "La conexión con WhatsApp está en revisión de Meta. Mientras tanto puedes probar la demo con datos de ejemplo y escribirnos: te avisamos apenas se habilite."),
+        ("¿Sigo usando WhatsApp en mi celular?", "Sí. Con la coexistencia de Meta tus chats llegan al panel y siguen en la app WhatsApp Business de tu celular, con tus contactos. Hace falta tener la app actualizada y abrirla al menos cada 14 días, y algunas funciones de la app cambian. Si tu número está en la cuenta de otra empresa o agencia, primero hay que pedirle acceso."),
+        ("¿Necesito WhatsApp Business?", "Sí. Si todavía usas WhatsApp normal, cambiarte a WhatsApp Business es gratis y te ayudamos."),
+        ("¿Cuánto cuesta?", "El sistema tiene un plan mensual fijo desde $19, sin costo de instalación (más ITBMS). Aparte, WhatsApp cobra algunos mensajes según la tarifa de Meta; ese cobro lo pagas directo a Meta. Las páginas web, integraciones y sistemas a medida se cotizan por proyecto, con precio cerrado antes de empezar."),
+        ("¿Tengo que saber de tecnología?", "No. Se usa desde el navegador como cualquier página. Si prefieres, te lo dejamos listo y le explicamos a tu equipo."),
+        ("¿Qué pasa con mis datos?", "Cada negocio ve solo lo suyo. Puedes pedirnos una copia de tus datos o que los borremos; los detalles están en la política de privacidad."),
+        ("¿Puedo probarlo antes?", "Sí. «Ver el sistema en acción» abre la demo con datos de ejemplo, sin crear cuenta."),
+    ],
+
+    cierre_h2="¿Por dónde empezamos?", cierre_p="Mira el sistema funcionando o cuéntanos qué necesitas resolver. Te respondemos por WhatsApp.",
+    cierre_demo="Ver el sistema en acción", cierre_wa="Escríbenos por WhatsApp",
+)
+ES["nosotros"] = dict(ES["nosotros"],
+    h2="Un estudio de Panamá que conecta la atención, las ventas y los cobros.",
+    p="Somos Enlaza Studio, un equipo en Ciudad de Panamá. Hacemos nuestro propio sistema para WhatsApp y, cuando un negocio necesita más, construimos su página, sus integraciones o un sistema a su medida.",
+    principios=[("escudo", "Empresa verificada por Meta", "Conectamos tu WhatsApp con la API oficial de WhatsApp Business, desde la ventana oficial de Meta."),
+                ("hoja", "Tus datos son tuyos", "Cada negocio ve solo lo suyo. Puedes pedirnos tus datos o borrarlos."),
+                ("soporte", "Alguien que te responde", "Te atiende una persona del equipo, por WhatsApp y en español.")])
+
+EN.update(
+    nav=[("#soluciones", "System"), ("#estudio", "Services"), ("#planes", "Pricing"), ("#como-trabajamos", "Process"), ("#preguntas", "FAQ")],
+    hablemos="Let's talk",
+    anuncio_tag="New", anuncio="Customers send their receipt and the payment waits for your confirmation", anuncio_href="#soluciones",
+    h1_a="From the first message", h1_b="to payment, all connected.",
+    lead="We're a tech studio in Panama. We build a system to answer, quote and get paid on WhatsApp, plus websites and integrations so your business doesn't run on copy and paste.",
+    cta_demo="See the system in action", cta_hablar="Tell us what you need",
+
+    necesidad=dict(
+        etiqueta="Where to start", h2="What do you want to fix first?",
+        p="Every business gets stuck at a different point of its customer's journey. Pick yours and we'll show you how we solve it.",
+        sistema="System", estudio="Studio",
+        pasos=[("lupa", "Get found", "A fast website that shows up on Google and sends every visit to your WhatsApp.", "estudio", "web"),
+               ("chat", "Reply on time", "Your chats in one inbox, with a bot that answers day and night.", "sistema", "#soluciones"),
+               ("hoja", "Get quotes accepted", "The quote arrives in the chat with buttons and gets followed up on its own.", "sistema", "#soluciones"),
+               ("pago", "Get paid without chasing", "Payment requests with reminders, and the receipt lands right on the payment.", "sistema", "#soluciones"),
+               ("enlace", "Keep it all in one place", "We connect your WhatsApp, forms, sheets and email so nobody copies data by hand.", "estudio", "api")],
+        ver="See how",
+    ),
+
+    problemas=dict(
+        etiqueta="Problems we know", h2="What gets lost between one chat and the next.",
+        p="You don't need a complicated system. You need the everyday stuff to stop depending on your memory.",
+        lista=[("They wrote on Sunday and you replied on Tuesday.", "The bot answers right away and lets you know when the customer asks for a person."),
+               ("You sent the quote and never knew if they saw it.", "It arrives with buttons to accept, decline or ask. If there's no reply, the system follows up."),
+               ("You know you're owed money, but not how much or since when.", "Every payment request has its date and status, and reminders go out on their own."),
+               ("The customer says “I paid” and you have to dig for the screenshot.", "The receipt arrives attached to its payment and you confirm it with one tap."),
+               ("Your customers live in a notebook, a spreadsheet and a hundred chats.", "One profile per customer with their messages, quotes and payments."),
+               ("People search on Google and find your competitors.", "A website with your services and areas, built so people message you.")],
+    ),
+
+    estudio=dict(
+        etiqueta="Beyond the system", h2="When your business needs more than a chat inbox.",
+        p="The system handles the day to day. If you need to be found, to connect your tools or something built for you, we build it with you.",
+        servicios=[("lupa", "Websites", "A website built so people message you.", "Custom design, fast on mobile, with a page per service and area for Google, and a direct button to your WhatsApp.", "web", "See websites"),
+                   ("enlace", "Integrations", "Make your tools talk to each other.", "We connect WhatsApp, forms, Google Sheets, email and payments. Before we start, we tell you what's proven and what needs development.", "api", "See integrations"),
+                   ("grafica", "Custom systems", "When off-the-shelf isn't enough.", "Dashboards, reports and automations built around the way you work, in stages and with a fixed price before we start.", "erp", "See custom systems")],
+        precio="Each project is quoted separately: after we talk, we send you scope, price and timeline in writing.",
+        caso=dict(etiqueta="Real work", titulo="Acarreos Makena", sector="Moving, hauling and freight · Panama",
+                  texto="Customers only came in through WhatsApp and quotes were scattered across chats. Today they have their own website, show up on Google by service and area, and every request is saved to their sheet with its status.",
+                  puntos=["Website live at acarreosmakena.com", "10 pages built for Google searches", "Quote form connected to Google Sheets and WhatsApp", "Star reviews with owner approval"],
+                  ver="Read the case", vivo="See the live website", alt="Acarreos Makena website on a laptop"),
+    ),
+
+    proc_etiqueta="How we work", proc_h2="What happens after you write to us.",
+    proc_p="No strings attached: first we understand your case, then we tell you in writing what we'd do, in what order and what it costs.",
+    proceso=[("We talk", "On WhatsApp or a call, you tell us how customers reach you and where work gets stuck.", "We tell you if we can help"),
+             ("Written proposal", "What to do first, what connects to what and what can wait.", "Clear scope, price and timeline"),
+             ("Build in stages", "We show you progress you can test on your phone before moving on.", "Progress you can test"),
+             ("Ongoing support", "After launch we stay with you: changes, improvements and new connections.", "Someone who answers")],
+    modos=[("Use the system", "Monthly plan from $19. Set it up yourself or we'll do it for you.", ["No setup fee", "No long contracts", "Help on WhatsApp"]),
+           ("A project with us", "Website, integration or custom system, with a fixed price before we start.", ["Written proposal", "Delivered in stages", "Training included"])],
+
+    faqs=[
+        ("What is Enlaza Studio: an app or an agency?", "Both, with one goal. We have our own system to answer, quote and get paid on WhatsApp, paid monthly. And as a studio we build websites, integrations and custom systems when a business needs more."),
+        ("Can I connect my WhatsApp now?", "The WhatsApp connection is under review by Meta. Meanwhile you can try the demo with sample data and write to us: we'll let you know as soon as it's enabled."),
+        ("Do I keep using WhatsApp on my phone?", "Yes. With Meta's coexistence your chats reach the dashboard and stay in the WhatsApp Business app on your phone, with your contacts. The app must be up to date and opened at least every 14 days, and some app features change. If your number is in another company's or agency's account, you first need their access."),
+        ("Do I need WhatsApp Business?", "Yes. If you still use regular WhatsApp, switching to WhatsApp Business is free and we'll help you."),
+        ("How much does it cost?", "The system has a fixed monthly plan from $19, with no setup fee (plus ITBMS). WhatsApp charges some messages separately at Meta's rates; you pay that directly to Meta. Websites, integrations and custom systems are quoted per project, with a fixed price before we start."),
+        ("Do I need to know about technology?", "No. It works in the browser like any website. If you prefer, we set it up and walk your team through it."),
+        ("What about my data?", "Each business only sees its own data. You can ask us for a copy or to delete it; details are in the privacy policy."),
+        ("Can I try it first?", "Yes. “See the system in action” opens the demo with sample data, no account needed."),
+    ],
+
+    cierre_h2="Where do we start?", cierre_p="See the system working or tell us what you need to fix. We reply on WhatsApp.",
+    cierre_demo="See the system in action", cierre_wa="Message us on WhatsApp",
+)
+EN["nosotros"] = dict(EN["nosotros"],
+    h2="A studio in Panama that connects customer service, sales and payments.",
+    p="We're Enlaza Studio, a team in Panama City. We build our own WhatsApp system and, when a business needs more, we build its website, its integrations or a system made for it.",
+    principios=[("escudo", "Business verified by Meta", "We connect your WhatsApp through the official WhatsApp Business API, from Meta's official window."),
+                ("hoja", "Your data is yours", "Each business only sees its own. You can ask us for your data or to delete it."),
+                ("soporte", "Someone who answers", "A person from our team helps you, on WhatsApp.")])
