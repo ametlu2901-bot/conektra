@@ -424,7 +424,7 @@ ES.update(
     nav=[("#soluciones", "Sistema"), ("#estudio", "Servicios"), ("#planes", "Planes"), ("#como-trabajamos", "Proceso"), ("#preguntas", "Preguntas")],
     hablemos="Hablemos",
     anuncio_tag="Nuevo", anuncio="El cliente manda su comprobante y el cobro queda por confirmar", anuncio_href="#soluciones",
-    h1_a="Del primer mensaje", h1_b="al pago, todo conectado.",
+    h1_a="Tu negocio,", h1_b="mejor conectado.",
     lead="Somos un estudio tecnológico en Panamá. Hacemos un sistema para atender, cotizar y cobrar por WhatsApp, y páginas web e integraciones para que tu negocio no dependa de copiar y pegar.",
     cta_demo="Ver el sistema en acción", cta_hablar="Cuéntanos qué necesitas",
 
@@ -498,7 +498,7 @@ EN.update(
     nav=[("#soluciones", "System"), ("#estudio", "Services"), ("#planes", "Pricing"), ("#como-trabajamos", "Process"), ("#preguntas", "FAQ")],
     hablemos="Let's talk",
     anuncio_tag="New", anuncio="Customers send their receipt and the payment waits for your confirmation", anuncio_href="#soluciones",
-    h1_a="From the first message", h1_b="to payment, all connected.",
+    h1_a="Your business,", h1_b="better connected.",
     lead="We're a tech studio in Panama. We build a system to answer, quote and get paid on WhatsApp, plus websites and integrations so your business doesn't run on copy and paste.",
     cta_demo="See the system in action", cta_hablar="Tell us what you need",
 
