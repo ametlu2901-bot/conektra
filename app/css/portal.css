@@ -1228,3 +1228,76 @@ body { background: var(--fondo); }
   .bot3__prueba header { width: 100%; }
   .bot3__prueba .cel { width: 100%; max-width: 320px; }
 }
+
+/* ===== Bot como «preguntas y respuestas» (dic 2026): saludo arriba y filas «Si el cliente toca… → El bot contesta…» ===== */
+.bot3__pasos { display: grid; gap: 18px; align-content: start; }
+.qa-caja { display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--borde); border-radius: 16px; background: #fff; }
+.qa-caja > h3 { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.qa-caja__ayuda { margin-top: -4px; color: var(--gris); font-size: 13.5px; }
+.qa-caja textarea, .qa-caja input { font: inherit; }
+.qa__saludo, .qa__resp, .qa__boton { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2) inset; outline: 0; resize: vertical; font-size: 14px; color: var(--tinta); }
+.qa__boton { font-weight: 700; }
+.qa__saludo:focus, .qa__resp:focus, .qa__boton:focus { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
+.qa-cab, .qa { display: grid; grid-template-columns: 26px minmax(130px, .8fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: start; }
+.qa-cab { padding: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.qa-lista { display: grid; gap: 10px; }
+.qa-bloque { display: grid; gap: 8px; }
+.qa-bloque + .qa-bloque { padding-top: 10px; border-top: 1px solid var(--linea); }
+.qa__num { width: 26px; height: 26px; margin-top: 8px; display: grid; place-items: center; border-radius: 50%; background: var(--esmeralda); color: #fff; font-size: 12px; font-weight: 800; }
+.qa__num--sub { width: 30px; border-radius: 8px; background: var(--tinta-2); font-size: 10.5px; }
+.qa__lado { display: grid; gap: 6px; min-width: 0; }
+.qa__auto { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--fondo); color: var(--tinta-2); font-size: 13px; }
+.qa__auto svg { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--esmeralda); }
+.qa__auto a { color: var(--esmeralda); text-decoration: underline; }
+.qa__nota { margin: 0; color: var(--gris); font-size: 12.5px; }
+.qa__acc { display: inline-flex; align-items: center; padding-top: 4px; }
+.qa__acc .icono-btn { width: 30px; height: 30px; }
+.qa__acc .icono-btn:disabled { opacity: .3; background: none; cursor: default; }
+/* botones de adentro (cuando un botón muestra más botones) */
+.qa__subs { display: grid; gap: 8px; margin-left: 36px; padding: 12px; border-radius: 12px; background: var(--fondo); }
+.qa--sub { grid-template-columns: 30px minmax(110px, .8fr) minmax(0, 1.6fr) auto; }
+.qa--sub .qa__num { margin-top: 8px; }
+/* menú «⋯» de cada fila */
+.qa__menu { position: relative; }
+.qa__menu summary { list-style: none; font-size: 18px; line-height: 1; }
+.qa__menu summary::-webkit-details-marker { display: none; }
+.qa__menu[open] summary { background: var(--fondo-2); color: var(--tinta); }
+.qa__menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 240px; display: grid; gap: 2px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--linea), 0 20px 40px -16px rgba(18, 25, 22, .35); }
+.qa__menu-lista small { padding: 4px 10px 6px; color: var(--gris); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.qa__menu-lista button { padding: 9px 10px; border: 0; border-radius: 9px; background: none; text-align: left; font: inherit; font-size: 13.5px; color: var(--tinta-2); cursor: pointer; }
+.qa__menu-lista button:hover:not(:disabled) { background: var(--fondo); color: var(--tinta); }
+.qa__menu-lista button[aria-pressed="true"] { color: var(--esmeralda); font-weight: 700; }
+.qa__menu-lista button:disabled { opacity: .45; cursor: not-allowed; }
+.qa__menu-lista hr { margin: 4px 0; border: 0; border-top: 1px solid var(--linea); }
+.qa__menu-lista .qa__borrar { color: #b42318; }
+.qa__agregar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1.5px dashed #c6d3ca; border-radius: 12px; background: none; color: var(--esmeralda); font: inherit; font-weight: 700; cursor: pointer; }
+.qa__agregar svg { width: 16px; height: 16px; }
+.qa__agregar:hover:not(:disabled) { background: var(--menta-s); border-color: var(--esmeralda); }
+.qa__agregar:disabled { opacity: .45; cursor: not-allowed; }
+.qa__agregar--sub { padding: 9px; font-size: 13px; background: #fff; }
+.qa-reglas { padding: 0 4px; }
+.qa-reglas summary { width: max-content; cursor: pointer; color: var(--esmeralda); font-size: 13.5px; font-weight: 600; }
+.qa-reglas ul { display: grid; gap: 4px; margin-top: 8px; padding-left: 18px; list-style: disc; color: var(--gris); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .qa-cab { display: none; }
+  .qa, .qa--sub { grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-areas: "num boton acc" ". lado lado"; }
+  .qa--sub { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .qa__num { grid-area: num; }
+  .qa__boton { grid-area: boton; }
+  .qa__lado { grid-area: lado; }
+  .qa__acc { grid-area: acc; padding-top: 4px; }
+  .qa__lado::before { content: "El bot contesta…"; font-size: 11.5px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+  .qa__subs { margin-left: 0; padding: 10px; }
+  .qa-caja { padding: 16px 14px; }
+}
+.qa__saludo, .qa__resp { resize: none; overflow: hidden; min-height: 44px; line-height: 1.45; }
+.qa-cab, .qa { grid-template-columns: 26px minmax(160px, .8fr) minmax(0, 1.6fr) auto; }
+@media (max-width: 760px) { .qa { grid-template-columns: 26px minmax(0, 1fr) auto; } }
+@media (max-width: 760px) {
+  .qa, .qa--sub { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "num etq acc" "boton boton boton" "lado lado lado"; row-gap: 6px; }
+  .qa::before { content: "Si el cliente toca…"; grid-area: etq; align-self: center; font-size: 11.5px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+  .qa__num { margin-top: 0; align-self: center; }
+  .qa__acc { padding-top: 0; }
+}
+@media (max-width: 760px) { .qa::before { white-space: nowrap; letter-spacing: .02em; } }
