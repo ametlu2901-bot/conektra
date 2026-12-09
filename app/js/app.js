@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=33';
+import * as db from './datos.js?v=36';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
-import * as flujo from './bot-flujo.js?v=7';
+import * as flujo from './bot-flujo.js?v=12';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -64,7 +64,7 @@ const decodificar = t => { try { return decodeURIComponent(t); } catch (_) { ret
 const telTexto = t => db.formatoTelefono(t);
 
 const RUTAS = [
-  ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Cotizaciones', 'factura'], ['cobros', 'Cobros', 'pago'],
+  ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
 const ICO_ACT = { whatsapp: 'wa', web: 'web', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
@@ -126,9 +126,31 @@ const campo = (etq, html) => {
 };
 const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
 
+// ---------------------------------------------------------------- prueba gratis
+const WA_ENLAZA = '50765523134';
+const PLANES = [['Inicial', 19, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', 35, 'Todo lo del Inicial, bot con IA y recordatorios automáticos'], ['Acompañado', 59, 'Todo lo del Negocio y te dejamos todo armado']];
+const elegirPlan = plan => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola Enlaza Studio, quiero ${plan ? `el plan ${plan}` : 'elegir un plan'} para ${db.negocio().nombre}.`)}`;
+/** Aviso arriba del panel mientras dura la prueba (o mientras espera que conecte WhatsApp). */
+function bandaPrueba() {
+  const p = db.prueba();
+  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes ${db.DIAS_PRUEBA} días gratis.</b> Empiezan a contar cuando conectas tu WhatsApp, para que los uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar WhatsApp</a></div>`;
+  if (p.estado !== 'activa') return '';
+  const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
+  return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="${elegirPlan('')}" target="_blank" rel="noopener">Elegir plan</a></div>`;
+}
+/** La prueba terminó sin plan: el panel muestra los planes (Ajustes sigue abierto). */
+function vistaPausa() {
+  const tarjetas = PLANES.map(([n, precio, texto], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${n}</h3><p class="pausa__precio"><b>$${precio}</b>/mes</p><p>${texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="${elegirPlan(n)}" target="_blank" rel="noopener">${I.wa} Elegir ${n}</a></article>`).join('');
+  return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>Tu prueba gratis terminó</h2>
+    <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras eliges un plan, el bot no contesta y no salen mensajes ni recordatorios.</p>
+    <div class="pausa__planes">${tarjetas}</div>
+    <p class="nota">Precios en dólares, más ITBMS. Te activamos el plan apenas nos escribas.</p></section>`;
+}
+
 // ---------------------------------------------------------------- marco
 function marco(ruta, contenido) {
   const N = db.negocio();
+  if (db.prueba().estado === 'terminada' && ruta !== 'ajustes') contenido = vistaPausa();
   const vencidos = db.resumen().vencidos.length;
   const menu = RUTAS.map(([r, t, ic]) => `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}" title="${t}">${I[ic]}<span>${t}</span>${r === 'cobros' && vencidos ? `<b>${vencidos}</b>` : ''}</a>`).join('');
   const hora = new Date().getHours();
@@ -160,6 +182,7 @@ function marco(ruta, contenido) {
         </details>
       </header>
       ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
+      ${db.enModoReal() ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
   </div>`;
@@ -198,36 +221,119 @@ function primerosPasos(N) {
       <ol>${filas}</ol></section>`;
 }
 
-V.inicio = () => {
-  const R = db.resumen(), N = db.negocio();
-  const act = db.actividad().slice(0, 6).map(a => `<li class="act"><span class="act__ico act__ico--${tipoAct(a.tipo)}">${I[ICO_ACT[tipoAct(a.tipo)]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time></li>`).join('');
-  const proximos = db.cobros().filter(cb => cb.estado !== 'pagado').slice(0, 4).map(cb => {
-    const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
-    return `<li><span class="mini-av">${esc(iniciales(x.nombre))}</span><span class="crece"><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span><b>${dinero(cb.monto)}</b><span class="pill pill--${e.id}">${e.texto}</span></li>`;
+// Inicio: el centro del día. Primero lo que pide una acción, luego los números con su periodo claro,
+// después la tendencia y lo que pasó. Nada se repite entre secciones: lo urgente va en «Requiere atención»,
+// «Próximos cobros» solo muestra lo que todavía no vence y «Actividad» es el historial.
+const ACT_DESTINO = { whatsapp: '#/conversaciones', web: '#/clientes', seguimiento: '#/cotizaciones', cobro: '#/cobros', pago: '#/cobros', cotizacion: '#/cotizaciones' };
+const QUE_HACER = { 0: ['Responde a un cliente', 'chat', 'azul'], 1: ['Confirma un comprobante de pago', 'check', 'ambar'], 2: ['Cobra un pago vencido', 'pago', 'rojo'], 3: ['Manda una cotización', 'factura', 'verde'], 4: ['Retoma una cotización sin respuesta', 'reloj', 'ambar'] };
+const cobradoEntre = (desde, hasta) => db.cobros().filter(cb => cb.estado === 'pagado' && cb.pagado_el && cb.pagado_el >= desde && cb.pagado_el < hasta).reduce((t, cb) => t + cb.monto, 0);
+const corta = n => n >= 1000 ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : dinero(n);
+const nombreMes = (d, largo = true) => d.toLocaleDateString('es-PA', { month: largo ? 'long' : 'short' }).replace('.', '');
+
+function graficaIngresos(vm) {
+  const ahora = new Date(), hoyDia = ahora.getDate();
+  const completos = vm.slice(0, -1).map(([, v]) => v), prom = completos.length ? completos.reduce((a, b) => a + b, 0) / completos.length : 0;
+  const tope = Math.max(...vm.map(([, v]) => v), prom, 1) * 1.12;
+  const barras = vm.map(([m, v], k) => {
+    const actual = k === vm.length - 1;
+    return `<li class="ing__mes${actual ? ' ing__mes--actual' : ''}" title="${m}: ${dinero(v)}${actual ? ` (hasta el ${hoyDia})` : ''}"><span class="ing__valor">${v ? corta(v) : '—'}</span>
+      <span class="ing__barra" style="height:${Math.max(v / tope * 100, v ? 3 : 0).toFixed(1)}%"></span></li>`;
   }).join('');
-  const vm = db.ventasPorMes(6), hayVentas = vm.some(([, v]) => v);
-  const rep = [plural(R.clientesHoy, 'cliente nuevo hoy', 'clientes nuevos hoy'), plural(R.abiertas, 'cotización abierta', 'cotizaciones abiertas'),
-    `${dinero(R.cobradoMes)} cobrados este mes`, plural(R.venceSemana, 'pago vence esta semana', 'pagos vencen esta semana')].map(x => `<li>${x}</li>`).join('');
+  const etiquetas = vm.map(([m], k) => `<li${k === vm.length - 1 ? ' class="ing__etq--actual"' : ''}>${m.charAt(0).toUpperCase() + m.slice(1)}${k === vm.length - 1 ? '*' : ''}</li>`).join('');
+  return `<div class="ing__graf" role="img" aria-label="Cobrado por mes, últimos ${vm.length} meses${vm.map(([m, v]) => `; ${m} ${dinero(v)}`).join('')}">
+      <div class="ing__area">${prom ? `<span class="ing__prom" style="bottom:${(prom / tope * 100).toFixed(1)}%"><i>Promedio ${corta(prom)}</i></span>` : ''}<ol>${barras}</ol></div>
+      <ol class="ing__etqs">${etiquetas}</ol></div>
+    <p class="ing__nota">* ${nombreMes(ahora).charAt(0).toUpperCase() + nombreMes(ahora).slice(1)} va en curso: muestra lo cobrado hasta el ${hoyDia}.${prom ? ' La línea es el promedio de los meses completos.' : ''}</p>`;
+}
+
+V.inicio = () => {
+  const R = db.resumen(), N = db.negocio(), real = db.enModoReal();
+  const ahora = new Date(), y = ahora.getFullYear(), m = ahora.getMonth(), dia = ahora.getDate();
+  const iniMes = new Date(y, m, 1), iniPas = new Date(y, m - 1, 1);
+  const hastaPas = new Date(Math.min(new Date(y, m - 1, dia + 1), iniMes));
+  const pagosMes = db.cobros().filter(cb => cb.estado === 'pagado' && cb.pagado_el >= iniMes.toISOString()).length;
+  // comparación justa: lo cobrado hasta hoy contra lo cobrado hasta el mismo día del mes pasado
+  const pasado = cobradoEntre(iniPas.toISOString(), hastaPas.toISOString());
+  const cambio = pasado ? Math.round((R.cobradoMes - pasado) / pasado * 100) : null;
+  const vencido = R.vencidos.reduce((t, cb) => t + cb.monto, 0);
+  const abiertas = db.cotizaciones().filter(q => !['ganado', 'perdido'].includes(q.etapa));
+  const enJuego = abiertas.reduce((t, q) => t + q.monto, 0);
+  const mesTxt = nombreMes(ahora);
+
+  // 1. lo que pide una acción (lo mismo que «Hoy toca», lo más urgente primero)
+  const tareas = tareasDeHoy();
+  const esVencido = t => t.orden === 2 && t.que.includes('pill--vencido');
+  const urgencia = t => esVencido(t) ? 0.5 : ({ 1: 0, 2: 1.5, 0: 2, 4: 3, 3: 4 })[t.orden];
+  const top = [...tareas].sort((a, b) => urgencia(a) - urgencia(b)).slice(0, 5);
+  const filaAtencion = t => {
+    const [titulo, ic, tono] = t.orden === 2 && !esVencido(t) ? ['Recuerda un pago por vencer', 'pago', 'ambar'] : QUE_HACER[t.orden];
+    return `<li class="aten__fila"><span class="aten__ico aten__ico--${tono}">${I[ic]}</span>
+      <span class="aten__txt"><b>${titulo}</b><small><span class="aten__quien">${esc(t.quien)}</span> · ${t.html ? t.que : esc(t.que)}</small></span>
+      <span class="aten__acc">${t.boton}</span></li>`;
+  };
+  const atencion = `<section class="caja ini__aten" aria-labelledby="aten-t">
+      <header class="ini__cab"><div><h2 id="aten-t">${tareas.length ? '<i class="vivo vivo--ambar"></i>' : ''}Lo que requiere atención</h2><p>${tareas.length ? `${plural(tareas.length, 'cosa', 'cosas')} por hacer hoy${tareas.length > top.length ? `; aquí las ${top.length} más urgentes` : ''}` : 'Nada pendiente por ahora'}</p></div>
+        ${tareas.length ? `<a class="ver" href="#/cotizaciones">Ver todo en Hoy toca ${I.flecha}</a>` : ''}</header>
+      ${top.length ? `<ul class="aten">${top.map(filaAtencion).join('')}</ul>`
+        : `<div class="aten__vacio">${I.check}<span><b>Todo al día</b><small>Nadie espera respuesta, no hay pagos por confirmar ni cobros vencidos.</small></span></div>`}
+    </section>`;
+
+  // 2. indicadores, cada uno con su periodo y su destino
+  const kpis = `<div class="kpis ini__kpis">
+      <a class="kpi kpi--ini" href="#/cobros"><small>Cobrado en ${mesTxt}</small><b>${dinero(R.cobradoMes)}</b>
+        <span class="kpi__det">Del 1 al ${dia} · ${plural(pagosMes, 'pago', 'pagos')}</span>
+        ${cambio !== null ? `<span class="kpi__cmp kpi__cmp--${cambio >= 0 ? 'sube' : 'baja'}" title="Comparado con lo cobrado del 1 al ${dia} de ${nombreMes(iniPas)}">${cambio >= 0 ? '↑' : '↓'} ${Math.abs(cambio)}% vs. el ${dia} de ${nombreMes(iniPas)}</span>` : ''}</a>
+      <a class="kpi kpi--ini" href="#/cobros"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b>
+        <span class="kpi__det">${R.vencidos.length ? `<span class="rojo">${dinero(vencido)} vencido</span>` : 'Nada vencido'}${R.porConfirmar ? ` · <span class="ambar">${R.porConfirmar} por confirmar</span>` : ''}</span></a>
+      <a class="kpi kpi--ini" href="#/cotizaciones"><small>Cotizaciones abiertas</small><b>${abiertas.length}</b>
+        <span class="kpi__det">${enJuego ? `${dinero(enJuego)} en juego` : 'Sin montos'}${R.porSeguir ? ` · <span class="ambar">${R.porSeguir} sin respuesta</span>` : ''}</span></a>
+      <a class="kpi kpi--ini" href="#/clientes"><small>Clientes nuevos en ${mesTxt}</small><b>${R.clientesNuevos}</b>
+        <span class="kpi__det">${R.clientesHoy ? `${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
+    </div>`;
+
+  // 3. tendencia de ingresos
+  const vm = db.ventasPorMes(6), hay = vm.some(([, v]) => v);
+  const ingresos = `<section class="caja ini__ing" aria-labelledby="ing-t">
+      <header class="ini__cab"><div><h2 id="ing-t">Ingresos cobrados</h2><p>Últimos 6 meses · USD${real ? '' : ' · <span class="ambar">meses anteriores de ejemplo</span>'}</p></div><a class="ver" href="#/reportes">Reportes ${I.flecha}</a></header>
+      ${hay ? graficaIngresos(vm) : vacioCaja(I.grafica, 'Todavía sin pagos', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}
+    </section>`;
+
+  // 4. próximos cobros: solo lo que todavía no vence (lo vencido y por confirmar ya está arriba)
+  const proximos = db.cobros().filter(cb => cb.estado === 'pendiente' && db.estadoCobro(cb).id === 'ok').slice(0, 5).map(cb => {
+    const e = db.estadoCobro(cb), x = db.contacto(cb.contacto_id);
+    return `<li><a href="#/cobros"><span class="mini-av">${esc(iniciales(x.nombre))}</span><span class="crece"><b>${esc(x.nombre)}</b><small>${esc(cb.concepto)}</small></span><b class="mono">${dinero(cb.monto)}</b><span class="pill pill--${e.id}">${e.texto}</span></a></li>`;
+  }).join('');
+  const cobros = `<section class="caja ini__cob" aria-labelledby="cob-t">
+      <header class="ini__cab"><div><h2 id="cob-t">Próximos cobros</h2><p>Lo que vence en los próximos días</p></div><a class="ver" href="#/cobros">Ver todos ${I.flecha}</a></header>
+      ${proximos ? `<ul class="lista-simple lista-ini">${proximos}</ul>` : `<p class="ini__nada">${db.cobros().some(cb => cb.estado !== 'pagado') ? 'Lo pendiente vence pronto, ya venció o está por confirmar: lo ves arriba.' : 'No hay cobros pendientes.'}</p>`}
+    </section>`;
+
+  // 5. actividad reciente, con enlace a donde pasó
+  const act = db.actividad().slice(0, 6).map(a => {
+    const t = tipoAct(a.tipo), href = ACT_DESTINO[t];
+    const cuerpo = `<span class="act__ico act__ico--${t}">${I[ICO_ACT[t]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time>`;
+    return `<li class="act">${href ? `<a class="act__enlace" href="${href}">${cuerpo}</a>` : cuerpo}</li>`;
+  }).join('');
+  const actividad = `<section class="caja ini__act" aria-labelledby="act-t">
+      <header class="ini__cab"><div><h2 id="act-t"><i class="vivo"></i>Actividad reciente</h2><p>Lo último que pasó en tu negocio</p></div></header>
+      ${act ? `<ul class="act__lista">${act}</ul>` : vacioCaja(I.rayo, 'Todavía no hay movimiento', 'Aquí verás clientes nuevos, cotizaciones, pagos y mensajes.')}
+    </section>`;
+
+  // resumen de las 7:00 (lo que ya existía): una línea, sin ocupar una tarjeta entera
   const autoResumen = db.automatizaciones().find(a => a.id === 'resumen');
-  const notaResumen = !db.enModoReal() ? 'Así llega cada mañana a las 7:00 a tu correo.'
-    : !N.correo ? 'Para recibirlo cada mañana, pon tu correo en <a href="#/ajustes">Ajustes</a>.'
-    : autoResumen?.activa ? `Te llega cada mañana a las 7:00 a <b>${esc(N.correo)}</b>.`
-    : 'Está apagado. Actívalo en <a href="#/automatizaciones">Automatizaciones</a> para recibirlo cada mañana.';
+  const resumen = !real ? 'Cada mañana a las 7:00 te llega este resumen a tu correo o WhatsApp.'
+    : autoResumen?.activa ? `El resumen del día te llega cada mañana a las 7:00${N.correo && autoResumen.canal === 'correo' ? ` a <b>${esc(N.correo)}</b>` : ''}.`
+    : 'El resumen diario está apagado. <a href="#/automatizaciones">Actívalo</a> para recibir esto cada mañana.';
+
+  const fecha = ahora.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
   return `${primerosPasos(N)}
-    <div class="kpis">
-      <a class="kpi" href="#/clientes"><small>Clientes nuevos (mes)</small><b>${R.clientesNuevos}</b><span>${R.clientesHoy ? `+${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
-      <a class="kpi" href="#/cotizaciones"><small>Cotizaciones abiertas</small><b>${R.abiertas}</b><span class="${R.porSeguir ? 'ambar' : ''}">${R.porSeguir ? plural(R.porSeguir, 'sin respuesta hace 2+ días', 'sin respuesta hace 2+ días') : 'Todas al día'}</span></a>
-      <a class="kpi" href="#/cobros"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span class="${R.vencidos.length ? 'rojo' : ''}">${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.vencidos.length ? `${plural(R.vencidos.length, 'vencido', 'vencidos')} · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : (R.vencidos.length ? '' : 'Nada vence esta semana')}</span></a>
-      <a class="kpi" href="#/reportes"><small>Cobrado (mes)</small><b>${dinero(R.cobradoMes)}</b><span>${R.ganadoMes ? `${dinero(R.ganadoMes)} en cotizaciones ganadas` : 'Pagos registrados este mes'}</span></a>
-    </div>
-    <div class="rejilla-inicio">
-      <section class="caja"><h4><span class="vivo"></span>Actividad reciente</h4>${act ? `<ul class="act__lista">${act}</ul>` : vacioCaja(I.rayo, 'Todavía no hay movimiento', 'Aquí verás lo que pasa en tu negocio: clientes nuevos, cotizaciones, pagos y mensajes.')}</section>
-      <section class="caja"><h4>Cobrado por mes ${db.enModoReal() ? '' : '<small>meses anteriores de ejemplo</small>'}<a class="ver" href="#/reportes">Reportes</a></h4>
-        ${hayVentas ? graficaMeses(vm) : vacioCaja(I.grafica, 'Sin pagos registrados', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}</section>
-      <section class="caja"><h4>Próximos cobros <a class="ver" href="#/cobros">Ver todos</a></h4><ul class="lista-simple">${proximos || '<li class="vacio">No hay cobros pendientes.</li>'}</ul></section>
-      <section class="caja caja--resumen"><h4>${I.chat} Resumen del día</h4>
-        <div class="globo"><b>Buenos días${N.dueno ? ', ' + esc(N.dueno.split(' ')[0]) : ''}</b><ul>${rep}</ul><small>7:00 a. m.</small></div>
-        <p class="nota">${notaResumen}</p></section>
+    <div class="cab-vista ini__titulo"><div><small class="ini__fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</small><h1>Tu negocio hoy</h1></div><p class="ini__resumen">${I.chat}<span>${resumen}</span></p></div>
+    <div class="ini">
+      ${atencion}
+      ${kpis}
+      ${ingresos}
+      ${cobros}
+      ${actividad}
     </div>`;
 };
 
@@ -260,38 +366,116 @@ V.clientes = (filtro = '') => {
       <tr class="sin-resultados" hidden><td colspan="6" class="vacio">No hay clientes que coincidan. <button type="button" class="enlace-btn" id="limpiar-filtros">Quitar filtros</button></td></tr></tbody></table></div>`;
 };
 
+// «Hoy toca»: en vez de un tablero con columnas para arrastrar, la lista de lo que hay que hacer hoy.
+// Las etapas siguen cambiando solas (le escribes → Contactado, envías → Cotizado, te paga → Ganado…);
+// aquí solo se ve el siguiente paso con cada cliente, con su «temperatura» según qué tan reciente va la conversación.
+const temperatura = fecha => {
+  const h = fecha ? (Date.now() - new Date(fecha)) / 36e5 : Infinity;
+  return h < 24 ? ['caliente', 'Caliente'] : h < 72 ? ['tibio', 'Tibio'] : ['frio', 'Frío'];
+};
+function tareasDeHoy() {
+  const T = [];
+  const ultimaDe = cid => {
+    const conv = db.conversaciones().find(c => c.contacto_id === cid);
+    return conv?.mensajes.at(-1)?.fecha ?? conv?.ultimo_mensaje ?? null;
+  };
+  // 1. clientes que escribieron y esperan respuesta
+  for (const c of db.conversaciones().filter(porResponder)) {
+    const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1);
+    T.push({ orden: 0, cid: c.contacto_id, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
+      boton: `<a class="btn btn--mini btn--verde" href="#/conversaciones/${encodeURIComponent(c.id)}">${I.chat} Responder</a>` });
+  }
+  // 2. cobros vencidos, que vencen pronto o con comprobante por revisar
+  for (const cb of db.cobros().filter(cb => cb.estado !== 'pagado')) {
+    const e = db.estadoCobro(cb), x = db.contacto(cb.contacto_id);
+    if (!['vencido', 'pronto', 'por_confirmar'].includes(e.id)) continue;
+    const revisar = e.id === 'por_confirmar';
+    T.push({ orden: revisar ? 1 : 2, cid: cb.contacto_id, accion: revisar ? 'Revisar el pago' : 'Cobrar', quien: x.nombre,
+      que: `${dinero(cb.monto)} · ${esc(cb.concepto)} · <span class="pill pill--${e.id}">${e.texto}</span>`, fecha: ultimaDe(cb.contacto_id), html: true,
+      boton: `<a class="btn btn--mini ${revisar ? 'btn--tinta' : 'btn--suave'}" href="#/cobros">${I.pago} ${revisar ? 'Ver comprobante' : 'Ver cobro'}</a>` });
+  }
+  // 3. cotizaciones por mandar y 4. cotizaciones sin respuesta
+  for (const q of db.cotizaciones()) {
+    const x = db.contacto(q.contacto_id), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
+    if (['nuevo', 'contactado'].includes(q.etapa)) {
+      T.push({ orden: 3, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
+        boton: q.monto ? botonWa(x.telefono, 'btn btn--mini btn--tinta', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Se envía con los botones Aceptar, Rechazar y Tengo una duda"`)
+          : `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>` });
+    } else if (q.etapa === 'cotizado' && dias >= 2) {
+      T.push({ orden: 4, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
+        boton: botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Le escribe para retomar la cotización"`) });
+    }
+  }
+  return T.sort((a, b) => a.orden - b.orden || String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
+}
+
+// Con muchos clientes la lista no puede ser infinita: una pestaña por tipo de tarea, primero los más calientes,
+// de 8 en 8 («Ver más»), y un filtro «Solo calientes». Lo elegido se recuerda mientras no se recargue.
+const HOY = { tab: null, cuantos: 8, calientes: false, todas: 15 };
+const POR_PAGINA = 8;
 V.cotizaciones = () => {
-  const cols = db.ETAPAS.map(e => {
-    const qs = db.cotizaciones().filter(q => q.etapa === e.id);
-    const total = qs.reduce((s, q) => s + q.monto, 0);
-    const tarjetas = qs.map(q => {
-      const x = db.contacto(q.contacto_id); const dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
-      const atrasada = dias >= 2 && ['contactado', 'cotizado'].includes(q.etapa);
-      const porEnviar = ['nuevo', 'contactado'].includes(q.etapa);
-      // sin precio (p. ej. llegó del formulario de la página) no se puede enviar: primero ponerle precio.
-      // «Enviar» y «Seguir» salen desde la plataforma (ver mandarAlChat): no abren WhatsApp.
-      const boton = porEnviar && !q.monto ? `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>`
-        : porEnviar
-        ? botonWa(x.telefono, 'btn btn--mini', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Enviar la cotización por WhatsApp con los botones Aceptar, Rechazar y Tengo una duda: pasa sola a Cotizado"`)
-        : atrasada ? botonWa(x.telefono, 'btn btn--mini', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Escribirle por WhatsApp para retomar la cotización"`) : '';
-      return `<article class="tarj" draggable="true" data-id="${q.id}"><header><small class="mono">#${q.numero}</small>${atrasada ? `<span class="pill pill--pronto">${dias} días sin respuesta</span>` : ''}<button class="tarj__editar" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></header>
-        <b>${esc(x.nombre)}</b><p>${esc(q.servicio)}</p><footer><b>${dinero(q.monto)}</b>${boton}</footer>
-        <select class="tarj__mover" data-mover="${q.id}" aria-label="Mover a">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></article>`;
-    }).join('');
-    return `<section class="col col--${e.id}" data-etapa="${e.id}"><h3>${e.nombre}<span>${qs.length}</span></h3><small class="col__total">${dinero(total)}</small><div class="col__tarjetas">${tarjetas}</div></section>`;
+  const todasLasTareas = tareasDeHoy();
+  const GRUPOS = [[0, 'Responder', 'chat'], [1, 'Revisar pagos', 'check'], [2, 'Cobrar', 'pago'], [3, 'Mandar cotización', 'factura'], [4, 'Dar seguimiento', 'reloj']];
+  const calor = t => ({ caliente: 0, tibio: 1, frio: 2 })[temperatura(t.fecha)[0]];
+  const tareas = HOY.calientes ? todasLasTareas.filter(t => calor(t) === 0) : todasLasTareas;
+  const cuenta = o => tareas.filter(t => t.orden === o).length;
+  // la pestaña elegida; si se quedó vacía, la primera que tenga algo
+  if (HOY.tab === null || !cuenta(HOY.tab)) HOY.tab = GRUPOS.find(([o]) => cuenta(o))?.[0] ?? 0;
+  const fila = t => {
+    const [tc, tt] = temperatura(t.fecha);
+    return `<li class="hoy__fila"><span class="mini-av">${esc(iniciales(t.quien))}</span>
+      <span class="hoy__txt"><b>${esc(t.quien)} <span class="temp temp--${tc}" title="Última conversación ${t.fecha ? hace(t.fecha) : 'hace tiempo'}"><i></i>${tt}</span></b><small>${t.html ? t.que : esc(t.que)}</small></span>
+      <span class="hoy__accion"><small>${t.accion}</small>${t.boton}</span></li>`;
+  };
+  const pestanas = GRUPOS.map(([o, titulo, ic]) => `<button type="button" class="hoy__tab" role="tab" data-hoy-tab="${o}" aria-selected="${o === HOY.tab}"${cuenta(o) ? '' : ' disabled'}>${I[ic]}<span>${titulo}</span><b>${cuenta(o)}</b></button>`).join('');
+  // en la pestaña: primero los calientes; entre iguales, lo más reciente
+  const lista = tareas.filter(t => t.orden === HOY.tab).sort((a, b) => calor(a) - calor(b) || String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
+  const quedan = lista.length - HOY.cuantos;
+  const grupo = `<section class="hoy__grupo"><ul>${lista.slice(0, HOY.cuantos).map(fila).join('')}</ul>
+      ${quedan > 0 ? `<button type="button" class="hoy__mas" data-hoy-mas>Ver ${Math.min(quedan, POR_PAGINA)} más <span>de ${quedan}</span></button>` : ''}</section>`;
+  const calientes = new Set(todasLasTareas.filter(t => calor(t) === 0).map(t => t.cid)).size;
+  const cots = [...db.cotizaciones()].sort((a, b) => b.creada.localeCompare(a.creada));
+  const todas = cots.slice(0, HOY.todas).map(q => {
+    const x = db.contacto(q.contacto_id);
+    return `<tr><td class="mono">#${q.numero}</td><td><b>${esc(x.nombre)}</b><small>${esc(q.servicio)}</small></td><td class="num"><b>${dinero(q.monto)}</b></td>
+      <td><select class="hoy__etapa pill pill--etapa-${q.etapa}" data-mover="${q.id}" aria-label="Etapa de la cotización #${q.numero}">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></td>
+      <td class="tenue">${hace(q.ultimo_contacto)}</td><td class="acciones"><button class="icono-btn" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></td></tr>`;
   }).join('');
-  const reglas = [['Le escribes', 'Contactado'], ['Le envías la cotización', 'Cotizado'], ['Registras un cobro', 'Agendado'], ['Te paga', 'Ganado'], [`${db.DIAS_PARA_PERDIDO} días sin respuesta`, 'Perdido']];
-  return `<div class="cab-vista"><div><h1>Cotizaciones</h1><p>Avanzan solas de etapa. Si hace falta, arrastra la tarjeta para corregirla.</p></div><button class="btn btn--tinta" id="nueva-cot">${I.mas} Nueva cotización</button></div>
-    <ol class="flujo" aria-label="Cómo avanzan solas">${reglas.map(([cuando, etapa]) => `<li><span>${cuando}</span>${I.flecha}<b>${etapa}</b></li>`).join('')}</ol>
-    <div class="tablero">${cols}</div>`;
+  const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · ${todasLasTareas.length ? `${plural(todasLasTareas.length, 'cosa por hacer', 'cosas por hacer')}${calientes ? ` · ${plural(calientes, 'cliente caliente', 'clientes calientes')}` : ''}` : 'todo al día'}</p></div><button class="btn btn--tinta" id="nueva-cot">${I.mas} Nueva cotización</button></div>
+    ${todasLasTareas.length ? `<div class="hoy">
+      <div class="hoy__barra"><div class="hoy__tabs" role="tablist" aria-label="Qué hacer">${pestanas}</div>
+        <button type="button" class="hoy__filtro" data-hoy-calientes aria-pressed="${HOY.calientes}"><i></i>Solo calientes${calientes ? ` <b>${calientes}</b>` : ''}</button></div>
+      ${tareas.length ? grupo : `<div class="caja hoy__vacio"><b>Ningún cliente caliente ahora</b><p>Quita el filtro para ver el resto.</p></div>`}</div>`
+      : `<div class="caja hoy__vacio">${I.check}<b>Todo al día</b><p>Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.</p></div>`}
+    <details class="caja hoy__todas"${tareas.length ? '' : ' open'}><summary><h3>Todas las cotizaciones <span>${db.cotizaciones().length}</span></h3><small>La etapa cambia sola: le escribes → Contactado, le envías la cotización → Cotizado, te paga → Ganado, ${db.DIAS_PARA_PERDIDO} días sin respuesta → Perdido.</small></summary>
+      ${todas ? `<div class="scroll-x"><table class="tabla tabla--todas"><thead><tr><th>#</th><th>Cliente</th><th class="num">Monto</th><th>Etapa</th><th>Última vez</th><th></th></tr></thead><tbody>${todas}</tbody></table></div>
+      ${cots.length > HOY.todas ? `<button type="button" class="hoy__mas" data-hoy-todas>Ver ${Math.min(cots.length - HOY.todas, 15)} más <span>de ${cots.length - HOY.todas}</span></button>` : ''}` : '<p class="vacio">Todavía no hay cotizaciones.</p>'}</details>`;
 };
 
+// Cobros en pestañas (como «Hoy toca»): lo que hay que revisar primero, de 8 en 8.
+const COB = { tab: null, cuantos: 8 };
+const COB_TABS = [
+  ['confirmar', 'Por confirmar', 'check', cb => cb.estado === 'por_confirmar'],
+  ['vencidos', 'Vencidos', 'reloj', cb => cb.estado === 'pendiente' && db.estadoCobro(cb).id === 'vencido'],
+  ['pendientes', 'Pendientes', 'pago', cb => cb.estado === 'pendiente' && db.estadoCobro(cb).id !== 'vencido'],
+  ['pagados', 'Pagados', 'factura', cb => cb.estado === 'pagado'],
+];
 V.cobros = () => {
   const R = db.resumen();
-  const filas = db.cobros().map(cb => {
+  const todos = db.cobros();
+  const cuenta = id => todos.filter(COB_TABS.find(t => t[0] === id)[3]).length;
+  if (!COB.tab || !cuenta(COB.tab)) COB.tab = COB_TABS.find(([id]) => cuenta(id))?.[0] ?? 'pendientes';
+  const [, , , filtro] = COB_TABS.find(t => t[0] === COB.tab);
+  const pagados = COB.tab === 'pagados';
+  // pagados: lo más reciente primero; lo demás: lo que vence antes, primero
+  const lista = todos.filter(filtro).sort((a, b) => pagados ? String(b.pagado_el ?? '').localeCompare(String(a.pagado_el ?? '')) : a.vence.localeCompare(b.vence));
+  const quedan = lista.length - COB.cuantos;
+  const pestanas = COB_TABS.map(([id, t, ic]) => `<button type="button" class="hoy__tab cob__tab cob__tab--${id}" role="tab" data-cob-tab="${id}" aria-selected="${id === COB.tab}"${cuenta(id) ? '' : ' disabled'}>${I[ic]}<span>${t}</span><b>${cuenta(id)}</b></button>`).join('');
+  const filas = lista.slice(0, COB.cuantos).map(cb => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
-    return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
-      <td class="acciones">${cb.estado === 'pagado' ? `<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
+    return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
+      <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
         : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
   }).join('');
@@ -299,7 +483,9 @@ V.cobros = () => {
     <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
       <div class="kpi"><small>Vencido</small><b class="${R.vencidos.length ? 'rojo' : ''}">${dinero(R.vencidos.reduce((s, cb) => s + cb.monto, 0))}</b><span>${plural(R.vencidos.length, 'cobro', 'cobros')}</span></div>
       <div class="kpi"><small>Cobrado este mes</small><b>${dinero(R.cobradoMes)}</b><span>Pagos registrados</span></div></div>
-    <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table></div>`;
+    ${todos.length ? `<div class="hoy__tabs cob__tabs" role="tablist" aria-label="Estado de los cobros">${pestanas}</div>` : ''}
+    <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>${pagados ? 'Pagado el' : 'Vence'}</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table>
+      ${quedan > 0 ? `<button type="button" class="hoy__mas" data-cob-mas>Ver ${Math.min(quedan, 8)} más <span>de ${quedan}</span></button>` : ''}</div>`;
 };
 
 /** Un cobro «por confirmar» (el cliente mandó el comprobante): verlo, confirmar el pago o decir que no corresponde. */
@@ -1067,6 +1253,8 @@ function enlazar(vista) {
       () => { db.marcarPendiente(cb.id); aviso('Listo: el cobro vuelve a estar pendiente'); render(); }, 'Marcar pendiente');
   }));
   // comprobantes de pago: ver (Cobros, ficha y chat), confirmar el pago o decir que no corresponde
+  $$('[data-cob-tab]').forEach(b => b.addEventListener('click', () => { COB.tab = b.dataset.cobTab; COB.cuantos = 8; render(); }));
+  $('[data-cob-mas]')?.addEventListener('click', () => { COB.cuantos += 8; render(); });
   $$('[data-ver-comprobante]').forEach(b => b.addEventListener('click', () => {
     const cb = db.cobros().find(x => x.id === b.dataset.verComprobante); if (cb) verComprobante(cb.comprobante_ruta, cb);
   }));
@@ -1096,6 +1284,10 @@ function enlazar(vista) {
     col.addEventListener('drop', e => { e.preventDefault(); db.moverCotizacion(e.dataTransfer.getData('text/plain'), col.dataset.etapa); render(); });
   });
   $$('[data-mover]').forEach(s => s.addEventListener('change', () => { db.moverCotizacion(s.dataset.mover, s.value); aviso('Cotización movida'); render(); }));
+  $$('[data-hoy-tab]').forEach(b => b.addEventListener('click', () => { HOY.tab = +b.dataset.hoyTab; HOY.cuantos = POR_PAGINA; render(); }));
+  $('[data-hoy-mas]')?.addEventListener('click', () => { HOY.cuantos += POR_PAGINA; render(); });
+  $('[data-hoy-todas]')?.addEventListener('click', () => { HOY.todas += 15; render(); $('.hoy__todas')?.setAttribute('open', ''); });
+  $('[data-hoy-calientes]')?.addEventListener('click', () => { HOY.calientes = !HOY.calientes; HOY.cuantos = POR_PAGINA; render(); });
 
   // ---- bandeja: escribir, respuestas rápidas, buscar, filtrar y pausar el bot del chat
   const escribir = $('#escribir');

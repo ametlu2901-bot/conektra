@@ -46,11 +46,13 @@ export function normalizarBot(b) {
   }));
   if (b?.pagos_en_menu && !opciones.some(o => o.tipo === 'pagos')) opciones.push({ titulo: 'Formas de pago', tipo: 'pagos', respuesta: '', opciones: [] });
   if (b?.humano_en_menu && !opciones.some(o => o.tipo === 'humano')) opciones.push({ titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '', opciones: [] });
-  return { activo: !!b?.activo, saludo: b?.saludo ?? '', opciones: opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: false, humano_en_menu: false };
+  return { activo: !!b?.activo, saludo: b?.saludo ?? '', opciones: opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: false, humano_en_menu: false,
+    modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '' };
 }
 /** Qué le falta al bot para poder encenderlo (vacío = está completo). */
 export function faltaBot(b) {
   const x = normalizarBot(b);
+  if (x.modo === 'ia') return x.info_ia.trim().length < 20 ? 'Cuéntale a la IA sobre tu negocio: precios, horario, servicios' : '';
   if (!x.saludo.trim()) return 'Escribe el saludo del bot';
   if (!x.opciones.length) return 'Agrega al menos una opción al menú';
   for (const [i, o] of x.opciones.entries()) {
@@ -471,7 +473,8 @@ async function cargarReal() {
   if (!m) return false;
   const n = m.negocio_id;
   const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos] = await Promise.all([
-    sb.from('negocios').select('id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro').eq('id', n).single(),
+    leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
+      'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta'),
     traerTodo((a, b) => sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n).order('creado').order('id').range(a, b)),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
@@ -486,7 +489,8 @@ async function cargarReal() {
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
-    sb.from('bots').select('activo, saludo, opciones, pagos_en_menu, humano_en_menu').eq('negocio_id', n).maybeSingle(),
+    leerConOpcionales(cols => sb.from('bots').select(cols).eq('negocio_id', n).maybeSingle(),
+      'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia'),
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
   ]);
   const error = [neg, con, cot, cob, act, conv, msj, aut].find(r => r.error);
@@ -499,7 +503,8 @@ async function cargarReal() {
   const conexion = (wa.data ?? []).find(x => x.estado === 'activa');
   D = {
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
-      whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '' },
+      whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '',
+      plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
     cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
     cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null, comprobante_ruta: cb.comprobante_ruta ?? null, comprobante_recibido: cb.comprobante_recibido ?? null })),
@@ -556,6 +561,47 @@ async function llamar(funcion, cuerpo) {
   if (!error) return data ?? {};
   if (error.context?.status === 401 && await revisarSesion(error)) return { error: 'Tu sesión venció. Vuelve a entrar.' };
   try { return await error.context.json(); } catch (_) { return { error: 'No se pudo hablar con el servidor. Revisa tu conexión.' }; }
+}
+
+/**
+ * Prueba gratis de 3 días (migración 006). Estados:
+ *  - 'sin-limite': plan pagado, negocio de antes o demostración.  - 'por-empezar': en prueba, todavía sin WhatsApp.
+ *  - 'activa': quedan `dias` (y `horas`).  - 'terminada': la prueba terminó sin plan (el servidor no envía nada).
+ */
+export function prueba() {
+  const N = D?.negocio;
+  if (modo !== 'real' || !N || N.plan !== 'prueba') return { estado: 'sin-limite' };
+  if (!N.prueba_hasta) return { estado: 'por-empezar', dias: DIAS_PRUEBA };
+  const falta = new Date(N.prueba_hasta) - Date.now();
+  if (falta <= 0) return { estado: 'terminada' };
+  return { estado: 'activa', dias: Math.ceil(falta / DIA), horas: Math.ceil(falta / 36e5), hasta: N.prueba_hasta };
+}
+export const DIAS_PRUEBA = 3;
+/** ¿Puede usar el bot con IA? (no en el plan Inicial) */
+export const permiteIA = () => D?.negocio?.plan !== 'inicial';
+
+/**
+ * Probar el bot con IA desde el celular de prueba, con lo que el dueño está escribiendo (aunque no lo guardó).
+ * historial: [{ rol: 'cliente' | 'negocio', texto }]. En la demostración contesta con lo que encuentre en el texto.
+ */
+export async function probarIA(historial, { info_ia, saludo }) {
+  if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', info_ia), persona: false };
+  const r = await llamar('bot-probar', { historial, info_ia, saludo });
+  return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona };
+}
+// Demostración (sin servidor): busca en la información del negocio la línea que más se parece a la pregunta.
+function respuestaDemoIA(pregunta, info) {
+  const sin = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // sinónimos de lo que más se pregunta (precio, horario, pagos, ubicación)
+  const GRUPOS = [['cuanto', 'cuesta', 'precio', 'precios', 'vale', 'cobran', '$'], ['hora', 'horario', 'abren', 'cierran', 'abierto'], ['yappy', 'pago', 'pagos', 'pagar', 'transferencia', 'tarjeta', 'aceptan'], ['donde', 'ubicacion', 'direccion', 'quedan', 'ubicados']];
+  let palabras = sin(pregunta).split(/[^a-z0-9]+/).filter(w => w.length > 3);
+  for (const g of GRUPOS) if (palabras.some(w => g.includes(w))) palabras = [...palabras, ...g];
+  if (/persona|alguien|humano|asesor/.test(sin(pregunta))) return 'Claro, ya le aviso al equipo. En un momento te escribe una persona.';
+  // (sin las líneas de título de la guía, como «Horario:» solo)
+  const lineas = String(info || '').split(/\n+/).map(l => l.trim()).filter(l => l && !/:$/.test(l));
+  let mejor = '', puntos = 0;
+  for (const l of lineas) { const p = palabras.filter(w => sin(l).includes(w)).length; if (p > puntos) { mejor = l; puntos = p; } }
+  return mejor ? `¡Hola! ${mejor.replace(/^[-•*]\s*/, '')}` : 'Déjame consultarlo con el equipo y te escribimos en un momento.';
 }
 
 /** Después de la ventana de Meta: el servidor guarda la conexión, suscribe el webhook y crea las plantillas. */
@@ -1176,7 +1222,7 @@ export function alternarAutomatizacion(aid) {
 }
 export function guardarBot(b) {
   D.bot = normalizarBot(b);
-  enSupabase(sb?.from('bots').upsert({ negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }));
+  enSupabase(sb && sinColumnasNuevas(d => sb.from('bots').upsert(d), { negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }, ['modo', 'info_ia']));
   guardar(); return D.bot;
 }
 export function agregarPago({ tipo, titulo, detalle }) {

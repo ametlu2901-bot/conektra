@@ -399,10 +399,14 @@ def pagina(T):
 if __name__ == "__main__":
     os.makedirs(os.path.join(RAIZ, "en"), exist_ok=True)
     # portada 3.0 (inicio.py + textos3.py); pagina() queda como referencia de la versión 2.0
-    for T, destino in ((textos3.ES, "index.html"), (textos3.EN, "en/index.html")):
-        with open(os.path.join(RAIZ, destino), "w", encoding="utf-8", newline="\n") as f:
-            f.write(inicio.pagina(T, CONFIG, wa_link))
-        print("ok", destino)
+    # portada en español: la conversación (portada.py, dic 2026); en inglés sigue la 3.0 (inicio.py)
+    import portada
+    with open(os.path.join(RAIZ, "index.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(portada.pagina(CONFIG, wa_link))
+    print("ok index.html (portada)")
+    with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))
+    print("ok en/index.html")
     import landing
     import guias
     lp = landing.generar(RAIZ, CONFIG, wa_link) + landing.generar_secciones(RAIZ, CONFIG, wa_link) + guias.generar(RAIZ, CONFIG, wa_link)
