@@ -679,14 +679,17 @@ V.conversaciones = (abierta) => {
   const u = ultimoDe(actual);
   const yaRetomado = u.dir === 'out' && u.tipo === 'template';   // ya le mandaste el mensaje para retomar: falta que responda
   const retomar = chatModo !== 'plantilla' ? '' : `<div class="chat2__retomar" role="note">${I.reloj}
-      <span><b>${yaRetomado ? 'Ya le enviaste el mensaje para retomar el chat.' : 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla.'}</b>
+      <span title="${yaRetomado ? '' : esc(`Le llegará: «${db.mensajeParaCliente('retomar', x.id).texto}»`)}"><b>${yaRetomado ? 'Ya le enviaste el mensaje para retomar el chat.' : 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla.'}</b>
         <small>${yaRetomado ? 'Cuando te responda, podrás escribirle libremente por 24 h.' : `Le llegará: «${esc(db.mensajeParaCliente('retomar', x.id).texto)}» Cuando responda, podrás escribirle libremente.`}</small></span>
       <button type="button" class="btn btn--verde btn--mini" id="retomar-chat">${yaRetomado ? 'Enviarlo otra vez' : 'Enviar mensaje para retomar el chat'}</button></div>`;
   const r = rapidas();
-  return `<div class="cab-chat"><h1>Conversaciones</h1>${estadoWa}</div>
+  // en computadora, con WhatsApp conectado, el título y el estado se esconden y el número va arriba de la lista
+  const waLista = N.whatsapp_conectado
+    ? `<span class="lista2__wa" title="WhatsApp conectado">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>` : '';
+  return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
     <div class="bandeja2">
       <nav class="lista2" aria-label="Conversaciones">
-        <div class="lista2__cab">
+        <div class="lista2__cab">${waLista}
           <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar chat o mensaje" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
           <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
             <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
@@ -807,27 +810,31 @@ V.bot = () => flujo.vista();
 V.ajustes = () => {
   const N = db.negocio();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
-    <div class="rejilla-2">
-      <section class="caja"><h4>Tu negocio</h4><form class="form-ajustes" id="form-negocio">
+    <div class="ajustes2">
+      <div class="ajustes2__col">
+      <section class="caja ajustes2__negocio"><h4>Tu negocio</h4><form class="form-ajustes" id="form-negocio">
         ${campo('Nombre del negocio', `<input name="nombre" value="${esc(N.nombre)}" required>`)}${campo('Tu nombre', `<input name="dueno" value="${esc(N.dueno)}">`)}
         ${campo('Correo para el resumen diario', `<input name="correo" type="email" value="${esc(N.correo)}">`)}${campo('Teléfono', `<input name="telefono" value="${esc(N.telefono)}">`)}
         <button class="btn btn--tinta">Guardar</button></form></section>
-      ${cajaWhatsApp(N)}
-      <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--pronto">Próximamente</span></h4>
-        <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p></section>
-      <section class="caja"><h4>${I.pago} Formas de pago</h4>
+      <section class="caja ajustes2__pagos"><h4>${I.pago} Formas de pago</h4>
         <p class="tenue">Cómo te pagan tus clientes. Salen en el bot («Formas de pago») y al final de los recordatorios de cobro.</p>
         ${db.pagos().length ? `<ul class="pagos">${db.pagos().map(p => `<li><span class="pagos__ico">${I.pago}</span><span class="crece"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span><button class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}">✕</button></li>`).join('')}</ul>`
           : '<p class="nota">Todavía no agregaste ninguna.</p>'}
         <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
-      <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--pronto">Próximamente</span></h4>
-        <p class="tenue">Usa los datos de tu negocio en otras herramientas: tu sistema contable, tu tienda en línea, hojas de cálculo o reportes propios. Tendrás una clave de acceso y avisos automáticos (webhooks) cuando entre un cliente, cambie una cotización o se registre un pago.</p></section>
       ${db.enModoReal()
         ? `<section class="caja"><h4>${I.web} Formulario de tu página web</h4>
             <p class="tenue">Las solicitudes del formulario de tu página llegan solas a Clientes y Cotizaciones. Esta es la clave de tu formulario (te la pedimos al conectarlo):</p>
             <p><code class="mono">${esc(N.clave_formulario || '')}</code></p></section>
           <section class="caja"><h4>Tu cuenta</h4><p class="tenue">Entraste como <b>${esc(db.correoUsuario())}</b>.</p></section>`
         : `<section class="caja"><h4>Datos de demostración</h4><p class="tenue">Vuelve a cargar los datos de ejemplo. Se borra lo que hayas agregado en este navegador.</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
+      </div>
+      <div class="ajustes2__col">
+        <div class="ajustes2__wa">${cajaWhatsApp(N)}</div>
+      <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--pronto">Próximamente</span></h4>
+        <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p></section>
+      <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--pronto">Próximamente</span></h4>
+        <p class="tenue">Usa los datos de tu negocio en otras herramientas: tu sistema contable, tu tienda en línea, hojas de cálculo o reportes propios. Tendrás una clave de acceso y avisos automáticos (webhooks) cuando entre un cliente, cambie una cotización o se registre un pago.</p></section>
+      </div>
     </div>`;
 };
 
