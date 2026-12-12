@@ -12,11 +12,13 @@
    La configuración (configId) debe ser de tipo «Embedded Signup» creada para v4/v5 (las de v2/v3 quedaron obsoletas
    el 15/10/2026).
 */
-import { META } from './config.js?v=9';
+import { META } from './config.js?v=10';
 
 export const metaListo = () => !!(META.appId && META.configId);
-/** ¿Se puede conectar Messenger e Instagram? (hace falta su configuración de Facebook Login for Business) */
-export const mensajesListo = () => !!(META.appId && META.configIdMensajes);
+/** La configuración de la ventana de Meta para cada canal: Messenger pide solo la página; Instagram, también su cuenta. */
+const configDe = canal => (canal === 'messenger' ? META.configIdMessenger || META.configIdMensajes : META.configIdMensajes);
+/** ¿Se puede conectar Messenger / Instagram? (hace falta su configuración de Facebook Login for Business) */
+export const mensajesListo = (canal = 'instagram') => !!(META.appId && configDe(canal));
 
 let sdk = null;
 function cargarSdk() {
@@ -39,14 +41,14 @@ function cargarSdk() {
   return sdk;
 }
 // Se carga apenas se abre Ajustes, para que el clic abra la ventana sin esperar (si no, Chrome la bloquea).
-export const prepararMeta = () => { if (metaListo() || mensajesListo()) cargarSdk().catch(() => {}); };
+export const prepararMeta = () => { if (metaListo() || mensajesListo('messenger') || mensajesListo('instagram')) cargarSdk().catch(() => {}); };
 
 /**
  * «Conectar con Facebook» de Messenger e Instagram: la ventana oficial de Meta con la configuración de mensajes.
  * El dueño entra con su Facebook y marca su página (y su Instagram). Devuelve { code } (el servidor lo cambia por el
  * token: nunca pasa por el navegador) o lanza un Error con el motivo para mostrarlo.
  */
-export async function loginMensajes() {
+export async function loginMensajes(canal) {
   const FB = await cargarSdk();
   return new Promise((ok, mal) => {
     let listo = false;
@@ -56,7 +58,7 @@ export async function loginMensajes() {
     FB.login(r => {
       if (!r?.authResponse?.code) return terminar('Cerraste la ventana de Meta antes de terminar. Puedes intentarlo otra vez cuando quieras.');
       terminar(null, { code: r.authResponse.code });
-    }, { config_id: META.configIdMensajes, response_type: 'code', override_default_response_type: true });
+    }, { config_id: configDe(canal), response_type: 'code', override_default_response_type: true });
   });
 }
 

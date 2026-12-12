@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=40';
-import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=8';
+import * as db from './datos.js?v=41';
+import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=9';
 import * as flujo from './bot-flujo.js?v=12';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -961,7 +961,7 @@ function estadoCanal(id) {
     const c = db.canalNegocio(id);
     if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu cuenta está conectada.', boton: ['Administrar', 'suave'] };
     // sin la configuración de la app de Meta todavía no se puede conectar
-    if (!mensajesListo()) return { pill: ['Muy pronto', 'pronto'], detalle: DESC_CANAL[id], boton: real ? null : ['Conectar', 'verde'] };
+    if (!mensajesListo(id)) return { pill: ['Muy pronto', 'pronto'], detalle: DESC_CANAL[id], boton: real ? null : ['Conectar', 'verde'] };
     return { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
   }
   if (id === 'whatsapp') {
@@ -993,7 +993,7 @@ function tarjetasCanales() {
   }).join('');
   return `<section class="caja canales-aj"><h4>${I.chat} Canales <small>Todos tus mensajes llegan a Conversaciones, con el mismo bot y la misma ficha del cliente</small></h4>
       <div class="canales-aj__grid">${tarjetas}</div>
-      ${mensajesListo() ? '' : '<p class="nota">Instagram y Messenger se conectan con tu Facebook; estamos terminando la configuración con Meta y te avisamos cuando estén listos.</p>'}</section>`;
+      ${mensajesListo('messenger') && mensajesListo('instagram') ? '' : '<p class="nota">Instagram y Messenger se conectan con tu Facebook; estamos terminando la configuración con Meta y te avisamos cuando estén listos.</p>'}</section>`;
 }
 
 /** Lo que va en la ventana del chat de la página (encendido: estado, pasos, código, enlace y opciones). */
@@ -1094,11 +1094,11 @@ function contenidoMeta(id) {
       'Está <b>vinculado a la página de Facebook</b> de tu negocio.',
       'En Instagram, <b>Configuración → Mensajes → Herramientas conectadas</b>: activa «Permitir acceso a los mensajes».']
     : ['Tu negocio tiene una <b>página de Facebook</b> y tú eres administrador.', 'Tienes a mano tu Facebook para entrar.'];
-  const listo = mensajesListo();
+  const listo = mensajesListo(id);
   return `<p>${esIg ? 'Los mensajes directos de tu Instagram' : 'Los mensajes de tu página de Facebook'} llegan a Conversaciones, el bot contesta con tu menú y respondes desde aquí.</p>
     <p class="canal-aj__paso"><b>Antes de empezar, revisa:</b></p>
     <ol class="pasos-conectar">${requisitos.map(x => `<li><span>${x}</span></li>`).join('')}</ol>
-    <p class="canal-aj__paso">Después tocas el botón, entras con tu Facebook en la ventana oficial de Meta y marcas tu página${esIg ? ' y tu Instagram' : ''}.</p>
+    <p class="canal-aj__paso">Después tocas el botón, entras con tu Facebook en la ventana oficial de Meta y marcas tu página${esIg ? ' y tu Instagram' : ' (solo la página: no te pide Instagram)'}.</p>
     <div class="canal-aj__botones"><button type="button" class="btn btn--verde" id="conectar-meta" data-canal="${id}"${real && listo ? '' : ' disabled'}>${I[db.CANALES[id].ico]} Conectar con Facebook</button></div>
     <div id="elegir-pagina"></div>
     ${!real ? '<p class="nota">En la demostración no se conecta una cuenta real.</p>' : !listo ? '<p class="nota">Muy pronto: estamos terminando la configuración con Meta.</p>' : nota}`;
@@ -1224,7 +1224,7 @@ function enlazarCanales(raiz) {
     const canal = conectarMeta.dataset.canal, nota = q('#nota-meta');
     conectarMeta.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
     try {
-      const { code } = await loginMensajes();
+      const { code } = await loginMensajes(canal);
       nota.textContent = 'Conectando tu página…';
       const r = await db.conectarMeta(canal, { code });
       if (r.error) throw new Error(r.error);
