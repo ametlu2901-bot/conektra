@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
-import { I, LOGO } from './iconos.js?v=3';
-import * as db from './datos.js?v=36';
+import { I, LOGO } from './iconos.js?v=4';
+import * as db from './datos.js?v=38';
 import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -67,7 +67,7 @@ const RUTAS = [
   ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
-const ICO_ACT = { whatsapp: 'wa', web: 'web', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
+const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
 // el tipo de actividad viene de la base: solo se usa como clase si es uno conocido
 const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
 
@@ -224,7 +224,7 @@ function primerosPasos(N) {
 // Inicio: el centro del día. Primero lo que pide una acción, luego los números con su periodo claro,
 // después la tendencia y lo que pasó. Nada se repite entre secciones: lo urgente va en «Requiere atención»,
 // «Próximos cobros» solo muestra lo que todavía no vence y «Actividad» es el historial.
-const ACT_DESTINO = { whatsapp: '#/conversaciones', web: '#/clientes', seguimiento: '#/cotizaciones', cobro: '#/cobros', pago: '#/cobros', cotizacion: '#/cotizaciones' };
+const ACT_DESTINO = { whatsapp: '#/conversaciones', chat_web: '#/conversaciones', telegram: '#/conversaciones', web: '#/clientes', seguimiento: '#/cotizaciones', cobro: '#/cobros', pago: '#/cobros', cotizacion: '#/cotizaciones' };
 const QUE_HACER = { 0: ['Responde a un cliente', 'chat', 'azul'], 1: ['Confirma un comprobante de pago', 'check', 'ambar'], 2: ['Cobra un pago vencido', 'pago', 'rojo'], 3: ['Manda una cotización', 'factura', 'verde'], 4: ['Retoma una cotización sin respuesta', 'reloj', 'ambar'] };
 const cobradoEntre = (desde, hasta) => db.cobros().filter(cb => cb.estado === 'pagado' && cb.pagado_el && cb.pagado_el >= desde && cb.pagado_el < hasta).reduce((t, cb) => t + cb.monto, 0);
 const corta = n => n >= 1000 ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : dinero(n);
@@ -584,16 +584,21 @@ const ultimoDe = c => c.mensajes[c.mensajes.length - 1] || { dir: '', origen: ''
 const porResponder = c => ultimoDe(c).dir === 'in';
 // pestaña de la lista de chats (Todos / Sin leer / Pendientes): se conserva al redibujar
 let filtroChat = 'todos';
+let filtroCanal = 'todos';   // y el canal (WhatsApp, chat de la página, Telegram…)
+/** El canal de un chat: id, nombre e ícono. */
+const canalInfo = c => { const id = db.canalDe(c); return { id, ...db.CANALES[id] }; };
+const marcaCanal = (k, clase = '') => `<span class="canal-marca canal-marca--${k.id}${clase ? ' ' + clase : ''}" title="${esc(k.nombre)}">${I[k.ico]}</span>`;
 const QUIEN = { bot: 'Bot: ', portal: 'Tú: ', celular: 'Tú: ', automatizacion: 'Auto: ' };
 
 function filaConversacion(c, actual) {
   const x = db.contacto(c.contacto_id), u = ultimoDe(c);
   const pre = u.dir === 'out' ? (QUIEN[u.origen] || 'Tú: ') : '';
   const nuevos = c !== actual && c.no_leidos ? `<b class="conv2__nuevos">${c.no_leidos}</b>` : '';
-  const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
+  const k = canalInfo(c);
+  const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${k.nombre} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
-      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) ? 1 : 0}">
-      ${avatar(x.nombre)}
+      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) ? 1 : 0}" data-canal="${k.id}">
+      <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
       <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos}</span></span></a>`;
 }
@@ -650,28 +655,34 @@ V.conversaciones = (abierta) => {
   if (!convs.length) {
     return `<div class="cab-chat"><h1>Conversaciones</h1>${estadoWa}</div>
       <div class="bandeja2 bandeja2--vacia"><div class="vacio2">${I.chat}<b>Todavía no hay conversaciones</b>
-        <p>${real ? 'Tu WhatsApp ya está conectado. Cuando un cliente te escriba, el chat aparecerá aquí al instante.' : 'Cuando conectes el WhatsApp de tu negocio, cada chat aparecerá aquí con la ficha del cliente al lado. Mientras tanto, desde Clientes, Cotizaciones y Cobros puedes escribir por WhatsApp con un toque.'}</p></div></div>`;
+        <p>${real ? 'Tu WhatsApp ya está conectado. Cuando un cliente te escriba, el chat aparecerá aquí al instante.' : 'Cuando conectes el WhatsApp de tu negocio, cada chat aparecerá aquí con la ficha del cliente al lado. Mientras tanto, desde Clientes, Cotizaciones y Cobros puedes escribir por WhatsApp con un toque.'}</p>
+        <p>También puedes recibir aquí los mensajes del <a href="#/ajustes">chat de tu página web y de Telegram</a>.</p></div></div>`;
   }
   const actual = convs.find(c => c.id === abierta) || convs[0];
   const x = db.contacto(actual.contacto_id);
   const sinLeer = convs.filter(c => c !== actual && c.no_leidos).length;
   const responder = convs.filter(porResponder).length;
-  const abierto24 = !real || db.dentroDe24h(actual);
-  const quedan = real && actual.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(actual.ultimo_entrante)) / 36e5)) : 0;
+  // el canal del chat abierto: la ventana de 24 h y las plantillas son solo de WhatsApp
+  const canal = canalInfo(actual), esWa = canal.id === 'whatsapp';
+  const abierto24 = !real || !esWa || db.dentroDe24h(actual);
+  const quedan = real && esWa && actual.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(actual.ultimo_entrante)) / 36e5)) : 0;
 
   // estado del chat: ventana de 24 h de Meta y bot de este chat
   const B = db.bot();
   const pausado = actual.bot_pausado_hasta && new Date(actual.bot_pausado_hasta) > new Date();
   const chips = [];
-  if (real) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de WhatsApp, puedes escribir libremente hasta 24 h después del último mensaje del cliente">${I.reloj} Puedes responder · quedan ${quedan} h</span>`
+  if (real && esWa) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de WhatsApp, puedes escribir libremente hasta 24 h después del último mensaje del cliente">${I.reloj} Puedes responder · quedan ${quedan} h</span>`
     : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con un mensaje aprobado">${I.reloj} Ventana cerrada · retoma con un mensaje aprobado</span>`);
+  if (canal.id === 'web') chips.push(`<span class="chip2" title="Le llega en la burbuja de chat de tu página. Si ya cerró la página, lo verá cuando vuelva a entrar">${I.globo} Chat de tu página</span>`);
   if (B.activo) chips.push(`<button class="chip2 chip2--btn${pausado ? ' chip2--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? 'El bot no responde en este chat hasta ' + horaDe(actual.bot_pausado_hasta) : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot} ${pausado ? 'Bot pausado · reanudar' : 'Bot activo · pausar'}</button>`);
 
   // cómo sale lo que se escribe: 'api' (dentro de las 24 h), 'plantilla' (fuera: solo el mensaje para retomar),
   // 'demo' (se simula aquí) o 'sin-conectar' (hay que conectar el WhatsApp). Nunca se abre WhatsApp solo.
-  const chatModo = real ? (abierto24 ? 'api' : 'plantilla') : envio;
+  // en el chat de la página o en Telegram: 'canal' (siempre se puede escribir) o 'demo'
+  const chatModo = !esWa ? (db.enModoReal() ? 'canal' : 'demo') : real ? (abierto24 ? 'api' : 'plantilla') : envio;
   const PISTA = {
     api: 'Escribe un mensaje… (Enter para enviar)',
+    canal: `Escribe un mensaje… (le llega por ${canal.id === 'web' ? 'el chat de tu página' : canal.nombre})`,
     plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
     demo: 'Escribe un mensaje… (demostración: se queda en este chat)',
     'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
@@ -697,11 +708,12 @@ V.conversaciones = (abierta) => {
             <button role="tab" aria-selected="${filtroChat === 'responder'}" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
           </div>
         </div>
+        ${filtrosCanal(convs)}
         <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
       </nav>
       <section class="chat2">
         <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
-          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="mono">${esc(telTexto(x.telefono))}</small></span>
+          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esc(canal.nombre)}${esWa && x.telefono ? ` · <span class="mono">${esc(telTexto(x.telefono))}</span>` : ''}</span></small></span>
           <span class="chat2__chips">${chips.join('')}</span></header>
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
@@ -715,17 +727,30 @@ V.conversaciones = (abierta) => {
         <input type="hidden" id="chat-tel" value="${esc(x.telefono)}"><input type="hidden" id="chat-id" value="${esc(actual.id)}"><input type="hidden" id="chat-contacto" value="${esc(x.id)}">
         <input type="hidden" id="chat-modo" value="${chatModo}">
       </section>
-      ${fichaCliente(x)}</div>`;
+      ${fichaCliente(x, canal)}</div>`;
 };
 
+/** Pestañas por canal arriba de la lista (solo si hay chats de más de un canal). */
+function filtrosCanal(convs) {
+  const cuenta = {};
+  convs.forEach(c => { const k = db.canalDe(c); cuenta[k] = (cuenta[k] || 0) + 1; });
+  const ids = Object.keys(db.CANALES).filter(k => cuenta[k]);
+  if (ids.length < 2) { filtroCanal = 'todos'; return ''; }
+  if (filtroCanal !== 'todos' && !cuenta[filtroCanal]) filtroCanal = 'todos';
+  return `<div class="lista2__canales" role="group" aria-label="Filtrar por canal">
+      <button type="button" data-filtro-canal="todos" aria-pressed="${filtroCanal === 'todos'}">Todos los canales</button>
+      ${ids.map(k => `<button type="button" data-filtro-canal="${k}" aria-pressed="${filtroCanal === k}" title="${esc(db.CANALES[k].nombre)}">${marcaCanal({ id: k, ...db.CANALES[k] }, 'canal-marca--suelta')}<span>${cuenta[k]}</span></button>`).join('')}
+    </div>`;
+}
+
 /** Panel derecho de la bandeja: quién es, qué cotizaciones y cobros tiene, y acciones con un toque. */
-function fichaCliente(x) {
+function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp' }) {
   const qs = db.cotizaciones().filter(q => q.contacto_id === x.id && !['perdido', 'ganado'].includes(q.etapa)).sort((a, b) => b.creada.localeCompare(a.creada));
   const cbs = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado !== 'pagado');
   const pagado = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado === 'pagado').reduce((s, cb) => s + cb.monto, 0);
   const etapa = id => db.ETAPAS.find(e => e.id === id)?.nombre ?? id;
   return `<aside class="ficha2">
-      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b><small class="mono">${esc(telTexto(x.telefono))}</small></div>
+      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b>${x.telefono ? `<small class="mono">${esc(telTexto(x.telefono))}</small>` : `<small class="ficha2__canal">${I[canal.ico]} ${esc(canal.nombre)}</small>`}</div>
       <dl class="ficha2__datos">
         <div><dt>Origen</dt><dd>${esc(x.origen || '—')}</dd></div>
         <div><dt>Cliente desde</dt><dd>${x.creado ? new Date(x.creado).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</dd></div>
@@ -734,12 +759,12 @@ function fichaCliente(x) {
       ${x.nota ? `<p class="ficha2__nota">${esc(x.nota)}</p>` : ''}
       <h5>Cotizaciones abiertas <span>${qs.length}</span></h5>
       ${qs.length ? `<ul class="ficha2__lista">${qs.slice(0, 4).map(q => `<li><span class="ficha2__fila"><b class="mono">#${q.numero}</b><span class="pill pill--etapa-${q.etapa}">${etapa(q.etapa)}</span></span><span class="ficha2__fila"><span>${esc(q.servicio)}</span><b>${dinero(q.monto)}</b></span>
-          <button type="button" class="btn btn--mini ficha2__enviar" data-cot-chat="${q.id}" title="Se la manda al cliente con los botones Aceptar, Rechazar y Tengo una duda">${I.wa} ${['cotizado', 'agendado'].includes(q.etapa) ? 'Volver a enviar' : 'Enviar al chat'}</button></li>`).join('')}</ul>`
+          <button type="button" class="btn btn--mini ficha2__enviar" data-cot-chat="${q.id}" title="Se la manda al cliente con los botones Aceptar, Rechazar y Tengo una duda">${I[canal.ico]} ${['cotizado', 'agendado'].includes(q.etapa) ? 'Volver a enviar' : 'Enviar al chat'}</button></li>`).join('')}</ul>`
         : '<p class="ficha2__vacio">Sin cotizaciones abiertas.</p>'}
       <h5>Cobros pendientes <span>${cbs.length}</span></h5>
       ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${['vencido', 'pronto', 'por_confirmar'].includes(e.id) ? ` pill--${e.id}` : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span>
           ${cb.estado === 'por_confirmar' ? `<span class="ficha2__botones">${botonesComprobante(cb)}</span>`
-            : `<button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I.wa} Enviar al chat</button>`}</li>`; }).join('')}</ul>`
+            : `<button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I[canal.ico]} Enviar al chat</button>`}</li>`; }).join('')}</ul>`
         : '<p class="ficha2__vacio">Al día: no debe nada.</p>'}
       <div class="ficha2__acciones">
         <button class="btn btn--tinta btn--ancho" data-cot-para="${esc(x.id)}">${I.mas} Nueva cotización</button>
@@ -830,6 +855,7 @@ V.ajustes = () => {
       </div>
       <div class="ajustes2__col">
         <div class="ajustes2__wa">${cajaWhatsApp(N)}</div>
+        ${cajaCanales()}
       <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--pronto">Próximamente</span></h4>
         <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p></section>
       <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--pronto">Próximamente</span></h4>
@@ -856,6 +882,171 @@ function cajaWhatsApp(N) {
     <ol class="pasos-conectar"><li>Tocas «Conectar mi WhatsApp».</li><li>Entras con tu Facebook en la ventana oficial de Meta.</li><li>Escaneas un código QR con tu celular.</li><li>Listo: tus chats aparecen en Conversaciones.</li></ol>
     <button class="btn btn--verde" id="conectar-wa"${listo ? '' : ' disabled'}>${I.wa} Conectar mi WhatsApp</button>
     <p class="nota" id="nota-wa" role="status">${nota}</p></section>`;
+}
+
+/** El código que el negocio pega en su página para la burbuja de chat (js/chat-web.js). */
+function codigoChatWeb(clave) {
+  const src = new URL('js/chat-web.js', location.href.split('#')[0]).href;
+  return db.enModoReal()
+    ? `<script src="${src}" data-clave="${clave}" data-servidor="${db.urlServidor()}" async></script>`
+    : `<script src="${src}" data-demo="1" data-nombre="${db.negocio().nombre.replace(/"/g, '')}" async></script>`;
+}
+
+// La API del chat (función chat-web), para quien tiene programador. Los valores de ejemplo de la guía
+// (js/guia-api-chat.md) se cambian por los del negocio al copiarla o descargarla.
+const API_EJEMPLO = { url: 'https://PROYECTO.supabase.co', clave: 'CLAVE_DE_TU_CHAT' };
+const datosApiChat = clave => (db.enModoReal() ? { url: db.urlServidor(), clave } : API_EJEMPLO);
+const ejemploApiChat = ({ url, clave }) => `// Mandar lo que escribió el visitante: la respuesta trae lo que contestó el bot
+fetch('${url}/functions/v1/chat-web', {
+  method: 'POST',
+  body: JSON.stringify({ accion: 'enviar', clave: '${clave}', visitante: 'id-al-azar-del-visitante', texto: 'Hola' })
+}).then(r => r.json()).then(d => console.log(d.mensajes));`;
+/** La guía para programadores con los datos del negocio. */
+async function guiaApiChat(clave) {
+  const r = await fetch('js/guia-api-chat.md?v=1');
+  if (!r.ok) throw new Error('No se pudo cargar la guía. Revisa tu conexión.');
+  const { url, clave: k } = datosApiChat(clave);
+  return (await r.text()).replaceAll(API_EJEMPLO.url, url).replaceAll(API_EJEMPLO.clave, k);
+}
+
+/** El enlace directo al chat (sin página ni código): el portal lo abre a pantalla completa (chatSuelto). */
+const enlaceChat = clave => new URL(`#/chat/${clave}`, location.href.split('#')[0]).href;
+/** Un usuario de Telegram para sugerir: el nombre del negocio sin espacios ni acentos, terminado en «Bot». */
+function usuarioSugerido(nombre) {
+  const base = String(nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map(w => w[0].toUpperCase() + w.slice(1)).join('').slice(0, 26);
+  return (/^[A-Za-z]/.test(base) ? base : 'Chat' + base) + 'Bot';
+}
+const haceCuanto = iso => {
+  const min = Math.round((Date.now() - new Date(iso)) / 6e4);
+  return min < 2 ? 'hace un momento' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : new Date(iso).toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
+};
+const botonCopiar = (texto, etiqueta = 'Copiar') => `<button type="button" class="btn btn--suave btn--mini" data-copiar="${esc(texto)}">${etiqueta}</button>`;
+
+// Dónde pegar el código del chat según la plataforma de la página (los nombres de los menús pueden cambiar un poco)
+let plataformaChat = '';
+const PLATAFORMAS = [
+  ['wordpress', 'WordPress', ['En tu panel de WordPress, ve a <b>Plugins → Añadir nuevo</b> e instala el plugin gratis <b>WPCode</b>.',
+    'Entra a <b>Code Snippets → Header &amp; Footer</b> (o «Cabecera y pie de página»).', 'Pega el código en <b>Footer</b> (pie de página) y toca <b>Guardar</b>.'],
+    'En WordPress.com necesitas un plan que permita instalar plugins.'],
+  ['wix', 'Wix', ['En el panel de tu sitio, ve a <b>Configuración</b> y busca <b>Código personalizado</b> (en «Avanzado»).',
+    'Toca <b>+ Agregar código personalizado</b> y pega el código.', 'Elige <b>Todas las páginas</b>, ubicación <b>Cuerpo: final</b>, y toca <b>Aplicar</b>.'],
+    'Wix pide un plan Premium con tu dominio conectado.'],
+  ['shopify', 'Shopify', ['En Shopify, ve a <b>Tienda online → Temas</b>; en tu tema toca <b>⋯ → Editar código</b>.',
+    'Abre el archivo <b>theme.liquid</b> (en «Layout»).', 'Pega el código justo antes de <code>&lt;/body&gt;</code> y toca <b>Guardar</b>.'], ''],
+  ['squarespace', 'Squarespace', ['Ve a <b>Configuración → Avanzado → Inyección de código</b> (en algunos planes: «Desarrollador»).',
+    'Pega el código en <b>Pie de página</b> y toca <b>Guardar</b>.'], 'Necesita un plan de pago de Squarespace.'],
+  ['otra', 'Otra o me la hizo alguien', null, ''],
+];
+
+/** Ajustes → más canales en la bandeja: chat de la página web y Telegram (Instagram, Messenger y correo, pronto). */
+function cajaCanales() {
+  const real = db.enModoReal(), N = db.negocio();
+  const web = db.canalNegocio('web'), tg = db.canalNegocio('telegram');
+  const webActivo = !!web?.activo;
+  const aj = web?.ajustes ?? {};
+
+  // ---------------- chat de la página web
+  let cuerpoWeb;
+  if (!webActivo) {
+    cuerpoWeb = `<button type="button" class="btn btn--verde" id="activar-chat"${real ? '' : ' disabled'}>${I.globo} ${web ? 'Encender el chat' : 'Crear mi chat'}</button>`;
+  } else {
+    const codigo = codigoChatWeb(web.clave_publica);
+    const enlace = enlaceChat(real ? web.clave_publica : 'demo');
+    const instalado = aj.visto?.host
+      ? `<p class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Ya está en tu página <b>${esc(aj.visto.host)}</b> · ${haceCuanto(aj.visto.fecha)}</span></p>`
+      : `<p class="canal-aj__estado">${I.reloj}<span>Todavía no lo vemos en tu página. Cuando lo pegues, abre tu página una vez y aquí aparece la palomita.</span>
+          ${real ? '<button type="button" class="enlace-btn" id="revisar-chat">Ya lo pegué, revisar</button>' : ''}</p>`;
+    const pasos = PLATAFORMAS.map(([id, nombre, lista, nota]) => `<div class="canal-aj__pasos" data-pasos="${id}"${plataformaChat === id ? '' : ' hidden'}>
+        ${lista ? `<ol class="pasos-conectar">${lista.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}`
+          : `<p>Mándale el código a quien te hizo la página: solo tiene que pegarlo antes de <code>&lt;/body&gt;</code> en todas las páginas.</p>
+             <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hola, ¿me ayudas a poner el chat de Enlaza Studio en mi página? Solo hay que pegar este código justo antes de </body>, en todas las páginas:\n\n${codigo}`)}">${I.wa} Mandárselo por WhatsApp</a></div>`}
+      </div>`).join('');
+    cuerpoWeb = `${instalado}
+      <p class="canal-aj__paso"><b>1.</b> ¿Con qué está hecha tu página?</p>
+      <div class="canal-aj__plataformas" role="group" aria-label="Con qué está hecha tu página">
+        ${PLATAFORMAS.map(([id, nombre]) => `<button type="button" data-plataforma="${id}" aria-pressed="${plataformaChat === id}">${esc(nombre)}</button>`).join('')}
+      </div>
+      ${pasos}
+      <p class="canal-aj__paso"><b>2.</b> Este es tu código${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
+      <textarea class="canal-aj__codigo mono" id="codigo-chat" readonly rows="3" aria-label="Código del chat para tu página">${esc(codigo)}</textarea>
+      <div class="canal-aj__botones">
+        <button type="button" class="btn btn--tinta btn--mini" id="copiar-chat">Copiar el código</button>
+        <button type="button" class="btn btn--suave btn--mini" id="probar-chat" title="La burbuja aparece aquí abajo a la derecha, como la verán tus clientes">Probarlo aquí</button>
+        ${real ? '<button type="button" class="btn btn--suave btn--mini" id="apagar-chat">Apagar</button>' : ''}
+      </div>
+      <div class="canal-aj__enlace">
+        <p><b>¿No tienes página o no te deja pegar código?</b> Tu chat también tiene su propio enlace. Ponlo en tu Instagram, en Google, en tus tarjetas o en un código QR.</p>
+        <code class="mono">${esc(enlace)}</code>
+        <div class="canal-aj__botones">${botonCopiar(enlace, 'Copiar el enlace')}<a class="btn btn--suave btn--mini" href="${esc(enlace)}" target="_blank" rel="noopener">Abrir</a></div>
+      </div>
+      ${real ? `<details class="canal-aj__mas"><summary>Más opciones</summary><form id="form-chat-web" class="form-ajustes">
+        ${campo('Mensaje de bienvenida', `<input name="bienvenida" maxlength="300" value="${esc(aj.bienvenida || '')}" placeholder="¡Hola! 👋 Escríbenos y te respondemos por aquí.">`)}
+        ${campo('Solo en estas páginas (opcional)', `<input name="dominios" value="${esc((aj.dominios || []).join(', '))}" placeholder="minegocio.com">`)}
+        <p class="nota">Con tu dominio puesto, el chat solo funciona en tu página (nadie lo puede copiar en otra). Tu enlace directo sigue funcionando.</p>
+        <button class="btn btn--tinta btn--mini">Guardar</button></form></details>` : ''}
+      ${(() => { const api = datosApiChat(web.clave_publica); return `<details class="canal-aj__mas" id="api-chat"><summary>¿Tienes programador? Conéctalo tú mismo</summary>
+        <p class="tenue">Si tu página tiene su propio diseño de chat, tu programador puede usar nuestra API en vez de la burbuja. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
+        <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div>
+          <div><dt>Clave del chat</dt><dd><code class="mono">${esc(api.clave)}</code></dd></div></dl>
+        <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="6" aria-label="Ejemplo de la API del chat">${esc(ejemploApiChat(api))}</textarea>
+        <div class="canal-aj__botones">
+          <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa con tus datos, para mandársela a tu programador">Copiar la guía para tu programador</button>
+          <button type="button" class="btn btn--suave btn--mini" id="descargar-guia">Descargar la guía</button>
+          <button type="button" class="btn btn--suave btn--mini" id="copiar-ejemplo">Copiar el ejemplo</button>
+        </div></details>`; })()}`;
+  }
+  const cajaWeb = `<div class="canal-aj" id="canal-web">
+      <div class="canal-aj__cab">${marcaCanal({ id: 'web', ...db.CANALES.web })}<b>Chat de tu página web</b>
+        ${webActivo ? '<span class="pill pill--pagado">Encendido</span>' : web ? '<span class="pill">Apagado</span>' : ''}</div>
+      <p class="tenue">Una burbuja de chat en tu página. Lo que te escriban llega aquí a Conversaciones y el bot contesta igual que en WhatsApp.</p>
+      ${cuerpoWeb}
+    </div>`;
+
+  // ---------------- Telegram
+  const usuario = /^@\w+$/.test(tg?.nombre || '') ? tg.nombre.slice(1) : '';
+  const sugerido = usuarioSugerido(N.nombre);
+  const cajaTg = `<div class="canal-aj" id="canal-tg">
+      <div class="canal-aj__cab">${marcaCanal({ id: 'telegram', ...db.CANALES.telegram })}<b>Telegram</b>
+        ${tg?.activo ? '<span class="pill pill--pagado">Conectado</span>' : ''}</div>
+      ${tg?.activo ? `<p class="tenue">Tu bot <b>${esc(tg.nombre || '')}</b> está conectado. Lo que le escriban llega aquí y el bot contesta con tu menú.</p>
+          ${usuario ? `<div class="canal-aj__enlace"><p><b>Tu enlace de Telegram.</b> Ponlo en tu Instagram o en tu página para que te escriban por ahí.</p>
+            <code class="mono">t.me/${esc(usuario)}</code>
+            <div class="canal-aj__botones">${botonCopiar(`https://t.me/${usuario}`, 'Copiar el enlace')}${real ? `<a class="btn btn--suave btn--mini" href="https://t.me/${esc(usuario)}" target="_blank" rel="noopener">Abrir en Telegram</a>` : ''}</div></div>` : ''}
+          ${real ? '<div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="desconectar-tg">Desconectar</button></div>' : ''}`
+        : `<p class="tenue">Tus clientes te escriben a un bot de Telegram con el nombre de tu negocio. Se hace en 2 minutos desde tu celular:</p>
+          <ol class="pasos-conectar pasos-tg">
+            <li><span>Abre <b>@BotFather</b> en Telegram (es el oficial de Telegram para crear bots).</span><a class="btn btn--suave btn--mini" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a></li>
+            <li><span>Mándale este mensaje: <code>/newbot</code></span>${botonCopiar('/newbot')}</li>
+            <li><span>Te pide un nombre. Escribe el de tu negocio: <b>${esc(N.nombre)}</b></span>${botonCopiar(N.nombre)}</li>
+            <li><span>Te pide un usuario que termine en «bot», por ejemplo <code>${esc(sugerido)}</code>. Si ya existe, agrégale un número.</span>${botonCopiar(sugerido)}</li>
+            <li><span>Te responde con un mensaje largo. <b>Cópialo entero</b> y pégalo aquí:</span></li>
+          </ol>
+          <form id="form-tg" class="canal-aj__token"><textarea name="token" rows="3" autocomplete="off" spellcheck="false" placeholder="Pega aquí el mensaje de @BotFather" aria-label="Mensaje de @BotFather con el token de tu bot"${real ? ' required' : ' disabled'}></textarea>
+            <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${I.tg} Conectar</button></form>`}
+      ${real ? '<p class="nota" id="nota-tg" role="status"></p>' : '<p class="nota">En la demostración no se conecta un bot real. Crea tu cuenta para conectar el tuyo.</p>'}
+    </div>`;
+
+  const pronto = ['instagram', 'messenger', 'correo'].map(k => `<span class="canal-aj__pronto">${marcaCanal({ id: k, ...db.CANALES[k] })}${esc(db.CANALES[k].nombre)}</span>`).join('');
+  return `<section class="caja caja--canales"><h4>${I.chat} Más canales en tu bandeja</h4>
+      <p class="tenue">Todos tus mensajes en Conversaciones, con el mismo bot y la misma ficha del cliente.</p>
+      ${cajaWeb}${cajaTg}
+      <div class="canal-aj canal-aj--pronto"><div class="canal-aj__cab">${pronto}<span class="pill pill--pronto">Próximamente</span></div>
+        <p class="nota">Instagram y Messenger necesitan una aprobación de Meta; te avisamos cuando estén listos.</p></div>
+    </section>`;
+}
+
+/** El enlace directo al chat (#/chat/<clave>): el chat a pantalla completa, sin entrar al portal. */
+function chatSuelto(clave) {
+  document.body.className = 'chat-suelto';
+  document.body.innerHTML = '<noscript>Este chat necesita JavaScript.</noscript>';
+  document.title = 'Chat';
+  const s = document.createElement('script');
+  s.src = 'js/chat-web.js?v=3';
+  s.dataset.pantalla = 'completa';
+  if (clave === 'demo' || !db.hayConexion()) Object.assign(s.dataset, { demo: '1', nombre: 'Acarreos Demo' });
+  else Object.assign(s.dataset, { clave, servidor: db.urlServidor() });
+  document.body.append(s);
 }
 
 // ---------------------------------------------------------------- entrada
@@ -1075,30 +1266,50 @@ function bienvenida() {
 const rutaDe = h => String(h || '').split('/')[1] || 'inicio';
 let hashMostrado = '';          // la dirección de la pantalla dibujada (para volver si se cancela la salida del bot)
 let redibujoPendiente = false;  // llegó un cambio en tiempo real mientras se arrastraba una tarjeta
-function render() {
+let htmlMostrado = '';          // lo último que se dibujó: si un cambio no altera nada visible, no se toca la pantalla
+/** Dibuja la pantalla. Con siCambio: solo si el resultado es distinto de lo que ya se ve (devuelve si dibujó). */
+function render({ siCambio = false } = {}) {
   redibujoPendiente = false;
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   const vista = V[ruta] ? ruta : 'inicio';
   if (vista !== 'bot') flujo.salir();   // fuera del editor del bot ya no hay cambios pendientes ni aviso al cerrar
+  const html = marco(vista, V[vista](extra ? decodificar(extra) : undefined));
+  if (siCambio && html === htmlMostrado && location.hash === hashMostrado) return false;
+  htmlMostrado = html;
   // los avisos sobreviven al redibujo (antes se borraban al instante si se avisaba y luego se dibujaba)
   const avisos = [...document.querySelectorAll('.aviso')];
-  document.body.innerHTML = marco(vista, V[vista](extra ? decodificar(extra) : undefined));
+  document.body.innerHTML = html;
   avisos.forEach(a => document.body.append(a));
   document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
   enlazar(vista);
   hashMostrado = location.hash;
+  return true;
 }
 
-/** Vuelve a dibujar (p. ej. llegó un mensaje) sin perder lo que se estaba escribiendo: texto, foco y cursor de las
- *  búsquedas y el borrador del chat (este solo si sigue abierto el mismo chat). */
+/** Vuelve a dibujar (p. ej. llegó un mensaje) sin que se note: sin la animación de entrada de la pantalla, sin mover
+ *  el scroll (página, lista de chats, ficha), con los menús que estaban abiertos y sin perder lo que se estaba
+ *  escribiendo (búsquedas y el borrador del chat, este solo si sigue abierto el mismo chat). Si nada visible cambió
+ *  (soloSiCambio, para los avisos en tiempo real: p. ej. un «leído»), no toca la pantalla. */
 const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea'];
-function redibujar() {
+const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel'];
+const claveDetalle = d => d.id || d.querySelector('summary')?.textContent.trim() || '';
+function redibujar({ soloSiCambio = false } = {}) {
   const chat = $('#chat-id')?.value;
   const campos = CONSERVAR.map(s => { const el = $(s); return el && { s, valor: el.value, foco: document.activeElement === el, ini: el.selectionStart, fin: el.selectionEnd }; }).filter(Boolean);
   const hilo = $('#hilo'), alFondo = !hilo || hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 40, arriba = hilo?.scrollTop;
-  render();
+  const pagina = window.scrollY;
+  const scrolls = CON_SCROLL.map(s => [s, $(s)?.scrollTop]).filter(([, y]) => y);
+  const abiertos = new Set([...document.querySelectorAll('details[open]')].map(claveDetalle));
+  if (!render({ siCambio: soloSiCambio })) return;
+  // lo que acaba de aparecer ya está en su lugar: sin la animación de entrada (las que se repiten siempre, siguen)
+  for (const a of document.getAnimations?.() ?? []) {
+    try { if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish(); } catch (_) { /* no se puede terminar: sigue */ }
+  }
+  document.querySelectorAll('details').forEach(d => { if (abiertos.has(claveDetalle(d))) d.open = true; });
+  for (const [s, y] of scrolls) { const el = $(s); if (el) el.scrollTop = y; }
+  window.scrollTo(0, pagina);
   const mismoChat = $('#chat-id')?.value === chat;
   for (const c of campos) {
     const el = $(c.s); if (!el) continue;
@@ -1191,7 +1402,7 @@ function enlazar(vista) {
     // fuera del chat (tablero, Cobros), el aviso lleva a la conversación donde quedó el mensaje
     const verChat = cid => (!cid || enChat() ? null : { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(cid)}` });
     const botones = esCobro ? 'Formas de pago, Ya pagué y Tengo una duda' : 'Aceptar, Rechazar y Tengo una duda';
-    const envio = db.modoEnvio();
+    const envio = db.modoEnvio(x.id);
     if (envio === 'demo') {
       const { conv } = db.simularEnvio(x.id, tipo, id);
       aviso(esSeguir ? 'Seguimiento enviado (demostración): ya aparece en su chat.'
@@ -1373,7 +1584,8 @@ function enlazar(vista) {
       const q = buscarChat.value.trim().toLowerCase();
       let vistos = 0;
       $$('#lista-chats .conv2').forEach(a => {
-        const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || (filtroChat === 'sinleer' && a.dataset.sinleer === '1') || (filtroChat === 'responder' && a.dataset.responder === '1'));
+        const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || (filtroChat === 'sinleer' && a.dataset.sinleer === '1') || (filtroChat === 'responder' && a.dataset.responder === '1'))
+          && (filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
         a.hidden = !ok; if (ok) vistos++;
       });
       $('.lista2__nada').hidden = vistos > 0;
@@ -1384,6 +1596,11 @@ function enlazar(vista) {
       $$('[data-filtro]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
       aplicar();
     }));
+    $$('[data-filtro-canal]').forEach(b => b.addEventListener('click', () => {
+      filtroCanal = b.dataset.filtroCanal;
+      $$('[data-filtro-canal]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      aplicar();
+    }));
     aplicar();
   }
   $$('[data-pausar-bot]').forEach(b => b.addEventListener('click', () => {
@@ -1392,6 +1609,83 @@ function enlazar(vista) {
     aviso(pausar ? 'Bot pausado 12 h en este chat: atiendes tú' : 'El bot vuelve a responder en este chat');
     render();
   }));
+
+  // ---- Ajustes → canales: chat de la página web y Telegram
+  const canalAccion = async (boton, accion, datos, listo) => {
+    boton.disabled = true;
+    const r = await db.ajustarCanal(accion, datos);
+    if (r.error) { if (boton.isConnected) boton.disabled = false; const nota = $('#nota-tg'); if (accion.startsWith('telegram') && nota) nota.textContent = r.error; return aviso(r.error, true); }
+    aviso(typeof listo === 'function' ? listo(r) : listo); render();
+  };
+  $('#activar-chat')?.addEventListener('click', e => canalAccion(e.currentTarget, 'web_activar', {}, 'Chat encendido: copia el código y pégalo en tu página'));
+  $('#apagar-chat')?.addEventListener('click', e => { const b = e.currentTarget; dialogo('Apagar el chat de tu página', '<p>La burbuja deja de aparecer en tu página. Los chats que ya tienes se quedan en Conversaciones. Puedes encenderlo cuando quieras con el mismo código.</p>',
+    () => { canalAccion(b, 'web_apagar', {}, 'Chat de tu página apagado'); }, 'Apagar'); });
+  $('#copiar-chat')?.addEventListener('click', async () => {
+    const t = $('#codigo-chat');
+    try { await navigator.clipboard.writeText(t.value); } catch (_) { t.select(); document.execCommand('copy'); }
+    aviso('Código copiado. Pégalo en tu página antes de </body>');
+  });
+  // API del chat: el ejemplo y la guía para el programador (con la clave y la dirección del negocio)
+  const copiarTexto = async (texto, listo) => {
+    try { await navigator.clipboard.writeText(texto); aviso(listo); }
+    catch (_) { aviso('No se pudo copiar. Usa «Descargar la guía».', true); }
+  };
+  $('#copiar-ejemplo')?.addEventListener('click', () => copiarTexto($('#ejemplo-api').value, 'Ejemplo copiado'));
+  document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => copiarTexto(b.dataset.copiar, 'Copiado')));
+  // ¿Con qué está hecha tu página? → los pasos de esa plataforma (sin volver a dibujar la pantalla)
+  document.querySelectorAll('[data-plataforma]').forEach(b => b.addEventListener('click', () => {
+    plataformaChat = plataformaChat === b.dataset.plataforma ? '' : b.dataset.plataforma;
+    document.querySelectorAll('[data-plataforma]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plataforma === plataformaChat)));
+    document.querySelectorAll('[data-pasos]').forEach(x => { x.hidden = x.dataset.pasos !== plataformaChat; });
+  }));
+  $('#revisar-chat')?.addEventListener('click', async e => {
+    e.currentTarget.disabled = true;
+    await db.recargarCanales();
+    const visto = db.canalNegocio('web')?.ajustes?.visto;
+    aviso(visto ? `¡Listo! Tu chat ya está en ${visto.host}` : 'Todavía no lo vemos. Abre tu página (con el código ya pegado) y vuelve a revisar.', !visto);
+    render();
+  });
+  const claveWeb = () => db.canalNegocio('web')?.clave_publica ?? '';
+  $('#copiar-guia')?.addEventListener('click', async () => {
+    try { await copiarTexto(await guiaApiChat(claveWeb()), 'Guía copiada: pégala en un correo o un WhatsApp para tu programador'); }
+    catch (e) { aviso(e.message, true); }
+  });
+  $('#descargar-guia')?.addEventListener('click', async () => {
+    try {
+      const texto = await guiaApiChat(claveWeb());
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'Guia del chat de Enlaza Studio.txt';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { aviso(e.message, true); }
+  });
+  $('#probar-chat')?.addEventListener('click', () => {
+    if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
+    // el mismo código que va en la página del negocio, aquí mismo
+    const plantilla = document.createElement('template'); plantilla.innerHTML = $('#codigo-chat').value.trim();
+    const viejo = plantilla.content.querySelector('script'); if (!viejo) return;
+    const nuevo = document.createElement('script');
+    for (const a of viejo.attributes) nuevo.setAttribute(a.name, a.value);
+    document.body.append(nuevo);
+    aviso(db.enModoReal() ? 'Listo: escríbete desde la burbuja de abajo y mira cómo llega a Conversaciones' : 'Listo: prueba la burbuja de abajo a la derecha');
+  });
+  $('#form-chat-web')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    canalAccion($('button', e.currentTarget), 'web_ajustes', { bienvenida: f.get('bienvenida'), dominios: f.get('dominios') }, 'Chat guardado');
+  });
+  $('#form-tg')?.addEventListener('submit', e => {
+    e.preventDefault();
+    // puede pegar el mensaje entero de @BotFather: el token se busca adentro (aquí y en el servidor)
+    const pegado = String(new FormData(e.currentTarget).get('token') || '');
+    const token = /\b\d{5,15}:[A-Za-z0-9_-]{30,60}\b/.exec(pegado)?.[0];
+    if (!token) { $('#nota-tg').textContent = 'No encontramos el token en lo que pegaste. Copia el mensaje completo que te mandó @BotFather (el que dice «Use this token…»).'; return; }
+    $('#nota-tg').textContent = 'Conectando tu bot…';
+    canalAccion($('button', e.currentTarget), 'telegram_conectar', { token }, r => `Telegram conectado: ${r.bot || 'tu bot'}`);
+  });
+  $('#desconectar-tg')?.addEventListener('click', e => { const b = e.currentTarget; dialogo('Desconectar Telegram', '<p>Tu bot deja de recibir mensajes aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
+    () => { canalAccion(b, 'telegram_desconectar', {}, 'Telegram desconectado'); }, 'Desconectar'); });
 
   const conectarWa = $('#conectar-wa');
   if (conectarWa && !conectarWa.disabled) prepararMeta();
@@ -1502,6 +1796,9 @@ function errorDeCarga() {
 }
 
 async function arrancar() {
+  // el enlace directo al chat de un negocio (#/chat/<clave>): solo el chat, sin entrar al portal
+  const suelto = /^#\/chat\/([A-Za-z0-9_-]{4,64})$/.exec(location.hash);
+  if (suelto) return chatSuelto(suelto[1]);
   // Si algo no se pudo guardar en Supabase, se avisa y se muestra lo que de verdad quedó.
   // (en el editor del bot con cambios sin guardar no se redibuja: se perderían)
   db.cuandoFalle(texto => {
@@ -1517,7 +1814,7 @@ async function arrancar() {
     if (['bot', 'ajustes'].includes(rutaDe(location.hash))) return;
     // arrastrando una tarjeta de Cotizaciones: se dibuja al soltarla
     if ($('.tarj.arrastrando')) { redibujoPendiente = true; return; }
-    redibujar();
+    redibujar({ soloSiCambio: true });
   };
   db.cuandoNumere(alCambiarDatos);
   db.cuandoCambie(alCambiarDatos);
@@ -1542,10 +1839,14 @@ async function arrancar() {
   render();
 }
 addEventListener('hashchange', () => {
+  // el enlace directo al chat abierto desde el mismo portal: se carga solo el chat
+  if (/^#\/chat\//.test(location.hash)) return location.reload();
   if (!db.sesion.actual()) return;
   // salir del editor del bot con cambios sin guardar: si cancela, se queda en el bot
   if (!dejarElBot()) { history.replaceState(null, '', hashMostrado); return; }
-  render();
+  // dentro de la misma pantalla (p. ej. pasar de un chat a otro) no se repite la entrada: la lista se queda donde
+  // estaba, igual que la búsqueda; solo cambia lo que tiene que cambiar
+  if (rutaDe(location.hash) === rutaDe(hashMostrado)) redibujar(); else render();
 });
 // al volver a la pestaña, el chat abierto queda leído (con la pestaña oculta no se marca)
 document.addEventListener('visibilitychange', () => {

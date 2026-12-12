@@ -16,7 +16,18 @@ export const ETAPAS = [
   { id: 'nuevo', nombre: 'Nuevo' }, { id: 'contactado', nombre: 'Contactado' }, { id: 'cotizado', nombre: 'Cotizado' },
   { id: 'agendado', nombre: 'Agendado' }, { id: 'ganado', nombre: 'Ganado' }, { id: 'perdido', nombre: 'Perdido' },
 ];
-export const ORIGENES = ['WhatsApp', 'Página web', 'Google', 'Instagram', 'Referido'];
+export const ORIGENES = ['WhatsApp', 'Página web', 'Telegram', 'Google', 'Instagram', 'Referido'];
+/** Canales de la bandeja (conversaciones.canal). Los que dicen «pronto» todavía no reciben mensajes. */
+export const CANALES = {
+  whatsapp: { nombre: 'WhatsApp', ico: 'wa' },
+  web: { nombre: 'Chat de tu página', ico: 'globo' },
+  telegram: { nombre: 'Telegram', ico: 'tg' },
+  instagram: { nombre: 'Instagram', ico: 'ig', pronto: true },
+  messenger: { nombre: 'Messenger', ico: 'messenger', pronto: true },
+  correo: { nombre: 'Correo', ico: 'correo', pronto: true },
+};
+/** El canal de un chat (los de antes de la migración 007 son de WhatsApp). */
+export const canalDe = conv => (conv?.canal && CANALES[conv.canal] ? conv.canal : 'whatsapp');
 export const TIPOS_PAGO = [['yappy', 'Yappy'], ['banco', 'Transferencia bancaria'], ['enlace', 'Enlace de pago'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
 
 /* Bot de WhatsApp. Los textos fijos son los mismos del servidor (supabase/functions/_compartido/bot.ts). */
@@ -138,7 +149,7 @@ function semilla() {
       ['in', '1', 1.1],
       ['out', 'Con gusto. Cuéntanos qué vas a mudar, desde dónde, hacia dónde y para qué fecha. Te respondemos con el precio en minutos.', 1.09, 'bot'],
       ['in', 'Un apartamento de 2 recámaras, de Betania a Costa del Este, el viernes 4', 0.05]], 2],
-  ].map(([k, msgs, noLeidos = 0]) => ({ id: id(), contacto_id: c(k), no_leidos: noLeidos,
+  ].map(([k, msgs, noLeidos = 0]) => ({ id: id(), contacto_id: c(k), canal: 'whatsapp', no_leidos: noLeidos,
     mensajes: msgs.map(([dir, texto, h, origen]) => ({ dir, texto, fecha: hace(0, h), origen: origen || (dir === 'out' ? 'portal' : 'cliente'), estado: dir === 'out' ? 'leido' : undefined })) }));
   const automatizaciones = [
     { id: 'seguimiento', nombre: 'Seguimiento de cotizaciones', detalle: 'Si un cliente no responde una cotización en 2 días, se le escribe para retomar la conversación.', activa: true, canal: 'whatsapp' },
@@ -154,7 +165,44 @@ function semilla() {
     bot: botDemo(), pagos: pagosDemo(),
   };
   ejemploComprobante(datos);
+  ejemploCanales(datos);
   return datos;
+}
+
+/** Demostración: un chat que llegó por la burbuja de la página web y otro por Telegram (con su bot y una persona). */
+function ejemploCanales(datos) {
+  datos.ejemplo_canales = true;
+  const MENU = ['Cotizar una mudanza', 'Zonas que cubrimos', 'Horario', 'Formas de pago', 'Hablar con alguien'];
+  const saludo = `¡Hola! Gracias por escribir a ${datos.negocio.nombre}. Elige una opción y te respondemos al momento.`;
+  const nuevo = (nombre, origen, nota, horas) => { const x = { id: id(), nombre, telefono: '', origen, nota, creado: hace(0, horas) }; datos.contactos.push(x); return x; };
+  const andrea = nuevo('Andrea Solís', 'Página web', 'Chat de la página · mudanza de un cuarto', 0.6);
+  const jorge = nuevo('Jorge Castillo', 'Telegram', 'Escribió por Telegram · @jorgecastillo', 3);
+  const m = (dir, texto, h, origen, extra = {}) => ({ dir, texto, fecha: hace(0, h), origen: origen || (dir === 'out' ? 'portal' : 'cliente'), ...(dir === 'out' ? { estado: 'leido' } : {}), ...extra });
+  datos.conversaciones.push(
+    { id: id(), contacto_id: andrea.id, canal: 'web', no_leidos: 1, mensajes: [
+      m('in', 'Hola, ¿hacen mudanzas pequeñas? Es solo un cuarto.', 0.6),
+      m('out', saludo, 0.59, 'bot', { botones: MENU }),
+      m('in', 'Cotizar una mudanza', 0.5, '', { tipo: 'interactive' }),
+      m('out', 'Con gusto. Cuéntanos qué vas a mudar, desde dónde, hacia dónde y para qué fecha. Te respondemos con el precio en minutos.', 0.49, 'bot'),
+      m('in', 'Una cama, un escritorio y unas 10 cajas, de El Cangrejo a Clayton, el sábado.', 0.2),
+    ] },
+    { id: id(), contacto_id: jorge.id, canal: 'telegram', no_leidos: 0, mensajes: [
+      m('in', '👋 Empezó el chat', 3),
+      m('out', saludo, 2.99, 'bot', { botones: MENU }),
+      m('in', '¿Trabajan los domingos?', 2.9),
+      m('out', 'Hola Jorge, los domingos solo con cita previa. ¿Qué día te sirve?', 2.5),
+      m('in', 'El domingo 14 en la mañana, de Betania a Albrook.', 2.4),
+    ] },
+  );
+  datos.cotizaciones.push({ id: id(), numero: 140, contacto_id: andrea.id, servicio: 'Mudanza de un cuarto', monto: 0, etapa: 'nuevo', creada: hace(0, 0.6), ultimo_contacto: hace(0, 0.2), ganada_el: null });
+  datos.actividad.push(
+    { id: id(), tipo: 'chat_web', titulo: 'Nuevo cliente desde el chat de la página', detalle: 'Andrea Solís', fecha: hace(0, 0.6) },
+    { id: id(), tipo: 'telegram', titulo: 'Nuevo cliente desde Telegram', detalle: 'Jorge Castillo', fecha: hace(0, 3) },
+  );
+  datos.canales = [
+    { canal: 'web', activo: true, nombre: 'Chat de tu página', clave_publica: 'demo', ajustes: { visto: { host: 'acarreosdemo.com', fecha: hace(0, 1) } } },
+    { canal: 'telegram', activo: true, nombre: '@AcarreosDemoBot', ajustes: {} },
+  ];
 }
 
 /* ---------- comprobantes de pago (mismos textos que el servidor: supabase/functions/_compartido/comprobantes.ts) ---------- */
@@ -233,6 +281,8 @@ let alFallar = () => {};  // la interfaz avisa cuando algo no se pudo guardar
 
 export const enModoReal = () => modo === 'real';
 export const hayConexion = () => !!(SUPABASE.url && SUPABASE.anonKey);
+/** La dirección de Supabase (va en el código del chat de la página: ahí están sus funciones). */
+export const urlServidor = () => SUPABASE.url;
 export const correoUsuario = () => usuario?.email ?? '';
 export function cuandoFalle(fn) { alFallar = fn; }
 
@@ -260,6 +310,8 @@ function cargarDemo() {
   if (D.cotizaciones.some(q => q.etapa === 'ganado' && !q.ganada_el)) { D.cotizaciones.forEach(q => { if (q.etapa === 'ganado') q.ganada_el ??= q.ultimo_contacto; }); guardar(); }
   // datos guardados antes de los comprobantes de pago: se agrega el ejemplo (si el cobro de Rosa sigue pendiente)
   if (!D.ejemplo_comprobante) { ejemploComprobante(D); guardar(); }
+  // datos guardados antes de los canales (chat de la página y Telegram): se agregan sus chats de ejemplo
+  if (!D.ejemplo_canales) { D.conversaciones.forEach(c => { c.canal ??= 'whatsapp'; }); ejemploCanales(D); guardar(); }
   revisarSinRespuesta();
   return D;
 }
@@ -462,7 +514,10 @@ async function leerConOpcionales(leer, columnas, ...nuevas) {
 }
 const COL_MSJ = 'conversacion_id, direccion, origen, tipo, texto, estado, fecha';
 const COL_MSJ_NUEVAS = 'comprobante_ruta';   // migración 005
-const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha, ...(m.comprobante_ruta ? { comprobante: m.comprobante_ruta } : {}) });
+const COL_MSJ_CANALES = 'botones';           // migración 007
+const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha, ...(m.comprobante_ruta ? { comprobante: m.comprobante_ruta } : {}),
+  // las opciones o botones con que salió (chat de la página, Telegram): se muestran como en WhatsApp
+  ...(Array.isArray(m.botones) && m.botones.length ? { botones: m.botones.map(b => b?.title ?? String(b)) } : {}) });
 // Mensajes que se traen al cargar: los más recientes del negocio. Los chats más viejos se completan al abrirlos.
 const TOPE_MENSAJES = 3000;
 
@@ -472,7 +527,7 @@ async function cargarReal() {
   if (errM) { console.error('[portal] no se pudo cargar', errM); revisarSesion(errM); return 'error'; }
   if (!m) return false;
   const n = m.negocio_id;
-  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos] = await Promise.all([
+  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans] = await Promise.all([
     leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
       'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta'),
     traerTodo((a, b) => sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n).order('creado').order('id').range(a, b)),
@@ -482,16 +537,18 @@ async function cargarReal() {
       'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
-      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde'),
+      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id'),
     // los mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('mensajes').select(cols).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
-      COL_MSJ, COL_MSJ_NUEVAS),
+      COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES),
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
     leerConOpcionales(cols => sb.from('bots').select(cols).eq('negocio_id', n).maybeSingle(),
       'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia'),
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
+    // chat de la página y Telegram (migración 007): sin ella, el portal sigue solo con WhatsApp
+    sb.rpc('canales_estado'),
   ]);
   const error = [neg, con, cot, cob, act, conv, msj, aut].find(r => r.error);
   if (error) { console.error('[portal] no se pudo cargar', error.error); revisarSesion(error.error); return 'error'; }
@@ -512,12 +569,13 @@ async function cargarReal() {
     // todos los chats, aunque sus mensajes no hayan entrado en la carga (se traen al abrirlos)
     conversaciones: conv.data.map(c => {
       const nuevos = porConv.get(c.id) ?? [], antes = completos.get(c.id);
-      if (!antes) return { ...c, no_leidos: c.no_leidos ?? 0, mensajes: nuevos };
+      if (!antes) return { ...c, canal: c.canal ?? 'whatsapp', no_leidos: c.no_leidos ?? 0, mensajes: nuevos };
       const desde = nuevos[0]?.fecha ?? '￿';
-      return { ...c, no_leidos: c.no_leidos ?? 0, cargada: true, mensajes: [...antes.filter(x => !x.local && x.fecha < desde), ...nuevos] };
+      return { ...c, canal: c.canal ?? 'whatsapp', no_leidos: c.no_leidos ?? 0, cargada: true, mensajes: [...antes.filter(x => !x.local && x.fecha < desde), ...nuevos] };
     }),
     bot: bot.data ? { ...botInicial(), ...bot.data, opciones: Array.isArray(bot.data.opciones) ? bot.data.opciones : [] } : botInicial(),
     pagos: pagos.error ? [] : pagos.data,
+    canales: cans.error ? [] : (cans.data ?? []),
     automatizaciones: ORDEN_AUTOS.map(clave => {
       const a = aut.data.find(x => x.clave === clave);
       return { id: clave, ...AUTOS[clave], activa: a ? a.activa : false, canal: a?.canal ?? (clave === 'resumen' ? 'correo' : 'whatsapp') };
@@ -547,7 +605,7 @@ export async function cargarMensajes(cid) {
   const conv = modo === 'real' && D?.conversaciones.find(c => c.id === cid);
   if (!conv || conv.cargada) return false;
   conv.cargada = true;   // una sola vez (si falla, no se reintenta en bucle)
-  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS);
+  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES);
   if (error) { console.error('[portal] no se pudieron cargar los mensajes', error); conv.error_mensajes = true; revisarSesion(error); return true; }
   const actual = D?.conversaciones.find(c => c.id === cid); if (!actual) return false;
   actual.cargada = true;
@@ -626,7 +684,13 @@ export const dentroDe24h = conv => !!conv.ultimo_entrante && Date.now() - new Da
  *  - 'demo': demostración → se simula aquí mismo (aparece en el chat del cliente);
  *  - 'sin-conectar': cuenta real sin WhatsApp → se pide conectarlo (y se ofrece enviarlo desde el celular).
  */
-export const modoEnvio = () => (modo !== 'real' ? 'demo' : D.negocio.whatsapp_conectado ? 'api' : 'sin-conectar');
+export const modoEnvio = (contacto_id) => {
+  if (modo !== 'real') return 'demo';
+  // un cliente que escribe por el chat de la página o por Telegram se responde por ahí (no hace falta WhatsApp)
+  const conv = contacto_id && D.conversaciones.find(c => c.contacto_id === contacto_id);
+  if (conv && canalDe(conv) !== 'whatsapp') return 'api';
+  return D.negocio.whatsapp_conectado ? 'api' : 'sin-conectar';
+};
 
 // Errores de Meta que el dueño puede resolver: se explican en vez de «inténtalo otra vez».
 const ERRORES_META = {
@@ -683,6 +747,8 @@ function anotarEnChat(conversacion_id, contacto_id, mensaje) {
  */
 export async function enviarAlCliente(contacto_id, tipo, ref) {
   await guardando.get(ref);   // si se acaba de crear, espera a que la base lo tenga
+  const otro = D.conversaciones.find(c => c.contacto_id === contacto_id && canalDe(c) !== 'whatsapp');
+  if (otro) return enviarPorCanal(otro, contacto_id, tipo, ref);
   const cuerpo = { contacto_id };
   if (tipo === 'cobro') cuerpo.cobro_id = ref;
   else if (tipo === 'cotizacion') cuerpo.cotizacion_id = ref;
@@ -696,10 +762,28 @@ export async function enviarAlCliente(contacto_id, tipo, ref) {
   return { ok: true, plantilla: !!r.plantilla, conversacion_id: conv.id };
 }
 
-/** Responder desde la bandeja (sale por el WhatsApp del negocio). Con retomar: fuera de las 24 h manda el mensaje
+/** Lo mismo que enviarAlCliente, en un chat del chat de la página o de Telegram (función canal-enviar): sin la
+ *  regla de las 24 h; la cotización y el cobro salen con los mismos botones. */
+async function enviarPorCanal(conv, contacto_id, tipo, ref) {
+  const cuerpo = { conversacion_id: conv.id };
+  if (tipo === 'cobro') cuerpo.cobro_id = ref;
+  else if (tipo === 'cotizacion') cuerpo.cotizacion_id = ref;
+  else cuerpo.texto = mensajeParaCliente('seguimiento', ref).texto;
+  const r = await llamar('canal-enviar', cuerpo);
+  if (!r.ok) return { error: r.error || 'No se pudo enviar. Inténtalo otra vez.', codigo: r.codigo };
+  anotarEnChat(conv.id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: cuerpo.texto ? 'text' : 'interactive', ...(r.botones?.length ? { botones: r.botones.map(b => b.title) } : {}) });
+  if (tipo === 'cobro') marcarRecordatorio(ref);
+  else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
+  else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }
+  return { ok: true, plantilla: false, conversacion_id: conv.id };
+}
+
+/** Responder desde la bandeja (sale por el WhatsApp del negocio, o por el canal del chat). Con retomar: fuera de las 24 h manda el mensaje
  *  aprobado para retomar la conversación (texto puede ir vacío). */
 export async function enviarMensaje(conversacion_id, texto, { retomar = false } = {}) {
-  const r = await llamar('whatsapp-enviar', { conversacion_id, ...(texto ? { texto } : {}), ...(retomar ? { retomar: true } : {}) });
+  const porCanal = canalDe(D.conversaciones.find(c => c.id === conversacion_id)) !== 'whatsapp';
+  const r = porCanal ? await llamar('canal-enviar', { conversacion_id, texto })
+    : await llamar('whatsapp-enviar', { conversacion_id, ...(texto ? { texto } : {}), ...(retomar ? { retomar: true } : {}) });
   if (r.requiere_plantilla) return { error: FUERA_24H, fuera24h: true };
   if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar el mensaje. Inténtalo otra vez.'), codigo: r.codigo };
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
@@ -799,6 +883,27 @@ export const conversaciones = () => [...D.conversaciones].sort((a, b) => ultima(
 export const automatizaciones = () => D.automatizaciones;
 export const bot = () => normalizarBot(D.bot);
 export const pagos = () => D.pagos;
+/** Los canales del negocio (chat de la página, Telegram), sin tokens. */
+export const canales = () => D.canales ?? [];
+export const canalNegocio = c => canales().find(x => x.canal === c) ?? null;
+/** Vuelve a leer el estado de los canales (p. ej. para ver si el chat ya apareció en la página del negocio). */
+export async function recargarCanales() {
+  if (modo !== 'real') return;
+  const { data, error } = await sb.rpc('canales_estado');
+  if (error) { revisarSesion(error); return; }
+  D.canales = data ?? [];
+}
+/**
+ * Ajustes → Canales (función «canales»): 'web_activar' | 'web_apagar' | 'web_ajustes' | 'telegram_conectar' |
+ * 'telegram_desconectar'. En la demostración no se conecta nada de verdad. Devuelve { ok } o { error }.
+ */
+export async function ajustarCanal(accion, datos = {}) {
+  if (modo !== 'real') return { error: 'En la demostración no se conecta nada de verdad. Crea tu cuenta para conectar tus canales.' };
+  const r = await llamar('canales', { accion, ...datos });
+  if (!r.ok) return { error: r.error || 'No se pudo guardar. Inténtalo otra vez.' };
+  D.canales = r.canales ?? D.canales;
+  return { ok: true, bot: r.bot };
+}
 /** Las formas de pago en un texto para WhatsApp (bot y recordatorios de cobro). Vacío si no hay. */
 export const textoPagos = () => D.pagos.length ? 'Formas de pago:\n' + D.pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
 /** Las filas del menú del bot, en el mismo orden que las ve el cliente (igual que en el servidor). */

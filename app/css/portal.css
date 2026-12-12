@@ -1801,3 +1801,70 @@ body { background: var(--fondo); }
   .en-chat .ficha2__acciones .btn { padding-top: 9px; padding-bottom: 9px; }
 }
 @media (min-width: 861px) and (max-width: 1280px) { .en-chat .bandeja2 { grid-template-columns: 280px minmax(0, 1fr); } }
+
+/* ---------- canales de la bandeja (WhatsApp, chat de la página, Telegram…) ---------- */
+.canal-marca { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; color: #fff; background: var(--gris); }
+.canal-marca svg { width: 11px; height: 11px; }
+.canal-marca--whatsapp { background: #25d366; }
+.canal-marca--web { background: var(--esmeralda); }
+.canal-marca--telegram { background: #229ed9; }
+.canal-marca--telegram svg { width: 12px; height: 12px; margin-left: -1px; }
+.canal-marca--instagram { background: linear-gradient(45deg, #f9a43a, #e1306c 55%, #7b3fe4); }
+.canal-marca--messenger { background: #0a7cff; }
+.canal-marca--correo { background: #5b6a63; }
+.av-canal { position: relative; display: inline-flex; flex: none; }
+.av-canal > .canal-marca { position: absolute; right: -3px; bottom: -3px; box-shadow: 0 0 0 2px var(--papel); }
+.conv2.activo .av-canal > .canal-marca { box-shadow: 0 0 0 2px #eef6f1; }
+.chat2__canal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: .78rem; }
+.chat2__canal > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista2__canales { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.lista2__canales button { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 4px 9px; border: 0; border-radius: 999px; background: var(--fondo-2); color: var(--gris); font-size: .74rem; font-weight: 500; cursor: pointer; }
+.lista2__canales button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+
+.caja--canales > .tenue { margin-bottom: 4px; }
+.canal-aj { padding: 14px 0 4px; border-top: 1px solid var(--linea); margin-top: 12px; }
+.canal-aj__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.canal-aj__cab b { font-size: .92rem; }
+.canal-aj__cab .canal-marca { width: 24px; height: 24px; }
+.canal-aj__cab .canal-marca svg { width: 14px; height: 14px; }
+.canal-aj > p { font-size: .86rem; }
+.canal-aj__paso { margin: 10px 0 6px; }
+.canal-aj__codigo { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fondo-2); box-shadow: 0 0 0 1px var(--linea-2) inset; color: var(--tinta-2); font-size: .74rem; line-height: 1.5; resize: none; }
+.canal-aj__botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.canal-aj__mas { margin-top: 8px; font-size: .86rem; }
+.canal-aj__mas summary { cursor: pointer; color: var(--esmeralda); font-weight: 600; }
+.canal-aj__mas form { margin-top: 10px; }
+.canal-aj__token { display: flex; gap: 8px; margin-top: 4px; }
+.canal-aj__token input { flex: 1; min-width: 0; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea-2) inset; font-family: var(--mono); font-size: .8rem; outline: 0; }
+.canal-aj__token input:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.canal-aj .pasos-conectar { margin: 10px 0 12px; }
+.canal-aj--pronto .canal-aj__cab { gap: 12px; }
+.canal-aj__pronto { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; color: var(--gris); }
+.canal-aj__datos { display: grid; gap: 6px; margin: 10px 0; font-size: .84rem; }
+.canal-aj__datos div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: baseline; }
+.canal-aj__datos dt { color: var(--gris-2); }
+.canal-aj__datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* conectar fácil: estado del chat en la página, plataformas, enlace directo, pasos de Telegram */
+.canal-aj__estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 9px 12px; border-radius: 10px; background: rgba(232, 163, 58, .12); color: #7d4f06; font-size: .84rem; }
+.canal-aj__estado svg { width: 16px; height: 16px; flex: none; }
+.canal-aj__estado span { flex: 1; min-width: 180px; }
+.canal-aj__estado--ok { background: #e3f6ec; color: var(--esmeralda); }
+.canal-aj__plataformas { display: flex; flex-wrap: wrap; gap: 6px; }
+.canal-aj__plataformas button { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--fondo-2); color: var(--tinta-2); font-size: .8rem; font-weight: 500; cursor: pointer; box-shadow: 0 0 0 1px var(--linea) inset; }
+.canal-aj__plataformas button[aria-pressed="true"] { background: var(--tinta); color: #fff; box-shadow: none; }
+.canal-aj__pasos { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--fondo); font-size: .86rem; }
+.canal-aj__pasos .pasos-conectar { margin: 0; }
+.canal-aj__pasos .pasos-conectar li { align-items: flex-start; }
+.canal-aj__pasos .nota { margin-top: 8px; }
+.canal-aj__enlace { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--fondo); font-size: .86rem; }
+.canal-aj__enlace code { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2) inset; overflow-wrap: anywhere; font-size: .76rem; }
+.pasos-tg li { align-items: flex-start; }
+.pasos-tg li > span { flex: 1; min-width: 0; }
+.pasos-tg li .btn { flex: none; }
+.canal-aj__token { align-items: flex-end; }
+.canal-aj__token textarea { flex: 1; min-width: 0; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea-2) inset; font-family: var(--mono); font-size: .76rem; resize: vertical; outline: 0; }
+.canal-aj__token textarea:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+body.chat-suelto { background: #eef0ea; }
+.ficha2__canal { display: inline-flex; align-items: center; gap: 5px; color: var(--gris); }
+.ficha2__canal svg { width: 14px; height: 14px; flex: none; }
