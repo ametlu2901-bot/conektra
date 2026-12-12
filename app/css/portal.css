@@ -1900,3 +1900,9 @@ body.chat-suelto { background: #eef0ea; }
 @media (max-width: 680px) { .ventana-canal__dos { grid-template-columns: 1fr; } }
 .ventana-canal .caja--conectar { padding: 0; box-shadow: none; border: 0; background: none; }
 .ventana-canal .caja--conectar > h4 { display: none; }
+.pasos-tg__botones { display: flex; flex-direction: column; gap: 6px; flex: none; }
+/* Messenger e Instagram: elegir la página de Facebook */
+.elegir-pagina { display: grid; gap: 8px; margin-top: 6px; }
+.elegir-pagina__op { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea-2) inset; text-align: left; cursor: pointer; font: inherit; }
+.elegir-pagina__op:hover { box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.elegir-pagina__op small { color: var(--gris); }

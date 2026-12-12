@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=38';
-import { metaListo, registroIntegrado, prepararMeta } from './meta.js?v=6';
+import * as db from './datos.js?v=40';
+import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=8';
 import * as flujo from './bot-flujo.js?v=12';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -67,7 +67,7 @@ const RUTAS = [
   ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
-const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
+const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg', instagram: 'ig', messenger: 'messenger', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
 // el tipo de actividad viene de la base: solo se usa como clase si es uno conocido
 const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
 
@@ -224,7 +224,7 @@ function primerosPasos(N) {
 // Inicio: el centro del día. Primero lo que pide una acción, luego los números con su periodo claro,
 // después la tendencia y lo que pasó. Nada se repite entre secciones: lo urgente va en «Requiere atención»,
 // «Próximos cobros» solo muestra lo que todavía no vence y «Actividad» es el historial.
-const ACT_DESTINO = { whatsapp: '#/conversaciones', chat_web: '#/conversaciones', telegram: '#/conversaciones', web: '#/clientes', seguimiento: '#/cotizaciones', cobro: '#/cobros', pago: '#/cobros', cotizacion: '#/cotizaciones' };
+const ACT_DESTINO = { whatsapp: '#/conversaciones', chat_web: '#/conversaciones', telegram: '#/conversaciones', instagram: '#/conversaciones', messenger: '#/conversaciones', web: '#/clientes', seguimiento: '#/cotizaciones', cobro: '#/cobros', pago: '#/cobros', cotizacion: '#/cotizaciones' };
 const QUE_HACER = { 0: ['Responde a un cliente', 'chat', 'azul'], 1: ['Confirma un comprobante de pago', 'check', 'ambar'], 2: ['Cobra un pago vencido', 'pago', 'rojo'], 3: ['Manda una cotización', 'factura', 'verde'], 4: ['Retoma una cotización sin respuesta', 'reloj', 'ambar'] };
 const cobradoEntre = (desde, hasta) => db.cobros().filter(cb => cb.estado === 'pagado' && cb.pagado_el && cb.pagado_el >= desde && cb.pagado_el < hasta).reduce((t, cb) => t + cb.monto, 0);
 const corta = n => n >= 1000 ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : dinero(n);
@@ -664,8 +664,10 @@ V.conversaciones = (abierta) => {
   const responder = convs.filter(porResponder).length;
   // el canal del chat abierto: la ventana de 24 h y las plantillas son solo de WhatsApp
   const canal = canalInfo(actual), esWa = canal.id === 'whatsapp';
-  const abierto24 = !real || !esWa || db.dentroDe24h(actual);
-  const quedan = real && esWa && actual.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(actual.ultimo_entrante)) / 36e5)) : 0;
+  // Messenger e Instagram (Meta) también: 24 h para escribir; después, esperar a que el cliente vuelva a escribir
+  const conVentana = !esWa && db.CON_VENTANA.includes(canal.id) && db.enModoReal();
+  const abierto24 = conVentana ? db.dentroDe24h(actual) : !real || !esWa || db.dentroDe24h(actual);
+  const quedan = ((real && esWa) || conVentana) && actual.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(actual.ultimo_entrante)) / 36e5)) : 0;
 
   // estado del chat: ventana de 24 h de Meta y bot de este chat
   const B = db.bot();
@@ -673,16 +675,19 @@ V.conversaciones = (abierta) => {
   const chips = [];
   if (real && esWa) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de WhatsApp, puedes escribir libremente hasta 24 h después del último mensaje del cliente">${I.reloj} Puedes responder · quedan ${quedan} h</span>`
     : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con un mensaje aprobado">${I.reloj} Ventana cerrada · retoma con un mensaje aprobado</span>`);
+  if (conVentana) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de ${esc(canal.nombre)}, puedes escribir hasta 24 h después del último mensaje del cliente">${I.reloj} Puedes responder · quedan ${quedan} h</span>`
+    : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: ${esc(canal.nombre)} no deja escribirle hasta que te vuelva a escribir">${I.reloj} Ventana cerrada · espera a que te escriba</span>`);
   if (canal.id === 'web') chips.push(`<span class="chip2" title="Le llega en la burbuja de chat de tu página. Si ya cerró la página, lo verá cuando vuelva a entrar">${I.globo} Chat de tu página</span>`);
   if (B.activo) chips.push(`<button class="chip2 chip2--btn${pausado ? ' chip2--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? 'El bot no responde en este chat hasta ' + horaDe(actual.bot_pausado_hasta) : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot} ${pausado ? 'Bot pausado · reanudar' : 'Bot activo · pausar'}</button>`);
 
   // cómo sale lo que se escribe: 'api' (dentro de las 24 h), 'plantilla' (fuera: solo el mensaje para retomar),
   // 'demo' (se simula aquí) o 'sin-conectar' (hay que conectar el WhatsApp). Nunca se abre WhatsApp solo.
   // en el chat de la página o en Telegram: 'canal' (siempre se puede escribir) o 'demo'
-  const chatModo = !esWa ? (db.enModoReal() ? 'canal' : 'demo') : real ? (abierto24 ? 'api' : 'plantilla') : envio;
+  const chatModo = !esWa ? (db.enModoReal() ? (abierto24 ? 'canal' : 'cerrado') : 'demo') : real ? (abierto24 ? 'api' : 'plantilla') : envio;
   const PISTA = {
     api: 'Escribe un mensaje… (Enter para enviar)',
     canal: `Escribe un mensaje… (le llega por ${canal.id === 'web' ? 'el chat de tu página' : canal.nombre})`,
+    cerrado: `Pasaron más de 24 h: ${canal.nombre} no deja escribirle hasta que te vuelva a escribir.`,
     plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
     demo: 'Escribe un mensaje… (demostración: se queda en este chat)',
     'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
@@ -952,6 +957,13 @@ const DESC_CANAL = {
 function estadoCanal(id) {
   const N = db.negocio(), real = db.enModoReal();
   if (db.CANALES[id].pronto) return { pill: ['Próximamente', 'pronto'], detalle: DESC_CANAL[id], boton: null };
+  if (db.CANALES[id].meta) {
+    const c = db.canalNegocio(id);
+    if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu cuenta está conectada.', boton: ['Administrar', 'suave'] };
+    // sin la configuración de la app de Meta todavía no se puede conectar
+    if (!mensajesListo()) return { pill: ['Muy pronto', 'pronto'], detalle: DESC_CANAL[id], boton: real ? null : ['Conectar', 'verde'] };
+    return { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
+  }
   if (id === 'whatsapp') {
     return N.whatsapp_conectado
       ? { pill: ['Conectado', 'ok'], detalle: N.whatsapp_numero ? telTexto(N.whatsapp_numero) : 'Tu número está conectado.', boton: ['Administrar', 'suave'] }
@@ -981,7 +993,7 @@ function tarjetasCanales() {
   }).join('');
   return `<section class="caja canales-aj"><h4>${I.chat} Canales <small>Todos tus mensajes llegan a Conversaciones, con el mismo bot y la misma ficha del cliente</small></h4>
       <div class="canales-aj__grid">${tarjetas}</div>
-      <p class="nota">Instagram y Messenger necesitan una aprobación de Meta; te avisamos cuando estén listos.</p></section>`;
+      ${mensajesListo() ? '' : '<p class="nota">Instagram y Messenger se conectan con tu Facebook; estamos terminando la configuración con Meta y te avisamos cuando estén listos.</p>'}</section>`;
 }
 
 /** Lo que va en la ventana del chat de la página (encendido: estado, pasos, código, enlace y opciones). */
@@ -1056,7 +1068,8 @@ function contenidoTelegram() {
   }
   return `<p>Tus clientes te escriben a un bot de Telegram con el nombre de tu negocio. Se hace en 2 minutos desde tu celular:</p>
     <ol class="pasos-conectar pasos-tg">
-      <li><span>Abre <b>@BotFather</b> en Telegram (es el oficial de Telegram para crear bots).</span><a class="btn btn--suave btn--mini" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a></li>
+      <li><span>Abre <b>@BotFather</b> en Telegram (el oficial, con la palomita azul). En la computadora, si no tienes la app de Telegram, usa Telegram Web.</span>
+        <span class="pasos-tg__botones"><a class="btn btn--suave btn--mini" href="https://t.me/BotFather" target="_blank" rel="noopener">En la app</a><a class="btn btn--suave btn--mini" href="https://web.telegram.org/k/#@BotFather" target="_blank" rel="noopener">En Telegram Web</a></span></li>
       <li><span>Mándale este mensaje: <code>/newbot</code></span>${botonCopiar('/newbot')}</li>
       <li><span>Te pide un nombre. Escribe el de tu negocio: <b>${esc(N.nombre)}</b></span>${botonCopiar(N.nombre)}</li>
       <li><span>Te pide un usuario que termine en «bot», por ejemplo <code>${esc(sugerido)}</code>. Si ya existe, agrégale un número.</span>${botonCopiar(sugerido)}</li>
@@ -1066,12 +1079,37 @@ function contenidoTelegram() {
       <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${I.tg} Conectar</button></form>${nota}`;
 }
 
+/** Lo que va en la ventana de Messenger o Instagram: requisitos y «Conectar con Facebook», o la cuenta conectada. */
+function contenidoMeta(id) {
+  const real = db.enModoReal(), c = db.canalNegocio(id), esIg = id === 'instagram';
+  const nota = '<p class="nota" id="nota-meta" role="status"></p>';
+  if (c?.activo) {
+    return `<p>${esIg ? `Tu Instagram <b>${esc(c.nombre || '')}</b>` : `Tu página <b>${esc(c.nombre || '')}</b>`} está conectad${esIg ? 'o' : 'a'}. Lo que te escriban llega a Conversaciones y el bot contesta con tu menú.</p>
+      <p class="nota">Por reglas de Meta, puedes responder hasta 24 h después del último mensaje del cliente.${c.ajustes?.pagina_nombre && esIg ? ` Página de Facebook vinculada: ${esc(c.ajustes.pagina_nombre)}.` : ''}</p>
+      ${real ? `<div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="desconectar-meta" data-canal="${id}">Desconectar</button></div>${nota}`
+        : '<p class="nota">En la demostración no se conecta una cuenta real.</p>'}`;
+  }
+  const requisitos = esIg
+    ? ['Tu Instagram es <b>profesional</b> (de empresa o creador). Se cambia en la app de Instagram: Configuración → Tipo de cuenta.',
+      'Está <b>vinculado a la página de Facebook</b> de tu negocio.',
+      'En Instagram, <b>Configuración → Mensajes → Herramientas conectadas</b>: activa «Permitir acceso a los mensajes».']
+    : ['Tu negocio tiene una <b>página de Facebook</b> y tú eres administrador.', 'Tienes a mano tu Facebook para entrar.'];
+  const listo = mensajesListo();
+  return `<p>${esIg ? 'Los mensajes directos de tu Instagram' : 'Los mensajes de tu página de Facebook'} llegan a Conversaciones, el bot contesta con tu menú y respondes desde aquí.</p>
+    <p class="canal-aj__paso"><b>Antes de empezar, revisa:</b></p>
+    <ol class="pasos-conectar">${requisitos.map(x => `<li><span>${x}</span></li>`).join('')}</ol>
+    <p class="canal-aj__paso">Después tocas el botón, entras con tu Facebook en la ventana oficial de Meta y marcas tu página${esIg ? ' y tu Instagram' : ''}.</p>
+    <div class="canal-aj__botones"><button type="button" class="btn btn--verde" id="conectar-meta" data-canal="${id}"${real && listo ? '' : ' disabled'}>${I[db.CANALES[id].ico]} Conectar con Facebook</button></div>
+    <div id="elegir-pagina"></div>
+    ${!real ? '<p class="nota">En la demostración no se conecta una cuenta real.</p>' : !listo ? '<p class="nota">Muy pronto: estamos terminando la configuración con Meta.</p>' : nota}`;
+}
+
 /** Abre la ventana de un canal con sus pasos. */
 function abrirCanal(id) {
   document.querySelector('dialog.ventana-canal')?.remove();
   const k = { id, ...db.CANALES[id] };
-  const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram' }[id] || k.nombre;
-  const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : contenidoTelegram();
+  const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram', instagram: 'Conectar Instagram', messenger: 'Conectar Messenger' }[id] || k.nombre;
+  const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : k.meta ? contenidoMeta(id) : contenidoTelegram();
   const d = document.createElement('dialog');
   d.className = `dialogo ventana-canal ventana-canal--${id}`;
   d.setAttribute('aria-label', titulo);
@@ -1177,6 +1215,38 @@ function enlazarCanales(raiz) {
   });
   q('#desconectar-tg')?.addEventListener('click', e => { const b = e.currentTarget; ventana?.close(); dialogo('Desconectar Telegram', '<p>Tu bot deja de recibir mensajes aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
     () => { canalAccion(b, 'telegram_desconectar', {}, 'Telegram desconectado'); }, 'Desconectar'); });
+
+  // Messenger e Instagram: la ventana de Meta → code → el servidor conecta la página (o pide elegir cuál)
+  const conectarMeta = q('#conectar-meta');
+  if (conectarMeta && !conectarMeta.disabled) prepararMeta();
+  const listoMeta = r => { ventana?.close(); aviso(`Conectado: ${r.conectado}`); render(); };
+  if (conectarMeta && !conectarMeta.disabled) conectarMeta.addEventListener('click', async () => {
+    const canal = conectarMeta.dataset.canal, nota = q('#nota-meta');
+    conectarMeta.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
+    try {
+      const { code } = await loginMensajes();
+      nota.textContent = 'Conectando tu página…';
+      const r = await db.conectarMeta(canal, { code });
+      if (r.error) throw new Error(r.error);
+      if (!r.elegir) return listoMeta(r);
+      // varias páginas: que elija cuál
+      nota.textContent = '';
+      q('#elegir-pagina').innerHTML = `<p class="canal-aj__paso"><b>¿Cuál es la página de tu negocio?</b></p>
+        <div class="elegir-pagina">${r.elegir.map(p => `<button type="button" class="elegir-pagina__op" data-pagina="${esc(p.id)}"><b>${esc(p.nombre)}</b>${p.instagram ? `<small>${esc(p.instagram)}</small>` : ''}</button>`).join('')}</div>`;
+      q('#elegir-pagina').querySelectorAll('[data-pagina]').forEach(b => b.addEventListener('click', async () => {
+        q('#elegir-pagina').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        nota.textContent = 'Conectando tu página…';
+        const r2 = await db.conectarMeta(canal, { eleccion: r.eleccion, pagina: b.dataset.pagina });
+        if (r2.error) { nota.textContent = r2.error; q('#elegir-pagina').querySelectorAll('button').forEach(x => { x.disabled = false; }); return; }
+        listoMeta(r2);
+      }));
+    } catch (e) {
+      nota.textContent = e.message; conectarMeta.disabled = false;
+    }
+  });
+  q('#desconectar-meta')?.addEventListener('click', e => { const b = e.currentTarget, canal = b.dataset.canal; ventana?.close();
+    dialogo(`Desconectar ${db.CANALES[canal].nombre}`, '<p>Los mensajes nuevos dejan de llegar aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
+      () => { canalAccion(b, 'meta_desconectar', { canal }, `${db.CANALES[canal].nombre} desconectado`); }, 'Desconectar'); });
 
   const conectarWa = q('#conectar-wa');
   if (conectarWa && !conectarWa.disabled) prepararMeta();
@@ -1700,6 +1770,8 @@ function enlazar(vista) {
         aviso('Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Toca «Enviar mensaje para retomar el chat».', true);
         return $('#retomar-chat')?.focus();
       }
+      // Messenger e Instagram fuera de las 24 h: no hay mensaje aprobado para retomar; el borrador se queda
+      if (modoChat === 'cerrado') return aviso('Pasaron más de 24 h desde su último mensaje: no se le puede escribir hasta que te vuelva a escribir.', true);
       const chat = $('#chat-id').value, contactoId = contactoChat;
       const boton = $('.chat2__enviar', escribir); boton.disabled = true; campoTexto.disabled = true;
       const r = await db.enviarMensaje(chat, texto);

@@ -11,7 +11,10 @@
    El secreto de la app (App Secret) va SOLO en los secretos de Supabase, nunca aquí.
    configId: Facebook Login for Business → Configuraciones → la de «WhatsApp Embedded Signup».
    version: la versión vigente de la Graph API al crear la app. */
-export const META = { appId: '1771399850614148', configId: '1166408029119493', version: 'v25.0' };
+/* configIdMensajes: Facebook Login for Business → Configuraciones → la de «Messenger e Instagram» (permisos de páginas
+   y de mensajes de Instagram; ver README → «Instagram y Messenger: qué configurar en Meta»). Vacío: las tarjetas de
+   Instagram y Messenger dicen «Muy pronto». */
+export const META = { appId: '1771399850614148', configId: '1166408029119493', configIdMensajes: '1153459050896948', version: 'v25.0' };
 
 export const SUPABASE = {
   url: 'https://rwbgrlpelywslphswcfd.supabase.co',

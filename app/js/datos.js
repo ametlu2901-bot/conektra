@@ -3,7 +3,7 @@
    Modo demostración: datos de ejemplo en el navegador (localStorage), con fechas relativas a hoy.
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
-import { SUPABASE } from './config.js?v=7';
+import { SUPABASE } from './config.js?v=9';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;
@@ -22,10 +22,12 @@ export const CANALES = {
   whatsapp: { nombre: 'WhatsApp', ico: 'wa' },
   web: { nombre: 'Chat de tu página', ico: 'globo' },
   telegram: { nombre: 'Telegram', ico: 'tg' },
-  instagram: { nombre: 'Instagram', ico: 'ig', pronto: true },
-  messenger: { nombre: 'Messenger', ico: 'messenger', pronto: true },
+  instagram: { nombre: 'Instagram', ico: 'ig', meta: true },
+  messenger: { nombre: 'Messenger', ico: 'messenger', meta: true },
   correo: { nombre: 'Correo', ico: 'correo', pronto: true },
 };
+/** Canales donde solo se puede escribir hasta 24 h después del último mensaje del cliente (reglas de Meta). */
+export const CON_VENTANA = ['whatsapp', 'messenger', 'instagram'];
 /** El canal de un chat (los de antes de la migración 007 son de WhatsApp). */
 export const canalDe = conv => (conv?.canal && CANALES[conv.canal] ? conv.canal : 'whatsapp');
 export const TIPOS_PAGO = [['yappy', 'Yappy'], ['banco', 'Transferencia bancaria'], ['enlace', 'Enlace de pago'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
@@ -166,7 +168,43 @@ function semilla() {
   };
   ejemploComprobante(datos);
   ejemploCanales(datos);
+  ejemploMeta(datos);
   return datos;
+}
+
+/** Demostración: un chat que llegó por Instagram y otro por Messenger (con el bot y respuestas rápidas). */
+function ejemploMeta(datos) {
+  datos.ejemplo_meta = true;
+  const MENU = ['Cotizar una mudanza', 'Zonas que cubrimos', 'Horario', 'Formas de pago', 'Hablar con alguien'];
+  const saludo = `¡Hola! Gracias por escribir a ${datos.negocio.nombre}. Elige una opción y te respondemos al momento.`;
+  const nuevo = (nombre, origen, nota, horas) => { const x = { id: id(), nombre, telefono: '', origen, nota, creado: hace(0, horas) }; datos.contactos.push(x); return x; };
+  const valeria = nuevo('Valeria Pinzón', 'Instagram', 'Escribió por Instagram · @valepinzon', 0.8);
+  const roberto = nuevo('Roberto Arosemena', 'Messenger', 'Escribió a la página de Facebook', 5);
+  const m = (dir, texto, h, origen, extra = {}) => ({ dir, texto, fecha: hace(0, h), origen: origen || (dir === 'out' ? 'portal' : 'cliente'), ...(dir === 'out' ? { estado: 'leido' } : {}), ...extra });
+  datos.conversaciones.push(
+    { id: id(), contacto_id: valeria.id, canal: 'instagram', no_leidos: 1, ultimo_entrante: hace(0, 0.3), mensajes: [
+      m('in', 'Hola! Vi su post de la mudanza en Costa del Este 😍 ¿cuánto sale algo así?', 0.8),
+      m('out', saludo, 0.79, 'bot', { botones: MENU }),
+      m('in', 'Cotizar una mudanza', 0.7, '', { tipo: 'interactive' }),
+      m('out', 'Con gusto. Cuéntanos qué vas a mudar, desde dónde, hacia dónde y para qué fecha. Te respondemos con el precio en minutos.', 0.69, 'bot'),
+      m('in', 'Un apartamento de 1 recámara, de Obarrio a Costa del Este, a fin de mes', 0.3),
+    ] },
+    { id: id(), contacto_id: roberto.id, canal: 'messenger', no_leidos: 0, ultimo_entrante: hace(0, 4.5), mensajes: [
+      m('in', 'Buenas, ¿hacen acarreos a Chorrera?', 5),
+      m('out', saludo, 4.99, 'bot', { botones: MENU }),
+      m('in', 'Zonas que cubrimos', 4.9, '', { tipo: 'interactive' }),
+      m('out', 'Cubrimos toda la ciudad de Panamá, Panamá Oeste (Arraiján y La Chorrera) y viajes al interior con cita.', 4.89, 'bot'),
+      m('in', 'Perfecto, ¿y para este sábado tienen espacio?', 4.5),
+    ] },
+  );
+  datos.actividad.push(
+    { id: id(), tipo: 'instagram', titulo: 'Nuevo cliente desde Instagram', detalle: 'Valeria Pinzón', fecha: hace(0, 0.8) },
+    { id: id(), tipo: 'messenger', titulo: 'Nuevo cliente desde Messenger', detalle: 'Roberto Arosemena', fecha: hace(0, 5) },
+  );
+  datos.canales = [...(datos.canales ?? []).filter(c => !['instagram', 'messenger'].includes(c.canal)),
+    { canal: 'instagram', activo: true, nombre: '@acarreosdemo', ajustes: { pagina_nombre: 'Acarreos Demo' } },
+    { canal: 'messenger', activo: true, nombre: 'Acarreos Demo', ajustes: { pagina_nombre: 'Acarreos Demo' } },
+  ];
 }
 
 /** Demostración: un chat que llegó por la burbuja de la página web y otro por Telegram (con su bot y una persona). */
@@ -312,6 +350,7 @@ function cargarDemo() {
   if (!D.ejemplo_comprobante) { ejemploComprobante(D); guardar(); }
   // datos guardados antes de los canales (chat de la página y Telegram): se agregan sus chats de ejemplo
   if (!D.ejemplo_canales) { D.conversaciones.forEach(c => { c.canal ??= 'whatsapp'; }); ejemploCanales(D); guardar(); }
+  if (!D.ejemplo_meta) { ejemploMeta(D); guardar(); }
   revisarSinRespuesta();
   return D;
 }
@@ -903,6 +942,19 @@ export async function ajustarCanal(accion, datos = {}) {
   if (!r.ok) return { error: r.error || 'No se pudo guardar. Inténtalo otra vez.' };
   D.canales = r.canales ?? D.canales;
   return { ok: true, bot: r.bot };
+}
+/**
+ * Conectar Messenger o Instagram (función «canales», meta_conectar): con el code de la ventana de Meta, o con la
+ * página elegida ({ eleccion, pagina }). Devuelve { ok, conectado }, { elegir: [{ id, nombre, instagram }], eleccion }
+ * (tiene varias páginas: que elija) o { error }.
+ */
+export async function conectarMeta(canal, datos) {
+  if (modo !== 'real') return { error: 'En la demostración no se conecta nada de verdad. Crea tu cuenta para conectar tus canales.' };
+  const r = await llamar('canales', { accion: 'meta_conectar', canal, ...datos });
+  if (r.elegir) return { elegir: r.elegir, eleccion: r.eleccion };
+  if (!r.ok) return { error: r.error || 'No se pudo conectar. Inténtalo otra vez.' };
+  D.canales = r.canales ?? D.canales;
+  return { ok: true, conectado: r.conectado };
 }
 /** Las formas de pago en un texto para WhatsApp (bot y recordatorios de cobro). Vacío si no hay. */
 export const textoPagos = () => D.pagos.length ? 'Formas de pago:\n' + D.pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
