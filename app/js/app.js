@@ -835,6 +835,7 @@ V.bot = () => flujo.vista();
 V.ajustes = () => {
   const N = db.negocio();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
+    ${tarjetasCanales()}
     <div class="ajustes2">
       <div class="ajustes2__col">
       <section class="caja ajustes2__negocio"><h4>Tu negocio</h4><form class="form-ajustes" id="form-negocio">
@@ -854,8 +855,6 @@ V.ajustes = () => {
         : `<section class="caja"><h4>Datos de demostración</h4><p class="tenue">Vuelve a cargar los datos de ejemplo. Se borra lo que hayas agregado en este navegador.</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
       </div>
       <div class="ajustes2__col">
-        <div class="ajustes2__wa">${cajaWhatsApp(N)}</div>
-        ${cajaCanales()}
       <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--pronto">Próximamente</span></h4>
         <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p></section>
       <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--pronto">Próximamente</span></h4>
@@ -939,101 +938,262 @@ const PLATAFORMAS = [
   ['otra', 'Otra o me la hizo alguien', null, ''],
 ];
 
-/** Ajustes → más canales en la bandeja: chat de la página web y Telegram (Instagram, Messenger y correo, pronto). */
-function cajaCanales() {
-  const real = db.enModoReal(), N = db.negocio();
-  const web = db.canalNegocio('web'), tg = db.canalNegocio('telegram');
-  const webActivo = !!web?.activo;
-  const aj = web?.ajustes ?? {};
-
-  // ---------------- chat de la página web
-  let cuerpoWeb;
-  if (!webActivo) {
-    cuerpoWeb = `<button type="button" class="btn btn--verde" id="activar-chat"${real ? '' : ' disabled'}>${I.globo} ${web ? 'Encender el chat' : 'Crear mi chat'}</button>`;
-  } else {
-    const codigo = codigoChatWeb(web.clave_publica);
-    const enlace = enlaceChat(real ? web.clave_publica : 'demo');
-    const instalado = aj.visto?.host
-      ? `<p class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Ya está en tu página <b>${esc(aj.visto.host)}</b> · ${haceCuanto(aj.visto.fecha)}</span></p>`
-      : `<p class="canal-aj__estado">${I.reloj}<span>Todavía no lo vemos en tu página. Cuando lo pegues, abre tu página una vez y aquí aparece la palomita.</span>
-          ${real ? '<button type="button" class="enlace-btn" id="revisar-chat">Ya lo pegué, revisar</button>' : ''}</p>`;
-    const pasos = PLATAFORMAS.map(([id, nombre, lista, nota]) => `<div class="canal-aj__pasos" data-pasos="${id}"${plataformaChat === id ? '' : ' hidden'}>
-        ${lista ? `<ol class="pasos-conectar">${lista.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}`
-          : `<p>Mándale el código a quien te hizo la página: solo tiene que pegarlo antes de <code>&lt;/body&gt;</code> en todas las páginas.</p>
-             <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hola, ¿me ayudas a poner el chat de Enlaza Studio en mi página? Solo hay que pegar este código justo antes de </body>, en todas las páginas:\n\n${codigo}`)}">${I.wa} Mandárselo por WhatsApp</a></div>`}
-      </div>`).join('');
-    cuerpoWeb = `${instalado}
-      <p class="canal-aj__paso"><b>1.</b> ¿Con qué está hecha tu página?</p>
-      <div class="canal-aj__plataformas" role="group" aria-label="Con qué está hecha tu página">
-        ${PLATAFORMAS.map(([id, nombre]) => `<button type="button" data-plataforma="${id}" aria-pressed="${plataformaChat === id}">${esc(nombre)}</button>`).join('')}
-      </div>
-      ${pasos}
-      <p class="canal-aj__paso"><b>2.</b> Este es tu código${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
-      <textarea class="canal-aj__codigo mono" id="codigo-chat" readonly rows="3" aria-label="Código del chat para tu página">${esc(codigo)}</textarea>
-      <div class="canal-aj__botones">
-        <button type="button" class="btn btn--tinta btn--mini" id="copiar-chat">Copiar el código</button>
-        <button type="button" class="btn btn--suave btn--mini" id="probar-chat" title="La burbuja aparece aquí abajo a la derecha, como la verán tus clientes">Probarlo aquí</button>
-        ${real ? '<button type="button" class="btn btn--suave btn--mini" id="apagar-chat">Apagar</button>' : ''}
-      </div>
-      <div class="canal-aj__enlace">
-        <p><b>¿No tienes página o no te deja pegar código?</b> Tu chat también tiene su propio enlace. Ponlo en tu Instagram, en Google, en tus tarjetas o en un código QR.</p>
-        <code class="mono">${esc(enlace)}</code>
-        <div class="canal-aj__botones">${botonCopiar(enlace, 'Copiar el enlace')}<a class="btn btn--suave btn--mini" href="${esc(enlace)}" target="_blank" rel="noopener">Abrir</a></div>
-      </div>
-      ${real ? `<details class="canal-aj__mas"><summary>Más opciones</summary><form id="form-chat-web" class="form-ajustes">
-        ${campo('Mensaje de bienvenida', `<input name="bienvenida" maxlength="300" value="${esc(aj.bienvenida || '')}" placeholder="¡Hola! 👋 Escríbenos y te respondemos por aquí.">`)}
-        ${campo('Solo en estas páginas (opcional)', `<input name="dominios" value="${esc((aj.dominios || []).join(', '))}" placeholder="minegocio.com">`)}
-        <p class="nota">Con tu dominio puesto, el chat solo funciona en tu página (nadie lo puede copiar en otra). Tu enlace directo sigue funcionando.</p>
-        <button class="btn btn--tinta btn--mini">Guardar</button></form></details>` : ''}
-      ${(() => { const api = datosApiChat(web.clave_publica); return `<details class="canal-aj__mas" id="api-chat"><summary>¿Tienes programador? Conéctalo tú mismo</summary>
-        <p class="tenue">Si tu página tiene su propio diseño de chat, tu programador puede usar nuestra API en vez de la burbuja. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
-        <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div>
-          <div><dt>Clave del chat</dt><dd><code class="mono">${esc(api.clave)}</code></dd></div></dl>
-        <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="6" aria-label="Ejemplo de la API del chat">${esc(ejemploApiChat(api))}</textarea>
-        <div class="canal-aj__botones">
-          <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa con tus datos, para mandársela a tu programador">Copiar la guía para tu programador</button>
-          <button type="button" class="btn btn--suave btn--mini" id="descargar-guia">Descargar la guía</button>
-          <button type="button" class="btn btn--suave btn--mini" id="copiar-ejemplo">Copiar el ejemplo</button>
-        </div></details>`; })()}`;
+/** Ajustes → Canales: una tarjeta por canal (estado y un botón); el botón abre la ventana con los pasos de ese canal. */
+const ORDEN_CANALES = ['whatsapp', 'web', 'telegram', 'instagram', 'messenger', 'correo'];
+const DESC_CANAL = {
+  whatsapp: 'Tu número de siempre: lo sigues usando en tu celular.',
+  web: 'Una burbuja de chat en tu página, o un enlace directo.',
+  telegram: 'Un bot de Telegram con el nombre de tu negocio.',
+  instagram: 'Los mensajes directos de tu Instagram.',
+  messenger: 'Los mensajes de tu página de Facebook.',
+  correo: 'Los correos de tus clientes, en la misma bandeja.',
+};
+/** El estado de un canal para su tarjeta: pill (texto y tono), detalle y botón. */
+function estadoCanal(id) {
+  const N = db.negocio(), real = db.enModoReal();
+  if (db.CANALES[id].pronto) return { pill: ['Próximamente', 'pronto'], detalle: DESC_CANAL[id], boton: null };
+  if (id === 'whatsapp') {
+    return N.whatsapp_conectado
+      ? { pill: ['Conectado', 'ok'], detalle: N.whatsapp_numero ? telTexto(N.whatsapp_numero) : 'Tu número está conectado.', boton: ['Administrar', 'suave'] }
+      : { pill: real && !metaListo() ? ['Muy pronto', 'pronto'] : ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
   }
-  const cajaWeb = `<div class="canal-aj" id="canal-web">
-      <div class="canal-aj__cab">${marcaCanal({ id: 'web', ...db.CANALES.web })}<b>Chat de tu página web</b>
-        ${webActivo ? '<span class="pill pill--pagado">Encendido</span>' : web ? '<span class="pill">Apagado</span>' : ''}</div>
-      <p class="tenue">Una burbuja de chat en tu página. Lo que te escriban llega aquí a Conversaciones y el bot contesta igual que en WhatsApp.</p>
-      ${cuerpoWeb}
-    </div>`;
+  if (id === 'web') {
+    const w = db.canalNegocio('web');
+    if (!w) return { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
+    if (!w.activo) return { pill: ['Apagado', ''], detalle: 'La burbuja no aparece en tu página.', boton: ['Encender', 'verde'] };
+    const visto = w.ajustes?.visto;
+    return visto ? { pill: ['En tu página', 'ok'], detalle: `${visto.host} · ${haceCuanto(visto.fecha)}`, boton: ['Administrar', 'suave'] }
+      : { pill: ['Falta pegarlo', 'aviso'], detalle: 'Encendido: falta ponerlo en tu página (o usa tu enlace).', boton: ['Ver los pasos', 'tinta'] };
+  }
+  const tg = db.canalNegocio('telegram');
+  return tg?.activo ? { pill: ['Conectado', 'ok'], detalle: tg.nombre || 'Tu bot está conectado.', boton: ['Administrar', 'suave'] }
+    : { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
+}
+function tarjetasCanales() {
+  const tarjetas = ORDEN_CANALES.map(id => {
+    const k = { id, ...db.CANALES[id] }, e = estadoCanal(id);
+    return `<article class="canal-tj${k.pronto ? ' canal-tj--pronto' : ''}">
+        <div class="canal-tj__cab">${marcaCanal(k, 'canal-marca--grande')}<span class="pill canal-tj__pill${e.pill[1] ? ' canal-tj__pill--' + e.pill[1] : ''}">${e.pill[0]}</span></div>
+        <b>${esc(k.nombre)}</b><p>${esc(e.detalle)}</p>
+        ${e.boton ? `<button type="button" class="btn btn--mini btn--${e.boton[1]}" data-abrir-canal="${id}">${e.boton[0]}</button>`
+          : '<span class="canal-tj__luego">Te avisamos cuando esté listo</span>'}
+      </article>`;
+  }).join('');
+  return `<section class="caja canales-aj"><h4>${I.chat} Canales <small>Todos tus mensajes llegan a Conversaciones, con el mismo bot y la misma ficha del cliente</small></h4>
+      <div class="canales-aj__grid">${tarjetas}</div>
+      <p class="nota">Instagram y Messenger necesitan una aprobación de Meta; te avisamos cuando estén listos.</p></section>`;
+}
 
-  // ---------------- Telegram
+/** Lo que va en la ventana del chat de la página (encendido: estado, pasos, código, enlace y opciones). */
+function contenidoWeb() {
+  const real = db.enModoReal();
+  const web = db.canalNegocio('web');
+  const aj = web?.ajustes ?? {};
+  if (!web?.activo) {
+    return `<p>Una burbuja de chat en tu página. Lo que te escriban llega a Conversaciones y el bot contesta igual que en WhatsApp.</p>
+      <button type="button" class="btn btn--verde" id="activar-chat"${real ? '' : ' disabled'}>${I.globo} ${web ? 'Encender el chat' : 'Crear mi chat'}</button>
+      ${real ? '' : '<p class="nota">En la demostración no se crea un chat real.</p>'}`;
+  }
+  const codigo = codigoChatWeb(web.clave_publica);
+  const enlace = enlaceChat(real ? web.clave_publica : 'demo');
+  const instalado = aj.visto?.host
+    ? `<p class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Ya está en tu página <b>${esc(aj.visto.host)}</b> · ${haceCuanto(aj.visto.fecha)}</span></p>`
+    : `<p class="canal-aj__estado">${I.reloj}<span>Todavía no lo vemos en tu página. Cuando lo pegues, abre tu página una vez y aquí aparece la palomita.</span>
+        ${real ? '<button type="button" class="enlace-btn" id="revisar-chat">Ya lo pegué, revisar</button>' : ''}</p>`;
+  const pasos = PLATAFORMAS.map(([id, , lista, nota]) => `<div class="canal-aj__pasos" data-pasos="${id}"${plataformaChat === id ? '' : ' hidden'}>
+      ${lista ? `<ol class="pasos-conectar">${lista.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}`
+        : `<p>Mándale el código a quien te hizo la página: solo tiene que pegarlo antes de <code>&lt;/body&gt;</code> en todas las páginas.</p>
+           <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hola, ¿me ayudas a poner el chat de Enlaza Studio en mi página? Solo hay que pegar este código justo antes de </body>, en todas las páginas:\n\n${codigo}`)}">${I.wa} Mandárselo por WhatsApp</a></div>`}
+    </div>`).join('');
+  return `${instalado}
+    <div class="ventana-canal__dos">
+      <div class="ventana-canal__paso"><p class="canal-aj__paso"><b>1.</b> ¿Con qué está hecha tu página?</p>
+        <div class="canal-aj__plataformas" role="group" aria-label="Con qué está hecha tu página">
+          ${PLATAFORMAS.map(([id, nombre]) => `<button type="button" data-plataforma="${id}" aria-pressed="${plataformaChat === id}">${esc(nombre)}</button>`).join('')}
+        </div>${pasos}</div>
+      <div class="ventana-canal__paso"><p class="canal-aj__paso"><b>2.</b> Copia tu código${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
+        <textarea class="canal-aj__codigo mono" id="codigo-chat" readonly rows="3" aria-label="Código del chat para tu página">${esc(codigo)}</textarea>
+        <div class="canal-aj__botones">
+          <button type="button" class="btn btn--tinta btn--mini" id="copiar-chat">Copiar el código</button>
+          <button type="button" class="btn btn--suave btn--mini" id="probar-chat" title="La burbuja aparece abajo a la derecha, como la verán tus clientes">Probarlo aquí</button>
+        </div></div>
+    </div>
+    <div class="canal-aj__enlace">
+      <p><b>¿No tienes página o no te deja pegar código?</b> Tu chat también tiene su propio enlace. Ponlo en tu Instagram, en Google, en tus tarjetas o en un código QR.</p>
+      <code class="mono">${esc(enlace)}</code>
+      <div class="canal-aj__botones">${botonCopiar(enlace, 'Copiar el enlace')}<a class="btn btn--suave btn--mini" href="${esc(enlace)}" target="_blank" rel="noopener">Abrir</a></div>
+    </div>
+    ${real ? `<details class="canal-aj__mas"><summary>Más opciones</summary><form id="form-chat-web" class="form-ajustes">
+      ${campo('Mensaje de bienvenida', `<input name="bienvenida" maxlength="300" value="${esc(aj.bienvenida || '')}" placeholder="¡Hola! 👋 Escríbenos y te respondemos por aquí.">`)}
+      ${campo('Solo en estas páginas (opcional)', `<input name="dominios" value="${esc((aj.dominios || []).join(', '))}" placeholder="minegocio.com">`)}
+      <p class="nota">Con tu dominio puesto, el chat solo funciona en tu página (nadie lo puede copiar en otra). Tu enlace directo sigue funcionando.</p>
+      <div class="canal-aj__botones"><button class="btn btn--tinta btn--mini">Guardar</button><button type="button" class="btn btn--suave btn--mini" id="apagar-chat">Apagar el chat</button></div></form></details>` : ''}
+    ${(() => { const api = datosApiChat(web.clave_publica); return `<details class="canal-aj__mas" id="api-chat"><summary>¿Tienes programador? Conéctalo tú mismo</summary>
+      <p class="tenue">Si tu página tiene su propio diseño de chat, tu programador puede usar nuestra API en vez de la burbuja. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
+      <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div>
+        <div><dt>Clave del chat</dt><dd><code class="mono">${esc(api.clave)}</code></dd></div></dl>
+      <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="6" aria-label="Ejemplo de la API del chat">${esc(ejemploApiChat(api))}</textarea>
+      <div class="canal-aj__botones">
+        <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa con tus datos, para mandársela a tu programador">Copiar la guía para tu programador</button>
+        <button type="button" class="btn btn--suave btn--mini" id="descargar-guia">Descargar la guía</button>
+        <button type="button" class="btn btn--suave btn--mini" id="copiar-ejemplo">Copiar el ejemplo</button>
+      </div></details>`; })()}`;
+}
+
+/** Lo que va en la ventana de Telegram: los pasos para crear el bot, o el bot conectado con su enlace. */
+function contenidoTelegram() {
+  const real = db.enModoReal(), N = db.negocio();
+  const tg = db.canalNegocio('telegram');
   const usuario = /^@\w+$/.test(tg?.nombre || '') ? tg.nombre.slice(1) : '';
   const sugerido = usuarioSugerido(N.nombre);
-  const cajaTg = `<div class="canal-aj" id="canal-tg">
-      <div class="canal-aj__cab">${marcaCanal({ id: 'telegram', ...db.CANALES.telegram })}<b>Telegram</b>
-        ${tg?.activo ? '<span class="pill pill--pagado">Conectado</span>' : ''}</div>
-      ${tg?.activo ? `<p class="tenue">Tu bot <b>${esc(tg.nombre || '')}</b> está conectado. Lo que le escriban llega aquí y el bot contesta con tu menú.</p>
-          ${usuario ? `<div class="canal-aj__enlace"><p><b>Tu enlace de Telegram.</b> Ponlo en tu Instagram o en tu página para que te escriban por ahí.</p>
-            <code class="mono">t.me/${esc(usuario)}</code>
-            <div class="canal-aj__botones">${botonCopiar(`https://t.me/${usuario}`, 'Copiar el enlace')}${real ? `<a class="btn btn--suave btn--mini" href="https://t.me/${esc(usuario)}" target="_blank" rel="noopener">Abrir en Telegram</a>` : ''}</div></div>` : ''}
-          ${real ? '<div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="desconectar-tg">Desconectar</button></div>' : ''}`
-        : `<p class="tenue">Tus clientes te escriben a un bot de Telegram con el nombre de tu negocio. Se hace en 2 minutos desde tu celular:</p>
-          <ol class="pasos-conectar pasos-tg">
-            <li><span>Abre <b>@BotFather</b> en Telegram (es el oficial de Telegram para crear bots).</span><a class="btn btn--suave btn--mini" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a></li>
-            <li><span>Mándale este mensaje: <code>/newbot</code></span>${botonCopiar('/newbot')}</li>
-            <li><span>Te pide un nombre. Escribe el de tu negocio: <b>${esc(N.nombre)}</b></span>${botonCopiar(N.nombre)}</li>
-            <li><span>Te pide un usuario que termine en «bot», por ejemplo <code>${esc(sugerido)}</code>. Si ya existe, agrégale un número.</span>${botonCopiar(sugerido)}</li>
-            <li><span>Te responde con un mensaje largo. <b>Cópialo entero</b> y pégalo aquí:</span></li>
-          </ol>
-          <form id="form-tg" class="canal-aj__token"><textarea name="token" rows="3" autocomplete="off" spellcheck="false" placeholder="Pega aquí el mensaje de @BotFather" aria-label="Mensaje de @BotFather con el token de tu bot"${real ? ' required' : ' disabled'}></textarea>
-            <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${I.tg} Conectar</button></form>`}
-      ${real ? '<p class="nota" id="nota-tg" role="status"></p>' : '<p class="nota">En la demostración no se conecta un bot real. Crea tu cuenta para conectar el tuyo.</p>'}
-    </div>`;
+  const nota = real ? '<p class="nota" id="nota-tg" role="status"></p>' : '<p class="nota">En la demostración no se conecta un bot real. Crea tu cuenta para conectar el tuyo.</p>';
+  if (tg?.activo) {
+    return `<p>Tu bot <b>${esc(tg.nombre || '')}</b> está conectado. Lo que le escriban llega a Conversaciones y el bot contesta con tu menú.</p>
+      ${usuario ? `<div class="canal-aj__enlace"><p><b>Tu enlace de Telegram.</b> Ponlo en tu Instagram o en tu página para que te escriban por ahí.</p>
+        <code class="mono">t.me/${esc(usuario)}</code>
+        <div class="canal-aj__botones">${botonCopiar(`https://t.me/${usuario}`, 'Copiar el enlace')}${real ? `<a class="btn btn--suave btn--mini" href="https://t.me/${esc(usuario)}" target="_blank" rel="noopener">Abrir en Telegram</a>` : ''}</div></div>` : ''}
+      ${real ? '<div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="desconectar-tg">Desconectar</button></div>' : ''}${nota}`;
+  }
+  return `<p>Tus clientes te escriben a un bot de Telegram con el nombre de tu negocio. Se hace en 2 minutos desde tu celular:</p>
+    <ol class="pasos-conectar pasos-tg">
+      <li><span>Abre <b>@BotFather</b> en Telegram (es el oficial de Telegram para crear bots).</span><a class="btn btn--suave btn--mini" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a></li>
+      <li><span>Mándale este mensaje: <code>/newbot</code></span>${botonCopiar('/newbot')}</li>
+      <li><span>Te pide un nombre. Escribe el de tu negocio: <b>${esc(N.nombre)}</b></span>${botonCopiar(N.nombre)}</li>
+      <li><span>Te pide un usuario que termine en «bot», por ejemplo <code>${esc(sugerido)}</code>. Si ya existe, agrégale un número.</span>${botonCopiar(sugerido)}</li>
+      <li><span>Te responde con un mensaje largo. <b>Cópialo entero</b> y pégalo aquí:</span></li>
+    </ol>
+    <form id="form-tg" class="canal-aj__token"><textarea name="token" rows="3" autocomplete="off" spellcheck="false" placeholder="Pega aquí el mensaje de @BotFather" aria-label="Mensaje de @BotFather con el token de tu bot"${real ? ' required' : ' disabled'}></textarea>
+      <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${I.tg} Conectar</button></form>${nota}`;
+}
 
-  const pronto = ['instagram', 'messenger', 'correo'].map(k => `<span class="canal-aj__pronto">${marcaCanal({ id: k, ...db.CANALES[k] })}${esc(db.CANALES[k].nombre)}</span>`).join('');
-  return `<section class="caja caja--canales"><h4>${I.chat} Más canales en tu bandeja</h4>
-      <p class="tenue">Todos tus mensajes en Conversaciones, con el mismo bot y la misma ficha del cliente.</p>
-      ${cajaWeb}${cajaTg}
-      <div class="canal-aj canal-aj--pronto"><div class="canal-aj__cab">${pronto}<span class="pill pill--pronto">Próximamente</span></div>
-        <p class="nota">Instagram y Messenger necesitan una aprobación de Meta; te avisamos cuando estén listos.</p></div>
-    </section>`;
+/** Abre la ventana de un canal con sus pasos. */
+function abrirCanal(id) {
+  document.querySelector('dialog.ventana-canal')?.remove();
+  const k = { id, ...db.CANALES[id] };
+  const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram' }[id] || k.nombre;
+  const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : contenidoTelegram();
+  const d = document.createElement('dialog');
+  d.className = `dialogo ventana-canal ventana-canal--${id}`;
+  d.setAttribute('aria-label', titulo);
+  d.innerHTML = `<div class="ventana-canal__marco"><header class="ventana-canal__cab">${marcaCanal(k, 'canal-marca--grande')}<h3>${esc(titulo)}</h3>
+      <button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+    <div class="ventana-canal__cuerpo">${contenido}</div></div>`;
+  document.body.append(d);
+  d.showModal();
+  d.querySelector('[data-cerrar]').addEventListener('click', () => d.close());
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });   // tocar fuera la cierra
+  d.addEventListener('close', () => d.remove());
+  enlazarCanales(d);
+}
+
+/** Los botones de las tarjetas y de la ventana de cada canal (raiz: la página o la ventana abierta). */
+function enlazarCanales(raiz) {
+  const q = s => raiz.querySelector(s), qq = s => [...raiz.querySelectorAll(s)];
+  const ventana = raiz instanceof HTMLDialogElement ? raiz : null;
+  qq('[data-abrir-canal]').forEach(b => b.addEventListener('click', async () => {
+    const id = b.dataset.abrirCanal;
+    // el chat de la página se crea (o se enciende) al tocar Conectar: la ventana ya muestra los pasos
+    if (id === 'web' && db.enModoReal() && !db.canalNegocio('web')?.activo) {
+      b.disabled = true;
+      const r = await db.ajustarCanal('web_activar');
+      if (r.error) { b.disabled = false; return aviso(r.error, true); }
+      render();
+    }
+    abrirCanal(id);
+  }));
+
+  // reabrir: después de guardar, la ventana vuelve a abrirse con lo nuevo (la pantalla se dibuja de nuevo debajo)
+  const canalAccion = async (boton, accion, datos, listo, reabrir = '') => {
+    boton.disabled = true;
+    const r = await db.ajustarCanal(accion, datos);
+    if (r.error) { if (boton.isConnected) boton.disabled = false; const nota = q('#nota-tg'); if (accion.startsWith('telegram') && nota) nota.textContent = r.error; return aviso(r.error, true); }
+    ventana?.close();
+    aviso(typeof listo === 'function' ? listo(r) : listo); render();
+    if (reabrir) abrirCanal(reabrir);
+  };
+  q('#activar-chat')?.addEventListener('click', e => canalAccion(e.currentTarget, 'web_activar', {}, 'Chat encendido: sigue los pasos para ponerlo en tu página', 'web'));
+  q('#apagar-chat')?.addEventListener('click', e => { const b = e.currentTarget; ventana?.close(); dialogo('Apagar el chat de tu página', '<p>La burbuja deja de aparecer en tu página. Los chats que ya tienes se quedan en Conversaciones. Puedes encenderlo cuando quieras con el mismo código.</p>',
+    () => { canalAccion(b, 'web_apagar', {}, 'Chat de tu página apagado'); }, 'Apagar'); });
+  const copiarTexto = async (texto, listo) => {
+    try { await navigator.clipboard.writeText(texto); aviso(listo); }
+    catch (_) { aviso('No se pudo copiar. Selecciónalo y cópialo a mano.', true); }
+  };
+  q('#copiar-chat')?.addEventListener('click', () => copiarTexto(q('#codigo-chat').value, 'Código copiado. Pégalo en tu página antes de </body>'));
+  q('#copiar-ejemplo')?.addEventListener('click', () => copiarTexto(q('#ejemplo-api').value, 'Ejemplo copiado'));
+  qq('[data-copiar]').forEach(b => b.addEventListener('click', () => copiarTexto(b.dataset.copiar, 'Copiado')));
+  // ¿Con qué está hecha tu página? → los pasos de esa plataforma (sin volver a dibujar)
+  qq('[data-plataforma]').forEach(b => b.addEventListener('click', () => {
+    plataformaChat = plataformaChat === b.dataset.plataforma ? '' : b.dataset.plataforma;
+    qq('[data-plataforma]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plataforma === plataformaChat)));
+    qq('[data-pasos]').forEach(x => { x.hidden = x.dataset.pasos !== plataformaChat; });
+  }));
+  q('#revisar-chat')?.addEventListener('click', async e => {
+    e.currentTarget.disabled = true;
+    await db.recargarCanales();
+    const visto = db.canalNegocio('web')?.ajustes?.visto;
+    ventana?.close();
+    aviso(visto ? `¡Listo! Tu chat ya está en ${visto.host}` : 'Todavía no lo vemos. Abre tu página (con el código ya pegado) y vuelve a revisar.', !visto);
+    render();
+    abrirCanal('web');
+  });
+  const claveWeb = () => db.canalNegocio('web')?.clave_publica ?? '';
+  q('#copiar-guia')?.addEventListener('click', async () => {
+    try { await copiarTexto(await guiaApiChat(claveWeb()), 'Guía copiada: pégala en un correo o un WhatsApp para tu programador'); }
+    catch (e) { aviso(e.message, true); }
+  });
+  q('#descargar-guia')?.addEventListener('click', async () => {
+    try {
+      const texto = await guiaApiChat(claveWeb());
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'Guia del chat de Enlaza Studio.txt';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { aviso(e.message, true); }
+  });
+  q('#probar-chat')?.addEventListener('click', () => {
+    const plantilla = document.createElement('template'); plantilla.innerHTML = q('#codigo-chat').value.trim();
+    ventana?.close();   // la burbuja aparece abajo a la derecha de la pantalla
+    if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
+    const viejo = plantilla.content.querySelector('script'); if (!viejo) return;
+    const nuevo = document.createElement('script');
+    for (const a of viejo.attributes) nuevo.setAttribute(a.name, a.value);
+    document.body.append(nuevo);
+    aviso(db.enModoReal() ? 'Listo: escríbete desde la burbuja de abajo y mira cómo llega a Conversaciones' : 'Listo: prueba la burbuja de abajo a la derecha');
+  });
+  q('#form-chat-web')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    canalAccion(e.currentTarget.querySelector('button'), 'web_ajustes', { bienvenida: f.get('bienvenida'), dominios: f.get('dominios') }, 'Chat guardado', 'web');
+  });
+  q('#form-tg')?.addEventListener('submit', e => {
+    e.preventDefault();
+    // puede pegar el mensaje entero de @BotFather: el token se busca adentro (aquí y en el servidor)
+    const pegado = String(new FormData(e.currentTarget).get('token') || '');
+    const token = /\b\d{5,15}:[A-Za-z0-9_-]{30,60}\b/.exec(pegado)?.[0];
+    if (!token) { q('#nota-tg').textContent = 'No encontramos el token en lo que pegaste. Copia el mensaje completo que te mandó @BotFather (el que dice «Use this token…»).'; return; }
+    q('#nota-tg').textContent = 'Conectando tu bot…';
+    canalAccion(e.currentTarget.querySelector('button'), 'telegram_conectar', { token }, r => `Telegram conectado: ${r.bot || 'tu bot'}`, 'telegram');
+  });
+  q('#desconectar-tg')?.addEventListener('click', e => { const b = e.currentTarget; ventana?.close(); dialogo('Desconectar Telegram', '<p>Tu bot deja de recibir mensajes aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
+    () => { canalAccion(b, 'telegram_desconectar', {}, 'Telegram desconectado'); }, 'Desconectar'); });
+
+  const conectarWa = q('#conectar-wa');
+  if (conectarWa && !conectarWa.disabled) prepararMeta();
+  if (conectarWa && !conectarWa.disabled) conectarWa.addEventListener('click', async () => {
+    const nota = q('#nota-wa');
+    conectarWa.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
+    try {
+      const datos = await registroIntegrado();
+      nota.textContent = 'Conectando tu número… (puede tardar unos segundos)';
+      const r = await db.conectarWhatsApp(datos);
+      if (r.error) throw new Error(r.error);
+      ventana?.close();
+      aviso(`WhatsApp conectado: ${r.numero}`); render();
+    } catch (e) {
+      nota.textContent = e.message; conectarWa.disabled = false;
+    }
+  });
 }
 
 /** El enlace directo al chat (#/chat/<clave>): el chat a pantalla completa, sin entrar al portal. */
@@ -1610,98 +1770,8 @@ function enlazar(vista) {
     render();
   }));
 
-  // ---- Ajustes → canales: chat de la página web y Telegram
-  const canalAccion = async (boton, accion, datos, listo) => {
-    boton.disabled = true;
-    const r = await db.ajustarCanal(accion, datos);
-    if (r.error) { if (boton.isConnected) boton.disabled = false; const nota = $('#nota-tg'); if (accion.startsWith('telegram') && nota) nota.textContent = r.error; return aviso(r.error, true); }
-    aviso(typeof listo === 'function' ? listo(r) : listo); render();
-  };
-  $('#activar-chat')?.addEventListener('click', e => canalAccion(e.currentTarget, 'web_activar', {}, 'Chat encendido: copia el código y pégalo en tu página'));
-  $('#apagar-chat')?.addEventListener('click', e => { const b = e.currentTarget; dialogo('Apagar el chat de tu página', '<p>La burbuja deja de aparecer en tu página. Los chats que ya tienes se quedan en Conversaciones. Puedes encenderlo cuando quieras con el mismo código.</p>',
-    () => { canalAccion(b, 'web_apagar', {}, 'Chat de tu página apagado'); }, 'Apagar'); });
-  $('#copiar-chat')?.addEventListener('click', async () => {
-    const t = $('#codigo-chat');
-    try { await navigator.clipboard.writeText(t.value); } catch (_) { t.select(); document.execCommand('copy'); }
-    aviso('Código copiado. Pégalo en tu página antes de </body>');
-  });
-  // API del chat: el ejemplo y la guía para el programador (con la clave y la dirección del negocio)
-  const copiarTexto = async (texto, listo) => {
-    try { await navigator.clipboard.writeText(texto); aviso(listo); }
-    catch (_) { aviso('No se pudo copiar. Usa «Descargar la guía».', true); }
-  };
-  $('#copiar-ejemplo')?.addEventListener('click', () => copiarTexto($('#ejemplo-api').value, 'Ejemplo copiado'));
-  document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => copiarTexto(b.dataset.copiar, 'Copiado')));
-  // ¿Con qué está hecha tu página? → los pasos de esa plataforma (sin volver a dibujar la pantalla)
-  document.querySelectorAll('[data-plataforma]').forEach(b => b.addEventListener('click', () => {
-    plataformaChat = plataformaChat === b.dataset.plataforma ? '' : b.dataset.plataforma;
-    document.querySelectorAll('[data-plataforma]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plataforma === plataformaChat)));
-    document.querySelectorAll('[data-pasos]').forEach(x => { x.hidden = x.dataset.pasos !== plataformaChat; });
-  }));
-  $('#revisar-chat')?.addEventListener('click', async e => {
-    e.currentTarget.disabled = true;
-    await db.recargarCanales();
-    const visto = db.canalNegocio('web')?.ajustes?.visto;
-    aviso(visto ? `¡Listo! Tu chat ya está en ${visto.host}` : 'Todavía no lo vemos. Abre tu página (con el código ya pegado) y vuelve a revisar.', !visto);
-    render();
-  });
-  const claveWeb = () => db.canalNegocio('web')?.clave_publica ?? '';
-  $('#copiar-guia')?.addEventListener('click', async () => {
-    try { await copiarTexto(await guiaApiChat(claveWeb()), 'Guía copiada: pégala en un correo o un WhatsApp para tu programador'); }
-    catch (e) { aviso(e.message, true); }
-  });
-  $('#descargar-guia')?.addEventListener('click', async () => {
-    try {
-      const texto = await guiaApiChat(claveWeb());
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
-      a.download = 'Guia del chat de Enlaza Studio.txt';
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    } catch (e) { aviso(e.message, true); }
-  });
-  $('#probar-chat')?.addEventListener('click', () => {
-    if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
-    // el mismo código que va en la página del negocio, aquí mismo
-    const plantilla = document.createElement('template'); plantilla.innerHTML = $('#codigo-chat').value.trim();
-    const viejo = plantilla.content.querySelector('script'); if (!viejo) return;
-    const nuevo = document.createElement('script');
-    for (const a of viejo.attributes) nuevo.setAttribute(a.name, a.value);
-    document.body.append(nuevo);
-    aviso(db.enModoReal() ? 'Listo: escríbete desde la burbuja de abajo y mira cómo llega a Conversaciones' : 'Listo: prueba la burbuja de abajo a la derecha');
-  });
-  $('#form-chat-web')?.addEventListener('submit', e => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    canalAccion($('button', e.currentTarget), 'web_ajustes', { bienvenida: f.get('bienvenida'), dominios: f.get('dominios') }, 'Chat guardado');
-  });
-  $('#form-tg')?.addEventListener('submit', e => {
-    e.preventDefault();
-    // puede pegar el mensaje entero de @BotFather: el token se busca adentro (aquí y en el servidor)
-    const pegado = String(new FormData(e.currentTarget).get('token') || '');
-    const token = /\b\d{5,15}:[A-Za-z0-9_-]{30,60}\b/.exec(pegado)?.[0];
-    if (!token) { $('#nota-tg').textContent = 'No encontramos el token en lo que pegaste. Copia el mensaje completo que te mandó @BotFather (el que dice «Use this token…»).'; return; }
-    $('#nota-tg').textContent = 'Conectando tu bot…';
-    canalAccion($('button', e.currentTarget), 'telegram_conectar', { token }, r => `Telegram conectado: ${r.bot || 'tu bot'}`);
-  });
-  $('#desconectar-tg')?.addEventListener('click', e => { const b = e.currentTarget; dialogo('Desconectar Telegram', '<p>Tu bot deja de recibir mensajes aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
-    () => { canalAccion(b, 'telegram_desconectar', {}, 'Telegram desconectado'); }, 'Desconectar'); });
-
-  const conectarWa = $('#conectar-wa');
-  if (conectarWa && !conectarWa.disabled) prepararMeta();
-  if (conectarWa && !conectarWa.disabled) conectarWa.addEventListener('click', async () => {
-    const nota = $('#nota-wa');
-    conectarWa.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
-    try {
-      const datos = await registroIntegrado();
-      nota.textContent = 'Conectando tu número… (puede tardar unos segundos)';
-      const r = await db.conectarWhatsApp(datos);
-      if (r.error) throw new Error(r.error);
-      aviso(`WhatsApp conectado: ${r.numero}`); render();
-    } catch (e) {
-      nota.textContent = e.message; conectarWa.disabled = false;
-    }
-  });
+  // ---- Ajustes → Canales: las tarjetas (cada ventana enlaza sus botones al abrirse)
+  enlazarCanales(document);
 
   // ---- filtros de Clientes: nombre o teléfono, etapa y orden
   const filtroInput = $('#filtro-cli');
