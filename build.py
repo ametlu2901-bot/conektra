@@ -399,11 +399,12 @@ def pagina(T):
 if __name__ == "__main__":
     os.makedirs(os.path.join(RAIZ, "en"), exist_ok=True)
     # portada 3.0 (inicio.py + textos3.py); pagina() queda como referencia de la versión 2.0
-    # portada en español: la conversación (portada.py, dic 2026); en inglés sigue la 3.0 (inicio.py)
-    import portada
+    # portada en español: la oscura tipo plataforma (portada_oscura.py, dic 2026; portada.py queda como referencia);
+    # en inglés sigue la 3.0 (inicio.py)
+    import portada_oscura
     with open(os.path.join(RAIZ, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(portada.pagina(CONFIG, wa_link))
-    print("ok index.html (portada)")
+        f.write(portada_oscura.pagina(CONFIG, wa_link))
+    print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))
     print("ok en/index.html")
