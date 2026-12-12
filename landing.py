@@ -893,7 +893,7 @@ def generar_extra(raiz, cfg, wa_link):
         casa = pre + ("" if lang == "es" else "en/")
         wa = wa_link(T["wa_msg"])
         es = lang == "es"
-        fecha = "Última actualización: 26 de noviembre de 2026" if es else "Last updated: November 26, 2026"
+        fecha = P["fecha"]
         correo = "Escríbenos por WhatsApp o a" if es else "Message us on WhatsApp or email"
         bloques = "".join(f'<section class="doc__bloque"><h2>{t}</h2><p>{x}</p></section>' for t, x in P["bloques"])
         alternos = (("es", d + paginas.RUTAS["es"]["privacidad"]), ("en", d + paginas.RUTAS["en"]["privacidad"]))
