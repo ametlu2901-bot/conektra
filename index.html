@@ -313,6 +313,46 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
 .pie__abajo svg{width:16px;height:16px;color:#25d366}
 
 
+/* ===== acabado profesional (como las plataformas grandes): letra más fina, menos brillos, botones sobrios ===== */
+h1,h2,h3{font-weight:600;letter-spacing:-.025em}
+.titular{font-size:clamp(36px,5vw,62px);font-weight:500;letter-spacing:-.035em;line-height:1.08;max-width:none}
+@media (max-width:860px){.br-d{display:none}}
+.titular em{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--t)}
+.h1-seo{color:var(--t2);font-weight:500;font-size:14px}
+.hero__sub{font-size:18px;line-height:1.6;max-width:36em}
+.hero::before{background:radial-gradient(ellipse 70% 45% at 50% 108%,rgba(34,211,119,.16),transparent 70%),radial-gradient(ellipse 45% 40% at 88% 75%,rgba(80,90,220,.16),transparent 70%),radial-gradient(ellipse 45% 40% at 10% 78%,rgba(20,140,120,.14),transparent 70%)}
+.btn{min-height:42px;padding:0 18px;border-radius:9px;font-weight:500;font-size:15px}
+.btn--v{box-shadow:none}
+.btn--o{background:transparent}
+.btn:hover{transform:none}
+.insignia{background:rgba(255,255,255,.03);border-color:var(--linea)}
+.etiqueta,.etiqueta--vio{padding:6px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--t);background:rgba(255,255,255,.04);border:1px solid var(--linea2);box-shadow:none}
+.sec__cab h2,.pasos__izq h2{font-size:clamp(30px,3.3vw,42px);line-height:1.12}
+.partida__txt h2{font-size:clamp(28px,3vw,38px);line-height:1.12}
+.sec__cab p,.pasos__izq>p,.partida__txt p{font-size:17px}
+.captura{background:rgba(255,255,255,.06);box-shadow:0 0 0 1px var(--linea),0 50px 120px -40px rgba(34,211,119,.25)}
+.captura__tour{position:absolute;left:50%;top:58%;z-index:3;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:12px;width:min(430px,86%);padding:20px 22px;border-radius:14px;background:#fff;color:#0c1a14;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.75)}
+.captura__tour p{font-size:14.5px;line-height:1.45;color:#3b4842}
+.captura__tour p b{display:block;font-size:16px;color:#0c1a14;margin-bottom:2px}
+.captura__tour a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;border-radius:9px;background:#0c1a14;color:#fff;font-weight:500;font-size:14.5px}
+.captura__tour a:hover{background:#1b2c24}
+.captura__tour a svg{width:16px;height:16px}
+.con li{font-size:17px;font-weight:600;color:#7d8a84;opacity:1}
+.con li svg{color:#7d8a84}
+.con__yappy{filter:brightness(0) invert(1);opacity:.55;height:32px}
+.plan--dest{box-shadow:none}
+.razon span{box-shadow:none;background:rgba(34,211,119,.08);border-color:rgba(34,211,119,.22)}
+.fin h2{font-weight:500;letter-spacing:-.03em}
+.fin::before{opacity:.7}
+/* menú: a lo ancho arriba; al bajar se vuelve una barra flotante */
+.barra{top:0;margin-top:0;padding-top:10px;transition:padding .25s}
+.barra__in{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .25s,border-color .25s,box-shadow .25s}
+.barra--flota .barra__in{background:rgba(14,19,17,.82);border-color:var(--linea);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 30px -18px rgba(0,0,0,.9)}
+.barra__der .btn{min-height:34px;padding:0 14px;font-size:14px;border-radius:8px}
+.barra nav a{font-size:14.5px}
+@media (max-width:600px){.captura__tour{top:50%;padding:16px}.captura__tour p{font-size:13px}}
+
+
 .tel{position:relative;color:var(--ink);padding-top:58px}
 .tel__bisel{position:relative;background:#0a0c0b;border-radius:62px 62px 0 0;padding:13px 13px 0;box-shadow:inset 0 0 0 1.5px #4a514d,inset 0 0 0 4px #1d2220,0 0 0 2px #7d8781,0 0 0 3.5px #2b302d,0 -24px 80px rgba(0,0,0,.35)}
 .tel__btn{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#5d6661,#a9b2ad 45%,#4b524e)}
@@ -418,7 +458,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
   <section class="w hero">
     <a class="insignia" href="#ia"><b>Nuevo</b>Bot con IA que contesta como tú <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     <h1 class="h1-seo">Sistema para atender, cotizar y cobrar por WhatsApp en Panamá</h1>
-    <p class="titular">Tus clientes están en WhatsApp. <em>Que ninguno se te escape.</em></p>
+    <p class="titular">Tus clientes están en WhatsApp.<br class="br-d"> <em>Que ninguno se te escape.</em></p>
     <p class="hero__sub">Enlaza junta tus chats, tu bot, tus cotizaciones y tus cobros en un solo panel, con el mismo número de siempre. Hecho para negocios en Panamá.</p>
     <div class="hero__btns">
       <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a>
@@ -427,6 +467,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
     <p class="hero__nota"><span><i>✓</i>Conexión oficial con WhatsApp Business</span><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Sigues usando tu celular</span></p>
     <div class="captura">
       <img src="img/panel-conversaciones-1440.webp" srcset="img/panel-conversaciones-1440.webp 1440w, img/panel-conversaciones.webp 2880w" sizes="(max-width:1140px) 100vw, 1120px" width="1440" height="860" alt="Panel de Enlaza: lista de chats de WhatsApp, conversación con el bot y ficha del cliente con su cotización" fetchpriority="high">
+      <div class="captura__tour"><p><b>Pruébalo tú mismo, sin crear cuenta</b>Abre el panel con datos de ejemplo y toca todo lo que quieras.</p><a href="/app/">Abrir la demostración <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
       <div class="captura__chip chip-a" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10.5h19M6.5 15h3"/></svg></span><span><b>Pago recibido</b><small>Ana G. pagó $85 por Yappy</small></span></div>
       <div class="captura__chip chip-b" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span><b>La IA respondió</b><small>«Sí, abrimos hasta las 7:00 p. m.»</small></span></div>
     </div>
@@ -644,6 +685,12 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
       n.addEventListener('mouseleave', () => { l && l.classList.remove('activa'); n.classList.remove('activo'); });
     });
   }
+}
+{
+  // menú: flotante al bajar
+  const barra = document.querySelector('.barra');
+  const ver = () => barra.classList.toggle('barra--flota', scrollY > 24);
+  addEventListener('scroll', ver, { passive: true }); ver();
 }
 
 {
