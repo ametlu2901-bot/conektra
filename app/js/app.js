@@ -1821,6 +1821,10 @@ function enlazar(vista) {
         a.hidden = !ok; if (ok) vistos++;
       });
       $('.lista2__nada').hidden = vistos > 0;
+      // los números de Todos / Sin leer / Pendientes cuentan solo el canal elegido
+      const delCanal = $$('#lista-chats .conv2').filter(a => filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
+      const cuenta = { todos: delCanal.length, sinleer: delCanal.filter(a => a.dataset.sinleer === '1').length, responder: delCanal.filter(a => a.dataset.responder === '1').length };
+      $$('[data-filtro]').forEach(b => { const n = $('span', b); if (n) n.textContent = cuenta[b.dataset.filtro]; });
     };
     buscarChat.addEventListener('input', aplicar);
     $$('[data-filtro]').forEach(b => b.addEventListener('click', () => {
