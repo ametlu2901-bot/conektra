@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
 import * as db from './datos.js?v=41';
-import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=9';
+import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -1224,9 +1224,9 @@ function enlazarCanales(raiz) {
     const canal = conectarMeta.dataset.canal, nota = q('#nota-meta');
     conectarMeta.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
     try {
-      const { code } = await loginMensajes(canal);
+      const sesion = await loginMensajes(canal);
       nota.textContent = 'Conectando tu página…';
-      const r = await db.conectarMeta(canal, { code });
+      const r = await db.conectarMeta(canal, sesion);
       if (r.error) throw new Error(r.error);
       if (!r.elegir) return listoMeta(r);
       // varias páginas: que elija cuál

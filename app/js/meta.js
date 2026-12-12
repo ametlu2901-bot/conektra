@@ -45,8 +45,9 @@ export const prepararMeta = () => { if (metaListo() || mensajesListo('messenger'
 
 /**
  * «Conectar con Facebook» de Messenger e Instagram: la ventana oficial de Meta con la configuración de mensajes.
- * El dueño entra con su Facebook y marca su página (y su Instagram). Devuelve { code } (el servidor lo cambia por el
- * token: nunca pasa por el navegador) o lanza un Error con el motivo para mostrarlo.
+ * El dueño entra con su Facebook y marca su página (y su Instagram). Devuelve { access_token } (token de usuario de
+ * corta duración; el servidor comprueba con Meta que es de esta app y lo alarga) o lanza un Error con el motivo.
+ * (Con response_type 'code' Meta pide un redirect_uri que el SDK no expone y el servidor no puede cambiarlo.)
  */
 export async function loginMensajes(canal) {
   const FB = await cargarSdk();
@@ -56,9 +57,9 @@ export async function loginMensajes(canal) {
     const terminar = (error, datos) => { if (listo) return; listo = true; clearTimeout(limite); error ? mal(new Error(error)) : ok(datos); };
     // El callback de FB.login no puede ser async (el SDK lo rechaza).
     FB.login(r => {
-      if (!r?.authResponse?.code) return terminar('Cerraste la ventana de Meta antes de terminar. Puedes intentarlo otra vez cuando quieras.');
-      terminar(null, { code: r.authResponse.code });
-    }, { config_id: configDe(canal), response_type: 'code', override_default_response_type: true });
+      if (!r?.authResponse?.accessToken) return terminar('Cerraste la ventana de Meta antes de terminar. Puedes intentarlo otra vez cuando quieras.');
+      terminar(null, { access_token: r.authResponse.accessToken });
+    }, { config_id: configDe(canal) });
   });
 }
 
