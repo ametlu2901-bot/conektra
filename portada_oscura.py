@@ -230,7 +230,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
 /* IA */
 .ia{position:relative;border-radius:32px;padding:clamp(48px,6vw,80px) clamp(20px,4vw,56px) clamp(40px,5vw,64px);background:#0a0d0c;box-shadow:0 0 0 1px var(--linea);isolation:isolate;overflow:hidden}
 .ia::before{content:"";position:absolute;inset:-30% 10% auto;height:70%;z-index:-1;background:radial-gradient(ellipse 50% 60% at 50% 0%,rgba(139,108,255,.38),transparent 70%),radial-gradient(ellipse 40% 50% at 70% 10%,rgba(34,211,119,.22),transparent 70%);filter:blur(10px)}
-.ia__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px) minmax(0,1fr);gap:32px;align-items:center;margin-top:48px}
+.ia__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);gap:32px;align-items:center;margin-top:48px}
 .modo-card{padding:22px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid var(--linea)}
 .modo-card h3{font-size:20px;display:flex;align-items:center;gap:10px}
 .modo-card h3 small{font-size:11px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--vio);color:#fff}
@@ -242,8 +242,15 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
 .ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=menu],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=ia]{border-color:rgba(34,211,119,.45);background:rgba(34,211,119,.06);box-shadow:0 0 0 1px rgba(34,211,119,.18),0 20px 60px -30px rgba(34,211,119,.5)}
 .ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=ia],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=menu]{opacity:.55}
 .ia .tel__bisel{box-shadow:inset 0 0 0 1.5px #4a514d,inset 0 0 0 4px #1d2220,0 0 0 2px #7d8781,0 0 0 3.5px #2b302d,0 0 90px -10px rgba(139,108,255,.45)}
-.ia .tel__pant{height:560px;border-radius:50px}
-.ia .tel__bisel{border-radius:62px;padding:13px}
+.ia .tel__pant{height:660px;border-radius:46px}
+.ia .tel__bisel{border-radius:58px;padding:12px}
+.ia .op{font-size:13px;min-height:40px;padding:0 6px}
+.ia .tel__acc{gap:12px}
+.ia .tel__acc svg{width:20px;height:20px}
+.ia .tel__nom b{font-size:14px}
+.ia .tel__cab{gap:7px}
+.ia .m{font-size:14px}
+@media (max-width:600px){.ia .op{font-size:12px;padding:0 4px}.ia .tel__nom b{font-size:13px}.ia .tel__acc{gap:9px}.ia .tel__acc svg{width:18px;height:18px}.ia .tel__pant{height:620px}}
 .modo{background:rgba(255,255,255,.06)!important;border-color:var(--linea2)!important}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:56px}
 .tres h3{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.02em}
@@ -359,7 +366,7 @@ __TEL_CSS__
 @media (max-width:1100px){
   .barra nav{display:none}
   .ia__grid{grid-template-columns:minmax(0,1fr);justify-items:center}
-  .ia__grid .tel{order:-1;width:min(400px,100%)}
+  .ia__grid .tel{order:-1;width:min(330px,100%)}
   .ia__grid .modo-card{width:100%;max-width:560px}
   .cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pie__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
