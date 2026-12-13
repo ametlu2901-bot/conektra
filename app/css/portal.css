@@ -1829,6 +1829,12 @@ body { background: var(--fondo); }
 .canal-aj__cab .canal-marca svg { width: 14px; height: 14px; }
 .canal-aj > p { font-size: .86rem; }
 .canal-aj__paso { margin: 10px 0 6px; }
+.canal-aj__linea { display: grid; gap: 10px; padding: 14px; margin-bottom: 14px; border-radius: 14px; background: var(--fondo-2); box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.canal-aj__linea .canal-aj__paso { margin: 0; }
+.canal-aj__copiar { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.canal-aj__copiar code { flex: 1; min-width: 0; font-size: .8rem; line-height: 1.45; color: var(--tinta); word-break: break-all; user-select: all; }
+.canal-aj__copiar .btn { flex: none; min-width: 112px; }
+.canal-aj__linea .canal-aj__botones { margin: 0; }
 .canal-aj__codigo { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fondo-2); box-shadow: 0 0 0 1px var(--linea-2) inset; color: var(--tinta-2); font-size: .74rem; line-height: 1.5; resize: none; }
 .canal-aj__botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .canal-aj__mas { margin-top: 8px; font-size: .86rem; }
@@ -1903,6 +1909,6 @@ body.chat-suelto { background: #eef0ea; }
 .pasos-tg__botones { display: flex; flex-direction: column; gap: 6px; flex: none; }
 /* Messenger e Instagram: elegir la página de Facebook */
 .elegir-pagina { display: grid; gap: 8px; margin-top: 6px; }
-.elegir-pagina__op { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea-2) inset; text-align: left; cursor: pointer; font: inherit; }
+.elegir-pagina__op { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; text-align: left; cursor: pointer; font: inherit; }
 .elegir-pagina__op:hover { box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
 .elegir-pagina__op small { color: var(--gris); }

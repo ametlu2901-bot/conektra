@@ -1,10 +1,72 @@
 # Conectar tu página al chat de Enlaza Studio (guía para programadores)
 
-Con esta API tu página puede tener su propio chat (con tu diseño) y cada mensaje llega a la bandeja de
-**Conversaciones** de Enlaza Studio. Ahí el bot del negocio contesta solo (con su menú o con IA) y el equipo
-responde desde el panel.
+Cada mensaje llega a la bandeja de **Conversaciones** de Enlaza Studio. Ahí el bot del negocio contesta solo (con su
+menú o con IA) y el equipo responde desde el panel. Hay dos formas:
 
-¿No quieres programar nada? Usa la burbuja lista: es pegar una línea en tu página (Ajustes → Chat de tu página).
+1. **La burbuja lista** (lo normal): una línea, y si quieres, opciones en JSON y una API de JavaScript.
+2. **Tu propio chat** con la API HTTP (más abajo), si tu página tiene su propio diseño de chat.
+
+## 1. La burbuja: una línea
+
+Pégala justo antes de `</body>`, en todas las páginas (o en la plantilla que comparten):
+
+```html
+<script src="https://enlazastudio.com/w.js?c=CLAVE_DE_TU_CHAT" async></script>
+```
+
+También vale `data-clave="CLAVE_DE_TU_CHAT"` en lugar de `?c=`. Sirve igual en Google Tag Manager (etiqueta de
+HTML personalizado, activación en todas las páginas). No usa cookies ni librerías y todo va dentro de un Shadow DOM:
+no choca con tus estilos.
+
+### Opciones (JSON)
+
+Antes de la línea de la burbuja (todas son opcionales):
+
+```html
+<script>
+  window.EnlazaConfig = {
+    color: '#167a50',            // si no, el que eligió el negocio en el panel
+    posicion: 'izquierda',       // 'derecha' (por defecto) o 'izquierda'
+    saludo: '¡Hola! ¿En qué te ayudamos?',   // el mensaje de bienvenida (si no, el del panel)
+    texto: '¿Dudas? Escríbenos', // un globito junto al botón, hasta que el visitante escriba
+    idioma: 'en',                // textos de la burbuja en inglés ('es' por defecto)
+    alListo: (Enlaza) => {},     // se llama cuando la burbuja está lista
+  };
+</script>
+```
+
+Las mismas opciones sirven como atributos del script: `data-color`, `data-posicion`, `data-saludo`, `data-texto`,
+`data-idioma`.
+
+### API de JavaScript
+
+Cuando la burbuja está lista existe `window.Enlaza` (o úsala dentro de `alListo`):
+
+| | |
+|---|---|
+| `Enlaza.abrir()` / `Enlaza.cerrar()` / `Enlaza.alternar()` | Abre o cierra el chat, por ejemplo desde un botón tuyo |
+| `Enlaza.cliente({ nombre, telefono, correo })` | Datos del visitante (si ya inició sesión en tu página). El negocio los ve en su ficha. Viajan con su primer mensaje, o al momento si ya escribió. No reemplazan un nombre que el negocio ya le puso. |
+| `Enlaza.on(evento, fn)` / `Enlaza.off(evento, fn)` | Eventos: `'mensaje'` (llegó una respuesta del negocio o del bot: `{ texto, quien, fecha, botones }`), `'enviado'` (el visitante mandó algo: `{ texto }`), `'abierto'`, `'cerrado'` |
+
+```html
+<button onclick="Enlaza.abrir()">Escríbenos</button>
+<script>
+  window.EnlazaConfig = {
+    alListo: (Enlaza) => {
+      Enlaza.cliente({ nombre: 'Ana Pérez', telefono: '+507 6000-0000' });
+      Enlaza.on('mensaje', (m) => console.log('Respondieron:', m.texto));
+    },
+  };
+</script>
+<script src="https://enlazastudio.com/w.js?c=CLAVE_DE_TU_CHAT" async></script>
+```
+
+### Enlace directo
+
+Sin tocar la página: `https://enlazastudio.com/c/?CLAVE_DE_TU_CHAT` abre el chat a pantalla completa (para la bio de
+Instagram, Google, un QR).
+
+## 2. Tu propio chat (API HTTP)
 
 ## Los datos de tu negocio
 
@@ -67,6 +129,16 @@ Responde `{ "ok": true, "mensajes": [ … ] }`: el mensaje del visitante y lo qu
   Así llegan las respuestas que el equipo escribe desde el panel.
 
 Responde `{ "mensajes": [ … ] }`.
+
+### 4. `cliente` — datos del visitante (opcional)
+
+```json
+{ "accion": "cliente", "clave": "CLAVE_DE_TU_CHAT", "visitante": "…", "cliente": { "nombre": "Ana Pérez", "telefono": "+507 6000-0000", "correo": "ana@correo.com" } }
+```
+
+Solo sirve si el visitante ya escribió (antes, manda `cliente` junto con su primer `enviar`). El nombre reemplaza al
+«Visitante XXXX» del panel, pero no a uno que el negocio ya le puso; el teléfono se guarda si no tenía; el correo va a
+la nota de su ficha. Responde `{ "ok": true }`.
 
 ### Cada mensaje
 

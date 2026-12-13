@@ -888,18 +888,38 @@ function cajaWhatsApp(N) {
     <p class="nota" id="nota-wa" role="status">${nota}</p></section>`;
 }
 
-/** El código que el negocio pega en su página para la burbuja de chat (js/chat-web.js). */
+/** El código que el negocio pega en su página: una sola línea. w.js es la burbuja (js/chat-web.js) servida desde
+ *  la raíz de enlazastudio.com; la clave va en la dirección para que sirva igual en Google Tag Manager. */
+const SITIO = 'https://enlazastudio.com';
+const SERVIDOR_ENLAZA = 'https://rwbgrlpelywslphswcfd.supabase.co';   // el que w.js trae por defecto
+const claveVisible = clave => (db.enModoReal() ? clave : 'demo');
 function codigoChatWeb(clave) {
-  const src = new URL('js/chat-web.js', location.href.split('#')[0]).href;
-  return db.enModoReal()
-    ? `<script src="${src}" data-clave="${clave}" data-servidor="${db.urlServidor()}" async></script>`
-    : `<script src="${src}" data-demo="1" data-nombre="${db.negocio().nombre.replace(/"/g, '')}" async></script>`;
+  const otro = db.enModoReal() && db.urlServidor() !== SERVIDOR_ENLAZA ? ` data-servidor="${db.urlServidor()}"` : '';
+  return `<script src="${SITIO}/w.js?c=${claveVisible(clave)}"${otro} async></script>`;
 }
+/** Lo que se le manda al programador (o a quien hizo la página) por WhatsApp o correo. */
+const mensajeProgramador = codigo => `Hola, ¿me ayudas a poner el chat de Enlaza Studio en mi página? Es pegar esta línea justo antes de </body>, en todas las páginas:
+
+${codigo}
+
+Opciones (color, posición, abrirlo desde un botón propio, pasar el nombre del cliente): ${SITIO}/app/js/guia-api-chat.md`;
 
 // La API del chat (función chat-web), para quien tiene programador. Los valores de ejemplo de la guía
 // (js/guia-api-chat.md) se cambian por los del negocio al copiarla o descargarla.
 const API_EJEMPLO = { url: 'https://PROYECTO.supabase.co', clave: 'CLAVE_DE_TU_CHAT' };
 const datosApiChat = clave => (db.enModoReal() ? { url: db.urlServidor(), clave } : API_EJEMPLO);
+/** Las opciones de la burbuja en JavaScript (window.EnlazaConfig y window.Enlaza). */
+const ejemploJsChat = clave => `<script>
+  window.EnlazaConfig = {
+    color: '#167a50', posicion: 'derecha', saludo: '¡Hola! ¿En qué te ayudamos?', idioma: 'es',
+    // si el cliente ya inició sesión en tu página, el negocio ve su nombre en el chat
+    alListo: (Enlaza) => Enlaza.cliente({ nombre: 'Ana Pérez', telefono: '+507 6000-0000' }),
+  };
+</script>
+<script src="${SITIO}/w.js?c=${clave}" async></script>
+
+<!-- Abrir el chat desde un botón tuyo -->
+<button onclick="Enlaza.abrir()">Escríbenos</button>`;
 const ejemploApiChat = ({ url, clave }) => `// Mandar lo que escribió el visitante: la respuesta trae lo que contestó el bot
 fetch('${url}/functions/v1/chat-web', {
   method: 'POST',
@@ -907,14 +927,15 @@ fetch('${url}/functions/v1/chat-web', {
 }).then(r => r.json()).then(d => console.log(d.mensajes));`;
 /** La guía para programadores con los datos del negocio. */
 async function guiaApiChat(clave) {
-  const r = await fetch('js/guia-api-chat.md?v=1');
+  const r = await fetch('js/guia-api-chat.md?v=2');
   if (!r.ok) throw new Error('No se pudo cargar la guía. Revisa tu conexión.');
   const { url, clave: k } = datosApiChat(clave);
   return (await r.text()).replaceAll(API_EJEMPLO.url, url).replaceAll(API_EJEMPLO.clave, k);
 }
 
-/** El enlace directo al chat (sin página ni código): el portal lo abre a pantalla completa (chatSuelto). */
-const enlaceChat = clave => new URL(`#/chat/${clave}`, location.href.split('#')[0]).href;
+/** El enlace directo al chat (sin página ni código): enlazastudio.com/c/?CLAVE abre el chat a pantalla completa.
+ *  El de antes (app/#/chat/CLAVE, chatSuelto) sigue funcionando. */
+const enlaceChat = clave => `${SITIO}/c/?${clave}`;
 /** Un usuario de Telegram para sugerir: el nombre del negocio sin espacios ni acentos, terminado en «Bot». */
 function usuarioSugerido(nombre) {
   const base = String(nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
@@ -940,7 +961,13 @@ const PLATAFORMAS = [
     'Abre el archivo <b>theme.liquid</b> (en «Layout»).', 'Pega el código justo antes de <code>&lt;/body&gt;</code> y toca <b>Guardar</b>.'], ''],
   ['squarespace', 'Squarespace', ['Ve a <b>Configuración → Avanzado → Inyección de código</b> (en algunos planes: «Desarrollador»).',
     'Pega el código en <b>Pie de página</b> y toca <b>Guardar</b>.'], 'Necesita un plan de pago de Squarespace.'],
-  ['otra', 'Otra o me la hizo alguien', null, ''],
+  ['gtm', 'Google Tag Manager', ['En Tag Manager, ve a <b>Etiquetas → Nueva</b>.',
+    'En <b>Configuración de la etiqueta</b> elige <b>HTML personalizado</b> y pega el código.',
+    'En <b>Activación</b> elige <b>All Pages</b> (todas las páginas), guarda y toca <b>Enviar → Publicar</b>.'], ''],
+  ['html', 'HTML propio', ['Abre el archivo de tu página (por ejemplo <b>index.html</b>).',
+    'Pega el código justo antes de <code>&lt;/body&gt;</code>. Si tienes varias páginas, en todas (o en la plantilla que comparten).',
+    'Sube los cambios a tu hosting.'], ''],
+  ['otra', 'Me la hizo alguien', null, ''],
 ];
 
 /** Ajustes → Canales: una tarjeta por canal (estado y un botón); el botón abre la ventana con los pasos de ese canal. */
@@ -1014,22 +1041,24 @@ function contenidoWeb() {
         ${real ? '<button type="button" class="enlace-btn" id="revisar-chat">Ya lo pegué, revisar</button>' : ''}</p>`;
   const pasos = PLATAFORMAS.map(([id, , lista, nota]) => `<div class="canal-aj__pasos" data-pasos="${id}"${plataformaChat === id ? '' : ' hidden'}>
       ${lista ? `<ol class="pasos-conectar">${lista.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}`
-        : `<p>Mándale el código a quien te hizo la página: solo tiene que pegarlo antes de <code>&lt;/body&gt;</code> en todas las páginas.</p>
-           <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hola, ¿me ayudas a poner el chat de Enlaza Studio en mi página? Solo hay que pegar este código justo antes de </body>, en todas las páginas:\n\n${codigo}`)}">${I.wa} Mandárselo por WhatsApp</a></div>`}
+        : '<p>Mándale la línea a quien te hizo la página con los botones de arriba (WhatsApp o correo). Solo tiene que pegarla antes de <code>&lt;/body&gt;</code>.</p>'}
     </div>`).join('');
+  const msj = mensajeProgramador(codigo);
   return `${instalado}
-    <div class="ventana-canal__dos">
-      <div class="ventana-canal__paso"><p class="canal-aj__paso"><b>1.</b> ¿Con qué está hecha tu página?</p>
-        <div class="canal-aj__plataformas" role="group" aria-label="Con qué está hecha tu página">
-          ${PLATAFORMAS.map(([id, nombre]) => `<button type="button" data-plataforma="${id}" aria-pressed="${plataformaChat === id}">${esc(nombre)}</button>`).join('')}
-        </div>${pasos}</div>
-      <div class="ventana-canal__paso"><p class="canal-aj__paso"><b>2.</b> Copia tu código${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
-        <textarea class="canal-aj__codigo mono" id="codigo-chat" readonly rows="3" aria-label="Código del chat para tu página">${esc(codigo)}</textarea>
-        <div class="canal-aj__botones">
-          <button type="button" class="btn btn--tinta btn--mini" id="copiar-chat">Copiar el código</button>
-          <button type="button" class="btn btn--suave btn--mini" id="probar-chat" title="La burbuja aparece abajo a la derecha, como la verán tus clientes">Probarlo aquí</button>
-        </div></div>
+    <div class="canal-aj__linea">
+      <p class="canal-aj__paso"><b>1.</b> Copia esta línea${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
+      <div class="canal-aj__copiar"><code class="mono" id="codigo-chat">${esc(codigo)}</code>
+        <button type="button" class="btn btn--verde" id="copiar-chat">Copiar</button></div>
+      <div class="canal-aj__botones">
+        <a class="btn btn--suave btn--mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msj)}">${I.wa} Mandársela a mi programador</a>
+        <a class="btn btn--suave btn--mini" href="mailto:?subject=${encodeURIComponent('Chat de Enlaza Studio para la página')}&amp;body=${encodeURIComponent(msj)}">Por correo</a>
+        <button type="button" class="btn btn--suave btn--mini" id="probar-chat" title="La burbuja aparece abajo a la derecha, como la verán tus clientes">Probarlo aquí</button>
+      </div>
     </div>
+    <div class="ventana-canal__paso"><p class="canal-aj__paso"><b>2.</b> Pégala en tu página, antes de <code>&lt;/body&gt;</code>. ¿Con qué está hecha?</p>
+      <div class="canal-aj__plataformas" role="group" aria-label="Con qué está hecha tu página">
+        ${PLATAFORMAS.map(([id, nombre]) => `<button type="button" data-plataforma="${id}" aria-pressed="${plataformaChat === id}">${esc(nombre)}</button>`).join('')}
+      </div>${pasos}</div>
     <div class="canal-aj__enlace">
       <p><b>¿No tienes página o no te deja pegar código?</b> Tu chat también tiene su propio enlace. Ponlo en tu Instagram, en Google, en tus tarjetas o en un código QR.</p>
       <code class="mono">${esc(enlace)}</code>
@@ -1041,9 +1070,13 @@ function contenidoWeb() {
       <p class="nota">Con tu dominio puesto, el chat solo funciona en tu página (nadie lo puede copiar en otra). Tu enlace directo sigue funcionando.</p>
       <div class="canal-aj__botones"><button class="btn btn--tinta btn--mini">Guardar</button><button type="button" class="btn btn--suave btn--mini" id="apagar-chat">Apagar el chat</button></div></form></details>` : ''}
     ${(() => { const api = datosApiChat(web.clave_publica); return `<details class="canal-aj__mas" id="api-chat"><summary>¿Tienes programador? Conéctalo tú mismo</summary>
-      <p class="tenue">Si tu página tiene su propio diseño de chat, tu programador puede usar nuestra API en vez de la burbuja. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
+      <p class="tenue">Tu programador puede cambiar cómo se ve la burbuja o hacer su propio chat. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
       <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div>
         <div><dt>Clave del chat</dt><dd><code class="mono">${esc(api.clave)}</code></dd></div></dl>
+      <p class="canal-aj__paso"><b>Opciones de la burbuja (JavaScript):</b> color, posición, saludo, idioma, abrirla desde un botón propio (<code>Enlaza.abrir()</code>) y pasar los datos del cliente (<code>Enlaza.cliente()</code>).</p>
+      <textarea class="canal-aj__codigo mono" id="ejemplo-js" readonly rows="8" aria-label="Ejemplo de las opciones de la burbuja">${esc(ejemploJsChat(claveVisible(web.clave_publica)))}</textarea>
+      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="copiar-js">Copiar el ejemplo</button></div>
+      <p class="canal-aj__paso"><b>Tu propio chat (API):</b> si tu página tiene su propio diseño, mandas y lees los mensajes con esta dirección.</p>
       <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="6" aria-label="Ejemplo de la API del chat">${esc(ejemploApiChat(api))}</textarea>
       <div class="canal-aj__botones">
         <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa con tus datos, para mandársela a tu programador">Copiar la guía para tu programador</button>
@@ -1156,7 +1189,11 @@ function enlazarCanales(raiz) {
     try { await navigator.clipboard.writeText(texto); aviso(listo); }
     catch (_) { aviso('No se pudo copiar. Selecciónalo y cópialo a mano.', true); }
   };
-  q('#copiar-chat')?.addEventListener('click', () => copiarTexto(q('#codigo-chat').value, 'Código copiado. Pégalo en tu página antes de </body>'));
+  q('#copiar-chat')?.addEventListener('click', e => {
+    copiarTexto(q('#codigo-chat').textContent, 'Copiado. Pégalo en tu página antes de </body>');
+    const b = e.currentTarget; b.textContent = '¡Copiado! ✓'; setTimeout(() => { b.textContent = 'Copiar'; }, 2500);
+  });
+  q('#copiar-js')?.addEventListener('click', () => copiarTexto(q('#ejemplo-js').value, 'Ejemplo copiado'));
   q('#copiar-ejemplo')?.addEventListener('click', () => copiarTexto(q('#ejemplo-api').value, 'Ejemplo copiado'));
   qq('[data-copiar]').forEach(b => b.addEventListener('click', () => copiarTexto(b.dataset.copiar, 'Copiado')));
   // ¿Con qué está hecha tu página? → los pasos de esa plataforma (sin volver a dibujar)
@@ -1190,12 +1227,13 @@ function enlazarCanales(raiz) {
     } catch (e) { aviso(e.message, true); }
   });
   q('#probar-chat')?.addEventListener('click', () => {
-    const plantilla = document.createElement('template'); plantilla.innerHTML = q('#codigo-chat').value.trim();
     ventana?.close();   // la burbuja aparece abajo a la derecha de la pantalla
     if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
-    const viejo = plantilla.content.querySelector('script'); if (!viejo) return;
+    // la misma burbuja que w.js, servida desde el portal (así se prueba también antes de publicar)
     const nuevo = document.createElement('script');
-    for (const a of viejo.attributes) nuevo.setAttribute(a.name, a.value);
+    nuevo.src = 'js/chat-web.js?v=4';
+    if (db.enModoReal()) Object.assign(nuevo.dataset, { clave: claveWeb(), servidor: db.urlServidor() });
+    else Object.assign(nuevo.dataset, { demo: '1', nombre: db.negocio().nombre });
     document.body.append(nuevo);
     aviso(db.enModoReal() ? 'Listo: escríbete desde la burbuja de abajo y mira cómo llega a Conversaciones' : 'Listo: prueba la burbuja de abajo a la derecha');
   });
@@ -1272,7 +1310,7 @@ function chatSuelto(clave) {
   document.body.innerHTML = '<noscript>Este chat necesita JavaScript.</noscript>';
   document.title = 'Chat';
   const s = document.createElement('script');
-  s.src = 'js/chat-web.js?v=3';
+  s.src = 'js/chat-web.js?v=4';
   s.dataset.pantalla = 'completa';
   if (clave === 'demo' || !db.hayConexion()) Object.assign(s.dataset, { demo: '1', nombre: 'Acarreos Demo' });
   else Object.assign(s.dataset, { clave, servidor: db.urlServidor() });

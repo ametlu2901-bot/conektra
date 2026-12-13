@@ -46,7 +46,43 @@ def copiar_portal():
         shutil.copy2(os.path.join(PORTAL, "meta-callback.html"), destino)
     for carpeta in ("css", "js", "img"):
         shutil.copytree(os.path.join(PORTAL, carpeta), os.path.join(destino, carpeta))
+    # el chat de la página de los clientes: una línea corta (enlazastudio.com/w.js?c=CLAVE) y su enlace directo
+    shutil.copy2(os.path.join(PORTAL, "js", "chat-web.js"), os.path.join(RAIZ, "w.js"))
+    os.makedirs(os.path.join(RAIZ, "c"), exist_ok=True)
+    with open(os.path.join(RAIZ, "c", "index.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(CHAT_DIRECTO)
     return True
+
+
+# enlazastudio.com/c/?CLAVE: el chat de un negocio a pantalla completa (para la bio de Instagram, Google o un QR)
+CHAT_DIRECTO = """<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chat</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <style>html, body { margin: 0; height: 100%; background: #f4f5f1; font: 16px system-ui, sans-serif; } p { padding: 24px; }</style>
+</head>
+<body>
+  <noscript><p>Este chat necesita JavaScript.</p></noscript>
+  <script>
+    (function () {
+      var c = (location.search.slice(1).split('&')[0] || '').replace(/^c=/, '');
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(c)) {
+        document.body.innerHTML = '<p>Este enlace de chat no es válido. Pídele al negocio su enlace otra vez.</p>';
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = '/w.js'; s.async = true;
+      s.dataset.clave = c; s.dataset.pantalla = 'completa';
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
+"""
 
 
 def wa_link(texto):

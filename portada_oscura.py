@@ -651,8 +651,7 @@ def _chat_web(cfg):
     c = cfg.get("chat_web") or {}
     if not c.get("clave"):
         return ""
-    return (f'<script src="{cfg["dominio"]}app/js/chat-web.js" data-clave="{c["clave"]}" data-servidor="{c["servidor"]}" '
-            f'data-texto="¿Dudas? Escríbenos aquí" async></script>\n')
+    return f'<script src="{cfg["dominio"]}w.js?c={c["clave"]}" data-texto="¿Dudas? Escríbenos aquí" async></script>\n'
 
 
 def pagina(cfg, wa_link, noindex=False):

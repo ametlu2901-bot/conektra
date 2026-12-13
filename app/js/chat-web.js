@@ -1,24 +1,55 @@
 /* Burbuja de chat de Enlaza Studio para la página web de un negocio.
 
-   El negocio pega en su página (antes de </body>) el código que le da el portal en Ajustes → Chat de tu página:
-     <script src="https://enlazastudio.com/app/js/chat-web.js" data-clave="CLAVE" data-servidor="https://PROYECTO.supabase.co" async></script>
-   Los mensajes llegan a su bandeja de Conversaciones; el bot contesta igual que en WhatsApp y el negocio responde
-   desde el portal. Habla con la función chat-web (supabase/functions/chat-web).
+   Instalarla es pegar UNA línea antes de </body> (la da el portal en Ajustes → Canales → Chat de tu página):
+     <script src="https://enlazastudio.com/w.js" data-clave="CLAVE" async></script>
+   o, donde no se pueden poner atributos (por ejemplo Google Tag Manager):
+     <script src="https://enlazastudio.com/w.js?c=CLAVE" async></script>
+   Los mensajes llegan a la bandeja de Conversaciones del negocio; el bot contesta igual que en WhatsApp y el negocio
+   responde desde el portal. Habla con la función chat-web (supabase/functions/chat-web). Sigue funcionando el código
+   de antes (…/app/js/chat-web.js con data-servidor).
 
-   Opcionales: data-color="#167a50" (si no, el del portal), data-texto="¿Te ayudamos?" (globito junto al botón),
-   data-pantalla="completa" (el chat ocupa la pantalla, siempre abierto: es el enlace directo al chat del portal),
-   data-demo="1" (sin servidor: contesta un bot de ejemplo, para mostrarlo en la demostración).
+   Opciones (todas opcionales), en JSON antes del script o como data-* del script:
+     window.EnlazaConfig = {
+       clave: 'CLAVE',            // en lugar de data-clave
+       color: '#167a50',          // si no, el que eligió el negocio
+       posicion: 'izquierda',     // por defecto, derecha
+       saludo: '¡Hola!…',         // el mensaje de bienvenida (si no, el del negocio)
+       texto: '¿Te ayudamos?',    // globito junto al botón (data-texto)
+       idioma: 'en',              // textos de la burbuja en inglés (por defecto, español)
+       alListo: () => {…},        // se llama cuando la burbuja está lista
+     };
+   API para programadores (window.Enlaza, cuando la burbuja está lista):
+     Enlaza.abrir(), Enlaza.cerrar(), Enlaza.alternar()
+     Enlaza.cliente({ nombre, telefono, correo })   // datos del visitante (p. ej. si ya inició sesión en tu página)
+     Enlaza.on('mensaje' | 'enviado' | 'abierto' | 'cerrado', fn), Enlaza.off(evento, fn)
+   Otros data-*: data-pantalla="completa" (el chat ocupa la pantalla: el enlace directo del portal),
+   data-demo="1" (sin servidor: un bot de ejemplo para la demostración).
    Sin dependencias; todo dentro de un Shadow DOM para no chocar con los estilos de la página. */
 (() => {
-  const yo = document.currentScript;
+  // el script de la burbuja (si un gestor de etiquetas lo cargó sin currentScript, se busca por su dirección)
+  const yo = document.currentScript || [...document.scripts].reverse().find(s => /\/(w|chat-web)\.js(\?|$)/.test(s.src));
   if (!yo || window.__enlazaChat) return;
   window.__enlazaChat = true;
-  const clave = yo.dataset.clave || '';
-  const servidor = (yo.dataset.servidor || '').replace(/\/$/, '');
-  const demo = yo.dataset.demo === '1';
-  const completa = yo.dataset.pantalla === 'completa';
-  if (!demo && (!clave || !servidor)) { console.warn('[Enlaza] Falta data-clave o data-servidor en el código del chat.'); return; }
+  // ---------- opciones: window.EnlazaConfig > data-* del script > ?c= en la dirección del script ----------
+  const cfgPagina = (window.EnlazaConfig && typeof window.EnlazaConfig === 'object') ? window.EnlazaConfig : {};
+  const deUrl = (() => { try { return new URL(yo.src).searchParams; } catch (_) { return new URLSearchParams(); } })();
+  const opcion = (k, dato = k) => String(cfgPagina[k] ?? yo.dataset[dato] ?? deUrl.get(k) ?? '').trim();
+  const SERVIDOR = 'https://rwbgrlpelywslphswcfd.supabase.co';   // el de Enlaza Studio (el código corto no lo trae)
+  const clave = opcion('clave') || deUrl.get('c') || '';
+  const servidor = (opcion('servidor') || SERVIDOR).replace(/\/$/, '');
+  const demo = opcion('demo') === '1' || cfgPagina.demo === true || clave === 'demo';   // ?c=demo: la burbuja de ejemplo
+  const completa = opcion('pantalla') === 'completa';
+  const izquierda = opcion('posicion') === 'izquierda';
+  const ingles = opcion('idioma').toLowerCase().startsWith('en');
+  if (!demo && !clave) { console.warn('[Enlaza] Falta la clave del chat (data-clave="…" o ?c=…).'); return; }
   const URL_FN = `${servidor}/functions/v1/chat-web`;
+  const TX = ingles ? {
+    abrir: 'Open chat', cerrar: 'Close chat', sub: 'We reply right here', escribe: 'Type your message…', enviar: 'Send',
+    enviando: 'Sending…', fallo: 'Not sent', con: 'Chat with', hola: 'Hi! 👋 Write to us and we will reply right here.', error: 'Could not send. Try again.',
+  } : {
+    abrir: 'Abrir el chat', cerrar: 'Cerrar el chat', sub: 'Te respondemos por aquí', escribe: 'Escribe tu mensaje…', enviar: 'Enviar',
+    enviando: 'Enviando…', fallo: 'No se envió', con: 'Chat con', hola: '¡Hola! 👋 Escríbenos y te respondemos por aquí.', error: 'No se pudo enviar. Inténtalo otra vez.',
+  };
 
   // ---------- quién es el visitante (queda en su navegador; solo él ve su chat) ----------
   const LLAVE = 'enlaza-chat:' + (clave || 'demo');
@@ -30,23 +61,28 @@
   guardar({});
 
   // ---------- estado ----------
-  let abierto = false, nombre = yo.dataset.nombre || '', bienvenida = '¡Hola! 👋 Escríbenos y te respondemos por aquí.';
-  let color = /^#[0-9a-f]{6}$/i.test(yo.dataset.color || '') ? yo.dataset.color : '#167a50';
+  let abierto = false, nombre = opcion('nombre'), bienvenida = opcion('saludo') || TX.hola;
+  let color = /^#[0-9a-f]{6}$/i.test(opcion('color')) ? opcion('color') : '#167a50';
   let mensajes = [];          // { id, ref?, dir: 'in'|'out', quien, texto, fecha, botones?, estado? }
   let ultimaFecha = '';       // para pedir solo lo nuevo
   let sinLeer = 0, enviando = false, reloj = 0, apagado = false;
 
+  // ---------- eventos para la página (Enlaza.on) ----------
+  const oyentes = {};
+  const emitir = (ev, dato) => (oyentes[ev] || []).forEach(fn => { try { fn(dato); } catch (e) { console.error('[Enlaza]', e); } });
+
   async function llamar(cuerpo) {
     const r = await fetch(URL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave, visitante, ...cuerpo }) });
     const d = await r.json().catch(() => ({}));
-    if (r.status === 404 && d.codigo === 'apagado') { apagado = true; raiz.host.remove(); }
-    if (!r.ok) throw new Error(d.error || 'No se pudo enviar. Inténtalo otra vez.');
+    if (r.status === 404 && d.codigo === 'apagado') { apagado = true; host.remove(); }
+    if (!r.ok) throw new Error(d.error || TX.error);
     return d;
   }
 
   // ---------- dibujo ----------
   const host = document.createElement('div');
   host.id = 'enlaza-chat';
+  if (izquierda) host.classList.add('izq');
   const raiz = host.attachShadow({ mode: 'open' });
   raiz.innerHTML = `<style>
     :host { all: initial; }
@@ -58,10 +94,13 @@
     .globito { position: fixed; right: 88px; bottom: 32px; z-index: 2147483000; max-width: 230px; padding: 10px 14px; border-radius: 14px 14px 4px 14px; background: #fff; color: #0b1f18; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.14); cursor: pointer; }
     .panel { position: fixed; right: 20px; bottom: 92px; z-index: 2147483001; width: min(370px, calc(100vw - 24px)); height: min(560px, calc(100vh - 120px));
       background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.25); display: flex; flex-direction: column; overflow: hidden; }
+    /* a la izquierda (EnlazaConfig.posicion = 'izquierda') */
+    :host(.izq) .boton, :host(.izq) .panel { right: auto; left: 20px; }
+    :host(.izq) .globito { right: auto; left: 88px; border-radius: 14px 14px 14px 4px; }
     .panel[hidden], .globito[hidden], .contador[hidden] { display: none; }
-    @media (max-width: 480px) { .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
+    @media (max-width: 480px) { .panel, :host(.izq) .panel { right: 0; left: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
     /* enlace directo: el chat es la página (centrado en computadora, toda la pantalla en el celular) */
-    .panel.completa { left: 50%; right: auto; bottom: 0; top: 0; transform: translateX(-50%); width: min(640px, 100vw); height: 100dvh; border-radius: 0; box-shadow: 0 0 60px rgba(0,0,0,.12); }
+    .panel.completa, :host(.izq) .panel.completa { left: 50%; right: auto; bottom: 0; top: 0; transform: translateX(-50%); width: min(640px, 100vw); height: 100dvh; border-radius: 0; box-shadow: 0 0 60px rgba(0,0,0,.12); }
     .completa .cerrar { display: none; }
     .cab { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 16px; background: var(--c); color: #fff; }
     .cab b { flex: 1; font-size: 15px; } .cab small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
@@ -86,21 +125,21 @@
     .trampa { position: absolute; left: -9999px; }
   </style>
   <div class="globito" hidden></div>
-  <button class="boton" aria-label="Abrir el chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/></svg><span class="contador" hidden></span></button>
+  <button class="boton" aria-label="${TX.abrir}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/></svg><span class="contador" hidden></span></button>
   <section class="panel" role="dialog" aria-label="Chat" hidden>
-    <header class="cab"><b><span class="nombre">Chat</span><small>Te respondemos por aquí</small></b><button class="cerrar" aria-label="Cerrar el chat">×</button></header>
+    <header class="cab"><b><span class="nombre">Chat</span><small>${TX.sub}</small></b><button class="cerrar" aria-label="${TX.cerrar}">×</button></header>
     <div class="hilo" aria-live="polite"></div>
     <p class="error" role="alert" hidden></p>
     <form class="escribir"><input class="trampa" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <textarea rows="1" maxlength="2000" placeholder="Escribe tu mensaje…" aria-label="Mensaje"></textarea>
-      <button class="enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
-    <p class="pie">Chat con <a href="https://enlazastudio.com" target="_blank" rel="noopener">Enlaza Studio</a></p>
+      <textarea rows="1" maxlength="2000" placeholder="${TX.escribe}" aria-label="${TX.escribe}"></textarea>
+      <button class="enviar" aria-label="${TX.enviar}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
+    <p class="pie">${TX.con} <a href="https://enlazastudio.com" target="_blank" rel="noopener">Enlaza Studio</a></p>
   </section>`;
   const $ = s => raiz.querySelector(s);
   const pintarColor = () => host.style.setProperty('--c', color);
   pintarColor();
 
-  const hora = iso => new Date(iso).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' });
+  const hora = iso => new Date(iso).toLocaleTimeString(ingles ? 'en' : 'es', { hour: 'numeric', minute: '2-digit' });
   /** Dibuja el chat. Baja al último mensaje si ya estaba abajo o con alFinal (al abrirlo o al escribir); si el
    *  visitante está leyendo más arriba, se queda donde estaba. */
   function dibujar({ alFinal = false } = {}) {
@@ -115,7 +154,7 @@
     };
     nodo('m--out', bienvenida);
     mensajes.forEach(m => nodo(`m--${m.dir}${m.estado === 'fallo' ? ' m--fallo' : ''}`, m.texto,
-      m.estado === 'fallo' ? 'No se envió' : m.estado === 'enviando' ? 'Enviando…' : hora(m.fecha)));
+      m.estado === 'fallo' ? TX.fallo : m.estado === 'enviando' ? TX.enviando : hora(m.fecha)));
     // las opciones del último mensaje del negocio (si después el visitante no escribió nada)
     const ultimo = mensajes[mensajes.length - 1];
     if (ultimo && ultimo.dir === 'out' && ultimo.botones?.length) {
@@ -132,7 +171,7 @@
   }
 
   /** Junta lo que vino del servidor con lo que ya se ve (sin repetir: por id, o por ref si lo escribió aquí). */
-  function juntar(nuevos, { contar = true } = {}) {
+  function juntar(nuevos, { contar = true, avisar = true } = {}) {
     let llegaron = 0, cambio = false;
     for (const n of nuevos || []) {
       if (mensajes.some(m => m.id === n.id)) continue;
@@ -140,7 +179,7 @@
       const local = n.ref && mensajes.find(m => m.id === n.ref);
       if (local) { Object.assign(local, n, { estado: '' }); continue; }
       mensajes.push(n);
-      if (n.dir === 'out') llegaron++;
+      if (n.dir === 'out') { llegaron++; if (avisar) emitir('mensaje', { texto: n.texto, quien: n.quien, fecha: n.fecha, botones: n.botones ?? [] }); }
       if (n.fecha > ultimaFecha) ultimaFecha = n.fecha;
     }
     mensajes.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '') || (a.dir === 'in' ? -1 : 0) - (b.dir === 'in' ? -1 : 0));
@@ -151,9 +190,9 @@
     if (cambio) dibujar();
   }
 
-  async function traer() {
+  async function traer({ avisar = true } = {}) {
     if (demo || apagado || !guardado.hablo) return;
-    try { const d = await llamar({ accion: 'leer', ...(ultimaFecha ? { desde: ultimaFecha } : {}) }); juntar(d.mensajes, { contar: !!ultimaFecha }); }
+    try { const d = await llamar({ accion: 'leer', ...(ultimaFecha ? { desde: ultimaFecha } : {}) }); juntar(d.mensajes, { contar: !!ultimaFecha, avisar }); }
     catch (_) { /* sin red: se reintenta en el siguiente turno */ }
   }
   // cada 4 s con el chat abierto; cada 30 s cerrado (para el contador); nada con la pestaña escondida
@@ -162,6 +201,8 @@
     reloj = setTimeout(async () => { if (document.visibilityState === 'visible') await traer(); programar(); }, abierto ? 4000 : 30000);
   }
 
+  // datos del visitante que dio la página (Enlaza.cliente): viajan con su primer mensaje, o al momento si ya escribió
+  const clientePendiente = () => (guardado.cliente && !guardado.clienteEnviado ? { cliente: guardado.cliente } : {});
   async function mandar({ texto, boton } = {}) {
     texto = String(texto || '').trim();
     if (!texto || enviando) return;
@@ -171,7 +212,13 @@
     $('.error').hidden = true; enviando = true; $('.enviar').disabled = true; dibujar({ alFinal: true });
     try {
       if (demo) { await new Promise(r => setTimeout(r, 500)); juntar(respuestaDemo(id, texto, boton)); }
-      else { const d = await llamar({ accion: 'enviar', id, ...(boton ? { boton } : { texto }) }); juntar(d.mensajes); }
+      else {
+        const extra = clientePendiente();
+        const d = await llamar({ accion: 'enviar', id, ...(boton ? { boton } : { texto }), ...extra });
+        if (extra.cliente) guardar({ clienteEnviado: true });
+        juntar(d.mensajes);
+      }
+      emitir('enviado', { texto });
     } catch (e) {
       const m = mensajes.find(x => x.id === id); if (m) m.estado = 'fallo';
       $('.error').textContent = e.message; $('.error').hidden = false; dibujar();
@@ -189,14 +236,16 @@
     return [entra, { id: 'o' + ref, dir: 'out', quien: 'bot', fecha: t, ...r }];
   }
 
-  // ---------- eventos ----------
+  // ---------- abrir / cerrar ----------
   function abrir(si) {
+    if (abierto === si && !completa) return;
     abierto = si;
     $('.panel').hidden = !si; $('.globito').hidden = true;
-    $('.boton').setAttribute('aria-label', si ? 'Cerrar el chat' : 'Abrir el chat');
+    $('.boton').setAttribute('aria-label', si ? TX.cerrar : TX.abrir);
     if (si) { sinLeer = 0; dibujar({ alFinal: true }); $('textarea').focus(); traer(); }
     else dibujar();
     programar();
+    emitir(si ? 'abierto' : 'cerrado');
   }
   $('.boton').addEventListener('click', () => abrir(!abierto));
   $('.cerrar').addEventListener('click', () => abrir(false));
@@ -208,27 +257,51 @@
   $('.escribir').addEventListener('submit', e => { e.preventDefault(); const t = caja.value; if (!t.trim()) return; caja.value = ''; caja.style.height = 'auto'; mandar({ texto: t }); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && abierto) traer(); });
 
+  // ---------- API para la página: window.Enlaza ----------
+  const limpio = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+  window.Enlaza = {
+    version: 2,
+    abrir: () => abrir(true),
+    cerrar: () => abrir(false),
+    alternar: () => abrir(!abierto),
+    /** Datos del visitante (p. ej. si ya inició sesión en tu página): el negocio los ve en la ficha del cliente. */
+    cliente(datos = {}) {
+      const c = { ...(guardado.cliente || {}) };
+      if (datos.nombre) c.nombre = limpio(datos.nombre, 80);
+      if (datos.telefono) c.telefono = limpio(datos.telefono, 40);
+      if (datos.correo) c.correo = limpio(datos.correo, 120);
+      guardar({ cliente: c, clienteEnviado: false });
+      // si ya escribió, se mandan ahora; si no, con su primer mensaje
+      if (!demo && guardado.hablo) llamar({ accion: 'cliente', cliente: c }).then(() => guardar({ clienteEnviado: true })).catch(() => {});
+    },
+    on(ev, fn) { if (typeof fn === 'function') (oyentes[ev] ||= []).push(fn); return this; },
+    off(ev, fn) { oyentes[ev] = (oyentes[ev] || []).filter(x => x !== fn); return this; },
+  };
+
   // ---------- arranque ----------
   (document.body ? Promise.resolve() : new Promise(r => document.addEventListener('DOMContentLoaded', r))).then(async () => {
     document.body.append(host);
     if (!demo) {
       try {
         const cfg = await llamar({ accion: 'config' });
-        nombre = cfg.nombre || nombre; bienvenida = cfg.bienvenida || bienvenida;
-        if (!yo.dataset.color && cfg.color) { color = cfg.color; pintarColor(); }
+        nombre = cfg.nombre || nombre;
+        if (!opcion('saludo')) bienvenida = cfg.bienvenida || bienvenida;
+        if (!opcion('color') && cfg.color) { color = cfg.color; pintarColor(); }
       } catch (_) { if (apagado) return; }
     }
+    if (typeof cfgPagina.alListo === 'function') { try { cfgPagina.alListo(window.Enlaza); } catch (e) { console.error('[Enlaza]', e); } }
     if (completa) {
       // sin botón ni globito: el chat abierto ocupa la página
       $('.boton').hidden = true; $('.boton').style.display = 'none'; $('.panel').classList.add('completa');
-      document.title = nombre ? `Chat con ${nombre}` : 'Chat';
-      await traer();
+      document.title = nombre ? `${TX.con} ${nombre}` : 'Chat';
+      await traer({ avisar: false });
       abrir(true);
       return;
     }
-    if (yo.dataset.texto && !guardado.hablo) { const g = $('.globito'); g.textContent = yo.dataset.texto; g.hidden = false; }
+    const texto = opcion('texto');
+    if (texto && !guardado.hablo && !abierto) { const g = $('.globito'); g.textContent = texto; g.hidden = false; }
     dibujar();
-    await traer();
+    await traer({ avisar: false });
     programar();
   });
 })();
