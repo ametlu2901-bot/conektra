@@ -13,6 +13,10 @@ from iconos import I
 # el celular de prueba y su script se reutilizan tal cual de la portada anterior
 _TEL_CSS = portada.HTML.split("/* el celular */")[1].split("/* el resto de la página")[0]
 _SCRIPT_BOT = portada.HTML.split("<script>")[1].split("</script>")[0]
+# Aquí el celular es el del cliente (arriba dice el nombre del negocio): lo que escribe el cliente va a la
+# derecha en verde y lo que contesta el negocio a la izquierda en blanco, como en WhatsApp.
+_SCRIPT_BOT = (_SCRIPT_BOT.replace("'m--in'", "'@@CLIENTE@@'").replace("'m--out", "'m--in")
+               .replace("'@@CLIENTE@@'", "'m--out'"))
 
 _ICO = {
     "chat": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
@@ -233,7 +237,10 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
 .modo-card dl{margin-top:14px;display:grid;gap:12px}
 .modo-card dt{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
 .modo-card dd{margin:2px 0 0;color:var(--t2);font-size:15px}
-.ia .tel{padding-top:58px}
+.ia .tel{padding-top:74px}
+.modo-card{transition:opacity .3s,border-color .3s,background .3s,box-shadow .3s}
+.ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=menu],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=ia]{border-color:rgba(34,211,119,.45);background:rgba(34,211,119,.06);box-shadow:0 0 0 1px rgba(34,211,119,.18),0 20px 60px -30px rgba(34,211,119,.5)}
+.ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=ia],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=menu]{opacity:.55}
 .ia .tel__bisel{box-shadow:inset 0 0 0 1.5px #4a514d,inset 0 0 0 4px #1d2220,0 0 0 2px #7d8781,0 0 0 3.5px #2b302d,0 0 90px -10px rgba(139,108,255,.45)}
 .ia .tel__pant{height:560px;border-radius:50px}
 .ia .tel__bisel{border-radius:62px;padding:13px}
@@ -504,7 +511,7 @@ __TEL_CSS__
         <p>Contesta con la información de tu negocio, a cualquier hora, y te pasa el chat cuando el cliente quiere hablar con una persona. Pruébalo aquí mismo.</p>
       </div>
       <div class="ia__grid">
-        <div class="modo-card"><h3>Bot con menú</h3><dl>
+        <div class="modo-card" data-card="menu"><h3>Bot con menú</h3><dl>
           <div><dt>Cómo contesta</dt><dd>El cliente toca un botón y recibe lo que tú escribiste.</dd></div>
           <div><dt>Va mejor si</dt><dd>Te preguntan siempre lo mismo: precios, horario, ubicación.</dd></div>
           <div><dt>Plan</dt><dd>Todos los planes.</dd></div></dl></div>
@@ -519,7 +526,7 @@ __TEL_CSS__
           </div></div>
           <div class="modo" role="group" aria-label="Probar el bot"><span>Prueba el bot</span><button type="button" data-modo="menu" aria-pressed="true">Con menú</button><button type="button" data-modo="ia" aria-pressed="false">Con IA</button></div>
         </div>
-        <div class="modo-card"><h3>Bot con IA <small>Nuevo</small></h3><dl>
+        <div class="modo-card" data-card="ia"><h3>Bot con IA <small>Nuevo</small></h3><dl>
           <div><dt>Cómo contesta</dt><dd>Lee lo que escribe el cliente, como lo escriba, y contesta con la información de tu negocio.</dd></div>
           <div><dt>Va mejor si</dt><dd>Cada cliente pregunta distinto y quieres que suene como tú.</dd></div>
           <div><dt>Plan</dt><dd>Negocio y Acompañado.</dd></div></dl></div>

@@ -238,7 +238,10 @@ h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.06}
 .modo-card dl{margin-top:14px;display:grid;gap:12px}
 .modo-card dt{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
 .modo-card dd{margin:2px 0 0;color:var(--t2);font-size:15px}
-.ia .tel{padding-top:58px}
+.ia .tel{padding-top:74px}
+.modo-card{transition:opacity .3s,border-color .3s,background .3s,box-shadow .3s}
+.ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=menu],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=ia]{border-color:rgba(34,211,119,.45);background:rgba(34,211,119,.06);box-shadow:0 0 0 1px rgba(34,211,119,.18),0 20px 60px -30px rgba(34,211,119,.5)}
+.ia__grid:has([data-modo=menu][aria-pressed=true]) .modo-card[data-card=ia],.ia__grid:has([data-modo=ia][aria-pressed=true]) .modo-card[data-card=menu]{opacity:.55}
 .ia .tel__bisel{box-shadow:inset 0 0 0 1.5px #4a514d,inset 0 0 0 4px #1d2220,0 0 0 2px #7d8781,0 0 0 3.5px #2b302d,0 0 90px -10px rgba(139,108,255,.45)}
 .ia .tel__pant{height:560px;border-radius:50px}
 .ia .tel__bisel{border-radius:62px;padding:13px}
@@ -557,7 +560,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
         <p>Contesta con la información de tu negocio, a cualquier hora, y te pasa el chat cuando el cliente quiere hablar con una persona. Pruébalo aquí mismo.</p>
       </div>
       <div class="ia__grid">
-        <div class="modo-card"><h3>Bot con menú</h3><dl>
+        <div class="modo-card" data-card="menu"><h3>Bot con menú</h3><dl>
           <div><dt>Cómo contesta</dt><dd>El cliente toca un botón y recibe lo que tú escribiste.</dd></div>
           <div><dt>Va mejor si</dt><dd>Te preguntan siempre lo mismo: precios, horario, ubicación.</dd></div>
           <div><dt>Plan</dt><dd>Todos los planes.</dd></div></dl></div>
@@ -572,7 +575,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
           </div></div>
           <div class="modo" role="group" aria-label="Probar el bot"><span>Prueba el bot</span><button type="button" data-modo="menu" aria-pressed="true">Con menú</button><button type="button" data-modo="ia" aria-pressed="false">Con IA</button></div>
         </div>
-        <div class="modo-card"><h3>Bot con IA <small>Nuevo</small></h3><dl>
+        <div class="modo-card" data-card="ia"><h3>Bot con IA <small>Nuevo</small></h3><dl>
           <div><dt>Cómo contesta</dt><dd>Lee lo que escribe el cliente, como lo escriba, y contesta con la información de tu negocio.</dd></div>
           <div><dt>Va mejor si</dt><dd>Cada cliente pregunta distinto y quieres que suene como tú.</dd></div>
           <div><dt>Plan</dt><dd>Negocio y Acompañado.</dd></div></dl></div>
@@ -718,7 +721,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   };
   const iniciarMenu = () => {
     limpiar(); campo.textContent = 'Toca una opción';
-    msg('Hola', 'm--in'); msg(MENU.saludo, 'm--out'); pintarBotones();
+    msg('Hola', 'm--out'); msg(MENU.saludo, 'm--in'); pintarBotones();
   };
   const escribir = (texto, fin) => {
     let k = 0; campo.textContent = ''; campo.classList.add('activo');
@@ -728,21 +731,21 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   const cicloIA = () => {
     const [q, r] = IA[turno % IA.length]; turno++;
     escribir(q, () => {
-      campo.textContent = 'Mensaje'; campo.classList.remove('activo'); msg(q, 'm--in');
-      const e = msg('escribiendo…', 'm--out m--esc');
-      timer = setTimeout(() => { e.remove(); msg(r, 'm--out m--ia'); timer = setTimeout(cicloIA, 2600); }, 1100);
+      campo.textContent = 'Mensaje'; campo.classList.remove('activo'); msg(q, 'm--out');
+      const e = msg('escribiendo…', 'm--in m--esc');
+      timer = setTimeout(() => { e.remove(); msg(r, 'm--in m--ia'); timer = setTimeout(cicloIA, 2600); }, 1100);
     });
   };
   const iniciarIA = () => {
-    limpiar(); msg(IA[2][0], 'm--in'); msg(IA[2][1], 'm--out m--ia');
+    limpiar(); msg(IA[2][0], 'm--out'); msg(IA[2][1], 'm--in m--ia');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { campo.textContent = 'Mensaje'; return; }
     timer = setTimeout(cicloIA, 900);
   };
   ops.addEventListener('click', e => {
     const b = e.target.closest('.op'); if (!b) return;
     const [t, r] = MENU.botones[+b.dataset.i];
-    msg(t, 'm--in'); ops.innerHTML = '';
-    timer = setTimeout(() => { msg(r, 'm--out'); pintarBotones(); }, 500);
+    msg(t, 'm--out'); ops.innerHTML = '';
+    timer = setTimeout(() => { msg(r, 'm--in'); pintarBotones(); }, 500);
   });
   document.querySelectorAll('.modo button').forEach(b => b.addEventListener('click', () => {
     modo = b.dataset.modo;
