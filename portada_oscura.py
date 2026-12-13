@@ -641,9 +641,18 @@ __TEL_CSS__
 }
 __SCRIPT_BOT__
 </script>
-</body>
+__CHAT_WEB__</body>
 </html>
 '''
+
+
+def _chat_web(cfg):
+    """La burbuja del chat de Enlaza (la misma que usan los clientes en sus páginas). Sin clave, nada."""
+    c = cfg.get("chat_web") or {}
+    if not c.get("clave"):
+        return ""
+    return (f'<script src="{cfg["dominio"]}app/js/chat-web.js" data-clave="{c["clave"]}" data-servidor="{c["servidor"]}" '
+            f'data-texto="¿Dudas? Escríbenos aquí" async></script>\n')
 
 
 def pagina(cfg, wa_link, noindex=False):
@@ -669,7 +678,8 @@ def pagina(cfg, wa_link, noindex=False):
            .replace("__MARCA__", inicio.MARCA).replace("__FLECHA__", I["flecha"]).replace("__WAICO__", I["wa"]).replace("__WA__", wa)
            .replace("__CHAT__", _ICO["chat"]).replace("__DOC__", _ICO["doc"]).replace("__TARJETA__", _ICO["tarjeta"]).replace("__IAICO__", _ICO["ia"])
            .replace("__OIDO__", _ICO["oido"]).replace("__ESCUDO__", _ICO["escudo"]).replace("__PIN__", _ICO["pin"]).replace("__LLAVE__", _ICO["llave"])
-           .replace("__MANO__", _ICO["mano"]).replace("__CEL__", _ICO["cel"]).replace("__PANEL__", _ICO["panel"]))
+           .replace("__MANO__", _ICO["mano"]).replace("__CEL__", _ICO["cel"]).replace("__PANEL__", _ICO["panel"])
+           .replace("__CHAT_WEB__", _chat_web(cfg)))
     import re
     faltan = re.findall(r"__[A-Z_]+__", out)
     assert not faltan, faltan

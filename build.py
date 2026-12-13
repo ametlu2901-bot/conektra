@@ -21,6 +21,9 @@ CONFIG = {
     "correo": "hola@enlazastudio.com",                               # p. ej. hola@enlazastudio.com
     # testimonio real de Acarreos Makena: si "texto" está vacío no se muestra ninguna cita
     "testimonio": dict(texto="", nombre="", cargo=""),
+    # Burbuja del chat de Enlaza en la portada (js/chat-web.js del portal). Los mensajes llegan a la bandeja de la
+    # cuenta Enlaza Studio del portal. Sin clave, no se muestra.
+    "chat_web": dict(clave="25dd3661c6594a2daa3e61c8", servidor="https://rwbgrlpelywslphswcfd.supabase.co"),
     # URL /exec de la hoja «Enlaza Studio — CRM» (programa en crm/Codigo.gs)
     "crm": "https://script.google.com/macros/s/AKfycbxvoagKEQKMfhn8mdVk7cknuZfPJyKL1HPd4mb6tjxPWa29TSFh78hAsZ2qJBwcZGWl/exec",
 }
