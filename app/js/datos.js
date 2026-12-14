@@ -327,19 +327,23 @@ export function cuandoFalle(fn) { alFallar = fn; }
 const DEMO = 'conektra-portal-sesion';
 // La marca de «estoy en la demostración» va en localStorage y, por si el navegador no deja guardar, también en memoria.
 let demoEnMemoria = false;
+// Demostración metida dentro de la portada (/app/?incrustada#demo): no deja marcas ni datos guardados en el navegador,
+// así quien ya tiene cuenta sigue entrando a su negocio y cada visita empieza con los datos de ejemplo limpios.
+export const INCRUSTADA = new URLSearchParams(location.search).has('incrustada');
 const marcaDemo = () => { if (demoEnMemoria) return true; try { return localStorage.getItem(DEMO) === '1'; } catch (_) { return false; } };
 function ponerMarcaDemo(si) {
   demoEnMemoria = si;
+  if (INCRUSTADA) return;
   try { if (si) localStorage.setItem(DEMO, '1'); else localStorage.removeItem(DEMO); } catch (_) { /* sin almacenamiento: dura hasta recargar */ }
 }
 // Después del enlace de «olvidé mi contraseña»: si recarga, sigue en «contraseña nueva» (no entra sin cambiarla).
 const RECUPERAR = 'enlaza-recuperar';
 function marcaRecuperar(si) { try { if (si) sessionStorage.setItem(RECUPERAR, '1'); else sessionStorage.removeItem(RECUPERAR); } catch (_) {} }
 const enRecuperacion = () => { try { return sessionStorage.getItem(RECUPERAR) === '1'; } catch (_) { return false; } };
-const guardar = () => { if (modo !== 'demo') return; try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (_) { /* sin almacenamiento: los cambios duran hasta recargar */ } };
+const guardar = () => { if (modo !== 'demo' || INCRUSTADA) return; try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (_) { /* sin almacenamiento: los cambios duran hasta recargar */ } };
 function cargarDemo() {
   modo = 'demo';
-  try { D = JSON.parse(localStorage.getItem(CLAVE)); } catch (_) { D = null; }
+  try { D = INCRUSTADA ? null : JSON.parse(localStorage.getItem(CLAVE)); } catch (_) { D = null; }
   if (!D) { D = semilla(); guardar(); }
   // datos guardados antes de que existieran el bot y las formas de pago
   if (!D.bot || !D.pagos) { D.bot ??= botDemo(); D.pagos ??= pagosDemo(); guardar(); }
@@ -409,6 +413,7 @@ export let errorDelEnlace = '';
 
 export async function iniciar() {
   // «Mira nuestro sistema» desde la página de Enlaza: /app/#demo abre la demostración directo.
+  if (INCRUSTADA) { ponerMarcaDemo(true); cargarDemo(); if (!location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + '#/inicio'); return 'demo'; }
   if (location.hash === '#demo') { ponerMarcaDemo(true); history.replaceState(null, '', location.pathname + '#/inicio'); }
   const datosUrl = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
   if (datosUrl.get('error_code') || datosUrl.get('error')) {

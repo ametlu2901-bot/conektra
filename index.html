@@ -33,6 +33,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
   <meta name="theme-color" content="#050807">
+<script>document.documentElement.dataset.tema=localStorage.getItem('enlaza-tema')||'claro'</script>
 <style>
 /* VOICE  occasion: una plataforma seria de software, hecha en Panamá
    COLOUR casi negro #050807, superficies #0c1210, verde Enlaza brillante #22d377 como acción, resplandores verde y violeta
@@ -453,6 +454,126 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   .nodo--pronto{opacity:.6!important}
   .pie__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+    /* versión panameña */
+    .pa-flag{width:18px;height:12px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+    .sello{display:inline-flex;align-items:center;gap:8px;margin-left:10px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t);background:rgba(255,255,255,.04);border:1px solid var(--linea)}
+    .hero__chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    .titular em{font-style:normal}
+    .cinta{padding:64px 0 0;text-align:center;position:relative;z-index:1}
+    .cinta p{font-size:15px;color:var(--t2)} .cinta p b{color:var(--t)}
+    .cinta__vent{margin-top:22px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+    .cinta__riel{display:flex;gap:12px;width:max-content;animation:cinta 48s linear infinite}
+    .cinta__vent:hover .cinta__riel{animation-play-state:paused}
+    .cinta__b{white-space:nowrap;padding:10px 16px;border-radius:18px 18px 18px 6px;font-size:15px;color:#e9f3ee;background:#16211d;border:1px solid var(--linea)}
+    .cinta__b:nth-child(3n+2){background:#0f3b27;border-color:rgba(34,211,119,.28);border-radius:18px 18px 6px 18px}
+    .publico__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:44px}
+    .publico__c{display:flex;flex-direction:column;gap:12px;padding:32px 28px;border-radius:22px;background:var(--sup);border:1px solid var(--linea)}
+    .publico__c h3{font-size:24px}
+    .publico__c>p{color:var(--t2)}
+    .publico__tag{align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--v)}
+    html[data-tema="claro"] .publico__tag{color:var(--vd)}
+    .publico__c--emp{background:linear-gradient(160deg,#0f2a1f,#08130f);border-color:transparent;--t:#f2f6f4;--t2:#b5c2bc;--linea:rgba(255,255,255,.09);color:var(--t)}
+    .publico__c--emp .publico__tag{color:#7ff0b2!important}
+    .publico__c--emp .lista li::before{color:#7ff0b2!important}
+    @media (max-width:760px){.publico__grid{grid-template-columns:minmax(0,1fr)}}
+    .demo-vivo{position:relative;margin:56px auto 0;width:min(1180px,100%);border-radius:18px;overflow:hidden;background:var(--sup);box-shadow:0 0 0 1px var(--linea2),0 50px 120px -40px rgba(34,211,119,.35)}
+    .demo-vivo__barra{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--linea);font-size:13.5px;color:var(--t2);text-align:left}
+    .demo-vivo__pts{display:flex;gap:6px}.demo-vivo__pts i{width:11px;height:11px;border-radius:50%;background:var(--linea2)}
+    .demo-vivo__vivo{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--t)}
+    .demo-vivo__vivo i{width:8px;height:8px;border-radius:50%;background:#22d377;box-shadow:0 0 0 0 rgba(34,211,119,.6);animation:latido 2s infinite}
+    @keyframes latido{70%{box-shadow:0 0 0 8px rgba(34,211,119,0)}100%{box-shadow:0 0 0 0 rgba(34,211,119,0)}}
+    .demo-vivo__barra a{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--t);white-space:nowrap}
+    .demo-vivo__barra a svg{width:15px;height:15px}
+    .demo-vivo__marco{display:block;width:100%;height:min(760px,82vh);border:0;background:#fff}
+    @media (max-width:760px){.demo-vivo__txt,.demo-vivo__pts{display:none}.demo-vivo__marco{height:640px}}
+    html[data-tema="claro"] .demo-vivo{box-shadow:0 0 0 1px var(--linea2),0 40px 100px -40px rgba(11,122,75,.35)}
+    .demo-hueco{margin:56px auto 0;width:min(1180px,100%)}
+    .demo-hueco .demo-vivo{margin:0;width:100%}
+    .demo-vivo{view-transition-name:demo-vivo}
+    .demo-vivo__accion{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--linea2);background:transparent;font:500 13.5px Geist,system-ui,sans-serif;color:var(--t);cursor:pointer;white-space:nowrap}
+    .demo-vivo__accion:hover{background:rgba(127,127,127,.12)}
+    .demo-vivo__accion svg{width:14px;height:14px}
+    .demo-vivo__cerrar{display:none}
+    .demo-vivo__tapa{position:absolute;inset:47px 0 0;z-index:2;display:grid;place-content:center;justify-items:center;gap:12px;border:0;cursor:pointer;font:inherit;color:var(--t);background:linear-gradient(180deg,rgba(5,8,7,0) 0%,rgba(5,8,7,.18) 55%,rgba(5,8,7,.55) 100%)}
+    .demo-vivo__boton{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:12px;background:var(--v);color:#04150c;font-weight:600;font-size:17px;box-shadow:0 18px 40px -12px rgba(4,21,12,.55);transition:transform .15s}
+    .demo-vivo__boton svg{width:18px;height:18px}
+    .demo-vivo__tapa:hover .demo-vivo__boton{transform:scale(1.04)}
+    .demo-vivo__tapa small{font-size:13.5px;font-weight:500;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+    .demo-vivo__tapa:focus-visible{outline:3px solid var(--v);outline-offset:-3px}
+    .demo-fondo{position:fixed;inset:0;z-index:79;background:rgba(3,6,5,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
+    html.demo-abierta{overflow:hidden}
+    html.demo-abierta .hero{z-index:90}
+    html.demo-abierta #enlaza-chat{display:none}
+    html.demo-abierta .demo-fondo{opacity:1;pointer-events:auto}
+    .demo-vivo--grande{position:fixed!important;inset:2.5vh 2.5vw;z-index:80;width:auto!important;border-radius:16px}
+    .demo-vivo--grande .demo-vivo__marco{height:calc(95vh - 47px)}
+    .demo-vivo--grande .demo-vivo__tapa,.demo-vivo--grande [data-demo="abrir"]{display:none}
+    .demo-vivo--grande .demo-vivo__cerrar{display:inline-flex}
+    ::view-transition-group(demo-vivo){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+    @media (max-width:760px){.demo-vivo--grande{inset:0;border-radius:0}.demo-vivo--grande .demo-vivo__marco{height:calc(100dvh - 47px)}}
+    @keyframes cinta{to{transform:translateX(-50%)}}
+    @media (prefers-reduced-motion:reduce){.cinta__riel{animation:none;flex-wrap:wrap;justify-content:center;width:auto}}
+    
+    /* modo claro */
+    .tema{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--linea2);background:transparent;color:var(--t2);cursor:pointer}
+    .tema:hover{color:var(--t)} .tema svg{width:18px;height:18px}
+    .tema .sol{display:none} html[data-tema="claro"] .tema .sol{display:block} html[data-tema="claro"] .tema .luna{display:none}
+    html[data-tema="claro"]{color-scheme:light;--bg:#f6f7f4;--sup:#ffffff;--sup2:#f0f3f1;--linea:rgba(12,26,20,.09);--linea2:rgba(12,26,20,.16);--t:#0c1a14;--t2:#4a5751;--t3:#7b8781;--vd:#0b7a4b}
+    html[data-tema="claro"] .btn--o,html[data-tema="claro"] .insignia,html[data-tema="claro"] .etiqueta,html[data-tema="claro"] .etiqueta--vio,html[data-tema="claro"] .sello,html[data-tema="claro"] .estado--pronto{background:#fff}
+    html[data-tema="claro"] .btn--o:hover,html[data-tema="claro"] .barra nav a:hover{background:rgba(12,26,20,.05)}
+    html[data-tema="claro"] .barra--flota .barra__in{background:rgba(255,255,255,.86);box-shadow:0 12px 30px -20px rgba(12,26,20,.35)}
+    html[data-tema="claro"] .captura{background:rgba(12,26,20,.05);box-shadow:0 0 0 1px var(--linea),0 50px 120px -40px rgba(11,122,75,.35)}
+    html[data-tema="claro"] .captura__chip{background:rgba(255,255,255,.96);color:var(--t);box-shadow:0 18px 40px -16px rgba(12,26,20,.35)}
+    html[data-tema="claro"] .captura__chip small{color:var(--t2)}
+    html[data-tema="claro"] .captura__tour{box-shadow:0 0 0 1px var(--linea),0 30px 70px -20px rgba(12,26,20,.35)}
+    html[data-tema="claro"] .con li,html[data-tema="claro"] .con li svg{color:#5b6862}
+    html[data-tema="claro"] .etiqueta svg,html[data-tema="claro"] .lista li::before,html[data-tema="claro"] .plan li::before,html[data-tema="claro"] .faq summary::after,html[data-tema="claro"] .dia__n,html[data-tema="claro"] .razon span{color:var(--vd)}
+    html[data-tema="claro"] .etiqueta--vio svg{color:#6a3fe0}
+    html[data-tema="claro"] .estado--si{color:var(--vd);background:#e4f6ec}
+    html[data-tema="claro"] .partida__vis{--t:#f2f6f4;--t2:#a3b0aa;--t3:#8a978f;--linea:rgba(255,255,255,.09);--linea2:rgba(255,255,255,.16);color:var(--t)}
+    html[data-tema="claro"] .ia{background:#fff}
+    html[data-tema="claro"] .ia::before{opacity:.55}
+    html[data-tema="claro"] .modo-card{background:#f6f7f4}
+    html[data-tema="claro"] .modo{background:#f0f3f1!important}
+    html[data-tema="claro"] .plan--dest{background:linear-gradient(180deg,#e6f7ee,#fff 40%);box-shadow:0 20px 60px -30px rgba(11,122,75,.45)}
+    html[data-tema="claro"] .razon span{background:#e9f6ef}
+    html[data-tema="claro"] .cinta__b{color:var(--t);background:#fff;box-shadow:0 1px 2px rgba(12,26,20,.06)}
+    html[data-tema="claro"] .cinta__b:nth-child(3n+2){background:#d9fdd3;border-color:#bfe9b8}
+    html[data-tema="claro"] .hero::before{opacity:.8}
+    html[data-tema="claro"] .btn--v{color:#04150c}
+    html[data-tema="claro"] .barra .marca svg path[stroke="#f1f0e7"],html[data-tema="claro"] .pie .marca svg path[stroke="#f1f0e7"]{stroke:#0c1a14}
+    html[data-tema="claro"] .con__yappy{filter:brightness(0);opacity:.5}
+    html[data-tema="claro"] .modo span{color:var(--t2)}
+    html[data-tema="claro"] .modo button{color:var(--t)}
+    html[data-tema="claro"] .modo button[aria-pressed=true]{background:var(--t);color:#fff}
+    
+.cn{margin-top:44px;display:grid;gap:16px}
+.cn__ya{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cn-grande{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:30px 28px;border-radius:22px;background:var(--sup);border:1px solid var(--linea)}
+.cn-grande::before{content:"";position:absolute;inset:0 0 auto auto;width:260px;height:260px;pointer-events:none;background:radial-gradient(circle at 80% 15%,var(--c),transparent 65%)}
+.cn-grande--wa{--c:rgba(37,211,102,.28)} .cn-grande--web{--c:rgba(139,108,255,.28)}
+.cn-grande__cab{display:flex;align-items:center;justify-content:space-between}
+.cn-grande .canal__ico{width:56px;height:56px;border-radius:16px}
+.cn-grande .canal__ico svg{width:30px;height:30px}
+.cn-grande h3{font-size:26px;margin-top:6px}
+.cn-grande>p{color:var(--t2);font-size:16.5px}
+.cn-grande .lista{margin-top:6px}
+.cn-vivo{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;color:#7ff0b2;background:rgba(34,211,119,.12);border:1px solid rgba(34,211,119,.35)}
+.cn-vivo i{width:7px;height:7px;border-radius:50%;background:#22d377;animation:latido 2s infinite}
+html[data-tema="claro"] .cn-vivo{color:var(--vd);background:#e4f6ec}
+.cn__pronto{display:flex;align-items:center;gap:28px;padding:22px 26px;border-radius:22px;border:1px dashed var(--linea2)}
+.cn__pronto-cab{flex:0 0 250px}
+.cn__pronto-tag{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+.cn__pronto-cab p{margin-top:6px;font-size:15px;color:var(--t2)}
+.cn__pronto ul{flex:1;list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cn-chico{display:flex;align-items:center;gap:10px}
+.cn-chico .canal__ico{width:38px;height:38px;border-radius:11px;flex:none;filter:saturate(.75)}
+.cn-chico .canal__ico svg{width:20px;height:20px}
+.cn-chico b{display:block;font-size:15px;font-weight:600}
+.cn-chico small{display:block;font-size:13px;color:var(--t3)}
+@media (max-width:980px){.cn__pronto{flex-direction:column;align-items:flex-start;gap:16px}.cn__pronto-cab{flex:none}.cn__pronto ul{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.cn__ya{grid-template-columns:minmax(0,1fr)}.cn-grande{padding:24px 22px}}
 </style>
 </head>
 <body>
@@ -460,40 +581,68 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   <div class="barra__in">
     <a class="marca" href="/"><svg viewBox="0 0 32 32" aria-hidden="true" class="marca__simbolo"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#f1f0e7"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></svg><span>Enlaza Studio</span></a>
     <nav aria-label="Secciones"><a href="#producto">Producto</a><a href="#canales">Canales</a><a href="#ia">Bot con IA</a><a href="#prueba">Prueba gratis</a><a href="#precios">Precios</a><a href="#dudas">Dudas</a></nav>
-    <div class="barra__der"><a class="barra__entrar" href="/app/">Entrar</a><a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener">Hablar con nosotros</a><a class="btn btn--v" href="/app/#registro">Probar gratis</a></div>
+    <div class="barra__der"><button class="tema" type="button" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro"><svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><a class="barra__entrar" href="/app/">Entrar</a><a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener">Hablar con nosotros</a><a class="btn btn--v" href="/app/#registro">Probar gratis</a></div>
   </div>
 </header>
 
 <main>
   <section class="w hero">
-    <a class="insignia" href="#ia"><b>Nuevo</b>Bot con IA que contesta como tú <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    <div class="hero__chips"><a class="insignia" href="#ia"><b>Nuevo</b>Bot con IA que entiende a tus clientes <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><span class="sello"><svg class="pa-flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect x="15" width="15" height="10" fill="#d21034"/><rect y="10" width="15" height="10" fill="#005293"/><path d="M7.5 2.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#005293"/><path d="M22.5 12.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#d21034"/></svg> Hecho en Panamá</span></div>
     <h1 class="h1-seo">Sistema para atender, cotizar y cobrar por WhatsApp en Panamá</h1>
-    <p class="titular">Tus clientes están en WhatsApp.<br class="br-d"> <em>Que ninguno se te escape.</em></p>
-    <p class="hero__sub">Enlaza junta tus chats, tu bot, tus cotizaciones y tus cobros en un solo panel, con el mismo número de siempre. Hecho para negocios en Panamá.</p>
+    <p class="titular">Tus clientes están en WhatsApp.<br class="br-d"> <em>Que ninguno se quede sin respuesta.</em></p>
+    <p class="hero__sub">Para empresas y emprendedores en Panamá: chats, bot, cotizaciones y cobros en un solo panel, con tu mismo número de WhatsApp.</p>
     <div class="hero__btns">
       <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a>
       <a class="btn btn--v" href="/app/#registro">Probar 3 días gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     </div>
     <p class="hero__nota"><span><i>✓</i>Conexión oficial con WhatsApp Business</span><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Sigues usando tu celular</span></p>
-    <div class="captura">
-      <img src="img/panel-conversaciones-1440.webp" srcset="img/panel-conversaciones-1440.webp 1440w, img/panel-conversaciones.webp 2880w" sizes="(max-width:1140px) 100vw, 1120px" width="1440" height="860" alt="Panel de Enlaza: lista de chats de WhatsApp, conversación con el bot y ficha del cliente con su cotización" fetchpriority="high">
-      <div class="captura__tour"><p><b>Pruébalo tú mismo, sin crear cuenta</b>Abre el panel con datos de ejemplo y toca todo lo que quieras.</p><a href="/app/">Abrir la demostración <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
-      <div class="captura__chip chip-a" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10.5h19M6.5 15h3"/></svg></span><span><b>Pago recibido</b><small>Ana G. pagó $85 por Yappy</small></span></div>
-      <div class="captura__chip chip-b" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span><b>La IA respondió</b><small>«Sí, abrimos hasta las 7:00 p. m.»</small></span></div>
-    </div>
-  </section>
+    <div class="demo-hueco"><div class="demo-vivo" id="demo-vivo">
+          <div class="demo-vivo__barra"><span class="demo-vivo__pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="demo-vivo__vivo"><i></i>Demostración en vivo</span><span class="demo-vivo__txt">Datos de ejemplo: toca lo que quieras, nada se guarda.</span><button type="button" class="demo-vivo__accion" data-demo="abrir">Agrandar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button type="button" class="demo-vivo__accion demo-vivo__cerrar" data-demo="cerrar">Cerrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <iframe class="demo-vivo__marco" src="app/?incrustada#demo" title="Demostración del panel de Enlaza con datos de ejemplo" loading="lazy"></iframe>
+          <button type="button" class="demo-vivo__tapa" data-demo="abrir"><span class="demo-vivo__boton">Probar la demostración <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><small>Se abre en grande, con datos de ejemplo</small></button>
+        </div></div>
+        <div class="demo-fondo" data-demo="cerrar" aria-hidden="true"></div>
+      </section>
 
   <section class="w con" aria-label="Funciona con">
-    <p>Funciona con lo que tu negocio ya usa</p>
+    <p>Funciona con lo que tu negocio ya usa, incluido Yappy</p>
     <ul><li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> WhatsApp Business</li><li><img class="con__yappy" src="img/yappy.webp" alt="Yappy" width="42" height="38"></li><li>Transferencia ACH</li><li>Efectivo</li><li>Tu página web</li></ul>
   </section>
 
+  
+      <section class="w cinta" aria-label="Así te escriben tus clientes">
+        <p><b>Así te escriben tus clientes.</b> Así los atiende el bot.</p>
+        <div class="cinta__vent"><div class="cinta__riel"><span class="cinta__b">Buenas tardes, ¿tienen disponibilidad para hoy?</span><span class="cinta__b">¿Cuánto cuesta el envío a Costa del Este?</span><span class="cinta__b">¿Me pasa la cotización, por favor?</span><span class="cinta__b">Ya realicé el pago por Yappy, adjunto el comprobante</span><span class="cinta__b">¿Aceptan transferencia ACH?</span><span class="cinta__b">¿A qué hora abren mañana?</span><span class="cinta__b">Quisiera agendar una cita para el jueves</span><span class="cinta__b">¿Hacen entregas en el interior?</span><span class="cinta__b">Necesito 20 unidades para el viernes</span><span class="cinta__b">¿Sigue disponible lo que publicaron?</span><span class="cinta__b">¿Tienen factura con RUC?</span><span class="cinta__b">Perfecto, quedo atento. Gracias</span><span class="cinta__b">Buenas tardes, ¿tienen disponibilidad para hoy?</span><span class="cinta__b">¿Cuánto cuesta el envío a Costa del Este?</span><span class="cinta__b">¿Me pasa la cotización, por favor?</span><span class="cinta__b">Ya realicé el pago por Yappy, adjunto el comprobante</span><span class="cinta__b">¿Aceptan transferencia ACH?</span><span class="cinta__b">¿A qué hora abren mañana?</span><span class="cinta__b">Quisiera agendar una cita para el jueves</span><span class="cinta__b">¿Hacen entregas en el interior?</span><span class="cinta__b">Necesito 20 unidades para el viernes</span><span class="cinta__b">¿Sigue disponible lo que publicaron?</span><span class="cinta__b">¿Tienen factura con RUC?</span><span class="cinta__b">Perfecto, quedo atento. Gracias</span></div></div>
+      </section>
+    
+      <section class="w sec publico" aria-label="Para quién es Enlaza">
+        <div class="sec__cab">
+          <span class="etiqueta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg> Para quién es</span>
+          <h2>Para el que empieza y para el que ya tiene equipo</h2>
+          <p>El mismo sistema crece contigo: de tu celular a un equipo completo atendiendo el mismo número.</p>
+        </div>
+        <div class="publico__grid">
+          <div class="publico__c">
+            <span class="publico__tag">Emprendedores</span>
+            <h3>Tu negocio cabe en tu celular</h3>
+            <p>El bot contesta lo de siempre mientras tú produces, mandas cotizaciones con un botón y cobras por Yappy sin perseguir a nadie.</p>
+            <ul class="lista"><li>Empiezas en $19 al mes, sin contratos.</li><li>Lo armas en una tarde, sin saber de tecnología.</li><li>Sigues usando tu WhatsApp Business de siempre.</li></ul>
+          </div>
+          <div class="publico__c publico__c--emp">
+            <span class="publico__tag">Empresas</span>
+            <h3>Tu equipo, un solo número</h3>
+            <p>Varias personas atienden desde el mismo panel, cada cliente con su ficha e historial, sobre la conexión oficial de WhatsApp Business de Meta.</p>
+            <ul class="lista"><li>Nadie se queda sin respuesta, aunque cambie el turno.</li><li>Cada cotización y cada cobro quedan registrados.</li><li>Con el plan Acompañado te lo dejamos todo armado.</li></ul>
+          </div>
+        </div>
+      </section>
+    
   <section class="w sec" id="producto">
     <div class="pasos">
       <div class="pasos__izq">
         <span class="etiqueta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg> Del chat al pago</span>
-        <h2 style="margin-top:18px">Todo lo que pasa con un cliente, en un solo lugar</h2>
-        <p>Los chats se pierden, las cotizaciones se olvidan y los cobros se atrasan. Enlaza ordena las tres cosas.</p>
+        <h2 style="margin-top:18px">De la primera consulta al pago, en un solo lugar</h2>
+        <p>Los chats se pierden, las cotizaciones se quedan sin respuesta y los cobros se atrasan. Enlaza ordena las tres cosas.</p>
         <div class="tabs" role="tablist" aria-label="Qué hace Enlaza">
           <button class="tab" role="tab" id="tab-0" aria-controls="vp-0" aria-selected="true" data-i="0"><b>Atiende: todos tus chats en una bandeja</b><span>Cada cliente con su ficha. El bot contesta lo de siempre, también de noche, y te pasa el chat cuando hace falta.</span></button>
           <button class="tab" role="tab" id="tab-1" aria-controls="vp-1" aria-selected="false" data-i="1"><b>Cotiza: con un botón para aceptar</b><span>La cotización llega a su WhatsApp lista para aprobar. Tú ves quién no ha respondido y le escribes a tiempo.</span></button>
@@ -547,24 +696,17 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
     <div class="sec__cab">
       <span class="etiqueta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg> Canales</span>
       <h2>Todos tus canales, una sola bandeja</h2>
-      <p>Empezamos por WhatsApp, que es donde están tus clientes en Panamá. Los demás canales llegan a la misma bandeja, con el mismo bot.</p>
+      <p>Empezamos por WhatsApp, el canal que más usan los clientes en Panamá. Los demás canales llegan a la misma bandeja, con el mismo bot.</p>
     </div>
-    <div class="canales">
-      <div class="canal" style="--c:rgba(37,211,102,.3)"><div class="canal__cab"><span class="canal__ico" style="--g:#25d366"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span class="estado estado--si">Disponible</span></div><h3>WhatsApp Business</h3><p>Conexión oficial de Meta, con tu mismo número y sin dejar tu celular.</p></div>
-      <div class="canal" style="--c:rgba(225,48,108,.28)"><div class="canal__cab"><span class="canal__ico" style="--g:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></span><span class="estado estado--pronto">Próximamente</span></div><h3>Instagram</h3><p>Los mensajes directos de tu cuenta de empresa, junto a tus chats de WhatsApp.</p></div>
-      <div class="canal" style="--c:rgba(0,132,255,.28)"><div class="canal__cab"><span class="canal__ico" style="--g:linear-gradient(45deg,#0099ff,#a033ff 60%,#ff5280 90%)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.001 11.639C.001 4.949 5.241 0 12.001 0S24 4.95 24 11.639c0 6.689-5.24 11.638-12 11.638-1.21 0-2.38-.16-3.47-.46a.96.96 0 00-.64.05l-2.39 1.05a.96.96 0 01-1.35-.85l-.07-2.14a.97.97 0 00-.32-.68A11.39 11.389 0 01.002 11.64zm8.32-2.19l-3.52 5.6c-.35.53.32 1.139.82.75l3.79-2.87c.26-.2.6-.2.87 0l2.8 2.1c.84.63 2.04.4 2.6-.48l3.52-5.6c.35-.53-.32-1.13-.82-.75l-3.79 2.87c-.25.2-.6.2-.86 0l-2.8-2.1a1.8 1.8 0 00-2.61.48z"/></svg></span><span class="estado estado--pronto">Próximamente</span></div><h3>Facebook Messenger</h3><p>Lo que te escriben a tu página de Facebook, con respuesta del bot.</p></div>
-      <div class="canal" style="--c:rgba(42,171,238,.28)"><div class="canal__cab"><span class="canal__ico" style="--g:#26a5e4"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span><span class="estado estado--pronto">Próximamente</span></div><h3>Telegram</h3><p>Tu bot de Telegram atendido desde la misma bandeja.</p></div>
-      <div class="canal" style="--c:rgba(255,183,77,.22)"><div class="canal__cab"><span class="canal__ico" style="--g:linear-gradient(145deg,#ffb74d,#e8721c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span><span class="estado estado--pronto">Próximamente</span></div><h3>Correo</h3><p>Los correos de tus clientes como un chat más, con su ficha y su historial.</p></div>
-      <div class="canal" style="--c:rgba(139,108,255,.28)"><div class="canal__cab"><span class="canal__ico" style="--g:linear-gradient(145deg,#a98bff,#6a3fe0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01"/></svg></span><span class="estado estado--si">Disponible</span></div><h3>Chat de tu página web</h3><p>Pegas una sola línea en tu página y los mensajes caen directo en tu bandeja, con respuesta del bot.</p></div>
-    </div>
+    <div class="cn"><div class="cn__ya"><article class="cn-grande cn-grande--wa"><div class="cn-grande__cab"><span class="canal__ico" style="--g:#25d366"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span class="cn-vivo"><i></i>Disponible</span></div><h3>WhatsApp Business</h3><p>Conexión oficial de Meta, con tu mismo número y sin dejar tu celular.</p><ul class="lista"><li>Coexistencia: sigues usando WhatsApp Business en tu teléfono.</li><li>Bot, cotizaciones y cobros dentro del mismo chat.</li><li>Varias personas atienden el mismo número.</li></ul></article><article class="cn-grande cn-grande--web"><div class="cn-grande__cab"><span class="canal__ico" style="--g:linear-gradient(145deg,#a98bff,#6a3fe0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01"/></svg></span><span class="cn-vivo"><i></i>Disponible</span></div><h3>Chat de tu página web</h3><p>Una burbuja de chat en tu sitio, conectada a la misma bandeja.</p><ul class="lista"><li>Pegas una sola línea en tu página.</li><li>El bot contesta al instante, a cualquier hora.</li><li>Los mensajes llegan junto a tus chats de WhatsApp.</li></ul></article></div><div class="cn__pronto"><div class="cn__pronto-cab"><span class="cn__pronto-tag">Próximamente</span><p>Más canales, en la misma bandeja y con el mismo bot.</p></div><ul><li class="cn-chico"><span class="canal__ico" style="--g:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></span><span><b>Instagram</b><small>Mensajes directos</small></span></li><li class="cn-chico"><span class="canal__ico" style="--g:linear-gradient(45deg,#0099ff,#a033ff 60%,#ff5280 90%)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.001 11.639C.001 4.949 5.241 0 12.001 0S24 4.95 24 11.639c0 6.689-5.24 11.638-12 11.638-1.21 0-2.38-.16-3.47-.46a.96.96 0 00-.64.05l-2.39 1.05a.96.96 0 01-1.35-.85l-.07-2.14a.97.97 0 00-.32-.68A11.39 11.389 0 01.002 11.64zm8.32-2.19l-3.52 5.6c-.35.53.32 1.139.82.75l3.79-2.87c.26-.2.6-.2.87 0l2.8 2.1c.84.63 2.04.4 2.6-.48l3.52-5.6c.35-.53-.32-1.13-.82-.75l-3.79 2.87c-.25.2-.6.2-.86 0l-2.8-2.1a1.8 1.8 0 00-2.61.48z"/></svg></span><span><b>Messenger</b><small>Tu página de Facebook</small></span></li><li class="cn-chico"><span class="canal__ico" style="--g:#26a5e4"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span><span><b>Telegram</b><small>Tu bot de Telegram</small></span></li><li class="cn-chico"><span class="canal__ico" style="--g:linear-gradient(145deg,#ffb74d,#e8721c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span><span><b>Correo</b><small>Como un chat más</small></span></li></ul></div></div>
   </section>
 
   <section class="w sec" id="ia">
     <div class="ia">
       <div class="sec__cab">
         <span class="etiqueta etiqueta--vio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> Bot con IA</span>
-        <h2>Un bot que entiende como escriben tus clientes</h2>
-        <p>Contesta con la información de tu negocio, a cualquier hora, y te pasa el chat cuando el cliente quiere hablar con una persona. Pruébalo aquí mismo.</p>
+        <h2>Un bot que entiende cómo escriben tus clientes</h2>
+        <p>Entiende cómo escriben tus clientes, aunque sea abreviado o con faltas. Contesta con la información de tu negocio, a cualquier hora, y te pasa el chat cuando el cliente quiere hablar con una persona. Pruébalo aquí mismo.</p>
       </div>
       <div class="ia__grid">
         <div class="modo-card" data-card="menu"><h3>Bot con menú</h3><dl>
@@ -588,8 +730,8 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
           <div><dt>Plan</dt><dd>Negocio y Acompañado.</dd></div></dl></div>
       </div>
       <div class="tres">
-        <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg> Entiende como escriben</h3><p>Con faltas, sin tildes o en pocas palabras: entiende la pregunta y contesta claro.</p></div>
-        <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg> Solo dice lo que le enseñas</h3><p>Usa tus precios, horarios y servicios. Si no sabe algo, lo dice en vez de inventar.</p></div>
+        <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg> Entiende como escriben</h3><p>Con faltas, sin tildes o abreviado: entiende la pregunta y contesta con claridad.</p></div>
+        <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg> Solo dice lo que le enseñas</h3><p>Usa tus precios, horarios y servicios. Si no sabe algo, lo dice y no inventa.</p></div>
         <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5a1.5 1.5 0 0 1 3 0v6.5c0 4-2.7 7-6.5 7-2.6 0-4.2-1.3-5.6-3.4L4 13.6a1.5 1.5 0 0 1 2.4-1.8L8 13.5"/></svg> Te pasa el chat</h3><p>Cuando el cliente pide una persona o va a comprar, te avisa y tú sigues la conversación.</p></div>
       </div>
     </div>
@@ -598,8 +740,8 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   <section class="w sec" id="prueba">
     <div class="sec__cab">
       <span class="etiqueta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5"/><path d="m9 14 2 2 4-4"/></svg> Prueba gratis</span>
-      <h2>Pruébalo 3 días con clientes de verdad</h2>
-      <p>Los días empiezan a contar cuando conectas tu WhatsApp, no cuando creas la cuenta.</p>
+      <h2>Pruébalo 3 días con tus clientes de verdad</h2>
+      <p>Los días cuentan desde que conectas tu WhatsApp, no desde que creas la cuenta.</p>
     </div>
     <div class="dias">
       <div class="dia"><span class="dia__n">Día</span><b>1</b><h3>Arma tu bot</h3><p>Conectas tu WhatsApp, escribes tu saludo y tus respuestas.</p></div>
@@ -616,13 +758,13 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
       <p>Precios en dólares, más ITBMS.</p>
     </div>
     <div class="planes">
-      <div class="plan"><h3>Inicial</h3><p>Para empezar a ordenar tus chats.</p><div class="plan__precio">$19<small>/mes</small></div>
+      <div class="plan"><h3>Inicial</h3><p>Para ordenar la atención de tus clientes.</p><div class="plan__precio">$19<small>/mes</small></div>
         <ul><li>Bandeja de WhatsApp</li><li>Bot con menú</li><li>Cotizaciones y cobros</li><li class="no">Bot con IA</li><li class="no">Recordatorios de pago</li></ul>
         <a class="btn btn--o" href="/app/#registro">Probar gratis</a></div>
-      <div class="plan plan--dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para que el bot venda y cobre por ti.</p><div class="plan__precio">$35<small>/mes</small></div>
+      <div class="plan plan--dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para que el bot venda y cobre por ti, también fuera de horario.</p><div class="plan__precio">$35<small>/mes</small></div>
         <ul><li>Todo lo de Inicial</li><li>Bot con IA</li><li>Recordatorios de pago</li></ul>
         <a class="btn btn--v" href="/app/#registro">Probar gratis</a></div>
-      <div class="plan"><h3>Acompañado</h3><p>Te lo dejamos todo armado.</p><div class="plan__precio">$59<small>/mes</small></div>
+      <div class="plan"><h3>Acompañado</h3><p>Te lo dejamos todo armado. Tú te enfocas en vender.</p><div class="plan__precio">$59<small>/mes</small></div>
         <ul><li>Todo lo de Negocio</li><li>Te dejamos todo armado: bot, textos y cobros</li></ul>
         <a class="btn btn--o" href="/app/#registro">Probar gratis</a></div>
     </div>
@@ -630,11 +772,11 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
   </section>
 
   <section class="w sec">
-    <div class="sec__cab"><h2>Por qué Enlaza</h2></div>
+    <div class="sec__cab"><h2>¿Por qué Enlaza?</h2></div>
     <div class="cuatro">
-      <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span><h3>Hecho en Panamá</h3><p>Yappy, ACH, precios en dólares y soporte en tu horario. Pensado para negocios de aquí.</p></div>
+      <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span><h3>Hecho en Panamá</h3><p>Yappy, ACH, precios en dólares y soporte en tu horario. Desarrollado en Panamá para negocios locales.</p></div>
       <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Conexión oficial</h3><p>Usamos la plataforma oficial de WhatsApp Business de Meta. Nada de trucos que bloquean tu número.</p></div>
-      <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v4a3 3 0 0 1-3 3h-1v-6h4M4 13h4v6H7a3 3 0 0 1-3-3z"/></svg></span><h3>Te ayuda una persona</h3><p>Si te trabas, nos escribes por WhatsApp y te contesta alguien del equipo, no un robot.</p></div>
+      <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v4a3 3 0 0 1-3 3h-1v-6h4M4 13h4v6H7a3 3 0 0 1-3-3z"/></svg></span><h3>Te ayuda una persona</h3><p>Si te trabas, nos escribes por WhatsApp y te atiende una persona de nuestro equipo.</p></div>
       <div class="razon"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><h3>Tus datos son tuyos</h3><p>Cada negocio ve solo lo suyo. Puedes pedir tus datos o borrarlos cuando quieras.</p></div>
     </div>
   </section>
@@ -654,14 +796,14 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
 
 <section class="w fin">
   <h2>Pruébalo 3 días. Si no te sirve, no pagas.</h2>
-  <p>O escríbenos al +507 6552-3134 y te lo mostramos.</p>
+  <p>O escríbenos al +507 6552-3134 y con gusto te lo mostramos.</p>
   <div class="hero__btns"><a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a><a class="btn btn--v" href="/app/#registro">Crear mi cuenta <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
 </section>
 
 <footer class="pie">
   <div class="w">
     <div class="pie__grid">
-      <div class="pie__marca"><a class="marca" href="/"><svg viewBox="0 0 32 32" aria-hidden="true" class="marca__simbolo"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#f1f0e7"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></svg><span>Enlaza Studio</span></a><p>Chats, bot, cotizaciones y cobros por WhatsApp para negocios en Panamá.</p></div>
+      <div class="pie__marca"><a class="marca" href="/"><svg viewBox="0 0 32 32" aria-hidden="true" class="marca__simbolo"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#f1f0e7"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></svg><span>Enlaza Studio</span></a><p>Chats, bot, cotizaciones y cobros por WhatsApp para negocios en Panamá.</p><p class="sello" style="margin:14px 0 0"><svg class="pa-flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect x="15" width="15" height="10" fill="#d21034"/><rect y="10" width="15" height="10" fill="#005293"/><path d="M7.5 2.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#005293"/><path d="M22.5 12.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#d21034"/></svg> Hecho en Panamá</p></div>
       <div><h4>Producto</h4><ul><li><a href="crm-whatsapp/">CRM para WhatsApp</a></li><li><a href="chatbot-whatsapp/">Chatbot</a></li><li><a href="cobros-por-whatsapp/">Cobros</a></li><li><a href="respuestas-automaticas-whatsapp/">Respuestas automáticas</a></li><li><a href="whatsapp-varios-usuarios/">Varios usuarios</a></li></ul></div>
       <div><h4>Para tu negocio</h4><ul><li><a href="sistema-para-restaurantes/">Restaurantes</a></li><li><a href="sistema-para-clinicas/">Clínicas</a></li><li><a href="sistema-para-talleres/">Talleres</a></li><li><a href="sistema-para-salones-de-belleza/">Salones de belleza</a></li><li><a href="sistema-para-mudanzas/">Mudanzas</a></li></ul></div>
       <div><h4>Guías</h4><ul><li><a href="guias/coexistencia-whatsapp-business-api/">Coexistencia</a></li><li><a href="guias/precio-whatsapp-business-api-panama/">Precio de la API</a></li><li><a href="guias/cotizacion-por-whatsapp/">Cotizar por WhatsApp</a></li><li><a href="guias/">Todas las guías</a></li></ul></div>
@@ -764,5 +906,12 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
 
 </script>
 <script src="https://enlazastudio.com/w.js?c=25dd3661c6594a2daa3e61c8" data-texto="¿Dudas? Escríbenos aquí" async></script>
+<script>document.querySelector('.tema').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.tema==='claro'?'oscuro':'claro';r.dataset.tema=t;localStorage.setItem('enlaza-tema',t)})</script>
+    <script>(function(){var d=document.getElementById('demo-vivo');if(!d)return;var r=document.documentElement,h=d.parentNode;
+function cambio(f){document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(f):f()}
+function abrir(){h.style.height=h.offsetHeight+'px';cambio(function(){d.classList.add('demo-vivo--grande');r.classList.add('demo-abierta')});setTimeout(function(){var c=d.querySelector('.demo-vivo__cerrar');c&&c.focus()},500)}
+function cerrar(){if(!d.classList.contains('demo-vivo--grande'))return;cambio(function(){d.classList.remove('demo-vivo--grande');r.classList.remove('demo-abierta')});setTimeout(function(){h.style.height=''},500)}
+document.querySelectorAll('[data-demo]').forEach(function(b){b.addEventListener('click',b.dataset.demo==='abrir'?abrir:cerrar)});
+addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});})()</script>
 </body>
 </html>

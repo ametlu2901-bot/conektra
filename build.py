@@ -442,7 +442,9 @@ if __name__ == "__main__":
     # en inglés sigue la 3.0 (inicio.py)
     import portada_oscura
     with open(os.path.join(RAIZ, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(portada_oscura.pagina(CONFIG, wa_link))
+        # encima, los ajustes de dic 2026 (portada_ajustes.py): tono formal, demo funcional, modo claro, canales
+        import portada_ajustes
+        f.write(portada_ajustes.aplicar(portada_oscura.pagina(CONFIG, wa_link)))
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))

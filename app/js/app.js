@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=41';
+import * as db from './datos.js?v=42';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -181,7 +181,7 @@ function marco(ruta, contenido) {
           </div>
         </details>
       </header>
-      ${db.enModoReal() ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
+      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
       ${db.enModoReal() ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
@@ -1610,9 +1610,16 @@ function enlazar(vista) {
     cuenta.addEventListener('keydown', e => { if (e.key === 'Escape') { cuenta.open = false; $('summary', cuenta).focus(); } });
     $$('.micuenta__item', cuenta).forEach(x => x.addEventListener('click', () => { cuenta.open = false; }));
   }
-  $('#salir').addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
-  const demoCrear = $('#demo-crear');
-  if (demoCrear) demoCrear.addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); registro(); });
+  // En la demostración de la portada, salir o crear cuenta abre el panel completo en la página entera.
+  if (db.INCRUSTADA) {
+    $('#salir').addEventListener('click', () => { top.location.href = '/app/'; });
+    const dc = $('#demo-crear');
+    if (dc) dc.addEventListener('click', () => { top.location.href = '/app/#registro'; });
+  } else {
+    $('#salir').addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
+    const demoCrear = $('#demo-crear');
+    if (demoCrear) demoCrear.addEventListener('click', async () => { if (!dejarElBot()) return; flujo.salir(); await db.salir(); history.replaceState(null, '', location.pathname); registro(); });
+  }
   const buscar = $('#buscar');
   buscar.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/clientes/' + encodeURIComponent(buscar.value.trim()); });
   if (vista === 'clientes') { const [, , f] = location.hash.split('/'); if (f) buscar.value = decodificar(f); }
