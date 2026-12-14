@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=42';
+import * as db from './datos.js?v=43';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -1363,7 +1363,7 @@ function entrar(motivo = '') {
             <div id="caja-clave">${campo('Contraseña', '<input name="clave" type="password" autocomplete="current-password" required>')}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
             <p class="dialogo__error" role="alert" id="error-entrar">${esc(motivo || db.errorDelEnlace)}</p>
             <button class="btn btn--tinta btn--ancho" id="boton-entrar">Entrar</button>
-            <button type="button" class="btn btn--suave btn--ancho" id="usar-clave">Mejor envíame un enlace al correo</button></form>
+            <button type="button" class="btn btn--suave btn--ancho" id="usar-clave">Mejor envíame un código al correo</button></form>
            <div class="separador"><span>o</span></div>`
         : ''}
       <button class="btn btn--suave btn--ancho" id="demo">Ver la demostración</button>
@@ -1380,9 +1380,9 @@ function entrar(motivo = '') {
     conClave = !conClave;
     $('#caja-clave').hidden = !conClave;
     $('[name=clave]', form).required = conClave;
-    $('#boton-entrar').textContent = conClave ? 'Entrar' : 'Enviar enlace';
-    usarClave.textContent = conClave ? 'Mejor envíame un enlace al correo' : 'Entrar con contraseña';
-    $('.entrar__caja h1 + p').textContent = conClave ? 'Con tu correo y tu contraseña.' : 'Te enviamos un enlace a tu correo para entrar, sin contraseña.';
+    $('#boton-entrar').textContent = conClave ? 'Entrar' : 'Enviar código';
+    usarClave.textContent = conClave ? 'Mejor envíame un código al correo' : 'Entrar con contraseña';
+    $('.entrar__caja h1 + p').textContent = conClave ? 'Con tu correo y tu contraseña.' : 'Te enviamos un código a tu correo para entrar, sin contraseña.';
     if (conClave) $('[name=clave]', form).focus();
   });
   if (form) form.addEventListener('submit', e => {
@@ -1396,13 +1396,9 @@ function entrar(motivo = '') {
       location.hash = '#/inicio'; render();
     });
     enviarEntrada(boton, 'Enviando…', $('#error-entrar'), async () => {
-      const error = await db.enviarEnlace(correo);
+      const error = await db.enviarCodigo(correo);
       if (error) return error;
-      document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
-        <p>Te enviamos un correo a <b>${esc(correo)}</b>. Toca el botón del correo y entrarás al portal en el navegador donde se abra.</p>
-        <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto. Puedes cerrar esta pestaña.</p>
-        <button class="btn btn--suave btn--ancho" id="otra-vez">Usar otro correo</button>`);
-      $('#otra-vez').addEventListener('click', () => entrar());
+      pedirCodigo(correo, 'email');
     });
   });
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
@@ -1421,13 +1417,78 @@ function sinLibreria() {
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
 }
 
-/** «¿Olvidaste tu contraseña?»: pide el correo y manda el enlace. */
+/**
+ * Escribir el código que llegó al correo (crear cuenta, entrar sin contraseña u olvidé mi contraseña).
+ * Un solo campo que acepta pegar el código o que el celular lo sugiera; se puede pedir otro después de 60 s.
+ */
+const TEXTO_CODIGO = {
+  signup: ['Confirma tu correo', 'para terminar de crear tu cuenta'],
+  email: ['Revisa tu correo', 'para entrar'],
+  recovery: ['Revisa tu correo', 'para poner una contraseña nueva'],
+};
+function pedirCodigo(correo, tipo) {
+  const [titulo, para] = TEXTO_CODIGO[tipo];
+  const n = db.LARGO_CODIGO;
+  document.body.innerHTML = pantallaEntrada(`
+      <h1>${titulo}</h1><p>${tipo === 'recovery' ? `Si <b>${esc(correo)}</b> tiene cuenta, te llegó` : `Te enviamos a <b>${esc(correo)}</b>`} un código de ${n} números ${para}.</p>
+      <form id="form-codigo">${campo('Código', `<input name="codigo" class="campo-codigo" inputmode="numeric" autocomplete="one-time-code" required maxlength="${n + 2}" placeholder="${'0'.repeat(n)}" spellcheck="false">`)}
+        <p class="dialogo__error" role="alert" id="error-codigo"></p>
+        <button class="btn btn--tinta btn--ancho">Verificar</button></form>
+      <p class="nota">El código vence en 10 minutos y sirve una sola vez. ¿No llegó? Revisa la carpeta de spam.</p>
+      <button type="button" class="btn btn--suave btn--ancho" id="reenviar" disabled>Enviar otro código</button>
+      <p class="nota"><a href="#" id="otro-correo">Usar otro correo</a></p>`);
+  document.title = `${titulo} · Enlaza Studio`;
+  const form = $('#form-codigo'), input = $('input', form), boton = $('button', form), error = $('#error-codigo');
+  input.focus();
+  // solo números (si pegan «1234 5678» o con guiones, se limpia); con los dígitos completos, se verifica solo
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, n);
+    if (input.value.length === n && !boton.disabled) form.requestSubmit();
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    enviarEntrada(boton, 'Verificando…', error, async () => {
+      const r = await db.verificarCodigo(correo, input.value, tipo);
+      if (r.error) { input.select(); return r.error; }
+      if (r.estado === 'recuperar') return claveNueva();
+      if (r.estado === 'sin-negocio') return bienvenida();
+      location.hash = '#/inicio'; render();
+    });
+  });
+  // «Enviar otro código»: se habilita a los 60 s (Supabase tampoco manda otro antes)
+  const reenviar = $('#reenviar');
+  let espera = 0, reloj = 0;
+  const contar = () => {
+    clearInterval(reloj); espera = 60;
+    const pintar = () => {
+      if (!reenviar.isConnected) return clearInterval(reloj);
+      reenviar.disabled = espera > 0;
+      reenviar.textContent = espera > 0 ? `Enviar otro código (${espera} s)` : 'Enviar otro código';
+      if (espera-- <= 0) clearInterval(reloj);
+    };
+    pintar(); reloj = setInterval(pintar, 1000);
+  };
+  contar();
+  reenviar.addEventListener('click', async () => {
+    reenviar.disabled = true; reenviar.textContent = 'Enviando…'; error.textContent = '';
+    let e;
+    try { e = await db.reenviarCodigo(correo, tipo); } catch (_) { e = FALLO_RED; }
+    if (e) { error.textContent = e; reenviar.disabled = false; reenviar.textContent = 'Enviar otro código'; return; }
+    input.value = ''; input.focus();
+    error.textContent = '';
+    $('.nota', document.body).textContent = 'Te mandamos un código nuevo; el anterior ya no sirve. Vence en 10 minutos.';
+    contar();
+  });
+  $('#otro-correo').addEventListener('click', e => { e.preventDefault(); tipo === 'signup' ? registro() : tipo === 'recovery' ? olvide(correo) : entrar(); });
+}
+
+/** «¿Olvidaste tu contraseña?»: pide el correo y manda el código. */
 function olvide(correoInicial = '') {
   document.body.innerHTML = pantallaEntrada(`
-      <h1>Recupera tu contraseña</h1><p>Te enviamos un correo con un enlace para poner una contraseña nueva.</p>
+      <h1>Recupera tu contraseña</h1><p>Te enviamos un código a tu correo para poner una contraseña nueva.</p>
       <form id="form-olvide">${campo('Correo', `<input name="correo" type="email" required placeholder="tu@negocio.com" autocomplete="email" value="${esc(correoInicial)}">`)}
         <p class="dialogo__error" role="alert" id="error-olvide"></p>
-        <button class="btn btn--tinta btn--ancho">Enviar enlace</button></form>
+        <button class="btn btn--tinta btn--ancho">Enviar código</button></form>
       <p class="nota"><a href="#" id="volver-entrar">Volver a entrar</a></p>`);
   document.title = 'Recuperar contraseña · Enlaza Studio';
   $('#volver-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
@@ -1438,16 +1499,12 @@ function olvide(correoInicial = '') {
     enviarEntrada($('button', form), 'Enviando…', $('#error-olvide'), async () => {
       const error = await db.olvideClave(correo);
       if (error) return error;
-      document.body.innerHTML = pantallaEntrada(`<h1>Revisa tu correo</h1>
-        <p>Si <b>${esc(correo)}</b> tiene cuenta, te llegó un correo con un enlace. Tócalo <b>una sola vez</b> y podrás poner tu contraseña nueva.</p>
-        <p class="nota">¿No llegó? Revisa la carpeta de spam o espera un minuto.</p>
-        <button class="btn btn--suave btn--ancho" id="volver">Volver a entrar</button>`);
-      $('#volver').addEventListener('click', () => entrar());
+      pedirCodigo(correo, 'recovery');
     });
   });
 }
 
-/** Después del enlace de «olvidé mi contraseña»: poner la nueva. */
+/** Después del código de «olvidé mi contraseña»: poner la nueva. */
 function claveNueva() {
   document.body.innerHTML = pantallaEntrada(`
       <h1>Contraseña nueva</h1><p>Para <b>${esc(db.correoUsuario())}</b>.</p>
@@ -1493,13 +1550,7 @@ function registro() {
     enviarEntrada($('button', form), 'Creando…', $('#error-registro'), async () => {
       const r = await db.crearCuenta({ correo: String(d.correo).trim(), clave: String(d.clave), negocio, dueno: String(d.dueno).trim() });
       if (r.error) return r.error;
-      if (r.confirmar) {
-        document.body.innerHTML = pantallaEntrada(`<h1>Confirma tu correo</h1>
-          <p>Te enviamos un correo a <b>${esc(d.correo)}</b>. Toca el botón del correo y después entra con tu contraseña.</p>
-          <button class="btn btn--suave btn--ancho" id="volver">Ir a entrar</button>`);
-        $('#volver').addEventListener('click', () => entrar());
-        return;
-      }
+      if (r.confirmar) return pedirCodigo(String(d.correo).trim(), 'signup');
       location.hash = '#/inicio'; render();
     });
   });

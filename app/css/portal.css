@@ -1912,3 +1912,6 @@ body.chat-suelto { background: #eef0ea; }
 .elegir-pagina__op { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; text-align: left; cursor: pointer; font: inherit; }
 .elegir-pagina__op:hover { box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
 .elegir-pagina__op small { color: var(--gris); }
+/* Código de verificación del correo: números grandes y separados, fáciles de leer y de pegar */
+.campo-codigo { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 1.5rem !important; letter-spacing: .32em; text-align: center; padding: 12px 10px !important; }
+.campo-codigo::placeholder { color: #c9d3ce; letter-spacing: .32em; }

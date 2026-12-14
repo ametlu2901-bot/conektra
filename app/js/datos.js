@@ -452,11 +452,11 @@ export async function iniciar() {
 /** Reintentar la carga (cuando la red falló al entrar). */
 export async function reintentar() { const r = await cargarReal(); return r === 'error' ? 'error' : r ? 'real' : 'sin-negocio'; }
 
-/** «Olvidé mi contraseña»: manda el correo con el enlace para poner una nueva. */
+/** «Olvidé mi contraseña»: manda el correo con el código para poner una nueva. */
 export async function olvideClave(correo) {
   const s = await cliente();
-  const { error } = await s.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname });
-  if (error) return error.status === 429 ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar el correo. Revisa la dirección.';
+  const { error } = await s.auth.resetPasswordForEmail(correo);
+  if (error) return error.status === 429 ? MUCHOS_CORREOS : 'No se pudo enviar el correo. Revisa la dirección.';
   return null;
 }
 
@@ -468,12 +468,50 @@ export async function ponerClaveNueva(clave) {
   { const r = await cargarReal(); if (r === 'error') return { error: 'No se pudo cargar tu negocio. Revisa tu conexión e inténtalo otra vez.' }; return { estado: r ? 'real' : 'sin-negocio' }; }
 }
 
-/** Entrar: en la demostración, al instante; con correo, se envía el enlace (devuelve el error si hubo). */
+/** Entrar: en la demostración, al instante; con correo, se envía un código (devuelve el error si hubo). */
 export async function entrarDemo() { ponerMarcaDemo(true); cargarDemo(); }
-export async function enviarEnlace(correo) {
+const MUCHOS_CORREOS = 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.';
+export async function enviarCodigo(correo) {
   const s = await cliente();
-  const { error } = await s.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
-  return error ? (error.status === 429 ? 'Se enviaron muchos enlaces seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar el enlace. Revisa el correo e inténtalo otra vez.') : null;
+  const { error } = await s.auth.signInWithOtp({ email: correo });
+  return error ? (error.status === 429 ? MUCHOS_CORREOS : 'No se pudo enviar el código. Revisa el correo e inténtalo otra vez.') : null;
+}
+
+/**
+ * Códigos de verificación por correo (en vez de enlaces). Supabase genera el código al azar, sirve una sola vez,
+ * vence en 10 minutos y limita los intentos por dirección IP; cada código nuevo anula el anterior.
+ * tipo: 'signup' (crear cuenta), 'email' (entrar sin contraseña) o 'recovery' (olvidé mi contraseña).
+ */
+export const LARGO_CODIGO = 8;
+export async function verificarCodigo(correo, codigo, tipo) {
+  const token = String(codigo ?? '').replace(/\D/g, '');
+  if (token.length !== LARGO_CODIGO) return { error: `El código tiene ${LARGO_CODIGO} números.` };
+  const s = await cliente();
+  const { data, error } = await s.auth.verifyOtp({ email: correo, token, type: tipo });
+  if (error || !data?.session) {
+    if (error?.status === 429) return { error: 'Demasiados intentos. Espera unos minutos y pide un código nuevo.' };
+    return { error: 'Ese código no es correcto o ya venció. Revísalo o pide uno nuevo.' };
+  }
+  ponerMarcaDemo(false);
+  usuario = data.session.user;
+  // con el código de «olvidé mi contraseña» se entra solo para poner la nueva (si recarga, sigue ahí)
+  if (tipo === 'recovery') { marcaRecuperar(true); return { estado: 'recuperar' }; }
+  marcaRecuperar(false);
+  const r = await cargarReal();
+  if (r === 'error') return { error: 'No se pudo cargar tu negocio. Revisa tu conexión e inténtalo otra vez.' };
+  if (r) return { estado: 'real' };
+  // al crear la cuenta dejó el nombre del negocio: se crea solo
+  const meta = usuario.user_metadata || {};
+  if (meta.negocio) { const e = await crearNegocio(meta.negocio, meta.dueno || ''); return e ? { estado: 'sin-negocio' } : { estado: 'real' }; }
+  return { estado: 'sin-negocio' };
+}
+/** Mandar otro código (el anterior deja de servir). */
+export async function reenviarCodigo(correo, tipo) {
+  const s = await cliente();
+  if (tipo === 'recovery') return olvideClave(correo);
+  if (tipo === 'email') return enviarCodigo(correo);
+  const { error } = await s.auth.resend({ type: 'signup', email: correo });
+  return error ? (error.status === 429 ? MUCHOS_CORREOS : 'No se pudo reenviar el código.') : null;
 }
 /** Entrar con correo y contraseña (alternativa al enlace, para quien ya tiene contraseña). */
 export async function entrarConClave(correo, clave) {
@@ -486,11 +524,11 @@ export async function entrarConClave(correo, clave) {
 }
 /**
  * Crear cuenta con correo y contraseña y, de una vez, su negocio. Si Supabase pide confirmar el correo,
- * devuelve { confirmar: true } (entra después de tocar el enlace del correo).
+ * devuelve { confirmar: true }: se le manda un código y entra al escribirlo (verificarCodigo con 'signup').
  */
 export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
   const s = await cliente();
-  const { data, error } = await s.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: location.origin + location.pathname, data: { negocio: nombre, dueno } } });
+  const { data, error } = await s.auth.signUp({ email: correo, password: clave, options: { data: { negocio: nombre, dueno } } });
   if (error) {
     const m = String(error.message || '');
     if (/already registered|already exists/i.test(m)) return { error: 'Ya hay una cuenta con ese correo. Entra con tu contraseña.' };
@@ -498,7 +536,7 @@ export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
     if (error.status === 429) return { error: 'Demasiados intentos seguidos. Espera unos minutos.' };
     return { error: 'No se pudo crear la cuenta. Revisa el correo e inténtalo otra vez.' };
   }
-  // Con «confirmar correo» encendido, Supabase no da sesión hasta tocar el enlace (y no avisa si el correo ya existía).
+  // Con «confirmar correo» encendido, Supabase no da sesión hasta escribir el código (y no avisa si el correo ya existía).
   if (!data.session) return { confirmar: true };
   ponerMarcaDemo(false);
   usuario = data.session.user;
