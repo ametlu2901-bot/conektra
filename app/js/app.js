@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=48';
+import * as db from './datos.js?v=50';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
-import * as flujo from './bot-flujo.js?v=12';
+import * as flujo from './bot-flujo.js?v=13';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -134,7 +134,7 @@ const elegirPlan = plan => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent
 /** Aviso arriba del panel mientras dura la prueba (o mientras espera que conecte WhatsApp). */
 function bandaPrueba() {
   const p = db.prueba();
-  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu WhatsApp, para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar WhatsApp</a></div>`;
+  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Messenger…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
   if (p.estado !== 'activa') return '';
   const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
   return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="${elegirPlan('')}" target="_blank" rel="noopener">Elegir plan</a></div>`;

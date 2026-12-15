@@ -1980,3 +1980,31 @@ body.chat-suelto { background: #eef0ea; }
   .rep-can li .rep-or__barra { display: none; }
 }
 
+
+/* «Entrena tu bot» (bot con IA): catálogo, sucursales, delivery, preguntas y tono */
+.ed__ayuda { font-size: .84rem; color: var(--gris); margin: -4px 0 4px; }
+.ent__uso { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #f3f7f5; font-size: .86rem; }
+.ent__uso small { color: #b4501f; }
+.ent__barra { display: block; height: 6px; border-radius: 99px; background: #dfe8e3; overflow: hidden; }
+.ent__barra > i { display: block; height: 100%; border-radius: inherit; background: var(--esmeralda); transition: width .3s; }
+.ent__barra--alto > i { background: #e0a21b; }
+.ent__barra--tope > i { background: #d4572a; }
+.ent { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2, #dfe4e1) inset; }
+.ent > summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; list-style: none; font-size: .92rem; }
+.ent > summary::-webkit-details-marker { display: none; }
+.ent > summary::after { content: "›"; margin-left: auto; color: var(--gris); transition: transform .2s; }
+.ent[open] > summary::after { transform: rotate(90deg); }
+.ent > summary small { padding: 1px 8px; border-radius: 99px; background: #e7f6ee; color: #12734a; font-weight: 700; font-size: .74rem; }
+.ent__cuerpo { display: grid; gap: 10px; padding: 0 12px 12px; }
+.ent__lista { display: grid; gap: 8px; }
+.ent__fila { position: relative; display: grid; gap: 6px; padding: 10px 36px 10px 10px; border-radius: 10px; background: #f7faf8; }
+.ent__fila--prod { grid-template-columns: minmax(0, 1.4fr) minmax(0, .6fr); }
+.ent__fila--prod .ent__detalle { grid-column: 1 / -1; }
+.ent__fila .ed__input, .ent__fila .ed__texto { padding: 8px 10px; font-size: .88rem; }
+.ent__quitar { position: absolute; top: 8px; right: 6px; width: 26px; height: 26px; font-size: .8rem; }
+.ent__acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ent__si-no { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ent__si-no button { padding: 10px 12px; border: 0; border-radius: 10px; background: #f3f7f5; font: inherit; font-size: .86rem; font-weight: 600; color: inherit; cursor: pointer; box-shadow: 0 0 0 1px var(--linea-2, #dfe4e1) inset; }
+.ent__si-no button[aria-checked="true"] { background: #e7f6ee; color: #0e6a43; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.ent__delivery { display: grid; gap: 8px; }
+@media (max-width: 640px) { .ent__fila--prod { grid-template-columns: minmax(0, 1fr); } .ent__si-no { grid-template-columns: 1fr; } }

@@ -62,12 +62,51 @@ export function normalizarBot(b) {
   if (b?.pagos_en_menu && !opciones.some(o => o.tipo === 'pagos')) opciones.push({ titulo: 'Formas de pago', tipo: 'pagos', respuesta: '', opciones: [] });
   if (b?.humano_en_menu && !opciones.some(o => o.tipo === 'humano')) opciones.push({ titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '', opciones: [] });
   return { activo: !!b?.activo, saludo: b?.saludo ?? '', opciones: opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: false, humano_en_menu: false,
-    modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '' };
+    modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '', conocimiento: normalizarConocimiento(b?.conocimiento) };
 }
+/* «Entrena tu bot» (migración 008, bots.conocimiento): lo que la IA sabe del negocio, por partes. */
+export const BOT_MAX_PRODUCTOS = 300, BOT_MAX_SUCURSALES = 20, BOT_MAX_PREGUNTAS = 40;
+const txt = (v, n) => String(v ?? '').slice(0, n);
+export function normalizarConocimiento(k) {
+  const lista = (v, max, f) => (Array.isArray(v) ? v : []).slice(0, max).map(f);
+  const d = k?.delivery ?? {};
+  return {
+    productos: lista(k?.productos, BOT_MAX_PRODUCTOS, p => ({ nombre: txt(p?.nombre, 80), precio: txt(p?.precio, 20), detalle: txt(p?.detalle, 160) })),
+    sucursales: lista(k?.sucursales, BOT_MAX_SUCURSALES, s => ({ nombre: txt(s?.nombre, 60), direccion: txt(s?.direccion, 200), horario: txt(s?.horario, 160), mapa: txt(s?.mapa, 300) })),
+    delivery: { hay: d.hay === true || d.hay === false ? d.hay : null, zonas: txt(d.zonas, 300), costo: txt(d.costo, 120), tiempo: txt(d.tiempo, 120), minimo: txt(d.minimo, 120) },
+    preguntas: lista(k?.preguntas, BOT_MAX_PREGUNTAS, q => ({ pregunta: txt(q?.pregunta, 160), respuesta: txt(q?.respuesta, 600) })),
+    tono: k?.tono === 'formal' ? 'formal' : 'cercano',
+  };
+}
+/** Todo lo que sabe la IA en texto (para la demostración y para ver si ya le enseñó algo). Igual que en el servidor (ia.ts). */
+export function textoConocimiento(k, extra = '') {
+  const x = normalizarConocimiento(k), L = [];
+  const prods = x.productos.filter(p => p.nombre.trim());
+  if (prods.length) L.push('Productos y precios:', ...prods.map(p => `- ${p.nombre}${p.precio ? `: ${p.precio}` : ''}${p.detalle ? ` (${p.detalle})` : ''}`));
+  const sucs = x.sucursales.filter(s => s.nombre.trim() || s.direccion.trim());
+  if (sucs.length) L.push('Sucursales y horario:', ...sucs.map(s => `- ${[s.nombre, s.direccion, s.horario && `horario ${s.horario}`, s.mapa].filter(Boolean).join(', ')}`));
+  const d = x.delivery;
+  if (d.hay === false) L.push('Delivery: no hacemos entregas a domicilio.');
+  else if (d.hay === true) L.push(`Delivery: sí hacemos entregas${d.zonas ? ` a ${d.zonas}` : ''}.${d.costo ? ` Costo: ${d.costo}.` : ''}${d.tiempo ? ` Tiempo: ${d.tiempo}.` : ''}${d.minimo ? ` Pedido mínimo: ${d.minimo}.` : ''}`);
+  const qs = x.preguntas.filter(q => q.pregunta.trim() && q.respuesta.trim());
+  if (qs.length) L.push('Preguntas frecuentes:', ...qs.map(q => `- ${q.pregunta} ${q.respuesta}`));
+  if (String(extra).trim()) L.push(String(extra).trim());
+  return L.join('\n');
+}
+/** Uso del bot con IA en el mes (migración 008, ia_uso). Tope por plan, igual que en el servidor (plan.ts). */
+export const TOPE_IA = { prueba: 300, negocio: 3000, acompanado: 10000, activo: 10000 };
+export const topeIA = () => { const p = D?.negocio?.plan; return !p ? 10000 : TOPE_IA[p] ?? 0; };
+const mesIA = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(0, 8) + '01';
+export async function usoIA() {
+  if (modo !== 'real' || !sb) return { usadas: 0, tope: topeIA() };
+  const { data } = await sb.from('ia_uso').select('respuestas').eq('negocio_id', nid()).eq('mes', mesIA()).maybeSingle();
+  return { usadas: data?.respuestas ?? 0, tope: topeIA() };
+}
+
 /** Qué le falta al bot para poder encenderlo (vacío = está completo). */
 export function faltaBot(b) {
   const x = normalizarBot(b);
-  if (x.modo === 'ia') return x.info_ia.trim().length < 20 ? 'Cuéntale a la IA sobre tu negocio: precios, horario, servicios' : '';
+  if (x.modo === 'ia') return textoConocimiento(x.conocimiento, x.info_ia).trim().length < 20 ? 'Enséñale a la IA sobre tu negocio: productos, precios, horario' : '';
   if (!x.saludo.trim()) return 'Escribe el saludo del bot';
   if (!x.opciones.length) return 'Agrega al menos una opción al menú';
   for (const [i, o] of x.opciones.entries()) {
@@ -629,7 +668,7 @@ async function cargarReal() {
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
     leerConOpcionales(cols => sb.from('bots').select(cols).eq('negocio_id', n).maybeSingle(),
-      'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia'),
+      'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia', 'conocimiento'),
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
     // chat de la página y Telegram (migración 007): sin ella, el portal sigue solo con WhatsApp
     sb.rpc('canales_estado'),
@@ -760,7 +799,7 @@ export function prueba() {
   if (falta <= 0) return { estado: 'terminada' };
   return { estado: 'activa', dias: Math.ceil(falta / DIA), horas: Math.ceil(falta / 36e5), hasta: N.prueba_hasta };
 }
-export const DIAS_PRUEBA = 1;
+export const DIAS_PRUEBA = 1; // empieza con el primer canal conectado
 /** ¿Puede usar el bot con IA? (no en el plan Inicial) */
 export const permiteIA = () => D?.negocio?.plan !== 'inicial';
 /** El correo del negocio: en la prueba y en el plan Acompañado (y en los negocios de antes). Igual que en el servidor. */
@@ -770,9 +809,9 @@ export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['
  * Probar el bot con IA desde el celular de prueba, con lo que el dueño está escribiendo (aunque no lo guardó).
  * historial: [{ rol: 'cliente' | 'negocio', texto }]. En la demostración contesta con lo que encuentre en el texto.
  */
-export async function probarIA(historial, { info_ia, saludo }) {
-  if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', info_ia), persona: false };
-  const r = await llamar('bot-probar', { historial, info_ia, saludo });
+export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
+  if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
+  const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });
   return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona };
 }
 // Demostración (sin servidor): busca en la información del negocio la línea que más se parece a la pregunta.
@@ -1030,6 +1069,7 @@ export async function ajustarCanal(accion, datos = {}) {
   const r = await llamar('canales', { accion, ...datos });
   if (!r.ok) return { error: r.error || 'No se pudo guardar. Inténtalo otra vez.' };
   D.canales = r.canales ?? D.canales;
+  await refrescarPrueba();
   return { ok: true, bot: r.bot };
 }
 /**
@@ -1043,7 +1083,15 @@ export async function conectarMeta(canal, datos) {
   if (r.elegir) return { elegir: r.elegir, eleccion: r.eleccion };
   if (!r.ok) return { error: r.error || 'No se pudo conectar. Inténtalo otra vez.' };
   D.canales = r.canales ?? D.canales;
+  await refrescarPrueba();
   return { ok: true, conectado: r.conectado };
+}
+/** El primer canal conectado empieza el día de prueba (en el servidor): se lee la hora de fin para el aviso de arriba. */
+async function refrescarPrueba() {
+  const N = D?.negocio;
+  if (!sb || !N || N.plan !== 'prueba' || N.prueba_hasta) return;
+  const { data } = await sb.from('negocios').select('plan, prueba_hasta').eq('id', nid()).maybeSingle();
+  if (data) { N.plan = data.plan ?? N.plan; N.prueba_hasta = data.prueba_hasta ?? null; }
 }
 /** Las formas de pago en un texto para WhatsApp (bot y recordatorios de cobro). Vacío si no hay. */
 export const textoPagos = () => D.pagos.length ? 'Formas de pago:\n' + D.pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
@@ -1554,7 +1602,7 @@ export function alternarAutomatizacion(aid) {
 }
 export function guardarBot(b) {
   D.bot = normalizarBot(b);
-  enSupabase(sb && sinColumnasNuevas(d => sb.from('bots').upsert(d), { negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }, ['modo', 'info_ia']));
+  enSupabase(sb && sinColumnasNuevas(d => sb.from('bots').upsert(d), { negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }, ['modo', 'info_ia', 'conocimiento']));
   guardar(); return D.bot;
 }
 export function agregarPago({ tipo, titulo, detalle }) {

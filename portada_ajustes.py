@@ -416,7 +416,7 @@ def precios_y_prueba(html):
     cambiar("Probar 3 días gratis", "Probar 1 día gratis")
     cambiar("<h2>Pruébalo 3 días con tus clientes de verdad</h2>", "<h2>Pruébalo un día con tus clientes de verdad</h2>", 1)
     cambiar("<p>Los días cuentan desde que conectas tu WhatsApp, no desde que creas la cuenta.</p>",
-            "<p>Las 24 horas cuentan desde que conectas tu WhatsApp, no desde que creas la cuenta.</p>", 1)
+            "<p>Las 24 horas cuentan desde que conectas tu primer canal (WhatsApp, el chat de tu página, Messenger…), no desde que creas la cuenta.</p>", 1)
     cambiar('<span class="dia__n">Día</span>', '<span class="dia__n">Paso</span>', 3)
     cambiar("<p>Cuántos clientes atendiste, cotizaste y cobraste.</p>",
             "<p>Al final del día ves cuántos clientes atendiste, cotizaste y cobraste.</p>", 1)

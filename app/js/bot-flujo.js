@@ -14,6 +14,19 @@ let espera = 0, esperaBorrador = 0;
 let historia = [], ultimoGuardado = 0;
 let intro = false;          // primera configuración guiada (plantillas)
 let foco = null, subFoco = null;   // para la vista «Lista»
+const abiertos = new Set(['productos']);   // «Entrena tu bot»: secciones abiertas
+let uso = null;                    // { usadas, tope } del bot con IA este mes
+const cifra = n => Number(n).toLocaleString('en-US');
+function usoTexto() {
+  if (!uso) return 'Respuestas con IA este mes: …';
+  if (!uso.tope) return 'El bot con IA está en los planes Negocio y Acompañado.';
+  const pct = Math.min(100, Math.round(uso.usadas / uso.tope * 100));
+  return `<span>Respuestas con IA este mes: <b>${cifra(uso.usadas)} de ${cifra(uso.tope)}</b></span><i class="ent__barra${pct >= 100 ? ' ent__barra--tope' : pct >= 80 ? ' ent__barra--alto' : ''}"><i style="width:${pct}%"></i></i>${pct >= 100 ? '<small>Llegaste al tope: hasta el mes que viene el bot contesta con su menú.</small>' : ''}`;
+}
+async function cargarUso() {
+  try { uso = await C.db.usoIA(); } catch (_) { uso = null; }
+  const el = C.$('#ent-uso'); if (el) el.innerHTML = usoTexto();
+}
 
 export const configurar = ctx => { C = ctx; };
 /** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
@@ -97,7 +110,8 @@ function problemas() {
   const { db } = C, P = [], b = db.normalizarBot(B);
   const corchete = t => /\[[^\]]{2,40}\]/.test(t || '');
   if (b.modo === 'ia') {
-    if (b.info_ia.trim().length < 20) P.push({ error: true, sel: 'ia', texto: 'Cuéntale a la IA sobre tu negocio: precios, horario, servicios.' });
+    if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, sel: 'ia', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
+    if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
     if (corchete(b.info_ia)) P.push({ sel: 'ia', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
     return P;
   }
@@ -174,11 +188,16 @@ function mapa() {
   const nodo = (s, clase, cab, cuerpo) => `<button type="button" class="nodo ${clase}${sel === s ? ' nodo--sel' : ''}" data-sel="${s}">${marca(s)}<span class="nodo__cab">${cab}</span>${cuerpo}</button>`;
   const inicio = nodo('inicio', 'nodo--inicio', `${I.wa} Llega un mensaje`, `<b>Un cliente te escribe</b><small>Cualquier mensaje. ${ia ? 'Contesta la IA.' : 'El bot saluda y muestra el menú.'}</small>`);
   if (ia) {
-    const info = B.info_ia.trim();
+    const K = B.conocimiento, partes = [];
+    const np = K.productos.filter(p => p.nombre.trim()).length, ns = K.sucursales.filter(s => s.nombre.trim() || s.direccion.trim()).length, nq = K.preguntas.filter(q => q.pregunta.trim()).length;
+    if (np) partes.push(`${np} ${np === 1 ? 'producto' : 'productos'}`); if (ns) partes.push(`${ns} ${ns === 1 ? 'sucursal' : 'sucursales'}`);
+    if (K.delivery.hay !== null) partes.push(K.delivery.hay ? 'con delivery' : 'sin delivery'); if (nq) partes.push(`${nq} ${nq === 1 ? 'pregunta' : 'preguntas'}`);
+    if (B.info_ia.trim()) partes.push('otros datos');
+    const info = partes.join(' · ');
     const carriles = B.opciones.length ? carrilesMenu(true) : '';
     return `<div class="mapa">
       <div class="mapa__cabeza">${inicio}<span class="mapa__flecha" aria-hidden="true"></span>
-        ${nodo('ia', 'nodo--ia', `${I.bot} La IA contesta`, `<b>Con lo que le contaste de tu negocio</b><small>${info ? esc(corto(info, 110)) : 'Todavía no le contaste nada.'}</small>`)}
+        ${nodo('ia', 'nodo--ia', `${I.bot} La IA contesta`, `<b>Con lo que le enseñaste de tu negocio</b><small>${info ? esc(info) : 'Todavía no le enseñaste nada.'}</small>`)}
         <span class="mapa__flecha" aria-hidden="true"></span>
         <div class="nodo nodo--fin"><span class="nodo__cab">${I.soporte} Si no sabe algo</span><b>Te pasa el chat</b><small>Te avisa en Inicio y se calla 12 horas en ese chat.</small></div></div>
       <div class="mapa__respaldo"><h4>Botones de respaldo <small>Si el cliente escribe «menú», ve estos botones. La IA también usa sus respuestas.</small></h4>${carriles || '<p class="tenue">Sin botones. No hacen falta para la IA.</p>'}
@@ -254,11 +273,33 @@ function editorBloque() {
       <p class="ed__despues">${I.hoja}<span>Debajo del saludo le sale el botón <b>«Ver opciones»</b> con tu menú.</span></p>`;
   }
   if (sel === 'ia') {
-    return `<h3>Lo que sabe la IA</h3>${avisos}
-      <label class="ed__campo"><span class="ed__etq">Cuéntale sobre tu negocio, como a alguien nuevo</span>
-        <textarea class="ed__texto ed__texto--alto" id="ed-ia" data-campo="info_ia" rows="10" maxlength="6000" placeholder="Qué vendes y precios: …&#10;Horario: …&#10;Ubicación: …&#10;Entregas o citas: …&#10;Cómo hablar: tutear, con emojis…">${esc(B.info_ia)}</textarea></label>
-      <div class="ed__pie">${B.info_ia.trim() ? '' : '<button type="button" class="enlace-btn" data-plantilla-ia>Empezar con una guía</button>'}<small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>
-      <p class="ed__despues">${I.soporte}<span>Solo usa esta información y tus formas de pago. Si le preguntan otra cosa, te pasa el chat.</span></p>`;
+    const K = B.conocimiento, d = K.delivery;
+    const campo = (k, n, f, ph, max, clase = '') => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(K[k][n][f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
+    const quitar = (k, n) => `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">✕</button>`;
+    const seccion = (id, titulo, cuenta, cuerpo) => `<details class="ent" data-ent="${id}"${abiertos.has(id) ? ' open' : ''}><summary><b>${titulo}</b>${cuenta ? `<small>${cuenta}</small>` : ''}</summary><div class="ent__cuerpo">${cuerpo}</div></details>`;
+    const nProd = K.productos.filter(p => p.nombre.trim()).length, nSuc = K.sucursales.filter(s => s.nombre.trim() || s.direccion.trim()).length, nPreg = K.preguntas.filter(q => q.pregunta.trim()).length;
+    const prods = K.productos.map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', 'Producto o servicio', 80)}${campo('productos', n, 'precio', 'Precio', 20, ' ent__precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
+    const sucs = K.sucursales.map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'nombre', 'Nombre (ej.: Obarrio)', 60)}${campo('sucursales', n, 'direccion', 'Dirección', 200)}${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps (opcional)', 300)}${quitar('sucursales', n)}</div>`).join('');
+    const pregs = K.preguntas.map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
+    const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
+    const delivery = `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
+      ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`;
+    return `<h3>Entrena tu bot</h3>${avisos}
+      <p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p>
+      <p class="ed__ayuda">La IA contesta solo con lo que pongas aquí y tus formas de pago. Si le preguntan algo que no está, te pasa el chat.</p>
+      ${seccion('productos', 'Productos y precios', nProd ? `${nProd}` : '', `<div class="ent__lista">${prods}</div>
+        <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="productos"${K.productos.length >= db.BOT_MAX_PRODUCTOS ? ' disabled' : ''}>${I.mas} Agregar producto</button><button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`)}
+      ${seccion('sucursales', 'Sucursales y horario', nSuc ? `${nSuc}` : '', `<div class="ent__lista">${sucs}</div>
+        <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="sucursales"${K.sucursales.length >= db.BOT_MAX_SUCURSALES ? ' disabled' : ''}>${I.mas} Agregar sucursal</button></div>`)}
+      ${seccion('delivery', 'Delivery', d.hay === true ? 'Sí' : d.hay === false ? 'No' : '', delivery)}
+      ${seccion('preguntas', 'Preguntas frecuentes', nPreg ? `${nPreg}` : '', `<div class="ent__lista">${pregs}</div>
+        <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="preguntas"${K.preguntas.length >= db.BOT_MAX_PREGUNTAS ? ' disabled' : ''}>${I.mas} Agregar pregunta</button></div>`)}
+      <div class="ed__campo"><span class="ed__etq">Cómo habla con tus clientes</span>
+        <div class="ent__si-no" role="radiogroup" aria-label="Tono"><button type="button" role="radio" data-tono="cercano" aria-checked="${K.tono === 'cercano'}">Cercano: tutea, cálido</button><button type="button" role="radio" data-tono="formal" aria-checked="${K.tono === 'formal'}">Formal: trata de usted</button></div></div>
+      <label class="ed__campo"><span class="ed__etq">Otros datos (políticas, garantías, citas, lo que no cabe arriba)</span>
+        <textarea class="ed__texto ed__texto--alto" id="ed-ia" data-campo="info_ia" rows="5" maxlength="6000" placeholder="Ej.: Los pedidos de pasteles se hacen con 2 días de anticipación. Aceptamos devoluciones hasta 7 días con factura.">${esc(B.info_ia)}</textarea></label>
+      <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>
+      <p class="ed__despues">${I.soporte}<span>Si no sabe algo, te pasa el chat y se calla 12 horas en ese chat.</span></p>`;
   }
   const e = elegido(); if (!e) return '<p class="tenue">Elige un bloque del mapa para editarlo.</p>';
   if (e.s) {
@@ -301,6 +342,7 @@ function pintarPanel() {
     </div>`;
   C.$$('textarea', p).forEach(crecer);
   if (probar) { paso = {}; nuevaCharla(); pintarCelular(); } else mostrarEnCelular();
+  if (!uso && C.$('#ent-uso')) cargarUso();
 }
 
 // ------------------------------------------------------------------ dibujar
@@ -470,6 +512,15 @@ export function iniciar() {
       const a = campo.selectionStart ?? campo.value.length;
       campo.setRangeText(d.insertar, a, campo.selectionEnd ?? a, 'end'); campo.dispatchEvent(new Event('input', { bubbles: true })); return campo.focus();
     }
+    if (d.kMas) {
+      const k = d.kMas, vacio = { productos: { nombre: '', precio: '', detalle: '' }, sucursales: { nombre: '', direccion: '', horario: '', mapa: '' }, preguntas: { pregunta: '', respuesta: '' } }[k];
+      if (!vacio) return; foto(); B.conocimiento[k].push(vacio); abiertos.add(k); cambio();
+      const filas = C.$$(`[data-k="${k}"][data-f]`); return filas.length && filas[filas.length - (k === 'productos' ? 3 : k === 'sucursales' ? 4 : 2)]?.focus();
+    }
+    if (d.kQuitar) { const [k, n] = d.kQuitar.split(':'); foto(); B.conocimiento[k]?.splice(+n, 1); return cambio(); }
+    if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abiertos.add('delivery'); return cambio(); }
+    if (d.tono) { foto(); B.conocimiento.tono = d.tono === 'formal' ? 'formal' : 'cercano'; return cambio(); }
+    if (t.hasAttribute('data-pegar-productos')) return pegarProductos();
     if (t.hasAttribute('data-plantilla-ia')) {
       foto(); B.info_ia = 'Qué vendemos y precios:\n- \n\nHorario:\n\nUbicación:\n\nEntregas, citas o pedidos:\n\nCómo hablar con los clientes (tutear, emojis…):\n';
       cambio(); return C.$('#ed-ia')?.focus();
@@ -510,12 +561,23 @@ export function iniciar() {
     const t = e.target.closest('[data-sel][role="button"], [data-mas-sub][role="button"]');
     if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); }
   });
-  raiz.addEventListener('toggle', e => { if (e.target.open) cerrarMenus(e.target); }, true);
+  raiz.addEventListener('toggle', e => {
+    const ent = e.target.dataset?.ent; if (ent) { if (e.target.open) abiertos.add(ent); else abiertos.delete(ent); return; }
+    if (e.target.open) cerrarMenus(e.target);
+  }, true);
   raiz.addEventListener('pointerdown', e => { if (!e.target.closest('.qa__menu')) cerrarMenus(); });
 
   // escribir: cambia el borrador sin redibujar el panel (no se pierde el foco)
   raiz.addEventListener('input', e => {
-    const t = e.target, campo = t.dataset.campo; if (!campo || t.closest('#cel')) return;
+    const t = e.target, k = t.dataset.k;
+    if (k && !t.closest('#cel')) {
+      foto(true);
+      if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
+      else { const fila = B.conocimiento[k]?.[+t.dataset.n]; if (fila) fila[t.dataset.f] = t.value; }
+      if (t.tagName === 'TEXTAREA') crecer(t);
+      return cambio(false);
+    }
+    const campo = t.dataset.campo; if (!campo || t.closest('#cel')) return;
     foto(true);
     if (campo === 'saludo') B.saludo = t.value;
     else if (campo === 'info_ia') B.info_ia = t.value;
@@ -552,6 +614,32 @@ export function iniciar() {
     aviso('Bot apagado'); render();
   });
   window.onbeforeunload = null;
+}
+
+/** «Pegar una lista»: una línea por producto, con el precio donde esté ($5, 5.50, B/. 5). Se agregan al final. */
+export function leerLista(texto) {
+  return String(texto || '').split(/\r?\n/).map(l => l.replace(/^\s*[-•*·\d.)]+\s+/, '').trim()).filter(Boolean).map(l => {
+    const m = l.match(/(?:B\/\.?\s*|\$\s*)?(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:\$|usd|dólares)?\s*$/i) || l.match(/(?:B\/\.?\s*|\$\s*)(\d{1,6}(?:[.,]\d{1,2})?)/i);
+    if (!m) return { nombre: l.slice(0, 80), precio: '', detalle: '' };
+    const precio = '$' + m[1].replace(',', '.');
+    const nombre = (l.slice(0, m.index) + l.slice(m.index + m[0].length)).replace(/[\s:–—\-|,]+$/, '').replace(/^[\s:–—\-|,]+/, '').trim();
+    return { nombre: nombre.slice(0, 80), precio, detalle: '' };
+  }).filter(p => p.nombre);
+}
+function pegarProductos() {
+  const { db } = C;
+  C.dialogo('Pegar una lista de productos', `<label class="campo"><span>Una línea por producto, con su precio. Ejemplo:</span>
+    <textarea name="lista" rows="9" placeholder="Pan de masa madre - $4.50&#10;Croissant $2.25&#10;Pastel de chocolate (8 porciones): $28"></textarea></label>`, ({ lista }) => {
+    const nuevos = leerLista(lista);
+    if (!nuevos.length) return 'Pega al menos un producto.';
+    const lugar = db.BOT_MAX_PRODUCTOS - B.conocimiento.productos.length;
+    if (lugar <= 0) return `Caben hasta ${db.BOT_MAX_PRODUCTOS} productos.`;
+    foto();
+    // las filas vacías del final se reemplazan
+    while (B.conocimiento.productos.length && !B.conocimiento.productos[B.conocimiento.productos.length - 1].nombre.trim()) B.conocimiento.productos.pop();
+    B.conocimiento.productos.push(...nuevos.slice(0, lugar)); abiertos.add('productos'); cambio();
+    C.aviso(`${Math.min(nuevos.length, lugar)} ${nuevos.length === 1 ? 'producto agregado' : 'productos agregados'}`);
+  }, 'Agregar');
 }
 
 const enfocar = sel => { const el = C.$(sel); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
@@ -627,7 +715,7 @@ const MENU_BTN = { id: 'menu', titulo: 'Menú principal' };
 const PAUSADO = 'El bot no responde: el cliente pidió hablar con una persona y se calla 12 horas en este chat.';
 function saludoMsg() { const { db } = C; return { lado: 'in', texto: db.saludoBot(B), ver: db.filasBot(B).length ? 'menu' : null }; }
 function nuevaCharla() {
-  if (B.modo === 'ia') { paso = { hist: [{ nota: 'Escribe como si fueras un cliente. La IA contesta con lo que le contaste de tu negocio.' }], lista: null, pausado: false, ia: true }; return; }
+  if (B.modo === 'ia') { paso = { hist: [{ nota: 'Escribe como si fueras un cliente. La IA contesta con lo que le enseñaste de tu negocio.' }], lista: null, pausado: false, ia: true }; return; }
   paso = { hist: [{ lado: 'out', texto: 'Hola, buenas' }, saludoMsg()], lista: null, pausado: false };
 }
 const IDEAS_IA = ['¿Cuánto cuesta?', '¿Hasta qué hora abren?', '¿Aceptan Yappy?', 'Quiero hablar con alguien'];
@@ -639,7 +727,7 @@ async function preguntarIA(texto) {
   paso.hist.push({ lado: 'out', texto }, { escribiendo: true });
   pintarCelular();
   const historial = paso.hist.filter(m => m.lado && !m.escribiendo).map(m => ({ rol: m.lado === 'out' ? 'cliente' : 'negocio', texto: m.texto }));
-  const r = await db.probarIA(historial, { info_ia: B.info_ia, saludo: db.saludoBot(B) });
+  const r = await db.probarIA(historial, { info_ia: B.info_ia, saludo: db.saludoBot(B), conocimiento: B.conocimiento });
   paso.hist = paso.hist.filter(m => !m.escribiendo);
   if (r.error) paso.hist.push({ nota: r.error });
   else {
