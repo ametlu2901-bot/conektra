@@ -586,6 +586,7 @@ export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
 }
 export async function salir() {
   ponerMarcaDemo(false);
+  SUS = null; ADMIN = null;   // el plan y la administración son de esta cuenta
   saliendo = true;
   try {
     await cerrarLocal();
@@ -652,7 +653,7 @@ async function cargarReal() {
   const n = m.negocio_id;
   const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans] = await Promise.all([
     leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
-      'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta'),
+      'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta', 'pagado_hasta'),
     traerTodo((a, b) => sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n).order('creado').order('id').range(a, b)),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
@@ -684,7 +685,7 @@ async function cargarReal() {
   D = {
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
       whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '',
-      plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null },
+      plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null, pagado_hasta: neg.data.pagado_hasta ?? null },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
     cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
     cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null, comprobante_ruta: cb.comprobante_ruta ?? null, comprobante_recibido: cb.comprobante_recibido ?? null })),
@@ -1093,6 +1094,99 @@ async function refrescarPrueba() {
   const { data } = await sb.from('negocios').select('plan, prueba_hasta').eq('id', nid()).maybeSingle();
   if (data) { N.plan = data.plan ?? N.plan; N.prueba_hasta = data.prueba_hasta ?? null; }
 }
+// ---------- cómo le paga el negocio a Enlaza (función «suscripcion», migración 009) ----------
+/** Planes que se pagan cada mes: precio con ITBMS (7 %) y sin ITBMS. Los mismos del servidor (plan.ts) y de la portada. */
+export const PLANES_PAGOS = {
+  inicial: { nombre: 'Inicial', precio: 26.75, base: 25, texto: 'Bandeja, bot con menú, cotizaciones y cobros' },
+  negocio: { nombre: 'Negocio', precio: 52.43, base: 49, texto: 'Todo lo del Inicial, bot con IA (3,000 respuestas al mes) y recordatorios automáticos' },
+  acompanado: { nombre: 'Acompañado', precio: 95.23, base: 89, texto: 'Todo lo del Negocio, IA con 10,000 respuestas al mes, el correo del negocio y te dejamos todo armado' },
+};
+export const DIAS_GRACIA = 3;
+const NOMBRES_PLAN = { prueba: 'Prueba gratis', activo: 'Plan sin vencimiento', ...Object.fromEntries(Object.entries(PLANES_PAGOS).map(([k, v]) => [k, v.nombre])) };
+export const nombrePlan = p => NOMBRES_PLAN[p] ?? 'Sin plan';
+
+/**
+ * El plan pagado (después de la prueba). Estados: 'sin-limite' (demostración, negocios de antes o sin fecha),
+ * 'al-dia' (faltan más de 5 días), 'vence-pronto' (faltan `dias`), 'gracia' (venció; sigue funcionando hasta `gracia`)
+ * y 'vencido' (pasaron los días de gracia: en pausa, igual que la prueba terminada).
+ */
+export function estadoPlan() {
+  const N = D?.negocio;
+  if (modo !== 'real' || !N || !PLANES_PAGOS[N.plan] || !N.pagado_hasta) return { estado: 'sin-limite' };
+  const hasta = N.pagado_hasta, falta = new Date(hasta) - Date.now();
+  const gracia = new Date(new Date(hasta).getTime() + DIAS_GRACIA * DIA).toISOString();
+  if (falta > 5 * DIA) return { estado: 'al-dia', hasta };
+  if (falta > 0) return { estado: 'vence-pronto', hasta, dias: Math.ceil(falta / DIA) };
+  if (falta > -DIAS_GRACIA * DIA) return { estado: 'gracia', hasta, gracia };
+  return { estado: 'vencido', hasta, gracia };
+}
+/** ¿El servidor tiene al negocio en pausa? (la prueba terminó sin plan, o el plan venció y pasó la gracia) */
+export const enPausa = () => prueba().estado === 'terminada' || estadoPlan().estado === 'vencido';
+
+let SUS = null;     // lo último de la función: { negocio, cobro, pagos, es_admin }
+let ADMIN = null;   // para Administración: { negocios, pagos, cobro }
+const SUS_DEMO = () => ({
+  negocio: { plan: 'prueba', prueba_hasta: null, pagado_hasta: null }, pagos: [], es_admin: false, demo: true,
+  cobro: { yappy: '@enlazastudio (ejemplo)', banco: 'Banco de ejemplo', tipo_cuenta: 'Ahorros', numero_cuenta: '00-00-00-000000', titular: 'Enlaza Studio', nota: 'En la demostración los datos son de ejemplo.' },
+});
+export const suscripcion = () => SUS;
+export const esAdminEnlaza = () => !!SUS?.es_admin;
+/** Trae el plan, a dónde pagar y los pagos avisados. También actualiza el plan del negocio en la pantalla. */
+export async function cargarSuscripcion() {
+  if (modo !== 'real') { SUS ??= SUS_DEMO(); return SUS; }
+  const r = await llamar('suscripcion', { accion: 'estado' });
+  if (r.error) return r;
+  SUS = r;
+  const N = D?.negocio;
+  if (N && r.negocio) Object.assign(N, { plan: r.negocio.plan ?? N.plan, prueba_hasta: r.negocio.prueba_hasta ?? null, pagado_hasta: r.negocio.pagado_hasta ?? null });
+  return SUS;
+}
+/** Achica las fotos grandes antes de subirlas (las de celular pesan varios MB). PDF y HEIC van tal cual. */
+async function archivoAEnviar(archivo) {
+  const leer = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => mal(r.error); r.readAsDataURL(f); });
+  if (!/^image\/(jpeg|png|webp)$/.test(archivo.type) || archivo.size < 1.5e6) return { tipo: archivo.type, datos: await leer(archivo) };
+  try {
+    const img = await createImageBitmap(archivo);
+    const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(img.width * k); lienzo.height = Math.round(img.height * k);
+    lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    const blob = await new Promise(ok => lienzo.toBlob(ok, 'image/jpeg', .85));
+    return { tipo: 'image/jpeg', datos: await leer(blob) };
+  } catch (_) { return { tipo: archivo.type, datos: await leer(archivo) }; }
+}
+/** «Ya pagué»: plan, metodo ('yappy' | 'transferencia'), referencia, meses y la foto o PDF del comprobante (File). */
+export async function avisarPago({ plan, metodo, referencia, meses = 1, archivo = null }) {
+  if (archivo && archivo.size > 12e6) return { error: 'El comprobante pesa demasiado. Manda una captura de pantalla.' };
+  if (modo !== 'real') {
+    SUS ??= SUS_DEMO();
+    const pago = { id: 'demo-' + Date.now(), plan, meses, metodo, referencia, monto: Math.round(PLANES_PAGOS[plan].precio * meses * 100) / 100,
+      estado: 'por_confirmar', nota_admin: '', creado: new Date().toISOString(), comprobante_ruta: null };
+    SUS.pagos = [pago, ...SUS.pagos];
+    return { ok: true, pago, demo: true };
+  }
+  const cuerpo = { accion: 'avisar', plan, metodo, referencia, meses };
+  if (archivo) {
+    try { cuerpo.comprobante = await archivoAEnviar(archivo); } catch (_) { return { error: 'No se pudo leer el comprobante.' }; }
+  }
+  const r = await llamar('suscripcion', cuerpo);
+  if (r.ok && SUS) SUS.pagos = [r.pago, ...(SUS.pagos ?? [])];
+  return r;
+}
+/** Enlace (10 min) para ver el comprobante de un pago a Enlaza. */
+export const verComprobantePago = pago_id => (modo === 'real' ? llamar('suscripcion', { accion: 'comprobante', pago_id }) : Promise.resolve({ error: 'En la demostración no hay comprobantes.' }));
+// Administración (solo cuentas de enlaza_admins: el servidor lo revisa en cada llamada)
+export const admin = () => ADMIN;
+export async function cargarAdmin() {
+  const r = await llamar('suscripcion', { accion: 'admin_lista' });
+  if (!r.error) ADMIN = r;
+  return r;
+}
+export const adminConfirmar = pago_id => llamar('suscripcion', { accion: 'admin_confirmar', pago_id });
+export const adminRechazar = (pago_id, nota) => llamar('suscripcion', { accion: 'admin_rechazar', pago_id, nota });
+export const adminPlan = (negocio_id, plan, pagado_hasta) => llamar('suscripcion', { accion: 'admin_plan', negocio_id, plan, pagado_hasta: pagado_hasta || null });
+export const adminCobro = datos => llamar('suscripcion', { accion: 'admin_cobro', ...datos });
+
 /** Las formas de pago en un texto para WhatsApp (bot y recordatorios de cobro). Vacío si no hay. */
 export const textoPagos = () => D.pagos.length ? 'Formas de pago:\n' + D.pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
 /** Las filas del menú del bot, en el mismo orden que las ve el cliente (igual que en el servidor). */

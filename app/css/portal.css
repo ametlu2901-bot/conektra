@@ -2008,3 +2008,53 @@ body.chat-suelto { background: #eef0ea; }
 .ent__si-no button[aria-checked="true"] { background: #e7f6ee; color: #0e6a43; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
 .ent__delivery { display: grid; gap: 8px; }
 @media (max-width: 640px) { .ent__fila--prod { grid-template-columns: minmax(0, 1fr); } .ent__si-no { grid-template-columns: 1fr; } }
+
+/* ---------- tu plan y administración (cómo le pagan los negocios a Enlaza) ---------- */
+.plan-actual p { margin: 0; }
+.plan-actual__aviso { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px !important; padding: 10px 12px; border-radius: 12px; background: #fff8e6; font-size: .88rem; }
+.plan-actual__aviso svg { width: 17px; height: 17px; color: #b07800; flex: none; margin-top: 1px; }
+.plan-pasos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; align-items: start; }
+.paso-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: #e7f6ee; color: #0e6a43; font-size: .8rem; font-weight: 700; }
+.plan-total { margin-left: auto; font-size: 1.05rem; color: var(--esmeralda); }
+.plan-ops { display: grid; gap: 8px; }
+.plan-op { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 12px 14px; border: 0; border-radius: 14px; background: #f6f8f7; font: inherit; color: inherit; text-align: left; cursor: pointer; box-shadow: 0 0 0 1px var(--linea-2, #dfe4e1) inset; }
+.plan-op:hover { background: #f0f5f2; }
+.plan-op--si { background: #e7f6ee; box-shadow: 0 0 0 2px var(--esmeralda) inset; }
+.plan-op b { font-size: .98rem; }
+.plan-op__precio { font-weight: 700; text-align: right; }
+.plan-op__precio small { font-weight: 400; color: var(--gris); }
+.plan-op > small { grid-column: 2; text-align: right; font-size: .74rem; }
+.plan-op__txt { grid-column: 1 / -1; font-size: .8rem; color: var(--gris); margin-top: 4px; }
+.plan-meses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; font-size: .86rem; }
+.plan-meses > span { width: 100%; color: var(--gris); }
+.plan-mes { padding: 7px 12px; border: 0; border-radius: 999px; background: #f3f7f5; font: inherit; font-size: .84rem; cursor: pointer; box-shadow: 0 0 0 1px var(--linea-2, #dfe4e1) inset; color: inherit; }
+.plan-mes--si { background: #e7f6ee; color: #0e6a43; font-weight: 600; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.pago-formas { display: grid; gap: 12px; }
+.pago-forma h5 { margin: 0 0 6px; font-size: .86rem; }
+.pago-dato { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.pago-dato:last-child { border-bottom: 0; }
+.pago-dato > span { grid-column: 1; font-size: .74rem; color: var(--gris); }
+.pago-dato > b { grid-column: 1; font-size: .95rem; word-break: break-all; }
+.pago-dato > button { grid-column: 2; grid-row: 1 / span 2; }
+.pagos-sus { list-style: none; padding: 0; margin: 0; }
+.pagos-sus__fila { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--linea); }
+.pagos-sus__fila:last-child { border-bottom: 0; }
+.pagos-sus__fila small { display: block; color: var(--gris); font-size: .78rem; margin-top: 2px; }
+.pagos-sus__nota { color: #a1361d !important; }
+.adm-pagos { display: grid; gap: 10px; }
+.adm-pago { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: #fffbf0; box-shadow: 0 0 0 1px rgba(214, 160, 40, .35); }
+.adm-pago small { display: block; color: var(--gris); font-size: .8rem; margin-top: 2px; }
+.adm-pago__monto { font-size: 1.1rem; }
+.adm-pago__btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.adm-rojo { color: #b42318; }
+.adm-ambar { color: #a15c00; }
+.tabla-scroll { overflow-x: auto; }
+.form-cobro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.form-cobro > button { justify-self: start; }
+@media (max-width: 1100px) { .plan-pasos { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .adm-pago { flex-wrap: wrap; }
+  .adm-pago__btns { width: 100%; justify-content: flex-start; }
+  .form-cobro { grid-template-columns: minmax(0, 1fr); }
+  .pagos-sus__fila { flex-wrap: wrap; }
+}

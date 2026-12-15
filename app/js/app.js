@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=50';
+import * as db from './datos.js?v=51';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=13';
 
@@ -126,32 +126,62 @@ const campo = (etq, html) => {
 };
 const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
 
-// ---------------------------------------------------------------- prueba gratis
+// ---------------------------------------------------------------- prueba gratis y plan
 const WA_ENLAZA = '50765523134';
-// precios al mes con ITBMS (7 %) incluido; el tercer dato es el precio sin ITBMS
-const PLANES = [['Inicial', '26.75', 25, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', '52.43', 49, 'Todo lo del Inicial, bot con IA (3,000 respuestas al mes) y recordatorios automáticos'], ['Acompañado', '95.23', 89, 'Todo lo del Negocio, IA con 10,000 respuestas al mes, el correo del negocio y te dejamos todo armado']];
-const elegirPlan = plan => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola Enlaza Studio, quiero ${plan ? `el plan ${plan}` : 'elegir un plan'} para ${db.negocio().nombre}.`)}`;
-/** Aviso arriba del panel mientras dura la prueba (o mientras espera que conecte WhatsApp). */
+const waEnlaza = texto => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(texto)}`;
+const fechaLarga = iso => new Date(iso).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' });
+const dolares = n => `$${Number(n).toFixed(2)}`;
+/** Aviso arriba del panel: la prueba (por empezar o corriendo) o el plan que vence o ya venció (con días de gracia). */
 function bandaPrueba() {
   const p = db.prueba();
   if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Messenger…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
-  if (p.estado !== 'activa') return '';
-  const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
-  return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="${elegirPlan('')}" target="_blank" rel="noopener">Elegir plan</a></div>`;
+  if (p.estado === 'activa') {
+    const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
+    return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="#/plan">Elegir plan</a></div>`;
+  }
+  const e = db.estadoPlan();
+  if (e.estado === 'vence-pronto') return `<div class="prueba-banda">${I.reloj}<span><b>Tu plan vence el ${fechaLarga(e.hasta)}</b> (${e.dias === 1 ? 'falta 1 día' : `faltan ${e.dias} días`}). Renueva tu pago para seguir sin interrupciones.</span><a class="btn btn--mini btn--tinta" href="#/plan">Renovar</a></div>`;
+  if (e.estado === 'gracia') return `<div class="prueba-banda prueba-banda--ultimo">${I.reloj}<span><b>Tu plan venció el ${fechaLarga(e.hasta)}.</b> Todo sigue funcionando hasta el ${fechaLarga(e.gracia)}; renueva antes para que el bot no se detenga.</span><a class="btn btn--mini btn--tinta" href="#/plan">Renovar</a></div>`;
+  return '';
 }
-/** La prueba terminó sin plan: el panel muestra los planes (Ajustes sigue abierto). */
+/** En pausa (la prueba terminó sin plan, o el plan venció y pasó la gracia): el panel muestra los planes. */
 function vistaPausa() {
-  const tarjetas = PLANES.map(([n, precio, base, texto], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${n}</h3><p class="pausa__precio"><b>$${precio}</b>/mes</p><p class="tenue">$${base} + ITBMS</p><p>${texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="${elegirPlan(n)}" target="_blank" rel="noopener">${I.wa} Elegir ${n}</a></article>`).join('');
-  return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>Tu prueba gratis terminó</h2>
-    <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras eliges un plan, el bot no contesta y no salen mensajes ni recordatorios.</p>
+  const vencido = db.estadoPlan().estado === 'vencido';
+  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p><p class="tenue">$${p.base} + ITBMS</p><p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
+  return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>${vencido ? 'Tu plan venció' : 'Tu prueba gratis terminó'}</h2>
+    <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras ${vencido ? 'renuevas tu pago' : 'eliges un plan'}, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
-    <p class="nota">Precios en dólares, con ITBMS incluido. Te activamos el plan apenas nos escribas.</p></section>`;
+    <p class="nota">Precios en dólares, con ITBMS incluido. Pagas por Yappy o transferencia y lo activamos apenas confirmamos tu pago. ¿Dudas? <a href="${waEnlaza(`Hola Enlaza Studio, tengo una duda sobre el plan de ${db.negocio().nombre}.`)}" target="_blank" rel="noopener">Escríbenos</a>.</p></section>`;
 }
+
+/** Cómo está el plan, en una frase (Tu plan y Ajustes). */
+function textoPlan() {
+  const N = db.negocio(), p = db.prueba(), e = db.estadoPlan(), nombre = db.nombrePlan(N.plan);
+  if (!db.enModoReal()) return 'Estás en la demostración: aquí verías tu plan y avisarías tus pagos. Nada se cobra.';
+  if (p.estado === 'por-empezar') return '<b>Prueba gratis.</b> Las 24 horas empiezan cuando conectas tu primer canal.';
+  if (p.estado === 'activa') return `<b>Prueba gratis.</b> ${p.horas <= 24 ? `Te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Te quedan ${p.dias} días`}.`;
+  if (p.estado === 'terminada') return '<b>Tu prueba gratis terminó.</b> Elige un plan y avísanos tu pago para seguir.';
+  if (e.estado === 'al-dia') return `<b>Plan ${nombre}.</b> Pagado hasta el ${fechaLarga(e.hasta)}.`;
+  if (e.estado === 'vence-pronto') return `<b>Plan ${nombre}.</b> Vence el ${fechaLarga(e.hasta)} (${e.dias === 1 ? 'falta 1 día' : `faltan ${e.dias} días`}).`;
+  if (e.estado === 'gracia') return `<b>Plan ${nombre}: venció el ${fechaLarga(e.hasta)}.</b> Sigue funcionando hasta el ${fechaLarga(e.gracia)}.`;
+  if (e.estado === 'vencido') return `<b>Plan ${nombre}: venció.</b> Tu cuenta está en pausa hasta que renueves tu pago.`;
+  return N.plan === 'activo' ? '<b>Tu plan no vence.</b>' : `<b>Plan ${nombre}.</b>`;
+}
+const ESTADO_PAGO = { por_confirmar: ['pill--por', 'Por confirmar'], confirmado: ['pill--pagado', 'Confirmado'], rechazado: ['pill--vencido', 'No confirmado'] };
+const METODO = { yappy: 'Yappy', transferencia: 'Transferencia' };
+const filaPago = (p, negocio = '') => {
+  const [cls, txt] = ESTADO_PAGO[p.estado] ?? ['', p.estado];
+  return `<li class="pagos-sus__fila"><span class="crece"><b>${negocio ? `${esc(negocio)} · ` : ''}${esc(db.nombrePlan(p.plan))}${p.meses > 1 ? ` · ${p.meses} meses` : ''} · ${dolares(p.monto)}</b>
+    <small>${METODO[p.metodo] ?? esc(p.metodo)} · ${fechaLarga(p.creado)}${p.referencia ? ` · ${esc(p.referencia)}` : ''}</small>
+    ${p.estado === 'rechazado' && p.nota_admin ? `<small class="pagos-sus__nota">${esc(p.nota_admin)}</small>` : ''}</span>
+    ${p.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-pago="${esc(p.id)}">Ver comprobante</button>` : ''}
+    <span class="pill ${cls}">${txt}</span></li>`;
+};
 
 // ---------------------------------------------------------------- marco
 function marco(ruta, contenido) {
   const N = db.negocio();
-  if (db.prueba().estado === 'terminada' && ruta !== 'ajustes') contenido = vistaPausa();
+  if (db.enPausa() && !['ajustes', 'plan', 'admin'].includes(ruta)) contenido = vistaPausa();
   const vencidos = db.resumen().vencidos.length;
   const menu = RUTAS.map(([r, t, ic]) => `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}" title="${t}">${I[ic]}<span>${t}</span>${r === 'cobros' && vencidos ? `<b>${vencidos}</b>` : ''}</a>`).join('');
   const hora = new Date().getHours();
@@ -177,6 +207,8 @@ function marco(ruta, contenido) {
           <div class="micuenta__menu">
             <div class="micuenta__quien"><span class="micuenta__av micuenta__av--grande">${iniciales(N.dueno || N.nombre)}</span><span><b>${esc(N.dueno || N.nombre)}</b><small>${db.enModoReal() ? esc(db.correoUsuario()) : 'Modo demostración'}</small><small class="micuenta__negocio">${esc(N.nombre)}</small></span></div>
             <a href="#/ajustes" class="micuenta__item"><span>Ajustes del negocio</span></a>
+            <a href="#/plan" class="micuenta__item"><span>Tu plan y pagos</span></a>
+            ${db.esAdminEnlaza() ? '<a href="#/admin" class="micuenta__item"><span>Administración</span></a>' : ''}
             <a href="/" class="micuenta__item"><span>Ir a enlazastudio.com</span></a>
             <button type="button" class="micuenta__item micuenta__salir" id="salir">${db.enModoReal() ? 'Cerrar sesión' : 'Salir de la demostración'}</button>
           </div>
@@ -963,6 +995,7 @@ V.ajustes = () => {
     ${tarjetasCanales()}
     <div class="ajustes2">
       <div class="ajustes2__col">
+      <section class="caja ajustes2__plan"><h4>${I.pago} Tu plan</h4><p>${textoPlan()}</p><a class="btn btn--suave" href="#/plan">Ver mi plan y pagar</a></section>
       <section class="caja ajustes2__negocio"><h4>Tu negocio</h4><form class="form-ajustes" id="form-negocio">
         ${campo('Nombre del negocio', `<input name="nombre" value="${esc(N.nombre)}" required>`)}${campo('Tu nombre', `<input name="dueno" value="${esc(N.dueno)}">`)}
         ${campo('Correo para el resumen diario', `<input name="correo" type="email" value="${esc(N.correo)}">`)}${campo('Teléfono', `<input name="telefono" value="${esc(N.telefono)}">`)}
@@ -987,6 +1020,170 @@ V.ajustes = () => {
       </div>
     </div>`;
 };
+
+// ---------------------------------------------------------------- tu plan (cómo le pagas a Enlaza)
+let planElegido = null, mesesElegidos = 1;
+const datoCopiable = (etq, valor) => valor ? `<div class="pago-dato"><span>${etq}</span><b class="mono">${esc(valor)}</b><button type="button" class="btn btn--mini btn--suave" data-copiar="${esc(valor)}" aria-label="Copiar ${etq}">Copiar</button></div>` : '';
+V.plan = (extra) => {
+  const S = db.suscripcion(), N = db.negocio();
+  if (extra && db.PLANES_PAGOS[extra]) planElegido = extra;
+  planElegido ??= db.PLANES_PAGOS[N.plan] ? N.plan : 'negocio';
+  const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>Elige tu plan, paga por Yappy o transferencia y avísanos. Lo activamos apenas confirmamos el pago.</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
+  if (!S) return `${cab}<section class="caja"><p class="tenue">Cargando tu plan…</p></section>`;
+  if (S.error) return `${cab}<section class="caja"><p>${esc(S.error)}</p></section>`;
+  const P = db.PLANES_PAGOS[planElegido];
+  const total = Math.round(P.precio * mesesElegidos * 100) / 100;
+  const planes = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="plan-op${k === planElegido ? ' plan-op--si' : ''}" data-plan="${k}" aria-pressed="${k === planElegido}">
+    <b>${p.nombre}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small><span class="plan-op__txt">${p.texto}</span></button>`).join('');
+  const meses = [1, 3, 6, 12].map(m => `<button type="button" class="plan-mes${m === mesesElegidos ? ' plan-mes--si' : ''}" data-meses="${m}" aria-pressed="${m === mesesElegidos}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('');
+  const C = S.cobro ?? {};
+  const hayYappy = !!C.yappy, hayBanco = !!(C.banco && C.numero_cuenta);
+  const como = hayYappy || hayBanco
+    ? `<div class="pago-formas">
+        ${hayYappy ? `<div class="pago-forma"><h5>Yappy</h5>${datoCopiable('Yappy', C.yappy)}</div>` : ''}
+        ${hayBanco ? `<div class="pago-forma"><h5>Transferencia</h5>${datoCopiable('Banco', C.banco)}${datoCopiable('Tipo de cuenta', C.tipo_cuenta)}${datoCopiable('Número de cuenta', C.numero_cuenta)}${datoCopiable('A nombre de', C.titular)}</div>` : ''}
+      </div>${C.nota ? `<p class="nota">${esc(C.nota)}</p>` : ''}`
+    : `<p class="tenue">Escríbenos y te mandamos los datos para pagar por Yappy o transferencia.</p>
+       <a class="btn btn--suave" href="${waEnlaza(`Hola Enlaza Studio, quiero pagar el plan ${P.nombre} de ${N.nombre}. ¿Me pasan los datos?`)}" target="_blank" rel="noopener">${I.wa} Pedir los datos por WhatsApp</a>`;
+  const pendiente = (S.pagos ?? []).find(p => p.estado === 'por_confirmar');
+  return `${cab}
+    <section class="caja plan-actual"><p>${textoPlan()}</p>${pendiente ? `<p class="plan-actual__aviso">${I.reloj} Tenemos tu aviso de pago del ${fechaLarga(pendiente.creado)} (${dolares(pendiente.monto)}). Lo estamos confirmando y te escribimos por correo.</p>` : ''}</section>
+    <div class="plan-pasos">
+      <section class="caja"><h4><span class="paso-n">1</span> Elige tu plan</h4><div class="plan-ops">${planes}</div>
+        <div class="plan-meses"><span>¿Cuántos meses pagas?</span>${meses}</div></section>
+      <section class="caja"><h4><span class="paso-n">2</span> Paga <b class="plan-total">${dolares(total)}</b></h4>${como}
+        <p class="nota">En la descripción del pago pon <b>${esc(N.nombre)}</b>, así lo encontramos rápido.</p></section>
+      <section class="caja"><h4><span class="paso-n">3</span> Avísanos</h4>
+        <form id="form-pago" class="form-ajustes">
+          ${campo('Cómo pagaste', `<select name="metodo"><option value="yappy">Yappy</option><option value="transferencia">Transferencia</option></select>`)}
+          ${campo('Número de operación o referencia', `<input name="referencia" maxlength="200" placeholder="Ej.: 123456789" autocomplete="off">`)}
+          ${campo('Foto del comprobante (opcional)', `<input name="archivo" type="file" accept="image/*,application/pdf">`)}
+          <p class="nota">Con el número de operación o la foto basta. Revisamos que el dinero llegó y activamos tu plan.</p>
+          <button class="btn btn--verde" id="ya-pague">${I.check} Ya pagué ${dolares(total)}</button>
+        </form></section>
+    </div>
+    <section class="caja"><h4>Tus pagos</h4>${(S.pagos ?? []).length ? `<ul class="pagos-sus">${S.pagos.map(p => filaPago(p)).join('')}</ul>` : '<p class="nota">Todavía no has avisado ningún pago.</p>'}</section>`;
+};
+
+// ---------------------------------------------------------------- administración (solo Enlaza Studio)
+const PLAN_OPCIONES = [['prueba', 'Prueba gratis'], ['inicial', 'Inicial'], ['negocio', 'Negocio'], ['acompanado', 'Acompañado'], ['activo', 'Sin vencimiento']];
+function estadoNegocioAdmin(n) {
+  const ahora = Date.now();
+  if (n.plan === 'prueba') return !n.prueba_hasta ? 'Prueba sin empezar' : new Date(n.prueba_hasta) > ahora ? `Prueba hasta el ${fechaLarga(n.prueba_hasta)}` : `<b class="adm-rojo">Prueba terminó</b> (${fechaLarga(n.prueba_hasta)})`;
+  if (n.plan === 'activo') return 'Sin vencimiento';
+  if (!n.pagado_hasta) return 'Sin fecha de pago';
+  const t = new Date(n.pagado_hasta).getTime();
+  if (t > ahora) return `Pagado hasta el ${fechaLarga(n.pagado_hasta)}`;
+  if (t + db.DIAS_GRACIA * 864e5 > ahora) return `<b class="adm-ambar">En gracia</b> · venció el ${fechaLarga(n.pagado_hasta)}`;
+  return `<b class="adm-rojo">Vencido</b> · ${fechaLarga(n.pagado_hasta)}`;
+}
+V.admin = () => {
+  const S = db.suscripcion();
+  const cab = `<div class="cab-vista"><div><h1>Administración</h1><p>Pagos de los negocios a Enlaza Studio y sus planes.</p></div><a class="btn btn--suave" href="#/plan">Tu plan</a></div>`;
+  if (!S) return `${cab}<section class="caja"><p class="tenue">Cargando…</p></section>`;
+  if (!S.es_admin) return `${cab}<section class="caja"><p>Esta sección es solo para Enlaza Studio.</p></section>`;
+  const A = db.admin();
+  if (!A) return `${cab}<section class="caja"><p class="tenue">Cargando los negocios y los pagos…</p></section>`;
+  const nombre = id => A.negocios.find(n => n.id === id)?.nombre ?? '—';
+  const pend = A.pagos.filter(p => p.estado === 'por_confirmar');
+  const revisados = A.pagos.filter(p => p.estado !== 'por_confirmar').slice(0, 30);
+  const C = A.cobro ?? {};
+  return `${cab}
+    <section class="caja"><h4>${I.reloj} Pagos por confirmar ${pend.length ? `<span class="pill pill--por">${pend.length}</span>` : ''}</h4>
+      ${pend.length ? `<div class="adm-pagos">${pend.map(p => `<article class="adm-pago">
+        <div class="crece"><b>${esc(nombre(p.negocio_id))}</b><small>Plan ${esc(db.nombrePlan(p.plan))}${p.meses > 1 ? ` · ${p.meses} meses` : ''} · ${METODO[p.metodo] ?? esc(p.metodo)} · ${fechaLarga(p.creado)}</small>
+          <small>Referencia: ${esc(p.referencia || '—')}</small></div>
+        <b class="adm-pago__monto">${dolares(p.monto)}</b>
+        <div class="adm-pago__btns">${p.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-pago="${esc(p.id)}">Ver comprobante</button>` : ''}
+          <button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(p.id)}">Confirmar</button>
+          <button type="button" class="btn btn--mini btn--suave" data-rechazar="${esc(p.id)}">No llegó</button></div></article>`).join('')}</div>`
+        : '<p class="nota">No hay pagos esperando. Cuando un negocio toque «Ya pagué», te llega un correo y aparece aquí.</p>'}</section>
+    <section class="caja"><h4>${I.crm} Negocios <small>${A.negocios.length}</small></h4>
+      <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Negocio</th><th>Plan</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${A.negocios.map(n => `<tr><td><span><b>${esc(n.nombre)}</b><small>${esc([n.dueno, n.correo].filter(Boolean).join(' · ') || '—')}</small></span></td>
+        <td>${esc(db.nombrePlan(n.plan))}</td><td>${estadoNegocioAdmin(n)}</td>
+        <td class="acciones"><button type="button" class="btn btn--mini btn--suave" data-cambiar-plan="${esc(n.id)}">Cambiar plan</button></td></tr>`).join('')}
+      </tbody></table></div></section>
+    <section class="caja"><h4>${I.pago} Datos para cobrar</h4>
+      <p class="tenue">Los ven los negocios en «Tu plan» para pagarte. Si los dejas vacíos, les sale un botón para pedírtelos por WhatsApp.</p>
+      <form id="form-cobro" class="form-ajustes form-cobro">
+        ${campo('Yappy (número o nombre en el directorio)', `<input name="yappy" value="${esc(C.yappy ?? '')}" maxlength="120" autocomplete="off">`)}
+        ${campo('Banco', `<input name="banco" value="${esc(C.banco ?? '')}" maxlength="120" autocomplete="off">`)}
+        ${campo('Tipo de cuenta', `<input name="tipo_cuenta" value="${esc(C.tipo_cuenta ?? '')}" maxlength="120" placeholder="Ahorros o corriente" autocomplete="off">`)}
+        ${campo('Número de cuenta', `<input name="numero_cuenta" value="${esc(C.numero_cuenta ?? '')}" maxlength="120" autocomplete="off">`)}
+        ${campo('A nombre de', `<input name="titular" value="${esc(C.titular ?? '')}" maxlength="120" autocomplete="off">`)}
+        ${campo('Nota para el que paga (opcional)', `<input name="nota" value="${esc(C.nota ?? '')}" maxlength="300" autocomplete="off">`)}
+        <button class="btn btn--tinta">Guardar</button></form></section>
+    <section class="caja"><h4>Pagos revisados</h4>${revisados.length ? `<ul class="pagos-sus">${revisados.map(p => filaPago(p, nombre(p.negocio_id))).join('')}</ul>` : '<p class="nota">Todavía no hay.</p>'}</section>`;
+};
+/** Abre el comprobante en otra pestaña (se abre antes de pedir el enlace, para que el navegador no la bloquee). */
+async function abrirComprobantePago(id) {
+  const w = window.open('', '_blank');
+  const r = await db.verComprobantePago(id);
+  if (r.error) { w?.close(); return aviso(r.error, true); }
+  if (w) w.location = r.url; else location.href = r.url;
+}
+function enlazarPlan(vista) {
+  if (vista !== 'plan' && vista !== 'admin') return;
+  $$('[data-ver-pago]').forEach(b => b.addEventListener('click', () => abrirComprobantePago(b.dataset.verPago)));
+  if (!db.suscripcion()) {
+    db.cargarSuscripcion().then(r => { if (r?.error) aviso(r.error, true); else redibujar(); });
+    return;
+  }
+  if (vista === 'plan') {
+    $$('[data-plan]').forEach(b => b.addEventListener('click', () => { planElegido = b.dataset.plan; history.replaceState(null, '', `#/plan/${planElegido}`); redibujar(); }));
+    $$('[data-meses]').forEach(b => b.addEventListener('click', () => { mesesElegidos = +b.dataset.meses; redibujar(); }));
+    $$('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado'); } catch (_) { aviso('No se pudo copiar. Selecciónalo y cópialo a mano.', true); }
+    }));
+    $('#form-pago')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = new FormData(e.target), btn = $('#ya-pague'), archivo = f.get('archivo');
+      if (!String(f.get('referencia') ?? '').trim() && !archivo?.size) return aviso('Escribe el número de operación o adjunta la foto del comprobante.', true);
+      btn.disabled = true; btn.textContent = 'Enviando…';
+      const r = await db.avisarPago({ plan: planElegido, metodo: f.get('metodo'), referencia: String(f.get('referencia') ?? '').trim(), meses: mesesElegidos, archivo: archivo?.size ? archivo : null });
+      if (r.error) { btn.disabled = false; btn.innerHTML = `${I.check} Ya pagué`; return aviso(r.error, true); }
+      aviso(r.demo ? 'Demostración: así se avisa un pago. No se cobró nada.' : '¡Gracias! Recibimos tu aviso. Te escribimos por correo apenas confirmemos el pago.');
+      redibujar();
+    });
+    return;
+  }
+  // administración
+  if (!db.esAdminEnlaza()) return;
+  if (!db.admin()) { db.cargarAdmin().then(r => { if (r?.error) aviso(r.error, true); else redibujar(); }); return; }
+  const recargar = async () => { await db.cargarAdmin(); redibujar(); };
+  $$('[data-confirmar]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('¿Confirmas que el dinero llegó? Se activa el plan y le avisamos por correo.')) return;
+    b.disabled = true;
+    const r = await db.adminConfirmar(b.dataset.confirmar);
+    if (r.error) { b.disabled = false; return aviso(r.error, true); }
+    aviso(`Pago confirmado: pagado hasta el ${fechaLarga(r.pagado_hasta)}.`);
+    recargar();
+  }));
+  $$('[data-rechazar]').forEach(b => b.addEventListener('click', () => {
+    const d = dialogo('No llegó el pago', campo('Motivo (le llega por correo al negocio)', '<textarea name="nota" rows="3" maxlength="300" required placeholder="Ej.: No vemos la transferencia en el banco. ¿Nos mandas la foto del comprobante?"></textarea>'), datos => {
+      db.adminRechazar(b.dataset.rechazar, datos.nota).then(r => { if (r.error) return aviso(r.error, true); aviso('Listo: le avisamos al negocio.'); recargar(); });
+    }, 'Avisar al negocio');
+    return d;
+  }));
+  $$('[data-cambiar-plan]').forEach(b => b.addEventListener('click', () => {
+    const n = db.admin().negocios.find(x => x.id === b.dataset.cambiarPlan);
+    if (!n) return;
+    const fecha = n.pagado_hasta ? new Date(n.pagado_hasta).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) : '';
+    dialogo(`Plan de ${n.nombre}`, campo('Plan', `<select name="plan">${PLAN_OPCIONES.map(([v, t]) => `<option value="${v}"${v === n.plan ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
+      + campo('Pagado hasta (para Inicial, Negocio o Acompañado; vacío = no vence)', `<input name="pagado_hasta" type="date" value="${fecha}">`), datos => {
+      db.adminPlan(n.id, datos.plan, datos.pagado_hasta).then(r => { if (r.error) return aviso(r.error, true); aviso('Plan cambiado.'); recargar(); });
+    });
+  }));
+  $('#form-cobro')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = await db.adminCobro(Object.fromEntries(new FormData(e.target)));
+    if (r.error) return aviso(r.error, true);
+    aviso('Datos para cobrar guardados.');
+    await db.cargarSuscripcion();
+    recargar();
+  });
+}
 
 /** Ajustes → WhatsApp: conectado, listo para conectar, o «muy pronto» (mientras la app de Meta no esté lista). */
 function cajaWhatsApp(N) {
@@ -1769,7 +1966,7 @@ function render({ siCambio = false } = {}) {
   const avisos = [...document.querySelectorAll('.aviso')];
   document.body.innerHTML = html;
   avisos.forEach(a => document.body.append(a));
-  document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || 'Ajustes'} · Enlaza Studio`;
+  document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
   enlazar(vista);
@@ -1815,6 +2012,7 @@ const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dial
 const dejarElBot = () => !(rutaDe(hashMostrado) === 'bot' && flujo.haySinGuardar()) || confirm('Tienes cambios del bot sin guardar. ¿Salir sin guardarlos?');
 
 function enlazar(vista) {
+  enlazarPlan(vista);
   const abrirMenu = $('#abrir-menu');
   abrirMenu.setAttribute('aria-expanded', String(document.body.classList.contains('menu-abierto')));
   abrirMenu.addEventListener('click', () => abrirMenu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
@@ -2250,6 +2448,8 @@ async function arrancar() {
   if (estado === 'sin-negocio') return bienvenida();
   if (!location.hash || location.hash === '#/') location.hash = '#/inicio';
   render();
+  // el plan, a dónde pagar y si es administrador de Enlaza (para el menú de la cuenta)
+  if (db.enModoReal()) db.cargarSuscripcion().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });
 }
 addEventListener('hashchange', () => {
   // el enlace directo al chat abierto desde el mismo portal: se carga solo el chat
