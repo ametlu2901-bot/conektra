@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=47';
+import * as db from './datos.js?v=48';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -128,23 +128,24 @@ const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}
 
 // ---------------------------------------------------------------- prueba gratis
 const WA_ENLAZA = '50765523134';
-const PLANES = [['Inicial', 19, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', 35, 'Todo lo del Inicial, bot con IA y recordatorios automáticos'], ['Acompañado', 59, 'Todo lo del Negocio, el correo del negocio y te dejamos todo armado']];
+// precios al mes con ITBMS (7 %) incluido; el tercer dato es el precio sin ITBMS
+const PLANES = [['Inicial', '26.75', 25, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', '52.43', 49, 'Todo lo del Inicial, bot con IA (3,000 respuestas al mes) y recordatorios automáticos'], ['Acompañado', '95.23', 89, 'Todo lo del Negocio, IA con 10,000 respuestas al mes, el correo del negocio y te dejamos todo armado']];
 const elegirPlan = plan => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola Enlaza Studio, quiero ${plan ? `el plan ${plan}` : 'elegir un plan'} para ${db.negocio().nombre}.`)}`;
 /** Aviso arriba del panel mientras dura la prueba (o mientras espera que conecte WhatsApp). */
 function bandaPrueba() {
   const p = db.prueba();
-  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes ${db.DIAS_PRUEBA} días gratis.</b> Empiezan a contar cuando conectas tu WhatsApp, para que los uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar WhatsApp</a></div>`;
+  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu WhatsApp, para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar WhatsApp</a></div>`;
   if (p.estado !== 'activa') return '';
   const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
   return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="${elegirPlan('')}" target="_blank" rel="noopener">Elegir plan</a></div>`;
 }
 /** La prueba terminó sin plan: el panel muestra los planes (Ajustes sigue abierto). */
 function vistaPausa() {
-  const tarjetas = PLANES.map(([n, precio, texto], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${n}</h3><p class="pausa__precio"><b>$${precio}</b>/mes</p><p>${texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="${elegirPlan(n)}" target="_blank" rel="noopener">${I.wa} Elegir ${n}</a></article>`).join('');
+  const tarjetas = PLANES.map(([n, precio, base, texto], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${n}</h3><p class="pausa__precio"><b>$${precio}</b>/mes</p><p class="tenue">$${base} + ITBMS</p><p>${texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="${elegirPlan(n)}" target="_blank" rel="noopener">${I.wa} Elegir ${n}</a></article>`).join('');
   return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>Tu prueba gratis terminó</h2>
     <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras eliges un plan, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
-    <p class="nota">Precios en dólares, más ITBMS. Te activamos el plan apenas nos escribas.</p></section>`;
+    <p class="nota">Precios en dólares, con ITBMS incluido. Te activamos el plan apenas nos escribas.</p></section>`;
 }
 
 // ---------------------------------------------------------------- marco
@@ -1245,7 +1246,7 @@ function contenidoCorreo() {
   const real = db.enModoReal(), N = db.negocio(), c = db.canalNegocio('correo');
   if (!db.permiteCorreo()) {
     return `<p>Con el correo del negocio, lo que tus clientes te escriben por correo llega a Conversaciones como un chat más, y lo respondes desde aquí. Al cliente le llega un correo normal, en la misma conversación.</p>
-      <p class="canal-aj__paso"><b>Está en el plan Acompañado ($59 al mes).</b> Incluye todo lo del plan Negocio, tu dirección de correo en Enlaza y te dejamos todo armado.</p>
+      <p class="canal-aj__paso"><b>Está en el plan Acompañado ($95.23 al mes con ITBMS).</b> Incluye todo lo del plan Negocio, tu dirección de correo en Enlaza y te dejamos todo armado.</p>
       <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/50765523134?text=${encodeURIComponent('Hola, quiero pasar al plan Acompañado para tener el correo del negocio en Enlaza.')}">${I.wa} Quiero el plan Acompañado</a></div>`;
   }
   const nota = real ? '<p class="nota" id="nota-correo" role="status"></p>' : '<p class="nota">En la demostración no se crea una dirección real. Crea tu cuenta para tener la tuya.</p>';

@@ -748,7 +748,7 @@ async function llamar(funcion, cuerpo) {
 }
 
 /**
- * Prueba gratis de 3 días (migración 006). Estados:
+ * Prueba gratis de 1 día, 24 horas (migración 006). Estados:
  *  - 'sin-limite': plan pagado, negocio de antes o demostración.  - 'por-empezar': en prueba, todavía sin WhatsApp.
  *  - 'activa': quedan `dias` (y `horas`).  - 'terminada': la prueba terminó sin plan (el servidor no envía nada).
  */
@@ -760,7 +760,7 @@ export function prueba() {
   if (falta <= 0) return { estado: 'terminada' };
   return { estado: 'activa', dias: Math.ceil(falta / DIA), horas: Math.ceil(falta / 36e5), hasta: N.prueba_hasta };
 }
-export const DIAS_PRUEBA = 3;
+export const DIAS_PRUEBA = 1;
 /** ¿Puede usar el bot con IA? (no en el plan Inicial) */
 export const permiteIA = () => D?.negocio?.plan !== 'inicial';
 /** El correo del negocio: en la prueba y en el plan Acompañado (y en los negocios de antes). Igual que en el servidor. */

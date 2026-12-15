@@ -311,6 +311,7 @@ def aplicar(html):
     html = html.replace("</style>", CSS_CANALES + "</style>", 1)
     html = html.replace("</body>", DEMO_JS, 1)
     html = vivo_extra(html)
+    html = precios_y_prueba(html)
     return html
 
 
@@ -391,4 +392,48 @@ def vivo_extra(html):
     html = html.replace(plan, '<li>Todo lo de Negocio</li><li>Correo del negocio como chat</li><li>Te dejamos todo armado: bot, textos y cobros</li>')
     html = html.replace("</style>", CSS_VIVO + "</style>", 1)
     html = html.replace("</body>", JS_VIVO, 1)
+    return html
+
+
+# ---- dic 2026 (3): precios nuevos con ITBMS incluido (7 %) y prueba de 1 día (24 horas) ----
+# Sin ITBMS: Inicial $25, Negocio $49, Acompañado $89. Con ITBMS: $26.75, $52.43, $95.23.
+PRECIOS = {"Inicial": ("19", "26.75", "25"), "Negocio": ("35", "52.43", "49"), "Acompañado": ("59", "95.23", "89")}
+
+CSS_PRECIOS = """
+.plan__itbms{margin-top:-10px;font-size:13px;color:var(--t2)}
+"""
+
+
+def precios_y_prueba(html):
+    def cambiar(viejo, nuevo, veces=None):
+        nonlocal html
+        n = html.count(viejo)
+        assert n and (veces is None or n == veces), (viejo, n)
+        html = html.replace(viejo, nuevo)
+
+    # prueba de 1 día
+    cambiar("Pruébalo 3 días gratis.", "Pruébalo gratis por un día.")
+    cambiar("Probar 3 días gratis", "Probar 1 día gratis")
+    cambiar("<h2>Pruébalo 3 días con tus clientes de verdad</h2>", "<h2>Pruébalo un día con tus clientes de verdad</h2>", 1)
+    cambiar("<p>Los días cuentan desde que conectas tu WhatsApp, no desde que creas la cuenta.</p>",
+            "<p>Las 24 horas cuentan desde que conectas tu WhatsApp, no desde que creas la cuenta.</p>", 1)
+    cambiar('<span class="dia__n">Día</span>', '<span class="dia__n">Paso</span>', 3)
+    cambiar("<p>Cuántos clientes atendiste, cotizaste y cobraste.</p>",
+            "<p>Al final del día ves cuántos clientes atendiste, cotizaste y cobraste.</p>", 1)
+    cambiar("<p>Eliges plan y sigues igual. Si no, tu cuenta se pausa y tus datos quedan guardados.</p>",
+            "<p>Te avisamos por correo antes de que termine. Eliges plan y sigues igual; si no, tu cuenta se pausa y tus datos quedan guardados.</p>", 1)
+    cambiar("<h2>Pruébalo 3 días. Si no te sirve, no pagas.</h2>", "<h2>Pruébalo un día. Si no te sirve, no pagas.</h2>", 1)
+    cambiar("/* prueba de 3 días */", "/* prueba de 1 día */", 1)
+
+    # precios con ITBMS
+    cambiar("<p>Precios en dólares, más ITBMS.</p>", "<p>Precios en dólares, con ITBMS incluido.</p>", 1)
+    cambiar("Empiezas en $19 al mes, sin contratos.", "Desde $26.75 al mes con ITBMS, sin contratos.", 1)
+    for plan, (viejo, total, base) in PRECIOS.items():
+        cambiar(f'<div class="plan__precio">${viejo}<small>/mes</small></div>',
+                f'<div class="plan__precio">${total}<small>/mes</small></div><p class="plan__itbms">${base} + ITBMS</p>', 1)
+    cambiar("<li>Todo lo de Inicial</li><li>Bot con IA</li>", "<li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>", 1)
+    cambiar("<li>Todo lo de Negocio</li><li>Correo del negocio como chat</li>",
+            "<li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li><li>Correo del negocio como chat</li>", 1)
+    html = html.replace("</style>", CSS_PRECIOS + "</style>", 1)
+    assert "3 días" not in html, "quedó un «3 días»"
     return html
