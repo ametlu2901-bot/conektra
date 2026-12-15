@@ -444,7 +444,9 @@ if __name__ == "__main__":
     with open(os.path.join(RAIZ, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         # encima, los ajustes de dic 2026 (portada_ajustes.py): tono formal, demo funcional, modo claro, canales
         import portada_ajustes
-        f.write(portada_ajustes.aplicar(portada_oscura.pagina(CONFIG, wa_link)))
+        import sitio  # menú con submenús y páginas propias por producto, canal y tipo de negocio (dic 2026)
+        PORTADA = sitio.portada(portada_ajustes.aplicar(portada_oscura.pagina(CONFIG, wa_link)))
+        f.write(PORTADA)
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))
@@ -453,6 +455,10 @@ if __name__ == "__main__":
     import guias
     lp = landing.generar(RAIZ, CONFIG, wa_link) + landing.generar_secciones(RAIZ, CONFIG, wa_link) + guias.generar(RAIZ, CONFIG, wa_link)
     print("ok", len(lp), "páginas de servicio (SEO):", ", ".join(lp))
+    # después de landing: las páginas de tipos de negocio se reescriben en las mismas direcciones con el diseño nuevo
+    nuevas = sitio.generar(RAIZ, CONFIG, wa_link, PORTADA)
+    print("ok", len(nuevas), "páginas con el diseño de la portada:", ", ".join(nuevas))
+    lp = lp + [r for r in nuevas if r not in lp]
     hechas = paginas.generar(RAIZ, CONFIG, I, LOGO, extra=lp)
     extra = landing.generar_extra(RAIZ, CONFIG, wa_link)
     print("ok diseño 3.0:", ", ".join(extra))

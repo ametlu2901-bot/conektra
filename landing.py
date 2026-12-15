@@ -468,7 +468,7 @@ PAGINAS.update({
         faq=[("¿Se puede usar un mismo WhatsApp en varios celulares?", "Con la app normal, solo en unos pocos dispositivos vinculados y sin orden. Con la API oficial y una bandeja compartida, todo el equipo atiende el mismo número desde el navegador."),
              ("¿Cada persona tiene su propio usuario?", "Lo configuramos según tu equipo y tu plan. En el diagnóstico vemos cuántas personas atienden y cómo se reparten los chats."),
              ("¿Puedo seguir usando WhatsApp Business en mi celular?", "En muchos casos sí, con la coexistencia de Meta. Lo revisamos para tu número."),
-             ("¿Cuánto cuesta?", "El sistema empieza desde $19 al mes. Meta cobra aparte algunos mensajes según su tarifa.")],
+             ("¿Cuánto cuesta?", "El sistema empieza desde $26.75 al mes con ITBMS. Meta cobra aparte algunos mensajes según su tarifa.")],
         servicio="Bandeja de WhatsApp compartida para equipos",
     ),
     "respuestas": dict(
@@ -572,7 +572,7 @@ PAGINAS.update({
         faq=[("¿Reemplaza a las apps de delivery?", "No necesariamente: ordena los pedidos que ya te llegan directo por WhatsApp, que son los que no pagan comisión."),
              ("¿Se conecta con mi sistema de caja?", "Depende de tu sistema y de lo que permita. Lo revisamos en el diagnóstico."),
              ("¿Sirve para cafeterías, panaderías o comida casera?", "Sí. Se adapta a cualquier negocio de comida que reciba pedidos por WhatsApp."),
-             ("¿Cuánto cuesta?", "El sistema empieza desde $19 al mes; si necesitas algo a medida, te damos un precio cerrado.")],
+             ("¿Cuánto cuesta?", "El sistema empieza desde $26.75 al mes con ITBMS; si necesitas algo a medida, te damos un precio cerrado.")],
         servicio="Sistema de pedidos por WhatsApp para restaurantes",
     ),
     "s_salones": dict(
@@ -598,7 +598,7 @@ PAGINAS.update({
         faq=[("¿Sirve para uñas, spa, pestañas o estética?", "Sí. Se adapta a cualquier servicio de belleza que trabaje con cita."),
              ("¿Puedo mostrar fotos de mis trabajos?", "Sí, en tu página o enlazando tu Instagram desde el menú del WhatsApp."),
              ("¿Funciona si atiendo sola?", "Sí. Justamente te ayuda a no tener que soltar lo que estás haciendo para contestar."),
-             ("¿Cuánto cuesta?", "El sistema empieza desde $19 al mes. Meta cobra aparte algunos mensajes según su tarifa.")],
+             ("¿Cuánto cuesta?", "El sistema empieza desde $26.75 al mes con ITBMS. Meta cobra aparte algunos mensajes según su tarifa.")],
         servicio="Sistema de citas por WhatsApp para salones",
     ),
     "s_inmobiliarias": dict(
@@ -624,7 +624,7 @@ PAGINAS.update({
         faq=[("¿Sirve para corredores independientes?", "Sí. Empiezas con lo básico y lo amplías si tu equipo crece."),
              ("¿Se conecta con portales de propiedades?", "Depende de lo que permita cada portal. Lo revisamos en el diagnóstico."),
              ("¿Puedo cobrar alquileres con Yappy?", "Sí. El recordatorio indica cómo pagar y tú marcas cuando se recibe."),
-             ("¿Cuánto cuesta?", "El sistema empieza desde $19 al mes; si necesitas algo a medida, te damos un precio cerrado.")],
+             ("¿Cuánto cuesta?", "El sistema empieza desde $26.75 al mes con ITBMS; si necesitas algo a medida, te damos un precio cerrado.")],
         servicio="CRM para inmobiliarias",
     ),
 })

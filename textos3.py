@@ -131,14 +131,14 @@ ES = dict(
         p="Sin costo de instalación y sin contratos largos. Puedes cambiar de plan cuando quieras.",
         sello="Recomendado", cta="Crear mi cuenta", cta_wa="Hablemos",
         lista=[
-            dict(nombre="Inicial", para="Para empezar a ordenar tus chats y tus ventas.", precio="$19", periodo="/ mes", registro=True,
+            dict(nombre="Inicial", para="Para empezar a ordenar tus chats y tus ventas.", precio="$26.75", periodo="/ mes", registro=True,
                  incluye=["Bandeja de WhatsApp con ficha de cada cliente", "Bot con menú, submenús y respuestas", "Cotizaciones y cobros con botones", "Clientes y tablero de ventas"]),
-            dict(nombre="Negocio", para="Para que el sistema trabaje solo mientras tú atiendes.", precio="$35", periodo="/ mes", registro=True, destacado=True,
+            dict(nombre="Negocio", para="Para que el sistema trabaje solo mientras tú atiendes.", precio="$52.43", periodo="/ mes", registro=True, destacado=True,
                  incluye=["Todo lo del plan Inicial", "Recordatorios de pago automáticos", "Seguimiento de cotizaciones sin respuesta", "Resumen diario y reportes del mes"]),
-            dict(nombre="Acompañado", para="Para que nosotros lo dejemos listo y lo mantengamos.", precio="$59", periodo="/ mes",
+            dict(nombre="Acompañado", para="Para que nosotros lo dejemos listo y lo mantengamos.", precio="$95.23", periodo="/ mes",
                  incluye=["Todo lo del plan Negocio", "Te conectamos WhatsApp y armamos tu bot", "Cargamos tus clientes", "Ajustes cada mes y soporte prioritario"]),
         ],
-        notas=["Precios en dólares, más ITBMS. Sin costo de instalación; cancelas cuando quieras.",
+        notas=["Precios en dólares, con ITBMS incluido. Sin costo de instalación; cancelas cuando quieras.",
                "WhatsApp cobra aparte algunos mensajes según la tarifa de Meta. Ese cobro lo pagas directo a Meta con tu tarjeta, no a nosotros."],
     ),
 
@@ -190,7 +190,7 @@ ES = dict(
     faqs=[
         ("¿Necesito WhatsApp Business?", "Sí. Conectas el número de WhatsApp Business de tu negocio desde la ventana oficial de Meta. Si todavía usas WhatsApp normal, cambiarte a WhatsApp Business es gratis y te ayudamos."),
         ("¿Sigo usando WhatsApp en mi celular?", "Esa es la idea: tus chats llegan al panel y también los ves en tu celular. Si tu número no se puede conectar así, te lo decimos antes y vemos juntos la mejor opción."),
-        ("¿Cuánto cuesta?", "Un plan mensual fijo desde $19, sin costo de instalación (más ITBMS). Aparte, WhatsApp cobra algunos mensajes según la tarifa de Meta; ese cobro lo pagas directo a Meta con tu tarjeta."),
+        ("¿Cuánto cuesta?", "Un plan mensual fijo desde $26.75 con ITBMS incluido, sin costo de instalación. Aparte, WhatsApp cobra algunos mensajes según la tarifa de Meta; ese cobro lo pagas directo a Meta con tu tarjeta."),
         ("¿Tengo que saber de tecnología?", "No. Se usa desde el navegador como cualquier página. Si prefieres, te lo dejamos listo y le explicamos a tu equipo."),
         ("¿Puedo probarlo antes?", "Sí. «Ver la demo» abre el sistema con datos de ejemplo, sin crear cuenta."),
     ],
@@ -336,11 +336,11 @@ EN = dict(
         p="No setup fee and no long contracts. Change plans anytime.",
         sello="Recommended", cta="Create my account", cta_wa="Let's talk",
         lista=[
-            dict(nombre="Starter", para="To start organizing your chats and sales.", precio="$19", periodo="/ month", registro=True,
+            dict(nombre="Starter", para="To start organizing your chats and sales.", precio="$25", periodo="/ month", registro=True,
                  incluye=["WhatsApp inbox with each customer's card", "Bot with menus, submenus and answers", "Quotes and payment requests with buttons", "Customers and sales board"]),
-            dict(nombre="Business", para="So the system works on its own while you serve customers.", precio="$35", periodo="/ month", registro=True, destacado=True,
+            dict(nombre="Business", para="So the system works on its own while you serve customers.", precio="$49", periodo="/ month", registro=True, destacado=True,
                  incluye=["Everything in Starter", "Automatic payment reminders", "Follow-up on unanswered quotes", "Daily summary and monthly reports"]),
-            dict(nombre="Assisted", para="So we set it up for you and keep it running.", precio="$59", periodo="/ month",
+            dict(nombre="Assisted", para="So we set it up for you and keep it running.", precio="$89", periodo="/ month",
                  incluye=["Everything in Business", "We connect WhatsApp and build your bot", "We load your customers", "Monthly tweaks and priority support"]),
         ],
         notas=["Prices in US dollars, plus ITBMS (Panama sales tax). No setup fee; cancel anytime.",
@@ -389,7 +389,7 @@ EN = dict(
     faqs=[
         ("Do I need WhatsApp Business?", "Yes. You connect your business's WhatsApp Business number from Meta's official window. If you still use regular WhatsApp, switching to WhatsApp Business is free and we help you."),
         ("Do I keep using WhatsApp on my phone?", "That's the idea: your chats arrive in the dashboard and you still see them on your phone. If your number can't be connected that way, we tell you first and find the best option together."),
-        ("How much does it cost?", "A fixed monthly plan from $19, with no setup fee (plus ITBMS). Separately, WhatsApp charges some messages at Meta's rates; you pay that directly to Meta with your card."),
+        ("How much does it cost?", "A fixed monthly plan from $25, with no setup fee (plus ITBMS). Separately, WhatsApp charges some messages at Meta's rates; you pay that directly to Meta with your card."),
         ("Do I need tech skills?", "No. It works in your browser like any website. If you prefer, we set it up and train your team."),
         ("Can I try it first?", "Yes. «View the demo» opens the system with sample data, no account needed."),
     ],
@@ -470,7 +470,7 @@ ES.update(
              ("Propuesta por escrito", "Qué conviene hacer primero, qué se conecta con qué y qué queda para después.", "Alcance, precio y tiempos claros"),
              ("Construcción por etapas", "Te mostramos avances que pruebas en tu celular antes de seguir con lo siguiente.", "Avances que puedes probar"),
              ("Acompañamiento", "Después de entregar seguimos contigo: cambios, mejoras y nuevas conexiones.", "Alguien que te responde")],
-    modos=[("Usas el sistema", "Plan mensual desde $19. Lo configuras tú o te lo dejamos listo.", ["Sin costo de instalación", "Sin contratos largos", "Ayuda por WhatsApp"]),
+    modos=[("Usas el sistema", "Plan mensual desde $26.75 con ITBMS. Lo configuras tú o te lo dejamos listo.", ["Sin costo de instalación", "Sin contratos largos", "Ayuda por WhatsApp"]),
            ("Un proyecto con nosotros", "Página web, integración o sistema a medida, con precio cerrado antes de empezar.", ["Propuesta por escrito", "Entrega por etapas", "Capacitación incluida"])],
 
     faqs=[
@@ -478,7 +478,7 @@ ES.update(
         ("¿Ya puedo conectar mi WhatsApp?", "La conexión con WhatsApp está en revisión de Meta. Mientras tanto puedes probar la demo con datos de ejemplo y escribirnos: te avisamos apenas se habilite."),
         ("¿Sigo usando WhatsApp en mi celular?", "Sí. Con la coexistencia de Meta tus chats llegan al panel y siguen en la app WhatsApp Business de tu celular, con tus contactos. Hace falta tener la app actualizada y abrirla al menos cada 14 días, y algunas funciones de la app cambian. Si tu número está en la cuenta de otra empresa o agencia, primero hay que pedirle acceso."),
         ("¿Necesito WhatsApp Business?", "Sí. Si todavía usas WhatsApp normal, cambiarte a WhatsApp Business es gratis y te ayudamos."),
-        ("¿Cuánto cuesta?", "El sistema tiene un plan mensual fijo desde $19, sin costo de instalación (más ITBMS). Aparte, WhatsApp cobra algunos mensajes según la tarifa de Meta; ese cobro lo pagas directo a Meta. Las páginas web, integraciones y sistemas a medida se cotizan por proyecto, con precio cerrado antes de empezar."),
+        ("¿Cuánto cuesta?", "El sistema tiene un plan mensual fijo desde $26.75 con ITBMS incluido, sin costo de instalación. Aparte, WhatsApp cobra algunos mensajes según la tarifa de Meta; ese cobro lo pagas directo a Meta. Las páginas web, integraciones y sistemas a medida se cotizan por proyecto, con precio cerrado antes de empezar."),
         ("¿Tengo que saber de tecnología?", "No. Se usa desde el navegador como cualquier página. Si prefieres, te lo dejamos listo y le explicamos a tu equipo."),
         ("¿Qué pasa con mis datos?", "Cada negocio ve solo lo suyo. Puedes pedirnos una copia de tus datos o que los borremos; los detalles están en la política de privacidad."),
         ("¿Puedo probarlo antes?", "Sí. «Ver el sistema en acción» abre la demo con datos de ejemplo, sin crear cuenta."),
@@ -544,7 +544,7 @@ EN.update(
              ("Written proposal", "What to do first, what connects to what and what can wait.", "Clear scope, price and timeline"),
              ("Build in stages", "We show you progress you can test on your phone before moving on.", "Progress you can test"),
              ("Ongoing support", "After launch we stay with you: changes, improvements and new connections.", "Someone who answers")],
-    modos=[("Use the system", "Monthly plan from $19. Set it up yourself or we'll do it for you.", ["No setup fee", "No long contracts", "Help on WhatsApp"]),
+    modos=[("Use the system", "Monthly plan from $25 plus ITBMS. Set it up yourself or we'll do it for you.", ["No setup fee", "No long contracts", "Help on WhatsApp"]),
            ("A project with us", "Website, integration or custom system, with a fixed price before we start.", ["Written proposal", "Delivered in stages", "Training included"])],
 
     faqs=[
@@ -552,7 +552,7 @@ EN.update(
         ("Can I connect my WhatsApp now?", "The WhatsApp connection is under review by Meta. Meanwhile you can try the demo with sample data and write to us: we'll let you know as soon as it's enabled."),
         ("Do I keep using WhatsApp on my phone?", "Yes. With Meta's coexistence your chats reach the dashboard and stay in the WhatsApp Business app on your phone, with your contacts. The app must be up to date and opened at least every 14 days, and some app features change. If your number is in another company's or agency's account, you first need their access."),
         ("Do I need WhatsApp Business?", "Yes. If you still use regular WhatsApp, switching to WhatsApp Business is free and we'll help you."),
-        ("How much does it cost?", "The system has a fixed monthly plan from $19, with no setup fee (plus ITBMS). WhatsApp charges some messages separately at Meta's rates; you pay that directly to Meta. Websites, integrations and custom systems are quoted per project, with a fixed price before we start."),
+        ("How much does it cost?", "The system has a fixed monthly plan from $25, with no setup fee (plus ITBMS). WhatsApp charges some messages separately at Meta's rates; you pay that directly to Meta. Websites, integrations and custom systems are quoted per project, with a fixed price before we start."),
         ("Do I need to know about technology?", "No. It works in the browser like any website. If you prefer, we set it up and walk your team through it."),
         ("What about my data?", "Each business only sees its own data. You can ask us for a copy or to delete it; details are in the privacy policy."),
         ("Can I try it first?", "Yes. “See the system in action” opens the demo with sample data, no account needed."),
