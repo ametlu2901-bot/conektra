@@ -29,6 +29,33 @@ CONFIG = {
 }
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
+
+# Cloudflare Web Analytics (cuenta de Cloudflare de ametlu2901, sitio enlazastudio.com, instalación manual):
+# cuenta visitas sin cookies. El token es público (va en cada página). Se pone en todas las páginas del sitio,
+# menos la app (app/) y el chat de los negocios (c/).
+MEDIDOR = """<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f73fd2eabb06473c89e649669961afca"}'></script><!-- End Cloudflare Web Analytics -->"""
+
+
+def medir_visitas():
+    """Pone el medidor de visitas antes de </body> en cada página generada (una sola vez)."""
+    hechas = 0
+    for base, carpetas, archivos in os.walk(RAIZ):
+        rel = os.path.relpath(base, RAIZ).replace("\\", "/")
+        if rel.split("/")[0] in ("app", "c", ".git", "__pycache__", "crm"):
+            carpetas[:] = []
+            continue
+        for a in archivos:
+            if not a.endswith(".html") or a.startswith("_") or a.startswith("propuesta"):
+                continue
+            ruta = os.path.join(base, a)
+            html = open(ruta, encoding="utf-8").read()
+            if "cloudflareinsights" in html or "</body>" not in html:
+                continue
+            i = html.rindex("</body>")
+            with open(ruta, "w", encoding="utf-8", newline="\n") as f:
+                f.write(html[:i] + MEDIDOR + "\n" + html[i:])
+            hechas += 1
+    return hechas
 PORTAL = os.path.join(os.path.dirname(RAIZ), "conektra-portal")  # el portal vive en su propio proyecto
 
 
@@ -465,3 +492,4 @@ if __name__ == "__main__":
     print("ok", len(hechas), "páginas internas + 404, sitemap y robots")
     if copiar_portal():
         print("ok portal -> app/")
+    print("ok medidor de visitas (Cloudflare) en", medir_visitas(), "páginas")
