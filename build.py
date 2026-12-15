@@ -472,7 +472,9 @@ if __name__ == "__main__":
         # encima, los ajustes de dic 2026 (portada_ajustes.py): tono formal, demo funcional, modo claro, canales
         import portada_ajustes
         import sitio  # menú con submenús y páginas propias por producto, canal y tipo de negocio (dic 2026)
+        import portada_principal
         PORTADA = sitio.portada(portada_ajustes.aplicar(portada_oscura.pagina(CONFIG, wa_link)))
+        PORTADA = portada_principal.aplicar(PORTADA)
         f.write(PORTADA)
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
