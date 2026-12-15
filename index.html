@@ -574,6 +574,39 @@ html[data-tema="claro"] .cn-vivo{color:var(--vd);background:#e4f6ec}
 .cn-chico small{display:block;font-size:13px;color:var(--t3)}
 @media (max-width:980px){.cn__pronto{flex-direction:column;align-items:flex-start;gap:16px}.cn__pronto-cab{flex:none}.cn__pronto ul{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.cn__ya{grid-template-columns:minmax(0,1fr)}.cn-grande{padding:24px 22px}}
+
+/* botón de tema: el sol y la luna giran y se cruzan; al cambiar, el color nuevo se abre en círculo desde el botón */
+.tema{position:relative;overflow:hidden;transition:transform .2s,border-color .2s,background .2s}
+.tema:hover{transform:rotate(-12deg) scale(1.06);border-color:var(--v)}
+.tema:active{transform:scale(.9)}
+.tema .sol,.tema .luna{display:block!important;position:absolute;transition:transform .55s cubic-bezier(.2,.9,.25,1.25),opacity .3s}
+.tema .sol{color:#f2a93b}
+html[data-tema="claro"] .tema .luna,html:not([data-tema="claro"]) .tema .sol{opacity:0;transform:rotate(-120deg) scale(.3)}
+html[data-tema="claro"] .tema .sol,html:not([data-tema="claro"]) .tema .luna{opacity:1;transform:none}
+.tema__onda{position:absolute;inset:0;border-radius:inherit;background:var(--v);opacity:.35;transform:scale(0);pointer-events:none}
+.tema.gira .tema__onda{animation:temaOnda .6s ease-out}
+@keyframes temaOnda{to{transform:scale(2.4);opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.tema-circulo::view-transition-new(root){animation:temaCirculo .6s cubic-bezier(.4,0,.2,1)}
+@keyframes temaCirculo{from{clip-path:circle(0 at var(--tx) var(--ty))}to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}}
+
+/* «Probar 3 días gratis»: brillo que pasa, flecha que avanza, y al tocarlo «Abriendo la app…» */
+.btn--real{position:relative;overflow:hidden;isolation:isolate}
+.btn--real::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:brillo 3.6s ease-in-out infinite 1.2s}
+@keyframes brillo{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.btn--real svg{transition:transform .25s}
+.btn--real:hover svg{transform:translateX(4px)}
+.btn--real:hover{box-shadow:0 10px 30px -10px rgba(34,211,119,.7)}
+.btn--real.abriendo{pointer-events:none}
+.btn--real.abriendo svg{display:none}
+.btn--real.abriendo::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.hero__real{display:flex;align-items:center;justify-content:center;gap:8px;max-width:none;margin:16px auto 0;font-size:14px;color:var(--t2)}
+.hero__real b{color:var(--t);font-weight:600}
+.hero__real span{max-width:none}
+.hero__real i{flex:none;width:8px;height:8px;border-radius:50%;background:#22d377;animation:latido 2s infinite}
+@media (prefers-reduced-motion:reduce){.btn--real::after,.hero__real i{animation:none}.tema .sol,.tema .luna{transition:none}}
+@media (max-width:640px){.hero__real{font-size:13px;align-items:flex-start;text-align:left}.hero__real i{margin-top:5px}}
 </style>
 </head>
 <body>
@@ -593,8 +626,9 @@ html[data-tema="claro"] .cn-vivo{color:var(--vd);background:#e4f6ec}
     <p class="hero__sub">Para empresas y emprendedores en Panamá: chats, bot, cotizaciones y cobros en un solo panel, con tu mismo número de WhatsApp.</p>
     <div class="hero__btns">
       <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a>
-      <a class="btn btn--v" href="/app/#registro">Probar 3 días gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      <a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 3 días gratis</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     </div>
+    <p class="hero__real"><i aria-hidden="true"></i><span><b>«Probar 3 días gratis»</b> te lleva a la app real: creas tu cuenta en 1 minuto, sin tarjeta.</span></p>
     <p class="hero__nota"><span><i>✓</i>Conexión oficial con WhatsApp Business</span><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Sigues usando tu celular</span></p>
     <div class="demo-hueco"><div class="demo-vivo" id="demo-vivo">
           <div class="demo-vivo__barra"><span class="demo-vivo__pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="demo-vivo__vivo"><i></i>Demostración en vivo</span><span class="demo-vivo__txt">Datos de ejemplo: toca lo que quieras, nada se guarda.</span><button type="button" class="demo-vivo__accion" data-demo="abrir">Agrandar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button type="button" class="demo-vivo__accion demo-vivo__cerrar" data-demo="cerrar">Cerrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -797,7 +831,7 @@ html[data-tema="claro"] .cn-vivo{color:var(--vd);background:#e4f6ec}
 <section class="w fin">
   <h2>Pruébalo 3 días. Si no te sirve, no pagas.</h2>
   <p>O escríbenos al +507 6552-3134 y con gusto te lo mostramos.</p>
-  <div class="hero__btns"><a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a><a class="btn btn--v" href="/app/#registro">Crear mi cuenta <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+  <div class="hero__btns"><a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20negocio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> Hablar con nosotros</a><a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Crear mi cuenta</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
 </section>
 
 <footer class="pie">
@@ -906,12 +940,30 @@ html[data-tema="claro"] .cn-vivo{color:var(--vd);background:#e4f6ec}
 
 </script>
 <script src="https://enlazastudio.com/w.js?c=25dd3661c6594a2daa3e61c8" data-texto="¿Dudas? Escríbenos aquí" async></script>
-<script>document.querySelector('.tema').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.tema==='claro'?'oscuro':'claro';r.dataset.tema=t;localStorage.setItem('enlaza-tema',t)})</script>
-    <script>(function(){var d=document.getElementById('demo-vivo');if(!d)return;var r=document.documentElement,h=d.parentNode;
+<script>(function(){var d=document.getElementById('demo-vivo');if(!d)return;var r=document.documentElement,h=d.parentNode;
 function cambio(f){document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(f):f()}
 function abrir(){h.style.height=h.offsetHeight+'px';cambio(function(){d.classList.add('demo-vivo--grande');r.classList.add('demo-abierta')});setTimeout(function(){var c=d.querySelector('.demo-vivo__cerrar');c&&c.focus()},500)}
 function cerrar(){if(!d.classList.contains('demo-vivo--grande'))return;cambio(function(){d.classList.remove('demo-vivo--grande');r.classList.remove('demo-abierta')});setTimeout(function(){h.style.height=''},500)}
 document.querySelectorAll('[data-demo]').forEach(function(b){b.addEventListener('click',b.dataset.demo==='abrir'?abrir:cerrar)});
 addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});})()</script>
+<script>(function(){
+var r=document.documentElement,b=document.querySelector('.tema'),poco=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(b){b.insertAdjacentHTML('beforeend','<span class="tema__onda" aria-hidden="true"></span>');
+b.addEventListener('click',function(){
+  var t=r.dataset.tema==='claro'?'oscuro':'claro',q=b.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  b.classList.remove('gira');void b.offsetWidth;b.classList.add('gira');
+  var poner=function(){r.dataset.tema=t;try{localStorage.setItem('enlaza-tema',t)}catch(e){}};
+  if(!document.startViewTransition||poco){poner();return}
+  r.style.setProperty('--tx',x+'px');r.style.setProperty('--ty',y+'px');
+  r.style.setProperty('--tr',Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+'px');
+  r.classList.add('tema-circulo');
+  document.startViewTransition(poner).finished.finally(function(){r.classList.remove('tema-circulo')});
+});}
+document.querySelectorAll('[data-real]').forEach(function(a){a.addEventListener('click',function(e){
+  if(poco||e.metaKey||e.ctrlKey)return;e.preventDefault();a.classList.add('abriendo');
+  var s=a.querySelector('span');if(s)s.textContent='Abriendo la app…';
+  setTimeout(function(){location.href=a.href},450);
+});});
+})()</script>
 </body>
 </html>

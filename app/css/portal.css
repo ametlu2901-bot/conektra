@@ -405,6 +405,8 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .lista2__items { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
 .lista2__nada { padding: 24px 12px; color: var(--gris-2); font-size: .84rem; text-align: center; }
 .conv2 { position: relative; display: flex; align-items: center; gap: 11px; padding: 10px 10px; border-radius: 12px; transition: background-color .15s; }
+/* los filtros de la lista (canal, Sin leer, Pendientes, buscar) ocultan con [hidden]: sin esto, el display:flex los volvía a mostrar */
+.conv2[hidden], .lista2__nada[hidden] { display: none; }
 .conv2:hover { background: var(--fondo-2); }
 .conv2.activo { background: #eef6f1; }
 .conv2.activo::before { content: ""; position: absolute; left: -6px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--esmeralda); }

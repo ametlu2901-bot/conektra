@@ -302,8 +302,7 @@ def aplicar(html):
     assert html.count(marca_der) == 1
     html = html.replace(marca_der, marca_der + BOTON)
     html = html.replace("<style>", "<script>document.documentElement.dataset.tema=localStorage.getItem('enlaza-tema')||'claro'</script>\n<style>", 1)
-    html = html.replace("</body>", """<script>document.querySelector('.tema').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.tema==='claro'?'oscuro':'claro';r.dataset.tema=t;localStorage.setItem('enlaza-tema',t)})</script>
-    </body>""", 1)
+    # el script del botón de tema (con animación) va en vivo_extra(), al final
 
     # css
     html = html.replace("</style>", CSS + CLARO + "</style>", 1)
@@ -311,4 +310,82 @@ def aplicar(html):
     html = rehacer_canales(html)
     html = html.replace("</style>", CSS_CANALES + "</style>", 1)
     html = html.replace("</body>", DEMO_JS, 1)
+    html = vivo_extra(html)
+    return html
+
+
+# ---- dic 2026 (2): botón de tema animado y «Probar 3 días gratis» que deja claro que abre la app real ----
+CSS_VIVO = """
+/* botón de tema: el sol y la luna giran y se cruzan; al cambiar, el color nuevo se abre en círculo desde el botón */
+.tema{position:relative;overflow:hidden;transition:transform .2s,border-color .2s,background .2s}
+.tema:hover{transform:rotate(-12deg) scale(1.06);border-color:var(--v)}
+.tema:active{transform:scale(.9)}
+.tema .sol,.tema .luna{display:block!important;position:absolute;transition:transform .55s cubic-bezier(.2,.9,.25,1.25),opacity .3s}
+.tema .sol{color:#f2a93b}
+html[data-tema="claro"] .tema .luna,html:not([data-tema="claro"]) .tema .sol{opacity:0;transform:rotate(-120deg) scale(.3)}
+html[data-tema="claro"] .tema .sol,html:not([data-tema="claro"]) .tema .luna{opacity:1;transform:none}
+.tema__onda{position:absolute;inset:0;border-radius:inherit;background:var(--v);opacity:.35;transform:scale(0);pointer-events:none}
+.tema.gira .tema__onda{animation:temaOnda .6s ease-out}
+@keyframes temaOnda{to{transform:scale(2.4);opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.tema-circulo::view-transition-new(root){animation:temaCirculo .6s cubic-bezier(.4,0,.2,1)}
+@keyframes temaCirculo{from{clip-path:circle(0 at var(--tx) var(--ty))}to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}}
+
+/* «Probar 3 días gratis»: brillo que pasa, flecha que avanza, y al tocarlo «Abriendo la app…» */
+.btn--real{position:relative;overflow:hidden;isolation:isolate}
+.btn--real::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:brillo 3.6s ease-in-out infinite 1.2s}
+@keyframes brillo{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.btn--real svg{transition:transform .25s}
+.btn--real:hover svg{transform:translateX(4px)}
+.btn--real:hover{box-shadow:0 10px 30px -10px rgba(34,211,119,.7)}
+.btn--real.abriendo{pointer-events:none}
+.btn--real.abriendo svg{display:none}
+.btn--real.abriendo::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.hero__real{display:flex;align-items:center;justify-content:center;gap:8px;max-width:none;margin:16px auto 0;font-size:14px;color:var(--t2)}
+.hero__real b{color:var(--t);font-weight:600}
+.hero__real span{max-width:none}
+.hero__real i{flex:none;width:8px;height:8px;border-radius:50%;background:#22d377;animation:latido 2s infinite}
+@media (prefers-reduced-motion:reduce){.btn--real::after,.hero__real i{animation:none}.tema .sol,.tema .luna{transition:none}}
+@media (max-width:640px){.hero__real{font-size:13px;align-items:flex-start;text-align:left}.hero__real i{margin-top:5px}}
+"""
+
+JS_VIVO = """<script>(function(){
+var r=document.documentElement,b=document.querySelector('.tema'),poco=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(b){b.insertAdjacentHTML('beforeend','<span class="tema__onda" aria-hidden="true"></span>');
+b.addEventListener('click',function(){
+  var t=r.dataset.tema==='claro'?'oscuro':'claro',q=b.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  b.classList.remove('gira');void b.offsetWidth;b.classList.add('gira');
+  var poner=function(){r.dataset.tema=t;try{localStorage.setItem('enlaza-tema',t)}catch(e){}};
+  if(!document.startViewTransition||poco){poner();return}
+  r.style.setProperty('--tx',x+'px');r.style.setProperty('--ty',y+'px');
+  r.style.setProperty('--tr',Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+'px');
+  r.classList.add('tema-circulo');
+  document.startViewTransition(poner).finished.finally(function(){r.classList.remove('tema-circulo')});
+});}
+document.querySelectorAll('[data-real]').forEach(function(a){a.addEventListener('click',function(e){
+  if(poco||e.metaKey||e.ctrlKey)return;e.preventDefault();a.classList.add('abriendo');
+  var s=a.querySelector('span');if(s)s.textContent='Abriendo la app…';
+  setTimeout(function(){location.href=a.href},450);
+});});
+})()</script>
+</body>"""
+
+
+def vivo_extra(html):
+    # el botón principal: marca y texto en <span> para cambiarlo a «Abriendo la app…»
+    viejo = '<a class="btn btn--v" href="/app/#registro">Probar 3 días gratis '
+    assert html.count(viejo) == 1, html.count(viejo)
+    html = html.replace(viejo, '<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 3 días gratis</span> ')
+    # la línea que explica que abre la app real (va antes de los ✓)
+    nota = '<p class="hero__nota">'
+    assert html.count(nota) == 1
+    html = html.replace(nota, '<p class="hero__real"><i aria-hidden="true"></i><span><b>«Probar 3 días gratis»</b> te lleva a la app real: creas tu cuenta en 1 minuto, sin tarjeta.</span></p>\n    ' + nota)
+    # «Probar gratis» de la barra y «Crear mi cuenta» del final también muestran «Abriendo la app…»
+    for v in ('<a class="btn btn--v" href="/app/#registro">Probar gratis</a>', '<a class="btn btn--v" href="/app/#registro">Crear mi cuenta '):
+        if html.count(v) == 1:
+            t = v.split('>')[1].strip().rstrip('<').split('</a')[0].strip()
+            html = html.replace(v, v.replace('class="btn btn--v"', 'class="btn btn--v btn--real" data-real').replace('>' + v.split('>')[1], '><span>' + t + '</span>' + (' ' if v.endswith(' ') else '</a>'), 1))
+    html = html.replace("</style>", CSS_VIVO + "</style>", 1)
+    html = html.replace("</body>", JS_VIVO, 1)
     return html
