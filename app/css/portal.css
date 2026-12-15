@@ -1917,3 +1917,10 @@ body.chat-suelto { background: #eef0ea; }
 /* Código de verificación del correo: números grandes y separados, fáciles de leer y de pegar */
 .campo-codigo { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 1.5rem !important; letter-spacing: .32em; text-align: center; padding: 12px 10px !important; }
 .campo-codigo::placeholder { color: #c9d3ce; letter-spacing: .32em; }
+
+/* Correo del negocio: la dirección con el dominio fijo a la derecha */
+.canal-aj__correo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.canal-aj__dir { flex: 1 1 260px; display: flex; align-items: center; min-width: 0; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; overflow: hidden; }
+.canal-aj__dir:focus-within { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
+.canal-aj__dir input { flex: 1; min-width: 0; padding: 10px 4px 10px 12px; border: 0; background: none; outline: 0; font: 600 .95rem/1.2 inherit; color: var(--tinta); text-align: right; }
+.canal-aj__dir span { flex: none; padding: 10px 12px 10px 0; color: var(--gris); font-size: .92rem; }

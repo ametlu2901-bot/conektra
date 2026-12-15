@@ -24,8 +24,10 @@ export const CANALES = {
   telegram: { nombre: 'Telegram', ico: 'tg' },
   instagram: { nombre: 'Instagram', ico: 'ig', meta: true },
   messenger: { nombre: 'Messenger', ico: 'messenger', meta: true },
-  correo: { nombre: 'Correo', ico: 'correo', pronto: true },
+  correo: { nombre: 'Correo', ico: 'correo' },
 };
+/** El dominio de las direcciones de correo de los negocios (función correo-entrante). */
+export const DOMINIO_CORREO = 'correo.enlazastudio.com';
 /** Canales donde solo se puede escribir hasta 24 h después del último mensaje del cliente (reglas de Meta). */
 export const CON_VENTANA = ['whatsapp', 'messenger', 'instagram'];
 /** El canal de un chat (los de antes de la migración 007 son de WhatsApp). */

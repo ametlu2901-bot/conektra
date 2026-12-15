@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=43';
+import * as db from './datos.js?v=44';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -1004,6 +1004,11 @@ function estadoCanal(id) {
     return visto ? { pill: ['En tu página', 'ok'], detalle: `${visto.host} · ${haceCuanto(visto.fecha)}`, boton: ['Administrar', 'suave'] }
       : { pill: ['Falta pegarlo', 'aviso'], detalle: 'Encendido: falta ponerlo en tu página (o usa tu enlace).', boton: ['Ver los pasos', 'tinta'] };
   }
+  if (id === 'correo') {
+    const c = db.canalNegocio('correo');
+    if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu dirección está lista.', boton: ['Administrar', 'suave'] };
+    return { pill: [c ? 'Apagado' : 'Sin conectar', ''], detalle: c ? 'Los correos no llegan a Conversaciones.' : DESC_CANAL[id], boton: [c ? 'Encender' : 'Conectar', 'verde'] };
+  }
   const tg = db.canalNegocio('telegram');
   return tg?.activo ? { pill: ['Conectado', 'ok'], detalle: tg.nombre || 'Tu bot está conectado.', boton: ['Administrar', 'suave'] }
     : { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
@@ -1112,6 +1117,36 @@ function contenidoTelegram() {
       <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${I.tg} Conectar</button></form>${nota}`;
 }
 
+/** El usuario sugerido para la dirección de correo («Farmhouse Panamá» → «farmhousepanama»), como en el servidor. */
+const usuarioCorreo = nombre => String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30);
+
+/** Lo que va en la ventana de Correo: crear la dirección del negocio, o la dirección con cómo usarla. */
+function contenidoCorreo() {
+  const real = db.enModoReal(), N = db.negocio(), c = db.canalNegocio('correo');
+  const nota = real ? '<p class="nota" id="nota-correo" role="status"></p>' : '<p class="nota">En la demostración no se crea una dirección real. Crea tu cuenta para tener la tuya.</p>';
+  const usuario = c?.nombre?.split('@')[0] || usuarioCorreo(N.nombre) || 'minegocio';
+  const formulario = (boton, ayuda) => `<form id="form-correo" class="canal-aj__correo">
+      <label class="canal-aj__dir"><input name="usuario" value="${esc(usuario)}" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Tu dirección de correo"${real ? ' required' : ' disabled'}><span>@${db.DOMINIO_CORREO}</span></label>
+      <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>${boton}</button></form>
+    <p class="nota">${ayuda}</p>`;
+  if (c?.activo) {
+    return `<p>Lo que te escriban a <b>${esc(c.nombre)}</b> llega a Conversaciones como un chat más. Respondes desde aquí y al cliente le llega un correo normal, en la misma conversación. El bot también contesta.</p>
+      <div class="canal-aj__enlace"><p><b>Tu dirección.</b> Ponla en tu página, tus tarjetas o tu firma.</p>
+        <code class="mono">${esc(c.nombre)}</code>
+        <div class="canal-aj__botones">${botonCopiar(c.nombre, 'Copiar la dirección')}<a class="btn btn--suave btn--mini" href="mailto:${esc(c.nombre)}?subject=${encodeURIComponent('Prueba de Enlaza')}">Escribirme una prueba</a></div></div>
+      <details class="canal-aj__mas"><summary>¿Ya tienes un correo del negocio (Gmail, Outlook…)?</summary>
+        <p>Puedes seguir usándolo: reenvía sus correos a tu dirección de Enlaza y te llegan aquí también.</p>
+        <ol class="pasos-conectar"><li><span><b>Gmail:</b> Configuración → Ver toda la configuración → Reenvío y correo POP/IMAP → Agregar una dirección de reenvío → pega tu dirección de Enlaza.</span></li>
+          <li><span>Gmail manda un código de confirmación a esa dirección: <b>te llega aquí, en Conversaciones</b>. Cópialo y confírmalo en Gmail.</span></li>
+          <li><span><b>Outlook:</b> Configuración → Correo → Reenvío → Habilitar reenvío → pega tu dirección de Enlaza.</span></li></ol></details>
+      ${real ? `<details class="canal-aj__mas"><summary>Cambiar la dirección</summary>${formulario('Guardar', 'Ojo: la dirección de antes deja de recibir correos.')}</details>
+        <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="apagar-correo">Apagar el correo</button></div>` : ''}${nota}`;
+  }
+  return `<p>Tu negocio tiene su propia dirección de correo. Lo que te escriban llega a Conversaciones como un chat más, con la ficha del cliente, y respondes desde aquí: al cliente le llega un correo normal.</p>
+    <p class="canal-aj__paso"><b>Elige tu dirección:</b></p>
+    ${formulario(`${I.correo} ${c ? 'Encender' : 'Crear mi dirección'}`, 'Solo letras, números, punto o guion. Después la puedes cambiar.')}${nota}`;
+}
+
 /** Lo que va en la ventana de Messenger o Instagram: requisitos y «Conectar con Facebook», o la cuenta conectada. */
 function contenidoMeta(id) {
   const real = db.enModoReal(), c = db.canalNegocio(id), esIg = id === 'instagram';
@@ -1141,8 +1176,8 @@ function contenidoMeta(id) {
 function abrirCanal(id) {
   document.querySelector('dialog.ventana-canal')?.remove();
   const k = { id, ...db.CANALES[id] };
-  const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram', instagram: 'Conectar Instagram', messenger: 'Conectar Messenger' }[id] || k.nombre;
-  const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : k.meta ? contenidoMeta(id) : contenidoTelegram();
+  const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram', instagram: 'Conectar Instagram', messenger: 'Conectar Messenger', correo: 'Correo del negocio' }[id] || k.nombre;
+  const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : id === 'correo' ? contenidoCorreo() : k.meta ? contenidoMeta(id) : contenidoTelegram();
   const d = document.createElement('dialog');
   d.className = `dialogo ventana-canal ventana-canal--${id}`;
   d.setAttribute('aria-label', titulo);
@@ -1177,7 +1212,7 @@ function enlazarCanales(raiz) {
   const canalAccion = async (boton, accion, datos, listo, reabrir = '') => {
     boton.disabled = true;
     const r = await db.ajustarCanal(accion, datos);
-    if (r.error) { if (boton.isConnected) boton.disabled = false; const nota = q('#nota-tg'); if (accion.startsWith('telegram') && nota) nota.textContent = r.error; return aviso(r.error, true); }
+    if (r.error) { if (boton.isConnected) boton.disabled = false; const nota = q('#nota-tg'); if (accion.startsWith('telegram') && nota) nota.textContent = r.error; if (accion.startsWith('correo') && q('#nota-correo')) q('#nota-correo').textContent = r.error; return aviso(r.error, true); }
     ventana?.close();
     aviso(typeof listo === 'function' ? listo(r) : listo); render();
     if (reabrir) abrirCanal(reabrir);
@@ -1251,6 +1286,15 @@ function enlazarCanales(raiz) {
     q('#nota-tg').textContent = 'Conectando tu bot…';
     canalAccion(e.currentTarget.querySelector('button'), 'telegram_conectar', { token }, r => `Telegram conectado: ${r.bot || 'tu bot'}`, 'telegram');
   });
+  q('#form-correo')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const usuario = String(new FormData(e.currentTarget).get('usuario') || '').trim().toLowerCase().replace(/@.*$/, '');
+    if (!/^[a-z0-9](?:[a-z0-9.-]{1,38})[a-z0-9]$/.test(usuario)) { q('#nota-correo').textContent = 'Usa solo letras, números, punto o guion (de 3 a 40), sin espacios ni tildes.'; return; }
+    q('#nota-correo').textContent = 'Guardando…';
+    canalAccion(e.currentTarget.querySelector('button'), 'correo_activar', { usuario }, `Listo: ${usuario}@${db.DOMINIO_CORREO}`, 'correo');
+  });
+  q('#apagar-correo')?.addEventListener('click', e => { const b = e.currentTarget; ventana?.close(); dialogo('Apagar el correo', '<p>Los correos que te escriban a tu dirección de Enlaza dejan de llegar a Conversaciones. Los chats que ya tienes se quedan. Puedes encenderlo cuando quieras.</p>',
+    () => { canalAccion(b, 'correo_apagar', {}, 'Correo apagado'); }, 'Apagar'); });
   q('#desconectar-tg')?.addEventListener('click', e => { const b = e.currentTarget; ventana?.close(); dialogo('Desconectar Telegram', '<p>Tu bot deja de recibir mensajes aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
     () => { canalAccion(b, 'telegram_desconectar', {}, 'Telegram desconectado'); }, 'Desconectar'); });
 
