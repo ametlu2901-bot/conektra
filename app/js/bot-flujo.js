@@ -56,28 +56,28 @@ const ACCIONES = [
 // ------------------------------------------------------------------ plantillas por tipo de negocio
 const hum = { titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '' }, pag = { titulo: 'Formas de pago', tipo: 'pagos', respuesta: '' };
 const PLANTILLAS = [
-  { id: 'panaderia', nombre: 'Panadería o repostería', ico: '🥐', saludo: '¡Hola! Gracias por escribir a {negocio} 🥐 ¿En qué te ayudamos?', opciones: [
+  { id: 'panaderia', nombre: 'Panadería o repostería', ico: 'pan', saludo: '¡Hola! Gracias por escribir a {negocio} 🥐 ¿En qué te ayudamos?', opciones: [
     { titulo: 'Ver productos', tipo: 'submenu', respuesta: '¿Qué te provoca hoy?', opciones: [{ titulo: 'Pan del día', respuesta: 'Hoy tenemos: [lista de panes y precios].' }, { titulo: 'Pasteles', respuesta: 'Pasteles por encargo desde $[precio]. Dinos para cuántas personas y para qué fecha.' }] },
     { titulo: 'Hacer un pedido', tipo: 'texto', respuesta: '¡Con gusto! Dinos qué quieres, cuántas unidades y para qué fecha y hora.' },
     { titulo: 'Horario y ubicación', tipo: 'texto', respuesta: 'Abrimos de lunes a sábado de [hora] a [hora]. Estamos en [dirección]: [enlace de Google Maps]' }, pag, hum] },
-  { id: 'restaurante', nombre: 'Restaurante o comida', ico: '🍽️', saludo: '¡Hola! Bienvenido a {negocio} 🍽️ ¿Qué deseas hacer?', opciones: [
+  { id: 'restaurante', nombre: 'Restaurante o comida', ico: 'comida', saludo: '¡Hola! Bienvenido a {negocio} 🍽️ ¿Qué deseas hacer?', opciones: [
     { titulo: 'Ver el menú', tipo: 'texto', respuesta: 'Aquí está nuestro menú: [enlace o lista de platos y precios].' },
     { titulo: 'Pedir a domicilio', tipo: 'texto', respuesta: 'Escríbenos tu pedido y tu dirección, y te confirmamos el total y el tiempo de entrega.' },
     { titulo: 'Reservar mesa', tipo: 'texto', respuesta: 'Dinos para cuántas personas, qué día y a qué hora.' },
     { titulo: 'Horario', tipo: 'texto', respuesta: 'Abrimos de [día] a [día] de [hora] a [hora].' }, pag, hum] },
-  { id: 'clinica', nombre: 'Clínica o consultorio', ico: '🩺', saludo: '¡Hola! Gracias por escribir a {negocio}. ¿En qué te podemos ayudar?', opciones: [
+  { id: 'clinica', nombre: 'Clínica o consultorio', ico: 'salud', saludo: '¡Hola! Gracias por escribir a {negocio}. ¿En qué te podemos ayudar?', opciones: [
     { titulo: 'Agendar una cita', tipo: 'texto', respuesta: 'Con gusto. Escríbenos tu nombre, el servicio que necesitas y qué días te quedan bien.' },
     { titulo: 'Servicios y precios', tipo: 'submenu', respuesta: '¿Qué servicio te interesa?', opciones: [{ titulo: 'Consulta general', respuesta: 'La consulta general cuesta $[precio].' }, { titulo: 'Otro servicio', respuesta: 'Cuéntanos qué necesitas y te damos el precio.' }] },
     { titulo: 'Ubicación', tipo: 'texto', respuesta: 'Estamos en [dirección]: [enlace de Google Maps]' }, pag, hum] },
-  { id: 'mudanzas', nombre: 'Mudanzas y transporte', ico: '🚚', saludo: '¡Hola! Gracias por escribir a {negocio} 🚚 ¿En qué te ayudamos?', opciones: [
+  { id: 'mudanzas', nombre: 'Mudanzas y transporte', ico: 'camion', saludo: '¡Hola! Gracias por escribir a {negocio} 🚚 ¿En qué te ayudamos?', opciones: [
     { titulo: 'Cotizar una mudanza', tipo: 'texto', respuesta: 'Con gusto. Cuéntanos qué vas a mudar, desde dónde, hacia dónde y para qué fecha. Te respondemos con el precio.' },
     { titulo: 'Zonas que cubrimos', tipo: 'texto', respuesta: 'Trabajamos en [zonas].' },
     { titulo: 'Fechas disponibles', tipo: 'texto', respuesta: 'Dinos la fecha que te interesa y te confirmamos si tenemos espacio.' }, pag, hum] },
-  { id: 'taller', nombre: 'Taller o servicio técnico', ico: '🔧', saludo: '¡Hola! Gracias por escribir a {negocio} 🔧 ¿Qué necesitas?', opciones: [
+  { id: 'taller', nombre: 'Taller o servicio técnico', ico: 'llave', saludo: '¡Hola! Gracias por escribir a {negocio} 🔧 ¿Qué necesitas?', opciones: [
     { titulo: 'Pedir una cotización', tipo: 'texto', respuesta: 'Cuéntanos qué le pasa, la marca y el modelo, y si puedes, mándanos una foto.' },
     { titulo: '¿Está listo mi trabajo?', tipo: 'texto', respuesta: 'Escríbenos tu nombre o el número de tu orden y te decimos cómo va.' },
     { titulo: 'Horario y ubicación', tipo: 'texto', respuesta: 'Abrimos de [día] a [día] de [hora] a [hora]. Estamos en [dirección].' }, pag, hum] },
-  { id: 'tienda', nombre: 'Tienda o catálogo', ico: '🛍️', saludo: '¡Hola! Bienvenido a {negocio} 🛍️ ¿Qué buscas hoy?', opciones: [
+  { id: 'tienda', nombre: 'Tienda o catálogo', ico: 'tienda', saludo: '¡Hola! Bienvenido a {negocio} 🛍️ ¿Qué buscas hoy?', opciones: [
     { titulo: 'Ver catálogo', tipo: 'texto', respuesta: 'Aquí está nuestro catálogo: [enlace o lista con precios].' },
     { titulo: 'Hacer un pedido', tipo: 'texto', respuesta: 'Escríbenos qué productos quieres y tu dirección, y te confirmamos el total.' },
     { titulo: 'Envíos', tipo: 'texto', respuesta: 'Enviamos a [zonas]. El envío cuesta $[precio] y llega en [tiempo].' }, pag, hum] },
@@ -155,12 +155,12 @@ export function vista() {
       <div class="flujo4__barra">
         <div class="seg" role="tablist" aria-label="Cómo ver el bot"><button type="button" role="tab" data-vista="mapa" aria-selected="${vista_ === 'mapa'}">${I.base} Mapa</button><button type="button" role="tab" data-vista="lista" aria-selected="${vista_ === 'lista'}">${I.hoja} Lista sencilla</button></div>
         <button type="button" class="btn btn--mini btn--suave" data-plantillas>${I.estrella} Plantillas</button>
-        <button type="button" class="btn btn--mini btn--suave" data-deshacer disabled title="Deshacer el último cambio">↶ Deshacer</button>
+        <button type="button" class="btn btn--mini btn--suave" data-deshacer disabled title="Deshacer el último cambio">${I.deshacer} Deshacer</button>
         <span class="flujo4__estado" id="bot-estado" role="status"></span>
         <button type="button" class="flujo4__revisar" id="bot-revisar" hidden></button>
         <span class="flujo4__acc">
           <button type="button" class="btn btn--mini btn--suave" data-descartar hidden>Descartar cambios</button>
-          <button type="button" class="btn btn--suave" data-probar>▷ Probar</button>
+          <button type="button" class="btn btn--suave" data-probar>${I.play} Probar</button>
           <button type="button" class="btn btn--tinta" id="bot-publicar" disabled>Publicar cambios</button>
         </span>
       </div>
@@ -232,7 +232,7 @@ function carrilesMenu(respaldo) {
       <div class="carril__resp nodo${sel === s ? ' nodo--sel' : ''}" data-sel="${s}" role="button" tabindex="0">${marca(s)}
         <span class="nodo__cab nodo__cab--${o.tipo}">${I[ICO_TIPO[o.tipo]]} ${NOMBRE_TIPO[o.tipo]}</span>
         <small class="carril__que">${o.tipo === 'texto' || sub ? (o.respuesta.trim() ? esc(corto(o.respuesta, 120)) : sub ? '' : que) : que}</small>${hijos}
-        <span class="carril__acc"><button type="button" class="icono-btn" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''} title="Subir" aria-label="Subir">↑</button><button type="button" class="icono-btn" data-mover="${i}:1"${i === n - 1 ? ' disabled' : ''} title="Bajar" aria-label="Bajar">↓</button><button type="button" class="icono-btn" data-duplicar="${i}" title="Duplicar" aria-label="Duplicar">⧉</button><button type="button" class="icono-btn" data-borrar="${i}" title="Eliminar" aria-label="Eliminar">✕</button></span>
+        <span class="carril__acc"><button type="button" class="icono-btn" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''} title="Subir" aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover="${i}:1"${i === n - 1 ? ' disabled' : ''} title="Bajar" aria-label="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-duplicar="${i}" title="Duplicar" aria-label="Duplicar">${I.copiar}</button><button type="button" class="icono-btn" data-borrar="${i}" title="Eliminar" aria-label="Eliminar">${I.cerrar}</button></span>
       </div>${subcarriles}</li>`;
   }).join('')}</ol>`;
 }
@@ -244,7 +244,7 @@ function bienvenida() {
     <span class="intro__ico">${I.bot}</span>
     <h2>Arma tu bot en un minuto</h2>
     <p>Elige tu tipo de negocio y te dejamos un bot listo para ajustar. Nada llega a tus clientes hasta que lo publiques.</p>
-    <div class="intro__tipos">${PLANTILLAS.map(p => `<button type="button" class="intro__tipo" data-plantilla="${p.id}"><span class="intro__emoji" aria-hidden="true">${p.ico}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></button>`).join('')}</div>
+    <div class="intro__tipos">${PLANTILLAS.map(p => `<button type="button" class="intro__tipo" data-plantilla="${p.id}"><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></button>`).join('')}</div>
     <div class="intro__otras"><button type="button" class="btn btn--suave" data-plantilla="cero">Empezar desde cero</button><button type="button" class="enlace-btn" data-vista="lista">Solo quiero respuestas básicas (lista sencilla)</button></div>
   </div>`;
 }
@@ -275,7 +275,7 @@ function editorBloque() {
   if (sel === 'ia') {
     const K = B.conocimiento, d = K.delivery;
     const campo = (k, n, f, ph, max, clase = '') => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(K[k][n][f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
-    const quitar = (k, n) => `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">✕</button>`;
+    const quitar = (k, n) => `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${I.cerrar}</button>`;
     const seccion = (id, titulo, cuenta, cuerpo) => `<details class="ent" data-ent="${id}"${abiertos.has(id) ? ' open' : ''}><summary><b>${titulo}</b>${cuenta ? `<small>${cuenta}</small>` : ''}</summary><div class="ent__cuerpo">${cuerpo}</div></details>`;
     const nProd = K.productos.filter(p => p.nombre.trim()).length, nSuc = K.sucursales.filter(s => s.nombre.trim() || s.direccion.trim()).length, nPreg = K.preguntas.filter(q => q.pregunta.trim()).length;
     const prods = K.productos.map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', 'Producto o servicio', 80)}${campo('productos', n, 'precio', 'Precio', 20, ' ent__precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
@@ -308,7 +308,7 @@ function editorBloque() {
       <label class="ed__campo"><span class="ed__etq">Texto del botón</span><input class="ed__input" id="ed-sub-t" data-campo="titulo" data-i="${e.i}" data-j="${e.j}" value="${esc(e.s.titulo)}" maxlength="24" placeholder="Ej.: Pan del día"><small class="ed__cuenta" data-cuenta-de="ed-sub-t">${e.s.titulo.length} / 24</small></label>
       <label class="ed__campo"><span class="ed__etq">Cuando lo toca, el bot responde</span><textarea class="ed__texto" id="ed-sub-r" data-campo="respuesta" data-i="${e.i}" data-j="${e.j}" rows="5" maxlength="1000" placeholder="Lo que contesta el bot">${esc(e.s.respuesta)}</textarea><small class="ed__cuenta" data-cuenta-de="ed-sub-r">${e.s.respuesta.length} / 1000</small></label>
       <p class="ed__despues">${I.flecha}<span>Después le aparecen <b>«Otras opciones»</b> y <b>«Menú principal»</b>.</span></p>
-      <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:-1"${e.j === 0 ? ' disabled' : ''}>↑ Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:1"${e.j === e.o.opciones.length - 1 ? ' disabled' : ''}>↓ Bajar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar-sub="${e.i}:${e.j}">Eliminar</button></div>`;
+      <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:-1"${e.j === 0 ? ' disabled' : ''}>${I.arriba} Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:1"${e.j === e.o.opciones.length - 1 ? ' disabled' : ''}>${I.abajo} Bajar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar-sub="${e.i}:${e.j}">Eliminar</button></div>`;
   }
   const o = e.o, i = e.i;
   const tipos = QUE_HACE.map(([v, t]) => `<button type="button" class="tipo${o.tipo === v ? ' tipo--sel' : ''}" data-tipo-a="${i}:${v}" aria-pressed="${o.tipo === v}">${I[ICO_TIPO[v]]}<span>${t}</span></button>`).join('');
@@ -326,14 +326,14 @@ function editorBloque() {
     <div class="ed__campo"><span class="ed__etq">¿Qué pasa cuando lo toca?</span><div class="tipos">${tipos}</div></div>
     ${resp}${hijos}
     <p class="ed__despues">${I.flecha}<span>${despues}</span></p>
-    <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''}>↑ Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:1"${i === B.opciones.length - 1 ? ' disabled' : ''}>↓ Bajar</button><button type="button" class="btn btn--mini btn--suave" data-duplicar="${i}">Duplicar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar="${i}">Eliminar</button></div>`;
+    <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''}>${I.arriba} Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:1"${i === B.opciones.length - 1 ? ' disabled' : ''}>${I.abajo} Bajar</button><button type="button" class="btn btn--mini btn--suave" data-duplicar="${i}">Duplicar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar="${i}">Eliminar</button></div>`;
 }
 
 function pintarPanel() {
   const { I } = C;
   const p = C.$('#panel'); if (!p) return;
   const probar = panel === 'probar' || vista_ === 'lista';
-  p.innerHTML = `<div class="panel4__tabs" role="tablist">${vista_ === 'lista' ? '' : `<button type="button" role="tab" data-panel="editar" aria-selected="${!probar}">${I.lapiz} Editar</button>`}<button type="button" role="tab" data-panel="probar" aria-selected="${probar}">▷ Probar como cliente</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">✕</button></div>
+  p.innerHTML = `<div class="panel4__tabs" role="tablist">${vista_ === 'lista' ? '' : `<button type="button" role="tab" data-panel="editar" aria-selected="${!probar}">${I.lapiz} Editar</button>`}<button type="button" role="tab" data-panel="probar" aria-selected="${probar}">${I.play} Probar como cliente</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></div>
     ${probar ? '' : `<div class="ed">${intro ? '<p class="tenue">Elige una plantilla para empezar.</p>' : editorBloque()}</div>`}
     <div class="panel4__vista${probar ? ' panel4__vista--grande' : ''}">
       <header><b>${probar ? 'Recorre la conversación' : 'Así lo verá tu cliente'}</b><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button></header>
@@ -433,9 +433,9 @@ function usarPlantilla(id) {
   cambio();
 }
 function elegirPlantillas() {
-  const { dialogo, esc } = C;
+  const { dialogo, esc, I } = C;
   dialogo('Usar una plantilla', `<p>Reemplaza el saludo y los botones del borrador. Lo publicado no cambia hasta que publiques.</p>
-    <div class="intro__tipos intro__tipos--dialogo">${PLANTILLAS.map(p => `<label class="intro__tipo"><input type="radio" name="plantilla" value="${p.id}" required><span class="intro__emoji" aria-hidden="true">${p.ico}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></label>`).join('')}</div>`,
+    <div class="intro__tipos intro__tipos--dialogo">${PLANTILLAS.map(p => `<label class="intro__tipo"><input type="radio" name="plantilla" value="${p.id}" required><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></label>`).join('')}</div>`,
   datos => { if (!datos.plantilla) return 'Elige un tipo de negocio'; usarPlantilla(datos.plantilla); }, 'Usar plantilla');
 }
 function elegirAccion() {
@@ -669,7 +669,7 @@ function filaLista(o, i) {
         <span class="qa__num qa__num--sub">${i + 1}.${j + 1}</span>
         <input class="qa__boton" data-campo="titulo" data-i="${i}" data-j="${j}" value="${esc(s.titulo)}" maxlength="24" placeholder="Nombre del botón" aria-label="Botón ${i + 1}.${j + 1}">
         <div class="qa__lado"><textarea class="qa__resp" data-campo="respuesta" data-i="${i}" data-j="${j}" rows="2" maxlength="1000" placeholder="Lo que contesta el bot" aria-label="Respuesta del botón ${i + 1}.${j + 1}">${esc(s.respuesta)}</textarea></div>
-        <span class="qa__acc"><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:-1"${j === 0 ? ' disabled' : ''} aria-label="Subir">↑</button><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:1"${j === o.opciones.length - 1 ? ' disabled' : ''} aria-label="Bajar">↓</button><button type="button" class="icono-btn" data-borrar-sub="${i}:${j}" aria-label="Eliminar">✕</button></span>
+        <span class="qa__acc"><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:-1"${j === 0 ? ' disabled' : ''} aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:1"${j === o.opciones.length - 1 ? ' disabled' : ''} aria-label="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-borrar-sub="${i}:${j}" aria-label="Eliminar">${I.cerrar}</button></span>
       </div>`).join('')}
       <button type="button" class="qa__agregar qa__agregar--sub" data-mas-sub="${i}"${o.opciones.length >= db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar botón dentro de «${esc(corto(o.titulo, 20) || 'este')}»</button>
       <p class="qa__nota">Al final el cliente también ve «Volver al menú».</p></div>`;
@@ -678,7 +678,7 @@ function filaLista(o, i) {
         <span class="qa__num">${i + 1}</span>
         <input class="qa__boton" data-campo="titulo" data-i="${i}" value="${esc(o.titulo)}" maxlength="24" placeholder="Ej.: Horario" aria-label="Botón ${i + 1}">
         <div class="qa__lado">${respuestaLista(o, i)}</div>
-        <span class="qa__acc"><button type="button" class="icono-btn" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''} aria-label="Subir">↑</button><button type="button" class="icono-btn" data-mover="${i}:1"${i === n - 1 ? ' disabled' : ''} aria-label="Bajar">↓</button>${menuFila(o, i)}</span>
+        <span class="qa__acc"><button type="button" class="icono-btn" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''} aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover="${i}:1"${i === n - 1 ? ' disabled' : ''} aria-label="Bajar">${I.abajo}</button>${menuFila(o, i)}</span>
       </div>${subs}
     </div>`;
 }
@@ -778,7 +778,7 @@ function pintarCelular() {
     <div class="cel__chat">${chat}</div>
     ${paso.ia && paso.hist.length < 2 ? `<div class="cel__ideas">${IDEAS_IA.map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cel__escribir" id="cel-form"><input id="cel-txt" placeholder="${paso.ia ? 'Escribe como cliente…' : 'Escribe: 1, 2, menú…'}" autocomplete="off" maxlength="300" aria-label="Mensaje del cliente"><button class="cel__enviar" aria-label="Enviar">➤</button></form>
-    ${lista ? `<div class="cel__hoja"><header><button type="button" class="icono-btn" id="cel-cerrar" aria-label="Cerrar">✕</button><b>${esc(sub ? sub.titulo : 'Opciones')}</b></header>
+    ${lista ? `<div class="cel__hoja"><header><button type="button" class="icono-btn" id="cel-cerrar" aria-label="Cerrar">${I.cerrar}</button><b>${esc(sub ? sub.titulo : 'Opciones')}</b></header>
         <ul>${lista.map(f => `<li><button type="button" data-fila="${f.id}">${esc(f.titulo)}<i></i></button></li>`).join('')}</ul></div>` : ''}`;
   const tras = fn => ev => { ev.stopPropagation(); ev.preventDefault(); fn(); pintarCelular(); };
   $$('[data-ver]', cel).forEach(x => x.addEventListener('click', tras(() => { paso.lista = x.dataset.ver; })));

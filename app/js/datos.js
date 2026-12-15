@@ -1126,7 +1126,7 @@ export const enPausa = () => prueba().estado === 'terminada' || estadoPlan().est
 let SUS = null;     // lo último de la función: { negocio, cobro, pagos, es_admin }
 let ADMIN = null;   // para Administración: { negocios, pagos, cobro }
 const SUS_DEMO = () => ({
-  negocio: { plan: 'prueba', prueba_hasta: null, pagado_hasta: null }, pagos: [], es_admin: false, demo: true,
+  negocio: { plan: 'prueba', prueba_hasta: null, pagado_hasta: null }, pagos: [], es_admin: false, demo: true, en_linea: true,
   cobro: { yappy: '@enlazastudio (ejemplo)', banco: 'Banco de ejemplo', tipo_cuenta: 'Ahorros', numero_cuenta: '00-00-00-000000', titular: 'Enlaza Studio', nota: 'En la demostración los datos son de ejemplo.' },
 });
 export const suscripcion = () => SUS;
@@ -1173,6 +1173,13 @@ export async function avisarPago({ plan, metodo, referencia, meses = 1, archivo 
   if (r.ok && SUS) SUS.pagos = [r.pago, ...(SUS.pagos ?? [])];
   return r;
 }
+/** Pagar con tarjeta o Yappy en la página segura de TiloPay: devuelve { url } (o { demo } en la demostración). */
+export async function pagarEnLinea({ plan, metodo, meses = 1 }) {
+  if (modo !== 'real') return { demo: true };
+  return llamar('suscripcion', { accion: 'pagar_en_linea', plan, metodo, meses });
+}
+/** Al volver de TiloPay: el servidor le pregunta a TiloPay y, si se aprobó, activa el plan. { estado, pagado_hasta } */
+export const verificarEnLinea = orden => llamar('suscripcion', { accion: 'verificar_en_linea', orden });
 /** Enlace (10 min) para ver el comprobante de un pago a Enlaza. */
 export const verComprobantePago = pago_id => (modo === 'real' ? llamar('suscripcion', { accion: 'comprobante', pago_id }) : Promise.resolve({ error: 'En la demostración no hay comprobantes.' }));
 // Administración (solo cuentas de enlaza_admins: el servidor lo revisa en cada llamada)
@@ -1704,6 +1711,26 @@ export function agregarPago({ tipo, titulo, detalle }) {
   D.pagos.push(p);
   enSupabase(sb?.from('metodos_pago').insert({ ...p, negocio_id: nid() }));
   guardar(); return p;
+}
+/** Cambiar el tipo, el nombre o lo que ve el cliente de una forma de pago (misma fila, mismo orden). */
+export function editarPago(pid, { tipo, titulo, detalle }) {
+  const p = D.pagos.find(x => x.id === pid); if (!p) return null;
+  Object.assign(p, { tipo, titulo, detalle });
+  enSupabase(sb?.from('metodos_pago').update({ tipo, titulo, detalle }).eq('id', pid));
+  guardar(); return p;
+}
+/** Subir (-1) o bajar (+1) una forma de pago: es el orden en que salen en el bot y en los cobros. */
+export function moverPago(pid, dir) {
+  const i = D.pagos.findIndex(x => x.id === pid), j = i + dir;
+  if (i < 0 || j < 0 || j >= D.pagos.length) return false;
+  [D.pagos[i], D.pagos[j]] = [D.pagos[j], D.pagos[i]];
+  // se guarda el orden de todas (las de antes podían tener números repetidos o con huecos)
+  D.pagos.forEach((x, k) => {
+    if (x.orden === k) return;
+    x.orden = k;
+    enSupabase(sb?.from('metodos_pago').update({ orden: k }).eq('id', x.id));
+  });
+  guardar(); return true;
 }
 /** Quitar una forma de pago. Devuelve lo que se quitó (para «Deshacer» con restaurarPago). */
 export function quitarPago(pid) {

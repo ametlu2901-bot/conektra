@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
-import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=51';
+import { I, LOGO } from './iconos.js?v=5';
+import * as db from './datos.js?v=52';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
-import * as flujo from './bot-flujo.js?v=13';
+import * as flujo from './bot-flujo.js?v=14';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -67,6 +67,8 @@ const RUTAS = [
   ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
+// el menú, agrupado por lo que se hace en cada parte (las rutas no cambian)
+const MENU = [['Día a día', ['inicio', 'cotizaciones', 'conversaciones']], ['Ventas', ['clientes', 'cobros', 'reportes']], ['Lo que trabaja solo', ['bot', 'automatizaciones']]];
 const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg', instagram: 'ig', messenger: 'messenger', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
 // el tipo de actividad viene de la base: solo se usa como clase si es uno conocido
 const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
@@ -102,7 +104,7 @@ function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   const d = document.createElement('dialog'); d.className = 'dialogo';
   const tid = `dialogo-t-${++numDialogo}`;
   d.setAttribute('aria-labelledby', tid);
-  d.innerHTML = `<form method="dialog"><header><h3 id="${tid}">${esc(titulo)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+  d.innerHTML = `<form method="dialog"><header><h3 id="${tid}">${esc(titulo)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="dialogo__campos">${campos}</div><p class="dialogo__error" role="alert"></p>
     <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok">${esc(boton)}</button></footer></form>`;
   document.body.append(d); d.showModal();
@@ -167,13 +169,14 @@ function textoPlan() {
   if (e.estado === 'vencido') return `<b>Plan ${nombre}: venció.</b> Tu cuenta está en pausa hasta que renueves tu pago.`;
   return N.plan === 'activo' ? '<b>Tu plan no vence.</b>' : `<b>Plan ${nombre}.</b>`;
 }
-const ESTADO_PAGO = { por_confirmar: ['pill--por', 'Por confirmar'], confirmado: ['pill--pagado', 'Confirmado'], rechazado: ['pill--vencido', 'No confirmado'] };
-const METODO = { yappy: 'Yappy', transferencia: 'Transferencia' };
+const ESTADO_PAGO = { por_confirmar: ['pill--por', 'Por confirmar'], confirmado: ['pill--pagado', 'Confirmado'], rechazado: ['pill--vencido', 'No confirmado'],
+  en_proceso: ['pill--por', 'En proceso'], fallido: ['pill--vencido', 'No aprobado'] };
+const METODO = { yappy: 'Yappy', tarjeta: 'Tarjeta', transferencia: 'Transferencia' };
 const filaPago = (p, negocio = '') => {
   const [cls, txt] = ESTADO_PAGO[p.estado] ?? ['', p.estado];
   return `<li class="pagos-sus__fila"><span class="crece"><b>${negocio ? `${esc(negocio)} · ` : ''}${esc(db.nombrePlan(p.plan))}${p.meses > 1 ? ` · ${p.meses} meses` : ''} · ${dolares(p.monto)}</b>
-    <small>${METODO[p.metodo] ?? esc(p.metodo)} · ${fechaLarga(p.creado)}${p.referencia ? ` · ${esc(p.referencia)}` : ''}</small>
-    ${p.estado === 'rechazado' && p.nota_admin ? `<small class="pagos-sus__nota">${esc(p.nota_admin)}</small>` : ''}</span>
+    <small>${METODO[p.metodo] ?? esc(p.metodo)}${p.proveedor === 'tilopay' ? ' en línea' : ''} · ${fechaLarga(p.creado)}${p.referencia ? ` · ${esc(p.referencia)}` : ''}</small>
+    ${['rechazado', 'fallido'].includes(p.estado) && p.nota_admin ? `<small class="pagos-sus__nota">${esc(p.nota_admin)}</small>` : ''}</span>
     ${p.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-pago="${esc(p.id)}">Ver comprobante</button>` : ''}
     <span class="pill ${cls}">${txt}</span></li>`;
 };
@@ -182,8 +185,14 @@ const filaPago = (p, negocio = '') => {
 function marco(ruta, contenido) {
   const N = db.negocio();
   if (db.enPausa() && !['ajustes', 'plan', 'admin'].includes(ruta)) contenido = vistaPausa();
-  const vencidos = db.resumen().vencidos.length;
-  const menu = RUTAS.map(([r, t, ic]) => `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}" title="${t}">${I[ic]}<span>${t}</span>${r === 'cobros' && vencidos ? `<b>${vencidos}</b>` : ''}</a>`).join('');
+  const R = db.resumen();
+  // contadores del menú: solo lo que pide hacer algo (chats sin leer; cobros vencidos o con comprobante por revisar)
+  const sinLeer = db.conversaciones().filter(c => c.no_leidos).length;
+  const cobrosAccion = R.vencidos.length + R.porConfirmar;
+  const contador = r => r === 'conversaciones' && sinLeer ? `<b class="lado__num--chat" title="${plural(sinLeer, 'chat sin leer', 'chats sin leer')}">${sinLeer}</b>`
+    : r === 'cobros' && cobrosAccion ? `<b title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
+  const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${I[ic]}<span>${t}</span>${contador(r)}</a>`; };
+  const menu = MENU.map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   return `<div class="portal">
@@ -191,16 +200,15 @@ function marco(ruta, contenido) {
       <a class="lado__marca" href="#/inicio">${LOGO}<span>Enlaza Studio</span></a>
       <nav class="lado__menu">${menu}</nav>
       <div class="lado__pie">
-        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}" title="Ajustes">${I.soporte}<span>Ajustes</span></a>
+        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="Ajustes y canales">${I.ajustes}<span>Ajustes y canales</span></a>
         <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg><span>Ocultar menú</span></button>
-        <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b><small>${!db.enModoReal() ? 'Modo demostración' : N.whatsapp_conectado ? 'WhatsApp conectado' : esc(db.correoUsuario())}</small></span></div>
+        <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b>${db.enModoReal() ? `<span class="lado__modo lado__modo--real">Cuenta real</span>` : '<span class="lado__modo" title="Datos de ejemplo guardados solo en este navegador">Demostración</span>'}</span></div>
       </div>
     </aside>
     <div class="principal">
       <header class="barra">
-        <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">☰</button>
+        <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
         <div><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
-        <span class="chip"><i></i>${(f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
         <details class="micuenta" id="cuenta">
           <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -214,7 +222,7 @@ function marco(ruta, contenido) {
           </div>
         </details>
       </header>
-      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda">${I.escudo}<span><b>Estás viendo una demo.</b> Los clientes, cotizaciones y cobros son de ejemplo: pruébalo con confianza, lo que cambies se queda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
+      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Demostración con datos de ejemplo.</b> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
       ${db.enModoReal() ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
@@ -227,7 +235,9 @@ const V = {};
 /** Columnas de lo cobrado por mes (solo pagos registrados). */
 function graficaMeses(vm) {
   const tope = Math.max(...vm.map(([, v]) => v), 1);
-  return `<div class="columnas" style="grid-template-columns: repeat(${vm.length}, minmax(0, 1fr))">${vm.map(([m, v]) => `<div><i style="--h:${Math.max(v / tope * 100, v ? 4 : 0).toFixed(0)}%">${v ? `<b>${dinero(v)}</b>` : ''}</i><span>${m[0].toUpperCase() + m.slice(1)}</span></div>`).join('')}</div>`;
+  const n = vm.length - 1, hoyDia = new Date().getDate();
+  return `<div class="columnas" role="img" aria-label="Cobrado por mes${vm.map(([m, v]) => `; ${m} ${dinero(v)}`).join('')}" style="grid-template-columns: repeat(${vm.length}, minmax(0, 1fr))">${vm.map(([m, v], k) => `<div${k === n ? ' class="columnas__actual"' : ''}><i style="--h:${Math.max(v / tope * 100, v ? 4 : 0).toFixed(0)}%">${v ? `<b>${dinero(v)}</b>` : ''}</i><span>${m[0].toUpperCase() + m.slice(1)}${k === n ? '*' : ''}</span></div>`).join('')}</div>
+    <p class="nota">* El mes en curso muestra lo cobrado hasta el ${hoyDia}: no se compara con meses completos.</p>`;
 }
 const vacioCaja = (icono, titulo, texto) => `<div class="vacio2 vacio2--caja">${icono}<b>${titulo}</b><p>${texto}</p></div>`;
 
@@ -238,10 +248,10 @@ function primerosPasos(N) {
   if (!db.enModoReal()) return '';
   try { if (localStorage.getItem(CLAVE_PASOS) === '1') return ''; } catch { /* sin almacenamiento */ }
   const pasos = [
-    [N.whatsapp_conectado, 'Conecta tu WhatsApp', 'Tus chats llegan aquí y el bot puede responder.', '#/ajustes', I.wa],
+    [N.whatsapp_conectado || db.canales().some(c => c.activo), 'Conecta un canal', 'WhatsApp, el chat de tu página, Telegram o correo: los mensajes llegan a Conversaciones. Tu día de prueba empieza aquí.', '#/ajustes', I.chat],
     [db.pagos().length > 0, 'Agrega tus formas de pago', 'Yappy, transferencia o efectivo: salen en los cobros.', '#/ajustes', I.pago],
     [db.bot().activo, 'Arma y enciende tu bot', 'Elige lo que responde cuando un cliente te escribe.', '#/bot', I.bot],
-    [db.contactos().length > 0, 'Agrega tu primer cliente', 'O espera: los que te escriban por WhatsApp llegan solos.', '#/clientes', I.crm],
+    [db.contactos().length > 0, 'Agrega tu primer cliente', 'O espera: quien te escriba por un canal conectado llega solo.', '#/clientes', I.crm],
   ];
   const hechos = pasos.filter(p => p[0]).length;
   if (hechos === pasos.length) return '';
@@ -276,7 +286,23 @@ function graficaIngresos(vm) {
   return `<div class="ing__graf" role="img" aria-label="Cobrado por mes, últimos ${vm.length} meses${vm.map(([m, v]) => `; ${m} ${dinero(v)}`).join('')}">
       <div class="ing__area">${prom ? `<span class="ing__prom" style="bottom:${(prom / tope * 100).toFixed(1)}%"><i>Promedio ${corta(prom)}</i></span>` : ''}<ol>${barras}</ol></div>
       <ol class="ing__etqs">${etiquetas}</ol></div>
-    <p class="ing__nota">* ${nombreMes(ahora).charAt(0).toUpperCase() + nombreMes(ahora).slice(1)} va en curso: muestra lo cobrado hasta el ${hoyDia}.${prom ? ' La línea es el promedio de los meses completos.' : ''}</p>`;
+    ${resumenIngresos(vm)}
+    <p class="ing__nota">* ${nombreMes(ahora).charAt(0).toUpperCase() + nombreMes(ahora).slice(1)} va en curso: muestra lo cobrado hasta el ${hoyDia}, no se compara con meses completos.${prom ? ' La línea punteada es el promedio de los meses completos.' : ''}</p>`;
+}
+/** Tres datos de la gráfica en palabras, solo con meses completos (el mes en curso no se compara). */
+function resumenIngresos(vm) {
+  const completos = vm.slice(0, -1).filter(([, v]) => v);
+  if (!completos.length) return '';
+  const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const [mejorM, mejorV] = completos.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const prom = completos.reduce((t, [, v]) => t + v, 0) / completos.length;
+  const [ultM, ultV] = vm.at(-2), [antM, antV] = vm.at(-3) ?? [];
+  const tendencia = antV && ultV ? Math.round((ultV - antV) / antV * 100) : null;
+  return `<dl class="ing__datos">
+      <div><dt>Mejor mes</dt><dd>${mayus(mejorM)} · ${corta(mejorV)}</dd></div>
+      <div><dt>Promedio mensual</dt><dd>${corta(prom)} <small>(${plural(completos.length, 'mes', 'meses')})</small></dd></div>
+      ${tendencia !== null ? `<div><dt>${mayus(ultM)} contra ${antM}</dt><dd class="${tendencia >= 0 ? 'ing__sube' : 'ing__baja'}">${tendencia >= 0 ? '+' : '−'}${Math.abs(tendencia)}%</dd></div>` : ''}
+    </dl>`;
 }
 
 V.inicio = () => {
@@ -316,9 +342,9 @@ V.inicio = () => {
       <a class="kpi kpi--ini" href="#/cobros"><small>Cobrado en ${mesTxt}</small><b>${dinero(R.cobradoMes)}</b>
         <span class="kpi__det">Del 1 al ${dia} · ${plural(pagosMes, 'pago', 'pagos')}</span>
         ${cambio !== null ? `<span class="kpi__cmp kpi__cmp--${cambio >= 0 ? 'sube' : 'baja'}" title="Comparado con lo cobrado del 1 al ${dia} de ${nombreMes(iniPas)}">${cambio >= 0 ? '↑' : '↓'} ${Math.abs(cambio)}% vs. el ${dia} de ${nombreMes(iniPas)}</span>` : ''}</a>
-      <a class="kpi kpi--ini" href="#/cobros"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b>
+      <a class="kpi kpi--ini" href="#/cobros"><small>Por cobrar hoy</small><b>${dinero(R.porCobrar)}</b>
         <span class="kpi__det">${R.vencidos.length ? `<span class="rojo">${dinero(vencido)} vencido</span>` : 'Nada vencido'}${R.porConfirmar ? ` · <span class="ambar">${R.porConfirmar} por confirmar</span>` : ''}</span></a>
-      <a class="kpi kpi--ini" href="#/cotizaciones"><small>Cotizaciones abiertas</small><b>${abiertas.length}</b>
+      <a class="kpi kpi--ini" href="#/cotizaciones"><small>Cotizaciones abiertas hoy</small><b>${abiertas.length}</b>
         <span class="kpi__det">${enJuego ? `${dinero(enJuego)} en juego` : 'Sin montos'}${R.porSeguir ? ` · <span class="ambar">${R.porSeguir} sin respuesta</span>` : ''}</span></a>
       <a class="kpi kpi--ini" href="#/clientes"><small>Clientes nuevos en ${mesTxt}</small><b>${R.clientesNuevos}</b>
         <span class="kpi__det">${R.clientesHoy ? `${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
@@ -360,12 +386,17 @@ V.inicio = () => {
 
   const fecha = ahora.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
   return `${primerosPasos(N)}
-    <div class="cab-vista ini__titulo"><div><small class="ini__fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</small><h1>Tu negocio hoy</h1></div><p class="ini__resumen">${I.chat}<span>${resumen}</span></p></div>
+    <div class="cab-vista ini__titulo"><div><small class="ini__fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</small><h1>Tu negocio hoy</h1>
+        <p class="ini__resumen">${I.correo}<span>${resumen}</span></p></div>
+      <div class="cab-vista__acc" role="group" aria-label="Crear">
+        <button type="button" class="btn btn--suave btn--mini" id="nuevo-cliente">${I.mas} Cliente</button>
+        <button type="button" class="btn btn--suave btn--mini" id="nueva-cot">${I.mas} Cotización</button>
+        <button type="button" class="btn btn--tinta btn--mini" id="nuevo-cobro">${I.mas} Cobro</button></div></div>
     <div class="ini">
       ${atencion}
       ${kpis}
-      ${ingresos}
       ${cobros}
+      ${ingresos}
       ${actividad}
     </div>`;
 };
@@ -373,14 +404,27 @@ V.inicio = () => {
 // Filtros de Clientes: se aplican en la pantalla sin redibujar (así no se pierde lo que estás escribiendo).
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const filtroCli = { etapa: 'todos', orden: 'recientes' };
+// qué tarea con un cliente va primero (orden de «Hoy toca»: 0 responder, 1 comprobante, 2 cobrar, 3 cotizar, 4 seguir)
+const PRIORIDAD_PASO = { 1: 0, 2: 1, 0: 2, 3: 3, 4: 4 };
+const PASO_CLIENTE = { 0: ['Responder', 'azul'], 1: ['Revisar comprobante', 'ambar'], 2: ['Cobrar', 'rojo'], 3: ['Mandar cotización', 'verde'], 4: ['Dar seguimiento', 'ambar'] };
+/** El siguiente paso con el cliente, con enlace a donde se hace. */
+function pasoCliente(t) {
+  if (!t) return '<span class="paso-cli paso-cli--ok">Al día</span>';
+  const [texto, tono] = PASO_CLIENTE[t.orden];
+  const href = t.orden === 0 ? `#/conversaciones/${encodeURIComponent(t.conv)}` : t.orden <= 2 ? '#/cobros' : '#/cotizaciones';
+  return `<a class="paso-cli paso-cli--${tono}" href="${href}">${texto}${I.flecha}</a>`;
+}
 V.clientes = (filtro = '') => {
   const lista = db.contactos();
   // la etapa del cliente es la de su cotización más reciente
   const etapaDe = cid => { const qs = db.cotizaciones().filter(c => c.contacto_id === cid).sort((a, b) => a.creada.localeCompare(b.creada)); return qs.length ? db.ETAPAS.find(e => e.id === qs[qs.length - 1].etapa) : null; };
-  const cuenta = {};
+  // el siguiente paso con cada cliente: la tarea más urgente de «Hoy toca» (la misma lista, sin calcular otra)
+  const pasos = new Map();
+  for (const t of tareasDeHoy()) { const p = pasos.get(t.cid); if (!p || PRIORIDAD_PASO[t.orden] < PRIORIDAD_PASO[p.orden]) pasos.set(t.cid, t); }
+  const cuenta = { accion: lista.filter(x => pasos.has(x.id)).length };
   lista.forEach(x => { const k = etapaDe(x.id)?.id || 'sin'; cuenta[k] = (cuenta[k] || 0) + 1; });
   if (filtroCli.etapa !== 'todos' && !cuenta[filtroCli.etapa]) filtroCli.etapa = 'todos';   // esa etapa ya no tiene clientes
-  const chips = [['todos', 'Todos', lista.length], ...db.ETAPAS.map(e => [e.id, e.nombre, cuenta[e.id] || 0]), ['sin', 'Sin cotización', cuenta.sin || 0]]
+  const chips = [['todos', 'Todos', lista.length], ['accion', 'Requieren acción', cuenta.accion], ...db.ETAPAS.map(e => [e.id, e.nombre, cuenta[e.id] || 0]), ['sin', 'Sin cotización', cuenta.sin || 0]]
     .filter(([id, , n]) => id === 'todos' || n)
     .map(([id, t, n]) => `<button type="button" class="chip-f${id !== 'todos' ? ` chip-f--${id}` : ''}" data-etapa-f="${id}" aria-pressed="${filtroCli.etapa === id}">${t} <span>${n}</span></button>`).join('');
   const barraFiltros = lista.length ? `<div class="filtros-cli caja">
@@ -389,14 +433,16 @@ V.clientes = (filtro = '') => {
       <label class="filtros-cli__orden"><span>Ordenar</span><select id="orden-cli" aria-label="Ordenar clientes">
         ${[['recientes', 'Más recientes'], ['az', 'Nombre A–Z'], ['za', 'Nombre Z–A']].map(([v, t]) => `<option value="${v}"${filtroCli.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>` : '';
-  const filas = lista.map(x => { const e = etapaDe(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
-    <td class="mono">${esc(telTexto(x.telefono))}</td><td>${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td>${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue">${fechaCorta(x.creado)}</td>
+  const filas = lista.map(x => { const e = etapaDe(x.id), t = pasos.get(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-accion="${t ? 1 : 0}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
+    <td data-etq="Siguiente paso">${pasoCliente(t)}</td>
+    <td data-etq="Etapa">${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">Sin cotización</span>'}</td>
+    <td class="mono" data-etq="Teléfono">${x.telefono ? esc(telTexto(x.telefono)) : '<span class="tenue">—</span>'}</td><td data-etq="Origen">${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue" data-etq="Desde">${fechaCorta(x.creado)}</td>
     <td class="acciones"><button class="icono-btn" data-editar-cliente="${x.id}" title="Editar cliente" aria-label="Editar ${esc(x.nombre)}">${I.lapiz}</button>${enlaceWa(x.telefono, `Hola ${x.nombre.split(' ')[0]}, `, 'icono-btn', I.wa, `title="Escribir por WhatsApp" aria-label="Escribir a ${esc(x.nombre)} por WhatsApp" data-escribir="${x.id}"`)}</td></tr>`; }).join('');
   const vacio = 'Todavía no tienes clientes. Agrega el primero, o espera: los que te escriban por WhatsApp o llenen el formulario de tu página llegan solos.';
   return `<div class="cab-vista"><div><h1>Clientes</h1><p id="cuenta-cli" aria-live="polite">${plural(lista.length, 'cliente', 'clientes')}</p></div><button class="btn btn--tinta" id="nuevo-cliente">${I.mas} Nuevo cliente</button></div>
     ${barraFiltros}
-    <div class="caja caja--tabla"><table class="tabla tabla--clientes"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Origen</th><th>Etapa</th><th>Desde</th><th></th></tr></thead><tbody id="filas-cli">${filas || `<tr><td colspan="6" class="vacio">${vacio}</td></tr>`}
-      <tr class="sin-resultados" hidden><td colspan="6" class="vacio">No hay clientes que coincidan. <button type="button" class="enlace-btn" id="limpiar-filtros">Quitar filtros</button></td></tr></tbody></table></div>`;
+    <div class="caja caja--tabla"><table class="tabla tabla--clientes tabla--tarjetas"><thead><tr><th>Cliente</th><th>Siguiente paso</th><th>Etapa</th><th>Teléfono</th><th>Origen</th><th>Desde</th><th><span class="oculto-visual">Acciones</span></th></tr></thead><tbody id="filas-cli">${filas || `<tr><td colspan="7" class="vacio">${vacio}</td></tr>`}
+      <tr class="sin-resultados" hidden><td colspan="7" class="vacio">No hay clientes que coincidan. <button type="button" class="enlace-btn" id="limpiar-filtros">Quitar filtros</button></td></tr></tbody></table></div>`;
 };
 
 // «Hoy toca»: en vez de un tablero con columnas para arrastrar, la lista de lo que hay que hacer hoy.
@@ -415,7 +461,7 @@ function tareasDeHoy() {
   // 1. clientes que escribieron y esperan respuesta
   for (const c of db.conversaciones().filter(porResponder)) {
     const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1);
-    T.push({ orden: 0, cid: c.contacto_id, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
+    T.push({ orden: 0, cid: c.contacto_id, conv: c.id, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
       boton: `<a class="btn btn--mini btn--verde" href="#/conversaciones/${encodeURIComponent(c.id)}">${I.chat} Responder</a>` });
   }
   // 2. cobros vencidos, que vencen pronto o con comprobante por revisar
@@ -507,10 +553,13 @@ V.cobros = () => {
   const pestanas = COB_TABS.map(([id, t, ic]) => `<button type="button" class="hoy__tab cob__tab cob__tab--${id}" role="tab" data-cob-tab="${id}" aria-selected="${id === COB.tab}"${cuenta(id) ? '' : ' disabled'}>${I[ic]}<span>${t}</span><b>${cuenta(id)}</b></button>`).join('');
   const filas = lista.slice(0, COB.cuantos).map(cb => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
-    return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
+    // el nombre lleva a su chat (si tiene), para seguir la conversación sin buscarlo otra vez
+    const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
+    const nombre = conv ? `<a class="cob__cliente" href="#/conversaciones/${encodeURIComponent(conv.id)}" title="Abrir su chat"><b>${esc(x.nombre)}</b></a>` : `<b>${esc(x.nombre)}</b>`;
+    return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
-        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">✕</button>`}</td></tr>`;
+        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
     <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
@@ -535,7 +584,7 @@ async function verComprobante(ruta, cb = null) {
   const recibido = cb?.comprobante_recibido ? ` · recibido el ${new Date(cb.comprobante_recibido).toLocaleString('es-PA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
   const acciones = cb?.estado === 'por_confirmar'
     ? `<button type="button" class="btn btn--suave" data-dlg-no>No corresponde</button><button type="button" class="btn btn--tinta" data-dlg-si>${I.check} Confirmar pago</button>` : '';
-  d.innerHTML = `<div class="dialogo__cuerpo"><header><h3 id="${tid}">Comprobante${cb ? ` · factura ${db.numFactura(cb.numero)}` : ''}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+  d.innerHTML = `<div class="dialogo__cuerpo"><header><h3 id="${tid}">Comprobante${cb ? ` · factura ${db.numFactura(cb.numero)}` : ''}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
     ${cb ? `<p class="tenue">${esc(x.nombre)} · ${esc(cb.concepto)} · <b>${dinero(cb.monto)}</b>${recibido}</p>` : ''}
     <div class="comprobante" aria-live="polite"><p class="tenue">Cargando el comprobante…</p></div>
     <footer><a class="btn btn--suave comprobante__abrir" data-abrir hidden target="_blank" rel="noopener">Abrir en otra pestaña</a>${acciones || '<button type="button" class="btn btn--tinta" data-cerrar>Cerrar</button>'}</footer></div>`;
@@ -618,6 +667,7 @@ const porResponder = c => ultimoDe(c).dir === 'in';
 // pestaña de la lista de chats (Todos / Sin leer / Pendientes): se conserva al redibujar
 let filtroChat = 'todos';
 let filtroCanal = 'todos';   // y el canal (WhatsApp, chat de la página, Telegram…)
+let fichaDeChat = null;      // el chat cuya ficha está abierta como cajón
 /** El canal de un chat: id, nombre e ícono. */
 const canalInfo = c => { const id = db.canalDe(c); return { id, ...db.CANALES[id] }; };
 const marcaCanal = (k, clase = '') => `<span class="canal-marca canal-marca--${k.id}${clase ? ' ' + clase : ''}" title="${esc(k.nombre)}">${I[k.ico]}</span>`;
@@ -632,7 +682,7 @@ function filaConversacion(c, actual) {
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
       data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) ? 1 : 0}" data-canal="${k.id}">
       <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
-      <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
+      <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b>${porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : ''}<time>${cuandoCorto(u.fecha)}</time></span>
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos}</span></span></a>`;
 }
 
@@ -640,7 +690,8 @@ function burbuja(m, previo, j) {
   const junto = previo && previo.dir === m.dir && previo.origen === m.origen && new Date(m.fecha) - new Date(previo.fecha) < 5 * 60e3;
   const quien = m.dir !== 'out' ? '' : m.origen === 'bot' ? `<span class="burb__quien">${I.bot} Bot</span>`
     : m.origen === 'celular' ? '<span class="burb__quien">Desde tu celular</span>'
-    : m.origen === 'automatizacion' ? `<span class="burb__quien">${I.rayo} Automático</span>` : '';
+    : m.origen === 'automatizacion' ? `<span class="burb__quien">${I.rayo} Automático</span>`
+    : m.origen === 'portal' ? '<span class="burb__quien">Desde Enlaza</span>' : '';
   const estado = m.dir !== 'out' ? ''
     : m.estado === 'fallido' ? '<span class="burb__fallo" title="Meta no entregó este mensaje">No se entregó</span>'
     : `<span class="burb__visto${m.estado === 'leido' ? ' burb__visto--leido' : ''}" title="${{ enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído' }[m.estado] || 'Enviado'}">${m.estado === 'entregado' || m.estado === 'leido' ? '✓✓' : '✓'}</span>`;
@@ -752,7 +803,11 @@ V.conversaciones = (abierta) => {
       <section class="chat2">
         <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
           <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esc(canal.nombre)}${esWa && x.telefono ? ` · <span class="mono">${esc(telTexto(x.telefono))}</span>` : ''}</span></small></span>
-          <span class="chat2__chips">${chips.join('')}</span></header>
+          <span class="chat2__chips">${chips.join('')}</span>
+          <span class="chat2__atajos">
+            <button type="button" class="icono-btn" data-cot-para="${esc(x.id)}" title="Nueva cotización para ${esc(x.nombre)}" aria-label="Nueva cotización">${I.factura}</button>
+            <button type="button" class="icono-btn" data-cobro-para="${esc(x.id)}" title="Nuevo cobro para ${esc(x.nombre)}" aria-label="Nuevo cobro">${I.pago}</button>
+            <button type="button" class="icono-btn" id="ver-ficha" aria-controls="ficha-cliente" aria-expanded="false" title="Ficha del cliente: cotizaciones, cobros y datos">${I.usuario}</button></span></header>
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
         ${retomar}
@@ -787,7 +842,8 @@ function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp'
   const cbs = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado !== 'pagado');
   const pagado = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado === 'pagado').reduce((s, cb) => s + cb.monto, 0);
   const etapa = id => db.ETAPAS.find(e => e.id === id)?.nombre ?? id;
-  return `<aside class="ficha2">
+  return `<aside class="ficha2" id="ficha-cliente" aria-label="Ficha de ${esc(x.nombre)}">
+      <button type="button" class="icono-btn ficha2__cerrar" data-cerrar-ficha aria-label="Cerrar la ficha">${I.cerrar}</button>
       <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b>${x.telefono ? `<small class="mono">${esc(telTexto(x.telefono))}</small>` : `<small class="ficha2__canal">${I[canal.ico]} ${esc(canal.nombre)}</small>`}</div>
       <dl class="ficha2__datos">
         <div><dt>Origen</dt><dd>${esc(x.origen || '—')}</dd></div>
@@ -816,13 +872,13 @@ let periodoReporte = 'mes';
 // por negocio y por usuario). Todas salen de lo que el negocio registra: nada inventado. La de «Consejos» dice qué hacer.
 const TARJETAS = {
   consejos: { nombre: 'Consejos para hoy', tam: 4, desc: 'Lo que conviene hacer, con números' },
-  cobrado: { nombre: 'Cobrado', tam: 1, desc: 'Lo que entró en el periodo' },
-  por_cobrar: { nombre: 'Por cobrar', tam: 1, desc: 'Pendiente y vencido' },
-  tasa: { nombre: 'Tasa de cierre', tam: 1, desc: 'Cotizaciones ganadas contra perdidas' },
-  respuesta: { nombre: 'Tiempo de respuesta', tam: 1, desc: 'Qué tan rápido contestas' },
-  ganado: { nombre: 'Ventas ganadas', tam: 1, desc: 'Cotizaciones ganadas' },
-  ticket: { nombre: 'Ticket promedio', tam: 1, desc: 'Por venta ganada' },
-  clientes: { nombre: 'Clientes nuevos', tam: 1, desc: 'Llegaron en el periodo' },
+  cobrado: { nombre: 'Cobrado', tam: 1, desc: 'Lo que entró en el periodo', calc: 'Cobros marcados como pagados, por su fecha de pago.' },
+  por_cobrar: { nombre: 'Por cobrar', tam: 1, desc: 'Pendiente y vencido', calc: 'Lo pendiente hoy: no depende del periodo.' },
+  tasa: { nombre: 'Tasa de cierre', tam: 1, desc: 'Cotizaciones ganadas contra perdidas', calc: 'Ganadas ÷ (ganadas + perdidas) en el periodo.' },
+  respuesta: { nombre: 'Tiempo de respuesta', tam: 1, desc: 'Qué tan rápido contestas', calc: 'Mediana del tiempo hasta la primera respuesta (bot o persona).' },
+  ganado: { nombre: 'Ventas ganadas', tam: 1, desc: 'Cotizaciones ganadas', calc: 'Cotizaciones que pasaron a Ganado en el periodo.' },
+  ticket: { nombre: 'Ticket promedio', tam: 1, desc: 'Por venta ganada', calc: 'Promedio de las ventas ganadas que tienen monto.' },
+  clientes: { nombre: 'Clientes nuevos', tam: 1, desc: 'Llegaron en el periodo', calc: 'Clientes registrados en el periodo.' },
   cobrado_mes: { nombre: 'Cobrado por mes', tam: 2, desc: 'Gráfica de los últimos meses' },
   canales: { nombre: 'Tus canales', tam: 2, desc: 'Chats y ventas por canal' },
   horas: { nombre: '¿A qué hora te escriben?', tam: 2, desc: 'Las horas con más mensajes' },
@@ -851,7 +907,7 @@ function contenidoTarjeta(id, R, T, nombreP) {
   const kpi = (titulo, valor, det) => `<small>${titulo}</small><b>${valor}</b><span>${det}</span>`;
   switch (id) {
     case 'cobrado': return kpi('Cobrado', dinero(R.cobrado), R.pagos ? plural(R.pagos, 'pago registrado', 'pagos registrados') : 'Sin pagos en ' + nombreP);
-    case 'por_cobrar': return kpi('Por cobrar', dinero(R.porCobrar), R.vencido ? `<span class="rojo">${dinero(R.vencido)} vencido</span>` : (R.pendientes ? plural(R.pendientes, 'cobro pendiente', 'cobros pendientes') : 'Nada pendiente'));
+    case 'por_cobrar': return kpi('Por cobrar hoy', dinero(R.porCobrar), R.vencido ? `<span class="rojo">${dinero(R.vencido)} vencido</span>` : (R.pendientes ? plural(R.pendientes, 'cobro pendiente', 'cobros pendientes') : 'Nada pendiente'));
     case 'tasa': return kpi('Tasa de cierre', R.tasa === null ? '—' : R.tasa + '%', R.tasa === null ? 'Aún no hay cotizaciones cerradas' : `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`);
     case 'respuesta': return kpi('Primera respuesta', db.duracionTexto(T.respuesta), T.respondidos ? `Mediana de ${plural(T.respondidos, 'chat', 'chats')}${T.respuestaPersona != null ? ` · personas: ${db.duracionTexto(T.respuestaPersona)}` : ''}` : 'Sin chats respondidos en ' + nombreP);
     case 'ganado': return kpi('Ventas ganadas', dinero(R.ganado), R.ganadas ? plural(R.ganadas, 'cotización ganada', 'cotizaciones ganadas') : 'Ninguna ganada en ' + nombreP);
@@ -909,6 +965,15 @@ function contenidoTarjeta(id, R, T, nombreP) {
   return '';
 }
 
+/** Las fechas que cubre el periodo, en palabras («Del 1 al 15 de diciembre de 2026»). */
+function rangoPeriodo(p) {
+  const h = new Date(), f = (d, o) => d.toLocaleDateString('es-PA', o);
+  if (p === 'todo') return `Todo lo registrado, hasta hoy ${f(h, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const desde = p === 'mes' ? new Date(h.getFullYear(), h.getMonth(), 1) : p === '3m' ? new Date(h.getFullYear(), h.getMonth() - 2, 1) : new Date(h.getFullYear(), 0, 1);
+  const mismoMes = desde.getMonth() === h.getMonth() && desde.getFullYear() === h.getFullYear();
+  return mismoMes ? `Del 1 al ${h.getDate()} de ${f(h, { month: 'long', year: 'numeric' })} (mes en curso)`
+    : `Del ${f(desde, { day: 'numeric', month: 'long' })} al ${f(h, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+}
 V.reportes = () => {
   const R = db.reporte(periodoReporte), T = db.tablero(periodoReporte);
   const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
@@ -917,17 +982,18 @@ V.reportes = () => {
   const tarjeta = id => {
     const t = TARJETAS[id], esKpi = t.tam === 1 && id !== 'consejos';
     const ctl = ed ? `<div class="tj__ctl" role="group" aria-label="Mover u ocultar ${esc(t.nombre)}"><span class="tj__asa" title="Arrastra para mover" aria-hidden="true">⠿</span>
-        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">↑</button>
-        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">↓</button>
-        <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">✕</button></div>` : '';
-    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}</section>`;
+        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">${I.arriba}</button>
+        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">${I.abajo}</button>
+        <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">${I.cerrar}</button></div>` : '';
+    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc ? `<p class="tj__calc">${t.calc}</p>` : ''}</section>`;
   };
   const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
   const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar tarjetas <small>Toca una para ponerla en tu tablero · arrastra las de abajo para ordenarlas</small></h4>
       ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
         : '<p class="nota">Ya tienes todas las tarjetas en tu tablero.</p>'}
       <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver al tablero de siempre</button></div></section>` : '';
-  return `<div class="cab-vista"><div><h1>Reportes</h1><p>Tu tablero: elige qué ver y en qué orden. Todo sale de lo que registras en Enlaza.</p></div>
+  return `<div class="cab-vista"><div><h1>Reportes</h1><p>Tu tablero: elige qué ver y en qué orden. Todo sale de lo que registras en Enlaza${db.enModoReal() ? '' : ' (en la demostración, de los datos de ejemplo)'}.</p>
+      <p class="rep-rango">${I.calendario}<span>${rangoPeriodo(periodoReporte)}</span></p></div>
       <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
         <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
     ${bandeja}
@@ -966,6 +1032,14 @@ function enlazarTablero() {
   });
 }
 
+// Cuándo corre cada una (lo mismo que supabase/functions/automatizaciones: se revisa cada hora, a los clientes solo
+// de 8:00 a. m. a 7:00 p. m. del negocio, una sola vez por cobro o cotización, con mensajes aprobados por Meta).
+const AUTO_CUANDO = {
+  'seguimiento': 'A los 2 días de enviar una cotización sin respuesta (una sola vez)',
+  'cobro-antes': 'Un día antes de que venza el cobro',
+  'cobro-despues': 'Cuando el cobro lleva 3 días vencido',
+  'resumen': 'Cada mañana a las 7:00',
+};
 V.automatizaciones = () => {
   const N = db.negocio(), real = db.enModoReal();
   const items = db.automatizaciones().map(a => {
@@ -974,23 +1048,29 @@ V.automatizaciones = () => {
     const faltaCorreo = real && a.canal === 'correo' && !N.correo;
     const bloqueada = pronto || faltaWa;
     const activa = a.activa && !bloqueada;
-    const estado = pronto ? '<span class="pill pill--pronto">Próximamente</span>'
-      : faltaWa ? `<span class="auto__falta">${I.wa} Requiere <a href="#/ajustes">conectar tu WhatsApp</a></span>`
-      : faltaCorreo ? `<span class="auto__falta">Pon tu correo en <a href="#/ajustes">Ajustes</a> para recibirlo</span>`
-      : a.canal === 'whatsapp' ? 'Por WhatsApp, con mensajes aprobados por Meta' : `Por correo${N.correo ? ' a ' + esc(N.correo) : ''}`;
-    return `<article class="auto${activa ? ' auto--activa' : ''}${bloqueada ? ' auto--bloq' : ''}"><span class="auto__ico">${I[a.canal === 'whatsapp' ? 'wa' : 'chat']}</span>
-      <div class="crece"><h3>${esc(a.nombre)}</h3><p>${esc(a.detalle)}</p><small class="auto__canal">${estado}</small></div>
+    const [estadoTxt, estadoCls] = pronto ? ['Próximamente', 'proximo'] : faltaWa ? ['No puede correr', 'vencido'] : faltaCorreo && a.activa ? ['Falta tu correo', 'por'] : activa ? ['Activa', 'pagado'] : ['Pausada', ''];
+    const necesita = pronto ? 'Todavía no está disponible.'
+      : a.canal === 'whatsapp' ? (faltaWa ? `<a href="#/ajustes">Conectar tu WhatsApp</a> y mensajes aprobados por Meta` : 'WhatsApp conectado y mensajes aprobados por Meta')
+      : faltaCorreo ? `<a href="#/ajustes">Poner tu correo</a> en Ajustes` : `Tu correo${N.correo ? ` (${esc(N.correo)})` : ''}`;
+    const filas = pronto ? '' : `<dl class="auto__datos">
+        <div><dt>Cuándo</dt><dd>${AUTO_CUANDO[a.id] ?? '—'}${a.canal === 'whatsapp' ? ', de 8:00 a. m. a 7:00 p. m.' : ''}</dd></div>
+        <div><dt>Por dónde</dt><dd>${a.canal === 'whatsapp' ? `${I.wa} WhatsApp, al cliente` : `${I.correo} Correo, a ti`}</dd></div>
+        <div><dt>Necesita</dt><dd>${necesita}</dd></div></dl>`;
+    return `<article class="auto${activa ? ' auto--activa' : ''}${bloqueada ? ' auto--bloq' : ''}"><span class="auto__ico">${I[a.canal === 'whatsapp' ? 'wa' : 'correo']}</span>
+      <div class="crece"><h3>${esc(a.nombre)} <span class="pill pill--${estadoCls}">${estadoTxt}</span></h3><p>${esc(a.detalle)}</p>${filas}</div>
       <button class="interruptor" role="switch" aria-checked="${activa}" data-auto="${a.id}" aria-label="${esc(a.nombre)}"${bloqueada ? ' disabled' : ''}><i></i></button></article>`;
   }).join('');
-  return `<div class="cab-vista"><div><h1>Automatizaciones</h1><p>Lo que tu negocio hace solo, mientras tú trabajas. Se revisan cada hora y cada aviso se envía una sola vez.</p></div></div><div class="autos">${items}</div>`;
+  const nota = real ? '' : `<p class="auto__demo" role="note">${I.info}<span>En la demostración no se envía nada: los interruptores solo muestran cómo se configura.</span></p>`;
+  return `<div class="cab-vista"><div><h1>Automatizaciones</h1><p>Lo que tu negocio hace solo mientras tú trabajas. Se revisan cada hora y cada aviso sale una sola vez.</p></div></div>${nota}<div class="autos">${items}</div>`;
 };
 
 // ---------------------------------------------------------------- bot de WhatsApp (editor visual en bot-flujo.js)
 flujo.configurar({ db, I, esc, iniciales, aviso, dialogo, render, $, $$ });
 V.bot = () => flujo.vista();
 
+const ICO_PAGO = { yappy: 'pago', banco: 'factura', enlace: 'enlace', efectivo: 'pago', otro: 'pago' };
 V.ajustes = () => {
-  const N = db.negocio();
+  const N = db.negocio(), pagos = db.pagos();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
     ${tarjetasCanales()}
     <div class="ajustes2">
@@ -1000,70 +1080,103 @@ V.ajustes = () => {
         ${campo('Nombre del negocio', `<input name="nombre" value="${esc(N.nombre)}" required>`)}${campo('Tu nombre', `<input name="dueno" value="${esc(N.dueno)}">`)}
         ${campo('Correo para el resumen diario', `<input name="correo" type="email" value="${esc(N.correo)}">`)}${campo('Teléfono', `<input name="telefono" value="${esc(N.telefono)}">`)}
         <button class="btn btn--tinta">Guardar</button></form></section>
-      <section class="caja ajustes2__pagos"><h4>${I.pago} Formas de pago</h4>
-        <p class="tenue">Cómo te pagan tus clientes. Salen en el bot («Formas de pago») y al final de los recordatorios de cobro.</p>
-        ${db.pagos().length ? `<ul class="pagos">${db.pagos().map(p => `<li><span class="pagos__ico">${I.pago}</span><span class="crece"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span><button class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}">✕</button></li>`).join('')}</ul>`
-          : '<p class="nota">Todavía no agregaste ninguna.</p>'}
-        <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
       ${db.enModoReal()
         ? `<section class="caja"><h4>${I.web} Formulario de tu página web</h4>
             <p class="tenue">Las solicitudes del formulario de tu página llegan solas a Clientes y Cotizaciones. Esta es la clave de tu formulario (te la pedimos al conectarlo):</p>
             <p><code class="mono">${esc(N.clave_formulario || '')}</code></p></section>
           <section class="caja"><h4>Tu cuenta</h4><p class="tenue">Entraste como <b>${esc(db.correoUsuario())}</b>.</p></section>`
-        : `<section class="caja"><h4>Datos de demostración</h4><p class="tenue">Vuelve a cargar los datos de ejemplo. Se borra lo que hayas agregado en este navegador.</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
+        : `<section class="caja"><h4>Datos de demostración</h4><p class="tenue">Todo lo que ves es de ejemplo y se guarda solo en este navegador: nada llega a Enlaza ni a clientes reales. Aquí vuelves a cargar los datos de ejemplo (se borra lo que agregaste).</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
       </div>
       <div class="ajustes2__col">
-      <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--pronto">Próximamente</span></h4>
-        <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p></section>
-      <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--pronto">Próximamente</span></h4>
+      <section class="caja ajustes2__pagos"><h4>${I.pago} Formas de pago</h4>
+        <p class="tenue">Los datos que compartes para que te paguen (Yappy, transferencia, efectivo o un enlace). Salen en el bot («Formas de pago») y al final de los cobros y recordatorios, en este orden. Enlaza no cobra ni mueve dinero con ellos.</p>
+        ${pagos.length ? `<ul class="pagos">${pagos.map((p, k) => `<li><span class="pagos__ico">${I[ICO_PAGO[p.tipo]] ?? I.pago}</span><span class="crece"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span>
+            <span class="pagos__acc"><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="-1"${k === 0 ? ' disabled' : ''} aria-label="Subir ${esc(p.titulo)}" title="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="1"${k === pagos.length - 1 ? ' disabled' : ''} aria-label="Bajar ${esc(p.titulo)}" title="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-editar-pago="${esc(p.id)}" aria-label="Editar ${esc(p.titulo)}" title="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}" title="Quitar">${I.basura}</button></span></li>`).join('')}</ul>
+          <div class="pagos__vista"><span class="pagos__vista-t">${I.chat} Así lo recibe tu cliente</span><p class="pagos__burbuja">${esc(db.textoPagos()).replace(/\n/g, '<br>')}</p></div>`
+          : '<div class="vacio2 vacio2--caja">' + I.pago + '<b>Todavía no agregaste ninguna</b><p>Sin formas de pago, el botón «Formas de pago» del bot no tiene qué mostrar y tus cobros salen sin datos para pagar.</p></div>'}
+        <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
+      <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--proximo">Próximamente</span></h4>
+        <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p>
+        <p class="nota">Todavía no está disponible: no hay nada que conectar y Enlaza no procesa pagos con tarjeta. Mientras tanto, tus clientes pagan con tus formas de pago y tú confirmas el pago en Cobros.</p></section>
+      <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--proximo">Próximamente</span></h4>
         <p class="tenue">Usa los datos de tu negocio en otras herramientas: tu sistema contable, tu tienda en línea, hojas de cálculo o reportes propios. Tendrás una clave de acceso y avisos automáticos (webhooks) cuando entre un cliente, cambie una cotización o se registre un pago.</p></section>
       </div>
     </div>`;
 };
 
 // ---------------------------------------------------------------- tu plan (cómo le pagas a Enlaza)
-let planElegido = null, mesesElegidos = 1;
+// Dos formas de pago: tarjeta o Yappy en la página segura de TiloPay (se confirma solo al volver). Mientras TiloPay no
+// esté configurado en el servidor (S.en_linea false), Yappy es a mano: pagas al Yappy de Enlaza y avisas «Ya pagué».
+let planElegido = null, mesesElegidos = 1, yappyAbierto = false, verificando = null;
 const datoCopiable = (etq, valor) => valor ? `<div class="pago-dato"><span>${etq}</span><b class="mono">${esc(valor)}</b><button type="button" class="btn btn--mini btn--suave" data-copiar="${esc(valor)}" aria-label="Copiar ${etq}">Copiar</button></div>` : '';
+// logo oficial de Yappy (yappy.com.pa), solo para el botón de pago
+const LOGO_YAPPY = '<img src="img/pagos/yappy.png" alt="" width="77" height="19" decoding="async">';
+const LOGO_TARJETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="#163a2d"/><path d="M2 9.5h20" stroke="#7fe0a6" stroke-width="2"/><path d="M5.5 15h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
 V.plan = (extra) => {
   const S = db.suscripcion(), N = db.negocio();
   if (extra && db.PLANES_PAGOS[extra]) planElegido = extra;
   planElegido ??= db.PLANES_PAGOS[N.plan] ? N.plan : 'negocio';
-  const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>Elige tu plan, paga por Yappy o transferencia y avísanos. Lo activamos apenas confirmamos el pago.</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
+  const enLinea = !!S?.en_linea;
+  const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>${enLinea ? 'Elige tu plan y paga con tarjeta o Yappy. Se activa apenas se aprueba el pago.' : 'Elige tu plan y paga con Yappy. Lo activamos apenas confirmamos el pago.'}</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
   if (!S) return `${cab}<section class="caja"><p class="tenue">Cargando tu plan…</p></section>`;
   if (S.error) return `${cab}<section class="caja"><p>${esc(S.error)}</p></section>`;
   const P = db.PLANES_PAGOS[planElegido];
   const total = Math.round(P.precio * mesesElegidos * 100) / 100;
   const planes = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="plan-op${k === planElegido ? ' plan-op--si' : ''}" data-plan="${k}" aria-pressed="${k === planElegido}">
-    <b>${p.nombre}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small><span class="plan-op__txt">${p.texto}</span></button>`).join('');
+    <b>${p.nombre}${k === 'negocio' ? ' <span class="pill pill--pagado">Recomendado</span>' : ''}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small><span class="plan-op__txt">${p.texto}</span></button>`).join('');
   const meses = [1, 3, 6, 12].map(m => `<button type="button" class="plan-mes${m === mesesElegidos ? ' plan-mes--si' : ''}" data-meses="${m}" aria-pressed="${m === mesesElegidos}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('');
   const C = S.cobro ?? {};
-  const hayYappy = !!C.yappy, hayBanco = !!(C.banco && C.numero_cuenta);
-  const como = hayYappy || hayBanco
-    ? `<div class="pago-formas">
-        ${hayYappy ? `<div class="pago-forma"><h5>Yappy</h5>${datoCopiable('Yappy', C.yappy)}</div>` : ''}
-        ${hayBanco ? `<div class="pago-forma"><h5>Transferencia</h5>${datoCopiable('Banco', C.banco)}${datoCopiable('Tipo de cuenta', C.tipo_cuenta)}${datoCopiable('Número de cuenta', C.numero_cuenta)}${datoCopiable('A nombre de', C.titular)}</div>` : ''}
-      </div>${C.nota ? `<p class="nota">${esc(C.nota)}</p>` : ''}`
-    : `<p class="tenue">Escríbenos y te mandamos los datos para pagar por Yappy o transferencia.</p>
-       <a class="btn btn--suave" href="${waEnlaza(`Hola Enlaza Studio, quiero pagar el plan ${P.nombre} de ${N.nombre}. ¿Me pasan los datos?`)}" target="_blank" rel="noopener">${I.wa} Pedir los datos por WhatsApp</a>`;
+  // Yappy a mano (sin TiloPay): a qué Yappy pagar y el aviso «Ya pagué»
+  const yappyMano = !enLinea && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
+      ${C.yappy ? `<p>1. Abre Yappy y págale <b>${dolares(total)}</b> a:</p>${datoCopiable('Yappy de Enlaza Studio', C.yappy)}${C.nota ? `<p class="nota">${esc(C.nota)}</p>` : ''}`
+        : `<p>Escríbenos y te mandamos el Yappy de Enlaza Studio.</p><a class="btn btn--suave btn--mini" href="${waEnlaza(`Hola Enlaza Studio, quiero pagar el plan ${P.nombre} de ${N.nombre} por Yappy. ¿Me pasan el número?`)}" target="_blank" rel="noopener">${I.wa} Pedir el Yappy por WhatsApp</a>`}
+      <p>2. En la descripción pon <b>${esc(N.nombre)}</b> y avísanos:</p>
+      <form id="form-pago" class="form-ajustes">
+        ${campo('Número de operación de Yappy', `<input name="referencia" maxlength="200" placeholder="Ej.: 123456789" autocomplete="off">`)}
+        ${campo('Captura del pago (opcional)', `<input name="archivo" type="file" accept="image/*,application/pdf">`)}
+        <button class="btn btn--verde" id="ya-pague">${I.check} Ya pagué ${dolares(total)}</button>
+      </form></div>` : '';
+  const ocupado = verificando ? ' disabled' : '';
+  const pagar = `<div class="pagar-ops" role="group" aria-label="Cómo quieres pagar">
+      <button type="button" class="pagar-op" data-pagar="tarjeta"${enLinea ? ocupado : ' disabled aria-describedby="nota-tarjeta"'}>
+        <span class="pagar-op__ico">${LOGO_TARJETA}</span><span class="pagar-op__txt"><b>Pagar con tarjeta</b><small>${enLinea ? 'Crédito o débito, Visa o Mastercard' : 'Muy pronto'}</small></span>${I.flecha ?? ''}</button>
+      <button type="button" class="pagar-op pagar-op--yappy${yappyAbierto && !enLinea ? ' pagar-op--si' : ''}" data-pagar="yappy" aria-expanded="${enLinea ? 'false' : String(yappyAbierto)}"${ocupado}>
+        <span class="pagar-op__ico pagar-op__ico--yappy">${LOGO_YAPPY}</span><span class="pagar-op__txt"><b>Pagar con Yappy</b><small>${enLinea ? 'Desde tu app de Yappy, al instante' : 'Pagas en tu app y nos avisas'}</small></span>${I.flecha ?? ''}</button>
+    </div>
+    ${enLinea ? '' : '<p class="nota" id="nota-tarjeta">El pago con tarjeta se activa muy pronto. Mientras tanto, paga con Yappy.</p>'}
+    ${yappyMano}
+    ${enLinea ? `<p class="nota pagar-seguro">${I.escudo} Pago seguro en la página de TiloPay. Enlaza no ve ni guarda los datos de tu tarjeta.</p>` : ''}`;
   const pendiente = (S.pagos ?? []).find(p => p.estado === 'por_confirmar');
+  const avisoVerif = verificando ? `<p class="plan-actual__aviso" role="status">${I.reloj} Estamos confirmando tu pago con TiloPay…</p>` : '';
   return `${cab}
-    <section class="caja plan-actual"><p>${textoPlan()}</p>${pendiente ? `<p class="plan-actual__aviso">${I.reloj} Tenemos tu aviso de pago del ${fechaLarga(pendiente.creado)} (${dolares(pendiente.monto)}). Lo estamos confirmando y te escribimos por correo.</p>` : ''}</section>
-    <div class="plan-pasos">
+    <section class="caja plan-actual"><p>${textoPlan()}</p>${avisoVerif}${pendiente ? `<p class="plan-actual__aviso">${I.reloj} Tenemos tu aviso de pago del ${fechaLarga(pendiente.creado)} (${dolares(pendiente.monto)}). Lo estamos confirmando y te escribimos por correo.</p>` : ''}</section>
+    <div class="plan-pasos plan-pasos--2">
       <section class="caja"><h4><span class="paso-n">1</span> Elige tu plan</h4><div class="plan-ops">${planes}</div>
         <div class="plan-meses"><span>¿Cuántos meses pagas?</span>${meses}</div></section>
-      <section class="caja"><h4><span class="paso-n">2</span> Paga <b class="plan-total">${dolares(total)}</b></h4>${como}
-        <p class="nota">En la descripción del pago pon <b>${esc(N.nombre)}</b>, así lo encontramos rápido.</p></section>
-      <section class="caja"><h4><span class="paso-n">3</span> Avísanos</h4>
-        <form id="form-pago" class="form-ajustes">
-          ${campo('Cómo pagaste', `<select name="metodo"><option value="yappy">Yappy</option><option value="transferencia">Transferencia</option></select>`)}
-          ${campo('Número de operación o referencia', `<input name="referencia" maxlength="200" placeholder="Ej.: 123456789" autocomplete="off">`)}
-          ${campo('Foto del comprobante (opcional)', `<input name="archivo" type="file" accept="image/*,application/pdf">`)}
-          <p class="nota">Con el número de operación o la foto basta. Revisamos que el dinero llegó y activamos tu plan.</p>
-          <button class="btn btn--verde" id="ya-pague">${I.check} Ya pagué ${dolares(total)}</button>
-        </form></section>
+      <section class="caja plan-pagar"><h4><span class="paso-n">2</span> Paga</h4>
+        <div class="plan-resumen"><span>Plan ${P.nombre} · ${mesesElegidos === 1 ? '1 mes' : `${mesesElegidos} meses`}</span><b>${dolares(total)}</b><small>ITBMS incluido</small></div>
+        ${pagar}</section>
     </div>
-    <section class="caja"><h4>Tus pagos</h4>${(S.pagos ?? []).length ? `<ul class="pagos-sus">${S.pagos.map(p => filaPago(p)).join('')}</ul>` : '<p class="nota">Todavía no has avisado ningún pago.</p>'}</section>`;
+    <section class="caja"><h4>Tus pagos</h4>${(S.pagos ?? []).length ? `<ul class="pagos-sus">${S.pagos.map(p => filaPago(p)).join('')}</ul>` : '<p class="nota">Todavía no has hecho ningún pago.</p>'}</section>`;
 };
+/** Al volver de la página de TiloPay (/app/?pago=orden): se pregunta al servidor hasta que TiloPay responda. */
+async function verificarPagoEnLinea(orden) {
+  verificando = orden;
+  if (rutaDe(location.hash) !== 'plan') location.hash = '#/plan'; else redibujar();
+  let r = null;
+  for (let i = 0; i < 6; i++) {
+    r = await db.verificarEnLinea(orden);
+    if (r.error || r.estado !== 'en_proceso') break;
+    await new Promise(ok => setTimeout(ok, 3000));
+  }
+  verificando = null;
+  await db.cargarSuscripcion();
+  if (r?.error) aviso(r.error, true);
+  else if (r.estado === 'confirmado') aviso(`¡Pago aprobado! Tu plan está activo${r.pagado_hasta ? ` hasta el ${fechaLarga(r.pagado_hasta)}` : ''}.`);
+  else if (r.estado === 'fallido') aviso('TiloPay no aprobó el pago. No se te cobró; puedes intentarlo otra vez.', true);
+  else aviso('TiloPay todavía no confirma tu pago. Si se aprobó, tu plan se activa solo en unos minutos y te llega un correo.', true);
+  if (puedeRedibujar()) redibujar();
+}
 
 // ---------------------------------------------------------------- administración (solo Enlaza Studio)
 const PLAN_OPCIONES = [['prueba', 'Prueba gratis'], ['inicial', 'Inicial'], ['negocio', 'Negocio'], ['acompanado', 'Acompañado'], ['activo', 'Sin vencimiento']];
@@ -1086,7 +1199,7 @@ V.admin = () => {
   if (!A) return `${cab}<section class="caja"><p class="tenue">Cargando los negocios y los pagos…</p></section>`;
   const nombre = id => A.negocios.find(n => n.id === id)?.nombre ?? '—';
   const pend = A.pagos.filter(p => p.estado === 'por_confirmar');
-  const revisados = A.pagos.filter(p => p.estado !== 'por_confirmar').slice(0, 30);
+  const revisados = A.pagos.filter(p => !['por_confirmar', 'en_proceso'].includes(p.estado)).slice(0, 30);
   const C = A.cobro ?? {};
   return `${cab}
     <section class="caja"><h4>${I.reloj} Pagos por confirmar ${pend.length ? `<span class="pill pill--por">${pend.length}</span>` : ''}</h4>
@@ -1097,21 +1210,18 @@ V.admin = () => {
         <div class="adm-pago__btns">${p.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-pago="${esc(p.id)}">Ver comprobante</button>` : ''}
           <button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(p.id)}">Confirmar</button>
           <button type="button" class="btn btn--mini btn--suave" data-rechazar="${esc(p.id)}">No llegó</button></div></article>`).join('')}</div>`
-        : '<p class="nota">No hay pagos esperando. Cuando un negocio toque «Ya pagué», te llega un correo y aparece aquí.</p>'}</section>
+        : '<p class="nota">No hay pagos esperando. Cuando un negocio avise un Yappy con «Ya pagué», te llega un correo y aparece aquí. Los pagos en línea por TiloPay se confirman solos.</p>'}</section>
     <section class="caja"><h4>${I.crm} Negocios <small>${A.negocios.length}</small></h4>
       <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Negocio</th><th>Plan</th><th>Estado</th><th></th></tr></thead><tbody>
       ${A.negocios.map(n => `<tr><td><span><b>${esc(n.nombre)}</b><small>${esc([n.dueno, n.correo].filter(Boolean).join(' · ') || '—')}</small></span></td>
         <td>${esc(db.nombrePlan(n.plan))}</td><td>${estadoNegocioAdmin(n)}</td>
         <td class="acciones"><button type="button" class="btn btn--mini btn--suave" data-cambiar-plan="${esc(n.id)}">Cambiar plan</button></td></tr>`).join('')}
       </tbody></table></div></section>
-    <section class="caja"><h4>${I.pago} Datos para cobrar</h4>
-      <p class="tenue">Los ven los negocios en «Tu plan» para pagarte. Si los dejas vacíos, les sale un botón para pedírtelos por WhatsApp.</p>
+    <section class="caja"><h4>${I.pago} Cómo te pagan</h4>
+      ${S.en_linea ? `<p><span class="pill pill--pagado">TiloPay activo</span> Los negocios pagan con tarjeta o Yappy en línea y el plan se activa solo.</p>`
+        : `<p><span class="pill pill--pronto">TiloPay sin configurar</span> Cuando TiloPay verifique tu cuenta, pon en Supabase → Edge Functions → Secrets: <code>TILOPAY_API_USER</code>, <code>TILOPAY_API_PASSWORD</code> y <code>TILOPAY_KEY</code> (en el panel de TiloPay → Integraciones), y enciende Yappy en TiloPay → Métodos de pago. Mientras tanto, los negocios te pagan por Yappy a mano.</p>`}
       <form id="form-cobro" class="form-ajustes form-cobro">
-        ${campo('Yappy (número o nombre en el directorio)', `<input name="yappy" value="${esc(C.yappy ?? '')}" maxlength="120" autocomplete="off">`)}
-        ${campo('Banco', `<input name="banco" value="${esc(C.banco ?? '')}" maxlength="120" autocomplete="off">`)}
-        ${campo('Tipo de cuenta', `<input name="tipo_cuenta" value="${esc(C.tipo_cuenta ?? '')}" maxlength="120" placeholder="Ahorros o corriente" autocomplete="off">`)}
-        ${campo('Número de cuenta', `<input name="numero_cuenta" value="${esc(C.numero_cuenta ?? '')}" maxlength="120" autocomplete="off">`)}
-        ${campo('A nombre de', `<input name="titular" value="${esc(C.titular ?? '')}" maxlength="120" autocomplete="off">`)}
+        ${campo('Tu Yappy para pagos a mano (número o nombre en el directorio)', `<input name="yappy" value="${esc(C.yappy ?? '')}" maxlength="120" autocomplete="off">`)}
         ${campo('Nota para el que paga (opcional)', `<input name="nota" value="${esc(C.nota ?? '')}" maxlength="300" autocomplete="off">`)}
         <button class="btn btn--tinta">Guardar</button></form></section>
     <section class="caja"><h4>Pagos revisados</h4>${revisados.length ? `<ul class="pagos-sus">${revisados.map(p => filaPago(p, nombre(p.negocio_id))).join('')}</ul>` : '<p class="nota">Todavía no hay.</p>'}</section>`;
@@ -1136,14 +1246,28 @@ function enlazarPlan(vista) {
     $$('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado'); } catch (_) { aviso('No se pudo copiar. Selecciónalo y cópialo a mano.', true); }
     }));
+    $$('[data-pagar]').forEach(b => b.addEventListener('click', async () => {
+      const metodo = b.dataset.pagar;
+      if (!db.suscripcion()?.en_linea) {   // sin TiloPay: Yappy a mano
+        if (metodo === 'yappy') { yappyAbierto = !yappyAbierto; redibujar(); if (yappyAbierto) $('#pagar-yappy input')?.focus(); }
+        return;
+      }
+      $$('[data-pagar]').forEach(x => { x.disabled = true; });
+      b.querySelector('small').textContent = 'Abriendo la página de pago…';
+      const r = await db.pagarEnLinea({ plan: planElegido, metodo, meses: mesesElegidos });
+      if (r.demo) { aviso(`Demostración: aquí se abriría la página segura de TiloPay para pagar ${metodo === 'yappy' ? 'con Yappy' : 'con tarjeta'}. No se cobra nada.`); return redibujar(); }
+      if (r.error || !r.url) { aviso(r.error || 'No se pudo abrir la página de pago.', true); return redibujar(); }
+      location.href = r.url;
+    }));
     $('#form-pago')?.addEventListener('submit', async e => {
       e.preventDefault();
       const f = new FormData(e.target), btn = $('#ya-pague'), archivo = f.get('archivo');
       if (!String(f.get('referencia') ?? '').trim() && !archivo?.size) return aviso('Escribe el número de operación o adjunta la foto del comprobante.', true);
       btn.disabled = true; btn.textContent = 'Enviando…';
-      const r = await db.avisarPago({ plan: planElegido, metodo: f.get('metodo'), referencia: String(f.get('referencia') ?? '').trim(), meses: mesesElegidos, archivo: archivo?.size ? archivo : null });
+      const r = await db.avisarPago({ plan: planElegido, metodo: 'yappy', referencia: String(f.get('referencia') ?? '').trim(), meses: mesesElegidos, archivo: archivo?.size ? archivo : null });
       if (r.error) { btn.disabled = false; btn.innerHTML = `${I.check} Ya pagué`; return aviso(r.error, true); }
       aviso(r.demo ? 'Demostración: así se avisa un pago. No se cobró nada.' : '¡Gracias! Recibimos tu aviso. Te escribimos por correo apenas confirmemos el pago.');
+      yappyAbierto = false;
       redibujar();
     });
     return;
@@ -1505,7 +1629,7 @@ function abrirCanal(id) {
   d.className = `dialogo ventana-canal ventana-canal--${id}`;
   d.setAttribute('aria-label', titulo);
   d.innerHTML = `<div class="ventana-canal__marco"><header class="ventana-canal__cab">${marcaCanal(k, 'canal-marca--grande')}<h3>${esc(titulo)}</h3>
-      <button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">✕</button></header>
+      <button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="ventana-canal__cuerpo">${contenido}</div></div>`;
   document.body.append(d);
   d.showModal();
@@ -2304,6 +2428,23 @@ function enlazar(vista) {
     }));
     aplicar();
   }
+  // ficha del cliente como cajón (pantallas medianas y celular): se abre desde la cabecera del chat
+  const verFicha = $('#ver-ficha');
+  if (verFicha) {
+    const chat = $('#chat-id').value;
+    if (fichaDeChat !== chat) document.body.classList.remove('ficha-abierta');   // otro chat: la ficha empieza cerrada
+    fichaDeChat = chat;
+    const abierta = () => document.body.classList.contains('ficha-abierta');
+    const poner = si => {
+      document.body.classList.toggle('ficha-abierta', si);
+      verFicha.setAttribute('aria-expanded', String(si));
+      if (si) $('#ficha-cliente .ficha2__cerrar')?.focus(); else verFicha.focus();
+    };
+    verFicha.setAttribute('aria-expanded', String(abierta()));
+    verFicha.addEventListener('click', () => poner(!abierta()));
+    $('[data-cerrar-ficha]')?.addEventListener('click', () => poner(false));
+    $('#ficha-cliente').addEventListener('keydown', e => { if (e.key === 'Escape' && abierta()) poner(false); });
+  } else document.body.classList.remove('ficha-abierta');
   $$('[data-pausar-bot]').forEach(b => b.addEventListener('click', () => {
     const pausar = b.dataset.pausado !== '1';
     db.pausarBot(b.dataset.pausarBot, pausar);
@@ -2327,7 +2468,7 @@ function enlazar(vista) {
       let vistos = 0;
       ordenadas.forEach(tr => {
         const ok = (!q || tr.dataset.nombre.includes(q) || (digitos.length >= 3 && tr.dataset.tel.includes(digitos)))
-          && (filtroCli.etapa === 'todos' || tr.dataset.etapa === filtroCli.etapa);
+          && (filtroCli.etapa === 'todos' || (filtroCli.etapa === 'accion' ? tr.dataset.accion === '1' : tr.dataset.etapa === filtroCli.etapa));
         tr.hidden = !ok; if (ok) vistos++;
         tbody.insertBefore(tr, $('.sin-resultados', tbody));
       });
@@ -2361,17 +2502,32 @@ function enlazar(vista) {
   flujo.iniciar();
 
   // ---- formas de pago
+  const camposPago = (p = {}) => campo('Tipo', `<select name="tipo">${db.TIPOS_PAGO.map(([v, t]) => `<option value="${v}"${v === p.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>`) +
+    campo('Nombre', `<input name="titulo" maxlength="40" value="${esc(p.titulo ?? '')}" placeholder="Ej.: Yappy (si lo dejas vacío, se usa el tipo)">`) +
+    campo('Lo que ve el cliente', `<textarea name="detalle" rows="3" maxlength="300" required placeholder="Ej.: Busca «Mi Negocio» en el directorio de Yappy o envía al 6000-0000">${esc(p.detalle ?? '')}</textarea>`) +
+    '<p class="nota">Solo datos para compartir: número de Yappy, cuenta para transferencias o un enlace de pago. Nunca números de tarjeta ni contraseñas.</p>';
   const nuevoPago = $('#nuevo-pago');
-  if (nuevoPago) nuevoPago.addEventListener('click', () => dialogo('Nueva forma de pago',
-    campo('Tipo', `<select name="tipo">${db.TIPOS_PAGO.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`) +
-    campo('Nombre', '<input name="titulo" maxlength="40" placeholder="Ej.: Yappy (si lo dejas vacío, se usa el tipo)">') +
-    campo('Lo que ve el cliente', '<textarea name="detalle" rows="3" maxlength="300" required placeholder="Ej.: Busca «Mi Negocio» en el directorio de Yappy o envía al 6000-0000"></textarea>') +
-    '<p class="nota">Solo datos para compartir: número de Yappy, cuenta para transferencias o un enlace de pago. Nunca tarjetas ni claves.</p>',
+  if (nuevoPago) nuevoPago.addEventListener('click', () => dialogo('Nueva forma de pago', camposPago(),
     d => {
       if (!d.detalle.trim()) return 'Escribe lo que verá el cliente.';
       db.agregarPago({ tipo: d.tipo, titulo: d.titulo.trim() || db.TIPOS_PAGO.find(t => t[0] === d.tipo)[1], detalle: d.detalle.trim() });
       aviso('Forma de pago agregada'); render();
     }, 'Agregar'));
+  $$('[data-mover-pago]').forEach(b => b.addEventListener('click', () => {
+    if (!db.moverPago(b.dataset.moverPago, +b.dataset.dir)) return;
+    render();
+    // el foco sigue en la misma forma de pago (si ya llegó al borde, en el otro botón)
+    const mismo = $(`[data-mover-pago="${b.dataset.moverPago}"][data-dir="${b.dataset.dir}"]`);
+    (mismo && !mismo.disabled ? mismo : $(`[data-mover-pago="${b.dataset.moverPago}"][data-dir="${-b.dataset.dir}"]`))?.focus();
+  }));
+  $$('[data-editar-pago]').forEach(b => b.addEventListener('click', () => {
+    const p = db.pagos().find(x => x.id === b.dataset.editarPago); if (!p) return;
+    dialogo('Editar forma de pago', camposPago(p), d => {
+      if (!d.detalle.trim()) return 'Escribe lo que verá el cliente.';
+      db.editarPago(p.id, { tipo: d.tipo, titulo: d.titulo.trim() || db.TIPOS_PAGO.find(t => t[0] === d.tipo)[1], detalle: d.detalle.trim() });
+      aviso('Forma de pago actualizada'); render();
+    });
+  }));
   $$('[data-quitar-pago]').forEach(b => b.addEventListener('click', () => {
     const quitado = db.quitarPago(b.dataset.quitarPago); if (!quitado) return;
     aviso(`Forma de pago quitada: ${quitado.p.titulo}`, false, () => { db.restaurarPago(quitado); aviso('Forma de pago restaurada'); render(); });
@@ -2450,6 +2606,12 @@ async function arrancar() {
   render();
   // el plan, a dónde pagar y si es administrador de Enlaza (para el menú de la cuenta)
   if (db.enModoReal()) db.cargarSuscripcion().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });
+  // volvió de pagar en TiloPay: /app/?pago=<orden>#… → se confirma y se limpia la dirección
+  const orden = new URLSearchParams(location.search).get('pago');
+  if (orden && db.enModoReal()) {
+    history.replaceState(null, '', location.pathname + '#/plan');
+    if (/^[0-9a-f]{32}$/.test(orden)) verificarPagoEnLinea(orden);
+  }
 }
 addEventListener('hashchange', () => {
   // el enlace directo al chat abierto desde el mismo portal: se carga solo el chat
@@ -2460,6 +2622,23 @@ addEventListener('hashchange', () => {
   // dentro de la misma pantalla (p. ej. pasar de un chat a otro) no se repite la entrada: la lista se queda donde
   // estaba, igual que la búsqueda; solo cambia lo que tiene que cambiar
   if (rutaDe(location.hash) === rutaDe(hashMostrado)) redibujar(); else render();
+});
+// pestañas (role=tablist): las flechas, Inicio y Fin pasan de una a otra; el foco sigue en la pestaña aunque se redibuje
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const tab = e.target.closest?.('[role="tab"]'), lista = tab?.closest('[role="tablist"]'); if (!lista) return;
+  const tabs = $$('[role="tab"]:not(:disabled)', lista), i = tabs.indexOf(tab); if (i < 0) return;
+  e.preventDefault();
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  const dato = [...tabs[j].attributes].find(a => a.name.startsWith('data-'));
+  tabs[j].click();
+  (dato && $(`[role="tab"][${dato.name}="${CSS.escape(dato.value)}"]`) || tabs[j]).focus();
+});
+// tocar fuera de la ficha (el velo) la cierra
+document.addEventListener('click', e => {
+  if (e.target !== document.body || !document.body.classList.contains('ficha-abierta')) return;
+  document.body.classList.remove('ficha-abierta');
+  const b = $('#ver-ficha'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
 });
 // al volver a la pestaña, el chat abierto queda leído (con la pestaña oculta no se marca)
 document.addEventListener('visibilitychange', () => {
