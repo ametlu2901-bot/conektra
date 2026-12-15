@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=46';
+import * as db from './datos.js?v=47';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -779,40 +779,159 @@ function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp'
 }
 
 let periodoReporte = 'mes';
-V.reportes = () => {
-  const R = db.reporte(periodoReporte);
-  const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
-  const vm = db.ventasPorMes(['anio', 'todo'].includes(periodoReporte) ? 12 : 6), hayVentas = vm.some(([, v]) => v);
-  const topeO = Math.max(...R.origenes.map(o => o.clientes), 1);
-  const totalO = R.origenes.reduce((s, o) => s + o.clientes, 0) || 1;
-  const origenes = R.origenes.map(o => `<li><span class="rep-or__nombre">${esc(o.origen)}</span>
-      <span class="rep-or__barra"><i style="--v:${(o.clientes / topeO).toFixed(2)}"></i></span>
-      <span class="rep-or__num"><b>${o.clientes}</b> <small>${Math.round(o.clientes / totalO * 100)}%</small></span>
-      <span class="rep-or__dinero">${o.cobrado ? dinero(o.cobrado) : '—'}</span></li>`).join('');
-  const topeE = Math.max(...R.etapas.map(e => e.cantidad), 1);
-  const etapas = R.etapas.map(e => `<li><span><span class="punto punto--${e.id}"></span>${e.nombre}</span><span class="rep-et__barra"><i style="--v:${(e.cantidad / topeE).toFixed(2)}"></i></span><b>${e.cantidad}</b><span class="tenue">${dinero(e.monto)}</span></li>`).join('');
-  const mejores = R.mejores.map((m, j) => `<li><span class="rep-pos">${j + 1}</span><span class="mini-av">${esc(iniciales(m.cliente.nombre))}</span><span class="crece"><b>${esc(m.cliente.nombre)}</b><small>${esc(m.cliente.origen || '')}</small></span><b>${dinero(m.total)}</b></li>`).join('');
-  return `<div class="cab-vista"><div><h1>Reportes</h1><p>Cómo va tu negocio, con lo que tú registras: cobros, cotizaciones y clientes.</p></div>
-      <div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div></div>
-    <div class="kpis">
-      <div class="kpi"><small>Cobrado</small><b>${dinero(R.cobrado)}</b><span>${R.pagos ? plural(R.pagos, 'pago registrado', 'pagos registrados') : 'Sin pagos en ' + nombreP}</span></div>
-      <div class="kpi"><small>Ventas ganadas</small><b>${dinero(R.ganado)}</b><span>${R.ganadas ? plural(R.ganadas, 'cotización ganada', 'cotizaciones ganadas') : 'Ninguna ganada en ' + nombreP}</span></div>
-      <div class="kpi"><small>Tasa de cierre</small><b>${R.tasa === null ? '—' : R.tasa + '%'}</b><span>${R.tasa === null ? 'Aún no hay cotizaciones cerradas' : `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`}</span></div>
-      <div class="kpi"><small>Ticket promedio</small><b>${R.ticket === null ? '—' : dinero(R.ticket)}</b><span>${R.ticket === null ? 'Se calcula con ventas ganadas' : 'Por venta ganada'}</span></div>
-    </div>
-    <div class="rejilla-2">
-      <section class="caja"><h4>Cobrado por mes ${db.enModoReal() ? '' : '<small>meses anteriores de ejemplo</small>'}</h4>
-        ${hayVentas ? graficaMeses(vm) : vacioCaja(I.grafica, 'Todavía no hay pagos registrados', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}</section>
-      <section class="caja"><h4>¿De dónde vienen tus clientes? <small>${plural(R.clientesNuevos, 'cliente nuevo', 'clientes nuevos')} · ${nombreP}</small></h4>
-        ${origenes ? `<ul class="rep-or"><li class="rep-or__cab"><span>Origen</span><span></span><span>Clientes</span><span>Cobrado</span></li>${origenes}</ul>
-          <p class="nota">Según el origen de cada cliente. Los que te escriben por WhatsApp o llenan el formulario de tu página se marcan solos; a los demás se lo pones al agregarlos.</p>`
-          : vacioCaja(I.crm, 'Sin clientes nuevos en ' + nombreP, 'Cuando agregues clientes (o te escriban por WhatsApp o tu página), aquí verás de dónde llegan y cuánto te dejan.')}</section>
-      <section class="caja"><h4>Cotizaciones por etapa <small>ahora</small><a class="ver" href="#/cotizaciones">Tablero</a></h4>
-        ${R.etapas.some(e => e.cantidad) ? `<ul class="rep-et">${etapas}</ul>` : vacioCaja(I.factura, 'Sin cotizaciones', 'Crea tu primera cotización y aquí verás cuántas tienes en cada etapa y por cuánto.')}</section>
-      <section class="caja"><h4>Mejores clientes <small>${nombreP}</small></h4>
-        ${mejores ? `<ul class="lista-simple rep-mejores">${mejores}</ul>` : vacioCaja(I.estrella, 'Todavía sin pagos', 'Aquí aparecen los clientes que más te han pagado en el periodo.')}</section>
-    </div>`;
+// Reportes = tablero personalizable: cada persona elige qué tarjetas ver y en qué orden (se guarda en su navegador,
+// por negocio y por usuario). Todas salen de lo que el negocio registra: nada inventado. La de «Consejos» dice qué hacer.
+const TARJETAS = {
+  consejos: { nombre: 'Consejos para hoy', tam: 4, desc: 'Lo que conviene hacer, con números' },
+  cobrado: { nombre: 'Cobrado', tam: 1, desc: 'Lo que entró en el periodo' },
+  por_cobrar: { nombre: 'Por cobrar', tam: 1, desc: 'Pendiente y vencido' },
+  tasa: { nombre: 'Tasa de cierre', tam: 1, desc: 'Cotizaciones ganadas contra perdidas' },
+  respuesta: { nombre: 'Tiempo de respuesta', tam: 1, desc: 'Qué tan rápido contestas' },
+  ganado: { nombre: 'Ventas ganadas', tam: 1, desc: 'Cotizaciones ganadas' },
+  ticket: { nombre: 'Ticket promedio', tam: 1, desc: 'Por venta ganada' },
+  clientes: { nombre: 'Clientes nuevos', tam: 1, desc: 'Llegaron en el periodo' },
+  cobrado_mes: { nombre: 'Cobrado por mes', tam: 2, desc: 'Gráfica de los últimos meses' },
+  canales: { nombre: 'Tus canales', tam: 2, desc: 'Chats y ventas por canal' },
+  horas: { nombre: '¿A qué hora te escriben?', tam: 2, desc: 'Las horas con más mensajes' },
+  origenes: { nombre: '¿De dónde vienen tus clientes?', tam: 2, desc: 'Por el origen de cada cliente' },
+  etapas: { nombre: 'Cotizaciones por etapa', tam: 2, desc: 'Cuántas hay en cada etapa' },
+  mejores: { nombre: 'Mejores clientes', tam: 2, desc: 'Los que más te pagaron' },
 };
+const TABLERO_INICIAL = { orden: ['consejos', 'cobrado', 'por_cobrar', 'tasa', 'respuesta', 'cobrado_mes', 'canales', 'horas', 'etapas', 'mejores', 'ganado', 'ticket', 'clientes', 'origenes'],
+  ocultas: ['ganado', 'ticket', 'clientes', 'origenes'] };
+let editandoTablero = false;
+function leerTablero() {
+  try {
+    const t = JSON.parse(localStorage.getItem(db.claveTablero()) || 'null');
+    if (t && Array.isArray(t.orden)) {
+      // tarjetas nuevas (que no existían cuando se guardó) entran al final, escondidas
+      const orden = t.orden.filter(id => TARJETAS[id]);
+      const nuevas = Object.keys(TARJETAS).filter(id => !orden.includes(id));
+      return { orden: [...orden, ...nuevas], ocultas: [...(t.ocultas || []).filter(id => TARJETAS[id]), ...nuevas] };
+    }
+  } catch { /* sin almacenamiento o dato viejo */ }
+  return structuredClone(TABLERO_INICIAL);
+}
+function guardarTablero(t) { try { localStorage.setItem(db.claveTablero(), JSON.stringify(t)); } catch { /* sin almacenamiento: dura hasta recargar */ } }
+
+function contenidoTarjeta(id, R, T, nombreP) {
+  const kpi = (titulo, valor, det) => `<small>${titulo}</small><b>${valor}</b><span>${det}</span>`;
+  switch (id) {
+    case 'cobrado': return kpi('Cobrado', dinero(R.cobrado), R.pagos ? plural(R.pagos, 'pago registrado', 'pagos registrados') : 'Sin pagos en ' + nombreP);
+    case 'por_cobrar': return kpi('Por cobrar', dinero(R.porCobrar), R.vencido ? `<span class="rojo">${dinero(R.vencido)} vencido</span>` : (R.pendientes ? plural(R.pendientes, 'cobro pendiente', 'cobros pendientes') : 'Nada pendiente'));
+    case 'tasa': return kpi('Tasa de cierre', R.tasa === null ? '—' : R.tasa + '%', R.tasa === null ? 'Aún no hay cotizaciones cerradas' : `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`);
+    case 'respuesta': return kpi('Primera respuesta', db.duracionTexto(T.respuesta), T.respondidos ? `Mediana de ${plural(T.respondidos, 'chat', 'chats')}${T.respuestaPersona != null ? ` · personas: ${db.duracionTexto(T.respuestaPersona)}` : ''}` : 'Sin chats respondidos en ' + nombreP);
+    case 'ganado': return kpi('Ventas ganadas', dinero(R.ganado), R.ganadas ? plural(R.ganadas, 'cotización ganada', 'cotizaciones ganadas') : 'Ninguna ganada en ' + nombreP);
+    case 'ticket': return kpi('Ticket promedio', R.ticket === null ? '—' : dinero(R.ticket), R.ticket === null ? 'Se calcula con ventas ganadas' : 'Por venta ganada');
+    case 'clientes': return kpi('Clientes nuevos', String(R.clientesNuevos), `Llegaron en ${nombreP}`);
+    case 'consejos': {
+      const C = db.consejos(periodoReporte);
+      const ico = { rojo: 'pago', ambar: 'reloj', verde: 'check', azul: 'chat' };
+      return `<h4>${I.rayo} Consejos para hoy <small>con lo que pasa en tu negocio</small></h4>
+        <ul class="consejos">${C.map(c => `<li class="consejo consejo--${c.tono}"><span class="consejo__ico">${I[ico[c.tono]] || I.check}</span><p>${esc(c.texto)}</p>${c.accion ? `<a class="btn btn--mini btn--suave" href="${c.accion[1]}">${esc(c.accion[0])}</a>` : ''}</li>`).join('')}</ul>`;
+    }
+    case 'cobrado_mes': {
+      const vm = db.ventasPorMes(['anio', 'todo'].includes(periodoReporte) ? 12 : 6), hay = vm.some(([, v]) => v);
+      return `<h4>Cobrado por mes ${db.enModoReal() ? '' : '<small>meses anteriores de ejemplo</small>'}</h4>
+        ${hay ? graficaMeses(vm) : vacioCaja(I.grafica, 'Todavía no hay pagos registrados', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}`;
+    }
+    case 'canales': {
+      const tope = Math.max(...T.canales.map(c => c.chats), 1), total = T.canales.reduce((t, c) => t + c.chats, 0) || 1;
+      return `<h4>Tus canales <small>${nombreP}</small></h4>
+        ${T.canales.length ? `<ul class="rep-can">${T.canales.map(c => `<li>${marcaCanal({ id: c.canal, ...db.CANALES[c.canal] })}<span class="rep-can__nombre">${esc(c.nombre)}</span>
+            <span class="rep-or__barra"><i style="--v:${(c.chats / tope).toFixed(2)}"></i></span>
+            <span class="rep-or__num"><b>${c.chats}</b> <small>${Math.round(c.chats / total * 100)}%</small></span>
+            <span class="rep-or__dinero">${c.cobrado ? dinero(c.cobrado) : '—'}</span></li>`).join('')}</ul>
+          <p class="nota">Chats con mensajes en el periodo y lo que cobraste a esos clientes.</p>`
+          : vacioCaja(I.chat, 'Sin chats en ' + nombreP, 'Cuando te escriban por WhatsApp, tu página, Telegram o correo, aquí verás qué canal trae más clientes.')}`;
+    }
+    case 'horas': {
+      const tope = Math.max(...T.horas, 1), total = T.horas.reduce((a, b) => a + b, 0);
+      const pico = T.horas.indexOf(Math.max(...T.horas));
+      return `<h4>¿A qué hora te escriben? <small>${nombreP}</small></h4>
+        ${total ? `<div class="horas" role="img" aria-label="Mensajes de clientes por hora; la hora con más es ${pico}:00">${T.horas.map((n, h) => `<i class="${h === pico ? 'pico' : ''}" style="--h:${Math.max(n / tope * 100, n ? 6 : 2).toFixed(0)}%" title="${h}:00 – ${n} ${n === 1 ? 'mensaje' : 'mensajes'}"></i>`).join('')}</div>
+          <div class="horas__etq"><span>12 a. m.</span><span>6 a. m.</span><span>12 p. m.</span><span>6 p. m.</span><span>11 p. m.</span></div>
+          <p class="nota">La barra verde es la hora con más mensajes. Fuera de tu horario, deja el bot encendido.</p>`
+          : vacioCaja(I.reloj, 'Sin mensajes en ' + nombreP, 'Aquí verás a qué horas te escriben más tus clientes.')}`;
+    }
+    case 'origenes': {
+      const topeO = Math.max(...R.origenes.map(o => o.clientes), 1), totalO = R.origenes.reduce((s, o) => s + o.clientes, 0) || 1;
+      const filas = R.origenes.map(o => `<li><span class="rep-or__nombre">${esc(o.origen)}</span><span class="rep-or__barra"><i style="--v:${(o.clientes / topeO).toFixed(2)}"></i></span>
+          <span class="rep-or__num"><b>${o.clientes}</b> <small>${Math.round(o.clientes / totalO * 100)}%</small></span><span class="rep-or__dinero">${o.cobrado ? dinero(o.cobrado) : '—'}</span></li>`).join('');
+      return `<h4>¿De dónde vienen tus clientes? <small>${plural(R.clientesNuevos, 'cliente nuevo', 'clientes nuevos')} · ${nombreP}</small></h4>
+        ${filas ? `<ul class="rep-or"><li class="rep-or__cab"><span>Origen</span><span></span><span>Clientes</span><span>Cobrado</span></li>${filas}</ul>`
+          : vacioCaja(I.crm, 'Sin clientes nuevos en ' + nombreP, 'Cuando agregues clientes (o te escriban), aquí verás de dónde llegan y cuánto te dejan.')}`;
+    }
+    case 'etapas': {
+      const topeE = Math.max(...R.etapas.map(e => e.cantidad), 1);
+      return `<h4>Cotizaciones por etapa <small>ahora</small></h4>
+        ${R.etapas.some(e => e.cantidad) ? `<ul class="rep-et">${R.etapas.map(e => `<li><span><span class="punto punto--${e.id}"></span>${e.nombre}</span><span class="rep-et__barra"><i style="--v:${(e.cantidad / topeE).toFixed(2)}"></i></span><b>${e.cantidad}</b><span class="tenue">${dinero(e.monto)}</span></li>`).join('')}</ul>`
+          : vacioCaja(I.factura, 'Sin cotizaciones', 'Crea tu primera cotización y aquí verás cuántas tienes en cada etapa y por cuánto.')}`;
+    }
+    case 'mejores': {
+      const filas = R.mejores.map((m, j) => `<li><span class="rep-pos">${j + 1}</span><span class="mini-av">${esc(iniciales(m.cliente.nombre))}</span><span class="crece"><b>${esc(m.cliente.nombre)}</b><small>${esc(m.cliente.origen || '')}</small></span><b>${dinero(m.total)}</b></li>`).join('');
+      return `<h4>Mejores clientes <small>${nombreP}</small></h4>${filas ? `<ul class="lista-simple rep-mejores">${filas}</ul>` : vacioCaja(I.estrella, 'Todavía sin pagos', 'Aquí aparecen los clientes que más te han pagado en el periodo.')}`;
+    }
+  }
+  return '';
+}
+
+V.reportes = () => {
+  const R = db.reporte(periodoReporte), T = db.tablero(periodoReporte);
+  const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
+  const tab = leerTablero(), ed = editandoTablero;
+  const visibles = tab.orden.filter(id => !tab.ocultas.includes(id));
+  const tarjeta = id => {
+    const t = TARJETAS[id], esKpi = t.tam === 1 && id !== 'consejos';
+    const ctl = ed ? `<div class="tj__ctl" role="group" aria-label="Mover u ocultar ${esc(t.nombre)}"><span class="tj__asa" title="Arrastra para mover" aria-hidden="true">⠿</span>
+        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">↑</button>
+        <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">↓</button>
+        <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">✕</button></div>` : '';
+    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}</section>`;
+  };
+  const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
+  const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar tarjetas <small>Toca una para ponerla en tu tablero · arrastra las de abajo para ordenarlas</small></h4>
+      ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
+        : '<p class="nota">Ya tienes todas las tarjetas en tu tablero.</p>'}
+      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver al tablero de siempre</button></div></section>` : '';
+  return `<div class="cab-vista"><div><h1>Reportes</h1><p>Tu tablero: elige qué ver y en qué orden. Todo sale de lo que registras en Enlaza.</p></div>
+      <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
+        <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
+    ${bandeja}
+    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${visibles.map(tarjeta).join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>`;
+};
+
+/** Botones del tablero: personalizar, mover (arrastrando o con ↑ ↓), quitar, agregar y volver al de siempre. */
+function enlazarTablero() {
+  const raiz = $('#rtab'); if (!raiz) return;
+  const cambiar = fn => { const t = leerTablero(); fn(t); guardarTablero(t); render(); };
+  $('#tab-personalizar')?.addEventListener('click', () => { editandoTablero = !editandoTablero; render(); });
+  $('#tab-restablecer')?.addEventListener('click', () => { guardarTablero(structuredClone(TABLERO_INICIAL)); render(); aviso('Tablero como al principio'); });
+  $$('[data-tj-ocultar]').forEach(b => b.addEventListener('click', () => cambiar(t => { t.ocultas.push(b.dataset.tjOcultar); })));
+  $$('[data-tj-mostrar]').forEach(b => b.addEventListener('click', () => cambiar(t => {
+    const id = b.dataset.tjMostrar; t.ocultas = t.ocultas.filter(x => x !== id);
+    t.orden = [...t.orden.filter(x => x !== id), id];   // aparece al final
+  })));
+  $$('[data-tj-mover]').forEach(b => b.addEventListener('click', () => cambiar(t => {
+    const vis = t.orden.filter(x => !t.ocultas.includes(x)), id = b.dataset.tjMover, k = vis.indexOf(id), otro = vis[k + Number(b.dataset.dir)];
+    if (!otro) return;
+    const a = t.orden.indexOf(id), z = t.orden.indexOf(otro); [t.orden[a], t.orden[z]] = [t.orden[z], t.orden[a]];
+  })));
+  if (!editandoTablero) return;
+  // arrastrar: al soltar sobre otra tarjeta, la arrastrada queda en su lugar
+  let arrastrada = null;
+  raiz.querySelectorAll('[data-tarjeta]').forEach(el => {
+    el.addEventListener('dragstart', e => { arrastrada = el.dataset.tarjeta; el.classList.add('tj--arrastrando'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', arrastrada); } catch { /* algunos navegadores */ } });
+    el.addEventListener('dragend', () => { el.classList.remove('tj--arrastrando'); raiz.querySelectorAll('.tj--sobre').forEach(x => x.classList.remove('tj--sobre')); });
+    el.addEventListener('dragover', e => { if (!arrastrada || arrastrada === el.dataset.tarjeta) return; e.preventDefault(); el.classList.add('tj--sobre'); });
+    el.addEventListener('dragleave', () => el.classList.remove('tj--sobre'));
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      const destino = el.dataset.tarjeta; if (!arrastrada || arrastrada === destino) return;
+      cambiar(t => { t.orden = t.orden.filter(x => x !== arrastrada); t.orden.splice(t.orden.indexOf(destino), 0, arrastrada); });
+    });
+  });
+}
 
 V.automatizaciones = () => {
   const N = db.negocio(), real = db.enModoReal();
@@ -1861,6 +1980,7 @@ function enlazar(vista) {
   $$('[data-confirmar]').forEach(b => b.addEventListener('click', () => confirmarPagoUI(b.dataset.confirmar, b)));
   $$('[data-no-corresponde]').forEach(b => b.addEventListener('click', () => noCorrespondeUI(b.dataset.noCorresponde)));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
+  enlazarTablero();
   // Cobros («Recordar») y tablero de Cotizaciones («Enviar», «Seguir»): salen desde la plataforma, como desde el chat
   $$('[data-recordar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.recordar, { recordar: true }); }));
   $$('[data-seguir]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('seguimiento', b.dataset.seguir); }));

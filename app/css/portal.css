@@ -1924,3 +1924,59 @@ body.chat-suelto { background: #eef0ea; }
 .canal-aj__dir:focus-within { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
 .canal-aj__dir input { flex: 1; min-width: 0; padding: 10px 4px 10px 12px; border: 0; background: none; outline: 0; font: 600 .95rem/1.2 inherit; color: var(--tinta); text-align: right; }
 .canal-aj__dir span { flex: none; padding: 10px 12px 10px 0; color: var(--gris); font-size: .92rem; }
+
+/* ===== Reportes: tablero personalizable (dic 2026) ===== */
+.tab-acc { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.rtab { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.tj { position: relative; min-width: 0; }
+.tj--1 { grid-column: span 1; }
+.tj--2 { grid-column: span 2; }
+.tj--4 { grid-column: 1 / -1; }
+.tj.kpi > span { display: block; margin-top: 4px; color: var(--gris); font-size: .8rem; }
+.rtab--editando .tj { outline: 1.5px dashed var(--linea-2); outline-offset: 3px; cursor: grab; }
+.rtab--editando .tj a { pointer-events: none; }
+.tj__ctl { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2), 0 6px 16px -8px rgba(18, 25, 22, .3); }
+.tj__ctl .icono-btn { width: 28px; height: 28px; font-size: 14px; }
+.tj__asa { padding: 0 6px; color: var(--gris); cursor: grab; user-select: none; }
+.tj--arrastrando { opacity: .45; }
+.tj--sobre { outline: 2px solid var(--esmeralda) !important; }
+.tab-agregar { margin-bottom: 16px; }
+.tab-agregar__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+.tab-agregar__op { display: grid; gap: 2px; padding: 12px 14px; border: 1px dashed var(--linea-2); border-radius: 12px; background: var(--fondo); font: inherit; text-align: left; color: var(--tinta); cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.tab-agregar__op:hover { border-color: var(--esmeralda); background: var(--menta-s); transform: translateY(-1px); }
+.tab-agregar__op small { color: var(--gris); font-size: .78rem; }
+
+/* consejos */
+.consejos { display: grid; gap: 8px; margin-top: 12px; list-style: none; padding: 0; }
+.consejo { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fondo); }
+.consejo p { margin: 0; font-size: .9rem; color: var(--tinta-2); }
+.consejo__ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; }
+.consejo__ico svg { width: 18px; height: 18px; }
+.consejo--rojo .consejo__ico { background: #fdecea; color: #b42318; }
+.consejo--ambar .consejo__ico { background: #fdf3dc; color: #8a5a0a; }
+.consejo--verde .consejo__ico { background: var(--menta-s); color: var(--esmeralda); }
+.consejo--azul .consejo__ico { background: #e8f0fd; color: #2459b5; }
+
+/* canales y horas */
+.rep-can { display: grid; gap: 2px; list-style: none; padding: 0; margin-top: 10px; }
+.rep-can li { display: grid; grid-template-columns: 26px minmax(70px, 1fr) minmax(50px, 1.2fr) 70px 70px; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--linea); font-size: .84rem; }
+.rep-can li:first-child { border-top: 0; }
+.rep-can .canal-marca { position: static; width: 24px; height: 24px; }
+.rep-can__nombre { font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.horas { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 3px; height: 130px; margin-top: 14px; }
+.horas i { display: block; height: var(--h); border-radius: 4px 4px 2px 2px; background: #cfe9da; transition: height .4s; }
+.horas i.pico { background: var(--esmeralda); }
+.horas__etq { display: flex; justify-content: space-between; margin-top: 6px; color: var(--gris); font-size: .72rem; }
+
+@media (max-width: 1000px) {
+  .rtab { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tj--2 { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .tab-acc { justify-content: flex-start; }
+  .consejo { grid-template-columns: 30px minmax(0, 1fr); }
+  .consejo .btn { grid-column: 2; justify-self: start; }
+  .rep-can li { grid-template-columns: 24px minmax(60px, 1fr) 60px 60px; }
+  .rep-can li .rep-or__barra { display: none; }
+}
+

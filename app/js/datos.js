@@ -1140,6 +1140,92 @@ export function reporte(periodo = 'mes') {
   };
 }
 
+/* ---------- tablero: lo que se calcula de las conversaciones (canales, rapidez, horas) y los consejos ---------- */
+/** Minutos entre dos fechas ISO. */
+const minutosEntre = (a, b) => (new Date(b) - new Date(a)) / 6e4;
+/** El texto de un tiempo en minutos: «8 min», «1 h 20 min», «2 días». */
+export function duracionTexto(min) {
+  if (min == null) return '—';
+  if (min < 1) return '< 1 min';
+  if (min < 60) return `${Math.round(min)} min`;
+  if (min < 48 * 60) { const h = Math.floor(min / 60), m = Math.round(min % 60); return m ? `${h} h ${m} min` : `${h} h`; }
+  return `${Math.round(min / 1440)} días`;
+}
+/**
+ * Lo que el tablero necesita además de reporte(): por canal (chats nuevos, mensajes y cobrado), qué tan rápido se
+ * responde (la mediana del primer «out» después de un «in» del cliente, lo conteste el bot o una persona) y a qué
+ * horas escriben los clientes. Todo con lo que hay en las conversaciones del periodo.
+ */
+export function tablero(periodo = 'mes') {
+  const desde = desdePeriodo(periodo).toISOString();
+  const canales = {};
+  const fila = k => (canales[k] ??= { canal: k, nombre: CANALES[k]?.nombre ?? k, chats: 0, mensajes: 0, clientes: new Set(), cobrado: 0 });
+  const esperas = [], esperasPersona = [], horas = Array(24).fill(0), dias = Array(7).fill(0);
+  let sinRespuesta = 0;
+  for (const c of D.conversaciones) {
+    const k = canalDe(c), f = fila(k);
+    const ms = c.mensajes.filter(m => (m.fecha || '') >= desde);
+    if (!ms.length) continue;
+    f.chats++; f.mensajes += ms.length; f.clientes.add(c.contacto_id);
+    let espera = null, esperaPersona = null;
+    for (const m of [...c.mensajes].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+      if (m.dir === 'in' && m.origen !== 'sistema') {
+        if (m.fecha >= desde) { const d = new Date(m.fecha); horas[d.getHours()]++; dias[d.getDay()]++; }
+        espera ??= m.fecha; esperaPersona ??= m.fecha;
+      } else if (m.dir === 'out') {
+        if (espera && m.fecha >= desde) esperas.push(minutosEntre(espera, m.fecha));
+        espera = null;
+        if (m.origen !== 'bot' && m.origen !== 'automatizacion') {
+          if (esperaPersona && m.fecha >= desde) esperasPersona.push(minutosEntre(esperaPersona, m.fecha));
+          esperaPersona = null;
+        }
+      }
+    }
+    if (espera && espera >= desde) sinRespuesta++;
+  }
+  // lo cobrado por el canal del cliente (su chat más reciente)
+  const canalCliente = {};
+  for (const c of D.conversaciones) canalCliente[c.contacto_id] ??= canalDe(c);
+  for (const cb of D.cobros) if (cb.estado === 'pagado' && (cb.pagado_el || '') >= desde && canalCliente[cb.contacto_id]) fila(canalCliente[cb.contacto_id]).cobrado += cb.monto;
+  const mediana = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), k = Math.floor(s.length / 2); return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+  const lista = Object.values(canales).filter(f => f.chats || f.cobrado).map(f => ({ ...f, clientes: f.clientes.size })).sort((a, b) => b.chats - a.chats);
+  return {
+    canales: lista, horas, dias, sinRespuesta,
+    respuesta: mediana(esperas), respuestaPersona: mediana(esperasPersona), respondidos: esperas.length,
+  };
+}
+
+/**
+ * Consejos para decidir: frases cortas con un número y qué hacer, a partir del reporte y del tablero.
+ * Cada uno: { tono: 'rojo' | 'ambar' | 'verde' | 'azul', texto, accion: [texto, href] }. Los más urgentes primero.
+ */
+export function consejos(periodo = 'mes') {
+  const R = reporte(periodo), T = tablero(periodo), S = resumen(), sal = [];
+  const plata = n => '$' + Math.round(n).toLocaleString('es-PA');
+  if (S.vencidos.length) sal.push({ tono: 'rojo', texto: `Tienes ${plata(S.vencidos.reduce((t, cb) => t + cb.monto, 0))} vencido en ${S.vencidos.length} ${S.vencidos.length === 1 ? 'cobro' : 'cobros'}. Mándales un recordatorio hoy.`, accion: ['Ver cobros', '#/cobros'] });
+  if (S.porConfirmar) sal.push({ tono: 'ambar', texto: `${S.porConfirmar} ${S.porConfirmar === 1 ? 'cliente dice que ya pagó' : 'clientes dicen que ya pagaron'}: confirma los comprobantes para no dejarlos esperando.`, accion: ['Confirmar', '#/cobros'] });
+  if (T.sinRespuesta) sal.push({ tono: 'ambar', texto: `${T.sinRespuesta} ${T.sinRespuesta === 1 ? 'chat espera' : 'chats esperan'} respuesta. Cada hora que pasa baja la probabilidad de venta.`, accion: ['Responder', '#/conversaciones'] });
+  if (S.porSeguir) sal.push({ tono: 'ambar', texto: `${S.porSeguir} ${S.porSeguir === 1 ? 'cotización lleva' : 'cotizaciones llevan'} días sin respuesta del cliente. Un mensaje de seguimiento suele cerrar la venta.`, accion: ['Ver cotizaciones', '#/cotizaciones'] });
+  if (T.respuestaPersona != null && T.respuestaPersona > 60) sal.push({ tono: 'azul', texto: `Una persona de tu equipo tarda ${duracionTexto(T.respuestaPersona)} en contestar (mediana). Si el bot atiende lo de siempre, tú respondes solo lo importante.`, accion: ['Revisar el bot', '#/bot'] });
+  const top = T.canales[0], totalChats = T.canales.reduce((t, c) => t + c.chats, 0);
+  if (top && totalChats >= 5 && T.canales.length > 1) sal.push({ tono: 'verde', texto: `${top.nombre} trae el ${Math.round(top.chats / totalChats * 100)}% de tus chats. Ponlo visible en tu página, tus redes y tus tarjetas.`, accion: ['Ver canales', '#/ajustes'] });
+  const totalHoras = T.horas.reduce((a, b) => a + b, 0);
+  if (totalHoras >= 10) {
+    let mejor = 0; for (let h = 0; h < 24; h++) if (T.horas[h] + T.horas[(h + 1) % 24] > T.horas[mejor] + T.horas[(mejor + 1) % 24]) mejor = h;
+    const fuera = mejor < 8 || mejor >= 18;
+    sal.push({ tono: 'azul', texto: `Tus clientes escriben más entre las ${horaTexto(mejor)} y las ${horaTexto((mejor + 2) % 24)}${fuera ? ': es fuera de horario, deja el bot encendido para no perderlos.' : ': ten a alguien atento a esa hora.'}`, accion: fuera ? ['Ver el bot', '#/bot'] : null });
+  }
+  if (R.tasa != null && R.ganadas + R.perdidas >= 4) sal.push(R.tasa >= 50
+    ? { tono: 'verde', texto: `Cierras el ${R.tasa}% de tus cotizaciones. ¡Bien! Manda más cotizaciones: es tu mejor palanca.`, accion: ['Nueva cotización', '#/cotizaciones'] }
+    : { tono: 'ambar', texto: `Cierras el ${R.tasa}% de tus cotizaciones. Responder en menos de 1 hora y dar seguimiento a los 2 días suele subirlo.`, accion: ['Ver cotizaciones', '#/cotizaciones'] });
+  if (!sal.length) sal.push({ tono: 'verde', texto: 'Todo al día: no hay cobros vencidos, chats esperando ni cotizaciones olvidadas.', accion: null });
+  return sal;
+}
+const horaTexto = h => { const p = h < 12 ? 'a. m.' : 'p. m.', x = h % 12 || 12; return `${x}:00 ${p}`; };
+
+/** La clave para guardar el tablero de esta persona en este negocio (en la demostración, una sola). */
+export const claveTablero = () => modo === 'real' ? `enlaza-tablero:${nid()}:${usuario?.id ?? ''}` : 'enlaza-tablero:demo';
+
 /** Lo cobrado mes a mes (los últimos `n` meses). Solo pagos registrados: nada de ejemplo en un negocio real. */
 export function ventasPorMes(n = 6) {
   const meses = [];
