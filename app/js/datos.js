@@ -672,16 +672,58 @@ async function cargarReal() {
 }
 
 // ---------- tiempo real: cuando entra un mensaje (o algo nuevo en la actividad) se recarga solo ----------
-let canal = null, alCambiar = () => {}, recarga = 0;
+// La conexión en vivo se puede caer (pestaña en segundo plano, la computadora se duerme, se va el internet). Por eso:
+//   • si el canal se cae, se vuelve a conectar solo;
+//   • al volver a la pestaña o al volver el internet, se revisa si llegó algo mientras tanto;
+//   • y cada 30 s (con la pestaña a la vista) se pregunta, con una consulta mínima, cuál es el último mensaje: si hay
+//     uno nuevo que el canal no avisó, se recarga. Así nunca hace falta recargar la página para ver lo que llegó.
+let canal = null, alCambiar = () => {}, recarga = 0, reintento = 0, vigia = 0, ultimoVisto = '', escuchando = false;
 export function cuandoCambie(fn) { alCambiar = fn; }
+const recargar = () => {
+  clearTimeout(recarga);
+  recarga = setTimeout(async () => { if (modo === 'real' && (await cargarReal()) === true) alCambiar(); }, 400);
+};
+/** El último mensaje del negocio (fecha e id): si cambió desde la última vez, recarga. */
+async function revisarNuevos() {
+  if (modo !== 'real' || !sb || document.visibilityState !== 'visible') return;
+  const { data, error } = await sb.from('mensajes').select('id, fecha').eq('negocio_id', nid()).order('fecha', { ascending: false }).limit(1).maybeSingle();
+  if (error || !data) return;
+  const marca = `${data.fecha}|${data.id}`;
+  if (ultimoVisto && marca !== ultimoVisto) recargar();
+  ultimoVisto = marca;
+}
+function conectarCanal() {
+  if (modo !== 'real') return;
+  if (canal) { sb.removeChannel(canal); canal = null; }
+  const filtro = { schema: 'public', filter: `negocio_id=eq.${nid()}` };
+  const este = sb.channel('negocio-' + nid() + '-' + Date.now());
+  canal = este;
+  este
+    .on('postgres_changes', { event: '*', table: 'mensajes', ...filtro }, () => { recargar(); revisarNuevos(); })
+    .on('postgres_changes', { event: 'INSERT', table: 'actividad', ...filtro }, recargar)
+    .subscribe(estado => {
+      if (canal !== este) return;   // un canal viejo que se cerró a propósito al cambiarlo por uno nuevo
+      if (estado === 'SUBSCRIBED') return;
+      // se cayó: otra vez en unos segundos (cada vez un poco más, hasta 30 s) y, al volver, se revisa lo que llegó
+      if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(estado) && modo === 'real') {
+        clearTimeout(reintento);
+        reintento = setTimeout(() => { conectarCanal(); revisarNuevos(); }, Math.min(30000, 2000 + Math.random() * 3000));
+      }
+    });
+}
 function escucharCambios() {
   if (canal || modo !== 'real') return;
-  const filtro = { schema: 'public', filter: `negocio_id=eq.${nid()}` };
-  const recargar = () => { clearTimeout(recarga); recarga = setTimeout(async () => { if (modo === 'real' && (await cargarReal()) === true) alCambiar(); }, 400); };
-  canal = sb.channel('negocio-' + nid())
-    .on('postgres_changes', { event: '*', table: 'mensajes', ...filtro }, recargar)
-    .on('postgres_changes', { event: 'INSERT', table: 'actividad', ...filtro }, recargar)
-    .subscribe();
+  conectarCanal();
+  revisarNuevos();
+  clearInterval(vigia);
+  vigia = setInterval(revisarNuevos, 30000);
+  if (escuchando) return;   // los avisos de la pestaña se ponen una sola vez
+  escuchando = true;
+  // al volver a la pestaña o al volver el internet: lo que llegó mientras tanto, y el canal de nuevo si se cayó
+  const alVolver = () => { if (document.visibilityState === 'visible' && modo === 'real') { revisarNuevos(); if (!canal || ['closed', 'errored'].includes(canal.state)) conectarCanal(); } };
+  document.addEventListener('visibilitychange', alVolver);
+  addEventListener('online', alVolver);
+  addEventListener('focus', alVolver);
 }
 
 /** Un chat cuyos mensajes no entraron en la carga: trae sus últimos 200 al abrirlo. Devuelve true si trajo algo. */
@@ -721,6 +763,8 @@ export function prueba() {
 export const DIAS_PRUEBA = 3;
 /** ¿Puede usar el bot con IA? (no en el plan Inicial) */
 export const permiteIA = () => D?.negocio?.plan !== 'inicial';
+/** El correo del negocio: en la prueba y en el plan Acompañado (y en los negocios de antes). Igual que en el servidor. */
+export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['prueba', 'acompanado', 'activo'].includes(p); };
 
 /**
  * Probar el bot con IA desde el celular de prueba, con lo que el dueño está escribiendo (aunque no lo guardó).

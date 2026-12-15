@@ -31,11 +31,11 @@ def rehacer_canales(html):
       + grande(web, "Chat de tu página web", "Una burbuja de chat en tu sitio, conectada a la misma bandeja.",
                ["Pegas una sola línea en tu página.", "El bot contesta al instante, a cualquier hora.", "Los mensajes llegan junto a tus chats de WhatsApp."], "cn-grande--web")
       + '</div>'
-      '<div class="cn__pronto"><div class="cn__pronto-cab"><span class="cn__pronto-tag">Próximamente</span><p>Más canales, en la misma bandeja y con el mismo bot.</p></div><ul>'
-      + chico(ig, "Instagram", "Mensajes directos")
-      + chico(fb, "Messenger", "Tu página de Facebook")
-      + chico(tg, "Telegram", "Tu bot de Telegram")
-      + chico(co, "Correo", "Como un chat más")
+      '<div class="cn__pronto"><div class="cn__pronto-cab"><span class="cn__pronto-tag">Más canales</span><p>En la misma bandeja y con el mismo bot.</p></div><ul>'
+      + chico(ig, "Instagram", "Próximamente")
+      + chico(fb, "Messenger", "Próximamente")
+      + chico(tg, "Telegram", "Próximamente")
+      + chico(co, "Correo del negocio", "Disponible · plan Acompañado")
       + '</ul></div></div>')
     return html[:a] + nuevo + html[b:]
 
@@ -386,6 +386,9 @@ def vivo_extra(html):
         if html.count(v) == 1:
             t = v.split('>')[1].strip().rstrip('<').split('</a')[0].strip()
             html = html.replace(v, v.replace('class="btn btn--v"', 'class="btn btn--v btn--real" data-real').replace('>' + v.split('>')[1], '><span>' + t + '</span>' + (' ' if v.endswith(' ') else '</a>'), 1))
+    plan = '<li>Todo lo de Negocio</li><li>Te dejamos todo armado: bot, textos y cobros</li>'
+    assert html.count(plan) == 1, html.count(plan)
+    html = html.replace(plan, '<li>Todo lo de Negocio</li><li>Correo del negocio como chat</li><li>Te dejamos todo armado: bot, textos y cobros</li>')
     html = html.replace("</style>", CSS_VIVO + "</style>", 1)
     html = html.replace("</body>", JS_VIVO, 1)
     return html

@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=4';
-import * as db from './datos.js?v=44';
+import * as db from './datos.js?v=46';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=12';
 
@@ -128,7 +128,7 @@ const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}
 
 // ---------------------------------------------------------------- prueba gratis
 const WA_ENLAZA = '50765523134';
-const PLANES = [['Inicial', 19, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', 35, 'Todo lo del Inicial, bot con IA y recordatorios automáticos'], ['Acompañado', 59, 'Todo lo del Negocio y te dejamos todo armado']];
+const PLANES = [['Inicial', 19, 'Bandeja, bot con menú, cotizaciones y cobros'], ['Negocio', 35, 'Todo lo del Inicial, bot con IA y recordatorios automáticos'], ['Acompañado', 59, 'Todo lo del Negocio, el correo del negocio y te dejamos todo armado']];
 const elegirPlan = plan => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola Enlaza Studio, quiero ${plan ? `el plan ${plan}` : 'elegir un plan'} para ${db.negocio().nombre}.`)}`;
 /** Aviso arriba del panel mientras dura la prueba (o mientras espera que conecte WhatsApp). */
 function bandaPrueba() {
@@ -1006,6 +1006,7 @@ function estadoCanal(id) {
   }
   if (id === 'correo') {
     const c = db.canalNegocio('correo');
+    if (!db.permiteCorreo()) return { pill: ['Plan Acompañado', 'pronto'], detalle: 'Tus clientes te escriben a tu correo y lo respondes aquí.', boton: ['Ver cómo', 'suave'] };
     if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu dirección está lista.', boton: ['Administrar', 'suave'] };
     return { pill: [c ? 'Apagado' : 'Sin conectar', ''], detalle: c ? 'Los correos no llegan a Conversaciones.' : DESC_CANAL[id], boton: [c ? 'Encender' : 'Conectar', 'verde'] };
   }
@@ -1123,6 +1124,11 @@ const usuarioCorreo = nombre => String(nombre || '').normalize('NFD').replace(/[
 /** Lo que va en la ventana de Correo: crear la dirección del negocio, o la dirección con cómo usarla. */
 function contenidoCorreo() {
   const real = db.enModoReal(), N = db.negocio(), c = db.canalNegocio('correo');
+  if (!db.permiteCorreo()) {
+    return `<p>Con el correo del negocio, lo que tus clientes te escriben por correo llega a Conversaciones como un chat más, y lo respondes desde aquí. Al cliente le llega un correo normal, en la misma conversación.</p>
+      <p class="canal-aj__paso"><b>Está en el plan Acompañado ($59 al mes).</b> Incluye todo lo del plan Negocio, tu dirección de correo en Enlaza y te dejamos todo armado.</p>
+      <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/50765523134?text=${encodeURIComponent('Hola, quiero pasar al plan Acompañado para tener el correo del negocio en Enlaza.')}">${I.wa} Quiero el plan Acompañado</a></div>`;
+  }
   const nota = real ? '<p class="nota" id="nota-correo" role="status"></p>' : '<p class="nota">En la demostración no se crea una dirección real. Crea tu cuenta para tener la tuya.</p>';
   const usuario = c?.nombre?.split('@')[0] || usuarioCorreo(N.nombre) || 'minegocio';
   const formulario = (boton, ayuda) => `<form id="form-correo" class="canal-aj__correo">
