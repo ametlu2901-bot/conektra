@@ -30,4 +30,45 @@
     document.addEventListener('click', function (e) { if (entrar.open && !entrar.contains(e.target)) entrar.open = false; });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && entrar.open) { entrar.open = false; entrar.querySelector('summary').focus(); } });
   }
+  // el teléfono del bot con IA: conversaciones que pasan solas mientras se ve
+  var hiloIA = document.getElementById('hilo-ia'), campoIA = document.getElementById('campo-ia');
+  if (hiloIA && campoIA) {
+    var CHARLA = [
+      ['buenas tienen pan sin gluten?? y hasta q hora abren hoy', 'Hola 😊 Sí, los viernes y sábados hacemos pan sin gluten ($3.50). Hoy abrimos hasta las 7:00 p. m.'],
+      ['necesito un pastel para 30 personas el sabado, cuanto sale', 'Un pastel para 30 personas sale en $85. ¿De qué sabor lo quieres? Te mando la cotización para que la apruebes.'],
+      ['aceptan yappy?', '¡Sí! Aceptamos Yappy, transferencia y efectivo.'],
+      ['quiero hablar con alguien xfa', 'Claro, ya le aviso al equipo. En un momento te escribe una persona.']
+    ];
+    var n = 0, reloj = null, corriendo = false, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var burbuja = function (t, cls) {
+      var d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = t;
+      var h = document.createElement('small'); h.textContent = '9:41'; d.appendChild(h); hiloIA.appendChild(d);
+      while (hiloIA.children.length > 6) hiloIA.removeChild(hiloIA.firstChild);
+      return d;
+    };
+    var vuelta = function () {
+      if (!corriendo) return;
+      var par = CHARLA[n % CHARLA.length]; n++;
+      var k = 0; campoIA.textContent = ''; campoIA.classList.add('activo');
+      var paso = function () {
+        if (!corriendo) return;
+        campoIA.textContent = par[0].slice(0, ++k);
+        if (k < par[0].length) { reloj = setTimeout(paso, 28); return; }
+        reloj = setTimeout(function () {
+          campoIA.textContent = 'Mensaje'; campoIA.classList.remove('activo'); burbuja(par[0], 'm--in');
+          var e = burbuja('escribiendo…', 'm--out m--esc');
+          reloj = setTimeout(function () { e.remove(); burbuja(par[1], 'm--out m--ia'); reloj = setTimeout(vuelta, 2600); }, 1100);
+        }, 450);
+      };
+      paso();
+    };
+    burbuja(CHARLA[2][0], 'm--in'); burbuja(CHARLA[2][1], 'm--out m--ia'); campoIA.textContent = 'Mensaje';
+    if (!quieto && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        var ve = es[0].isIntersecting;
+        if (ve && !corriendo) { corriendo = true; reloj = setTimeout(vuelta, 700); }
+        if (!ve && corriendo) { corriendo = false; clearTimeout(reloj); campoIA.textContent = 'Mensaje'; campoIA.classList.remove('activo'); }
+      }, { threshold: .35 }).observe(hiloIA);
+    }
+  }
 })();

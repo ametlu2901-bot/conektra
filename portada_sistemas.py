@@ -276,6 +276,59 @@ def aplicar(html):
     i = html.index('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     j = i + len('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     html = html[:j] + ITEM_MENU + html[j:]
+    # el bot: dos cosas separadas — el programable (menú que armas tú) y el de IA (entiende y conversa)
+    i = html.index('<section class="w sec" id="ia">')
+    f = html.index('</section>', i)
+    sec = html[i:f]
+    t0 = sec.index('<div class="tel"')
+    tel = sec[t0:sec.index('<div class="modo"', t0)] + '</div>'
+    tel_ia = (tel.replace('id="hilo"', 'id="hilo-ia"').replace('id="ops"', 'id="ops-ia"').replace('id="campo"', 'id="campo-ia"')
+                 .replace('aria-label="Ejemplo de conversación con el bot de una panadería"', 'aria-label="Ejemplo: el bot con IA contestando a clientes de una panadería"'))
+    ok = '<i aria-hidden="true">✓</i>'
+    sec_nueva = f"""<section class="w sec" id="ia">
+    <div class="ia bots2">
+      <div class="sec__cab">
+        <span class="etiqueta etiqueta--vio">Enlaza canales · dos bots</span>
+        <h2>Dos bots distintos. Usa el que va con tu negocio</h2>
+        <p>Uno sigue el menú que tú armas; el otro entiende lo que escribe el cliente y conversa. Puedes empezar con el programable y sumar el de IA cuando lo necesites.</p>
+      </div>
+      <article class="bot2 bot2--prog">
+        <div class="bot2__txt">
+          <span class="bot2__tag"><b>Bot programable</b><small>Todos los planes</small></span>
+          <h3>Tú decides cada respuesta</h3>
+          <p>Armas un menú con opciones y escribes lo que contesta cada una. El cliente toca un botón y recibe exactamente lo que tú escribiste.</p>
+          <ul>
+            <li>{ok}Menú con botones: precios, horario, pedidos…</li>
+            <li>{ok}Opciones dentro de opciones, para ordenar lo que ofreces</li>
+            <li>{ok}Manda tus formas de pago con un toque</li>
+            <li>{ok}«Hablar con alguien» te pasa el chat</li>
+          </ul>
+          <p class="bot2__va"><b>Va mejor si</b> te preguntan siempre lo mismo y quieres que conteste igual cada vez.</p>
+        </div>
+        <div class="bot2__tel">{tel}<p class="bot2__nota">Tócalo: es el menú de una panadería de ejemplo.</p></div>
+      </article>
+      <article class="bot2 bot2--ia">
+        <div class="bot2__tel">{tel_ia}<p class="bot2__nota">Así contesta mensajes escritos como los escribe la gente.</p></div>
+        <div class="bot2__txt">
+          <span class="bot2__tag"><b>Bot con IA</b><small>Planes Negocio y Acompañado</small></span>
+          <h3>Entiende y conversa como tú</h3>
+          <p>Lee lo que escribe el cliente, como lo escriba —abreviado, con faltas o sin tildes— y contesta con la información de tu negocio, a cualquier hora.</p>
+          <ul>
+            <li>{ok}Solo dice lo que le enseñas: si no sabe algo, no inventa</li>
+            <li>{ok}Aprende de tus documentos: menú, catálogo o lista de precios</li>
+            <li>{ok}Te pasa el chat cuando el cliente pide una persona o va a comprar</li>
+            <li>{ok}3,000 respuestas al mes en Negocio y 10,000 en Acompañado</li>
+          </ul>
+          <p class="bot2__va"><b>Va mejor si</b> cada cliente pregunta distinto y quieres que suene como tú.</p>
+        </div>
+      </article>
+    </div>
+  """
+    html = html[:i] + sec_nueva + html[f:]
+    # el texto de Enlaza canales y el paquete Inicial nombran el bot programable
+    html = html.replace('<li>Un bot con menú o con IA que responde por ti</li>', '<li>Un bot programable o con IA que responde por ti</li>', 1)
+    html = html.replace('Bandeja de WhatsApp, bot con menú, cotizaciones y cobros', 'Bandeja de WhatsApp, bot programable, cotizaciones y cobros', 1)
+
     # «Entrar»: cada sistema con su propia pantalla de entrada
     menu_entrar = ('<details class="entrar-menu"><summary class="barra__entrar">Entrar <span aria-hidden="true">▾</span></summary>'
                    '<div class="entrar-menu__p">'
@@ -289,5 +342,5 @@ def aplicar(html):
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
                         '<img class="hero__screenshot" src="/img/hero-canales-chats.webp" ', 1)
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=3" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=4" defer></script>\n</head>')
     return html
