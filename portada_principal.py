@@ -260,6 +260,7 @@ def _actualizar_metadata(html):
                     "WhatsApp customer service",
                     "Web design",
                     "CRM and business automation",
+                    "Accounting software for small businesses",
                     "API integrations",
                     "Custom software",
                 ]
@@ -284,8 +285,11 @@ def aplicar(html):
         1,
     )
     html = _actualizar_metadata(html)
-    link = '<link rel="stylesheet" href="/css/portada.css?v=6">\n'
+    link = '<link rel="stylesheet" href="/css/portada.css?v=10">\n'
     html = html.replace("</head>", link + "</head>", 1)
     script = """<script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>\n"""
     html = html.replace("</body>", script + "</body>", 1)
+    # la última capa: los dos sistemas (Enlaza canales y Enlaza Cuentas) en toda la portada
+    import portada_sistemas
+    html = portada_sistemas.aplicar(html)
     return re.sub(r"[ \t]+\n", "\n", html)
