@@ -847,3 +847,23 @@ html[data-tema="claro"] .hub__datos > div { background: #fff; }
 .hub .hub__lineas { width: 220px !important; height: 480px !important; }
 .hub .canal__ico { display: grid; place-items: center; color: #fff; background: var(--g) !important; }
 .hub__c .canal__ico svg { width: 22px !important; height: 22px !important; }
+
+/* páginas propias de cada sistema (/enlaza-canales/ y /enlaza-cuentas/) */
+.hero--sistema .hero__visual { align-self: center; }
+.hero--sistema .hero-panel { display: block; }
+.sello--wa { color: #0f7a45; background: rgba(34, 211, 119, .12); border-color: rgba(34, 211, 119, .3); }
+.sello--cuentas { color: #4338ca; background: rgba(99, 102, 241, .1); border-color: rgba(99, 102, 241, .28); }
+html:not([data-tema="claro"]) .sello--wa { color: #6ee7a8; } html:not([data-tema="claro"]) .sello--cuentas { color: #c7cbff; }
+.hero__eyebrow--cuentas { color: #6d5ce7 !important; }
+.hero__title--cuentas em { background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.todo__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 40px; }
+.todo__c { padding: 20px; border-radius: 20px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .03); transition: transform .2s ease, box-shadow .2s ease; }
+html[data-tema="claro"] .todo__c { background: #fff; }
+.todo__c:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -28px rgba(79, 70, 229, .45); }
+.todo__ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #4f46e5, #8b5cf6); box-shadow: 0 10px 20px -12px rgba(99, 102, 241, .8); }
+.todo__ico svg { width: 21px; height: 21px; }
+.todo__c h3 { margin: 14px 0 6px; font-size: 16.5px; }
+.todo__c p { margin: 0; color: var(--t2); font-size: 14px; line-height: 1.5; }
+.precios-otro { margin: 26px auto 0; text-align: center; color: var(--t2); font-size: 14.5px; }
+.precios-otro a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.hero--cuentas .hero__title em { background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; }

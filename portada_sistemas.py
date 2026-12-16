@@ -369,6 +369,15 @@ def aplicar(html):
     html = html.replace('<li>Un bot con menú o con IA que responde por ti</li>', '<li>Un bot programable o con IA que responde por ti</li>', 1)
     html = html.replace('Bandeja de WhatsApp, bot con menú, cotizaciones y cobros', 'Bandeja de WhatsApp, bot programable, cotizaciones y cobros', 1)
 
+    # cada sistema tiene su propia página (paginas_sistemas.py): la portada y el menú llevan a ellas
+    html = re.sub(r'href="#producto"([^>]*>Conocer Enlaza canales)', r'href="/enlaza-canales/"\1', html, count=1)
+    html = re.sub(r'href="#precios"([^>]*>)Ver planes', r'href="/enlaza-cuentas/"\1Conocer Enlaza Cuentas', html, count=1)
+    html = html.replace('<li>Bot con menú</li>', '<li>Bot programable</li>', 1)
+    html = html.replace('href="/#cuentas"', 'href="/enlaza-cuentas/"')
+    m = re.search(r'<a class="mn__i" href="/enlaza-cuentas/">', html)
+    if m:
+        html = html[:m.start()] + ('<a class="mn__i" href="/enlaza-canales/"><span class="ico-l" aria-hidden="true">' + ICO["correo"] + '</span>'
+                                   '<span><b>Enlaza canales</b><small>WhatsApp, bot, cotizaciones y cobros</small></span></a>') + html[m.start():]
     # «Entrar»: cada sistema con su propia pantalla de entrada
     menu_entrar = ('<details class="entrar-menu"><summary class="barra__entrar">Entrar <span aria-hidden="true">▾</span></summary>'
                    '<div class="entrar-menu__p">'
