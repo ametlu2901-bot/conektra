@@ -158,6 +158,41 @@ PLANES_COMBO = f"""
     <p class="nota">El ahorro es contra pagar los dos sistemas por separado. Los mensajes que WhatsApp cobra aparte se pagan directo a Meta.</p>"""
 
 
+RAZONES = f"""<section class="w sec razones3" aria-labelledby="razones-titulo">
+    <div class="sec__cab"><h2 id="razones-titulo">Hecho para cómo trabaja tu negocio</h2><p>No es un sistema de afuera adaptado a la fuerza: lo hicimos aquí, para negocios como el tuyo.</p></div>
+    <div class="razones3__grid">
+      <article class="r3 r3--panama">
+        <span class="r3__sello"><svg class="r3__bandera" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect x="15" width="15" height="10" fill="#d21034"/><rect y="10" width="15" height="10" fill="#005293"/><path d="M7.5 2.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#005293"/><path d="M22.5 12.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#d21034"/></svg>Hecho en Panamá</span>
+        <div class="r3__flotan" aria-hidden="true">
+          <div class="r3__flota r3__flota--1"><i class="r3__flota-ic">{ICO["banco"]}</i><span><b>Yappy recibido</b><small>Hace 2 min</small></span><em>+$45.00</em></div>
+          <div class="r3__flota r3__flota--2"><i class="r3__flota-ic r3__flota-ic--vio">{ICO["itbms"]}</i><span><b>ITBMS de diciembre</b><small>Listo para declarar</small></span><em class="r3__ok">✓</em></div>
+          <div class="r3__flota r3__flota--3"><i class="r3__flota-ic">{ICO["planilla"]}</i><span><b>Planilla 1.ª quincena</b><small>CSS y ISR calculados</small></span><em class="r3__ok">✓</em></div>
+        </div>
+        <h3>Habla el idioma de tu negocio</h3>
+        <p>Yappy, ACH, el ITBMS, la planilla de la CSS y los precios en dólares ya vienen incluidos. No tienes que adaptar nada.</p>
+        <i class="r3__brillo" aria-hidden="true"></i>
+      </article>
+      <article class="r3 r3--dos">
+        <div><span class="r3__ico r3__ico--mixto">{_svg('<rect x="3.5" y="5" width="7.5" height="14" rx="2"/><rect x="13" y="5" width="7.5" height="14" rx="2"/><path d="M11 12h2"/>')}</span>
+        <h3>Crece a tu ritmo</h3>
+        <p>Empieza atendiendo mejor a tus clientes o poniendo tus cuentas en orden. Cuando quieras, sumas el otro sistema sin empezar de cero: es la misma cuenta.</p></div>
+        <div class="r3__union" aria-hidden="true"><span class="r3__pildora r3__pildora--canales"><i></i>Enlaza canales</span><b>+</b><span class="r3__pildora r3__pildora--cuentas"><i></i>Enlaza Cuentas</span></div>
+      </article>
+      <article class="r3 r3--seguro">
+        <span class="r3__ico r3__ico--vio">{_svg('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>')}</span>
+        <h3>Tu información, en buenas manos</h3>
+        <ul class="r3__sellos"><li>✓ Conexión oficial de WhatsApp, de Meta</li><li>✓ Solo tú y tu equipo ven tus datos</li><li>✓ Cada cambio queda registrado</li><li>✓ Tus datos son tuyos: los descargas cuando quieras</li></ul>
+      </article>
+      <article class="r3 r3--persona">
+        <span class="r3__ico">{_svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4" height="6" rx="1.6"/><rect x="17" y="13.5" width="4" height="6" rx="1.6"/>')}</span>
+        <h3>Personas reales detrás</h3>
+        <p>¿Una duda? Nos escribes por WhatsApp y te responde alguien de nuestro equipo, no un robot.</p>
+        <div class="r3__chat" aria-hidden="true"><span class="r3__burbuja r3__burbuja--yo">¿Cómo conecto mi correo de facturas?</span><span class="r3__burbuja">¡Claro! Te guío paso a paso 👋</span></div>
+      </article>
+    </div>
+  </section>"""
+
+
 PREGUNTAS = """<details><summary>¿Tengo que usar los dos sistemas?</summary><p>No. Usas Enlaza canales, Enlaza Cuentas o los dos, con la misma cuenta. Si los tomas juntos, en un paquete pagas menos que por separado.</p></details>
       <details><summary>¿Enlaza Cuentas reemplaza a mi contador?</summary><p>No: le facilita el trabajo. Tu contador entra con su propio acceso, ve tus libros, tus estados y tus impuestos, y cierra el mes contigo.</p></details>
       <details><summary>¿Cómo llegan mis facturas a Enlaza Cuentas?</summary><p>Las reenvías a tu correo de facturas o las subes (PDF, foto, Word o Excel). La IA las lee, las compara con lo que ya tienes y registra lo que está claro; lo dudoso queda para que lo revises.</p></details>
@@ -194,6 +229,11 @@ def aplicar(html):
             + f'<div class="precios-panel" role="tabpanel" id="precios-canales" aria-labelledby="tab-precios-canales">{canales}</div>'
             + f'<div class="precios-panel" role="tabpanel" id="precios-cuentas" aria-labelledby="tab-precios-cuentas" hidden>{PLANES_CUENTAS}</div>'
             + f'<div class="precios-panel" role="tabpanel" id="precios-combo" aria-labelledby="tab-precios-combo" hidden>{PLANES_COMBO}</div>\n  ' + html[f:])
+    # «¿Por qué Enlaza?»: razones de los dos sistemas, con el estilo nuevo
+    i = html.index("<h2>¿Por qué Enlaza?</h2>")
+    a0 = html.rindex("<section", 0, i)
+    f0 = html.index("</section>", i) + len("</section>")
+    html = html[:a0] + RAZONES + html[f0:]
     # preguntas: las de los dos sistemas, después de la primera
     i = html.index('<div class="faq">')
     f = html.index("</details>", i) + len("</details>")

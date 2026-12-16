@@ -285,7 +285,7 @@ def aplicar(html):
         1,
     )
     html = _actualizar_metadata(html)
-    link = '<link rel="stylesheet" href="/css/portada.css?v=18">\n'
+    link = '<link rel="stylesheet" href="/css/portada.css?v=21">\n'
     html = html.replace("</head>", link + "</head>", 1)
     script = """<script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>\n"""
     html = html.replace("</body>", script + "</body>", 1)

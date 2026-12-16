@@ -615,3 +615,91 @@ html[data-tema="claro"] .plan--combo-dest { background: linear-gradient(180deg, 
 .btn--combo:hover { filter: brightness(1.06); }
 @media (max-width: 560px) { .precios-tabs [role=tab] b { display: none; } }
 @media (max-width: 560px) { .precios-tabs .solo-pc { display: none; } }
+
+/* ---------- ¿Por qué Enlaza?, con los dos sistemas ---------- */
+.razones2__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+.razon2 { position: relative; overflow: hidden; padding: 24px 22px 22px; border-radius: 20px; border: 1px solid var(--linea); background: var(--sup); transition: transform .22s ease, box-shadow .22s ease; }
+html[data-tema="claro"] .razon2 { background: #fff; }
+.razon2::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #22d377, #16a35c); }
+.razon2--vio::before { background: linear-gradient(90deg, #8b5cf6, #6366f1); }
+.razon2--mixto::before { background: linear-gradient(90deg, #22d377, #8b5cf6); }
+.razon2:hover { transform: translateY(-3px); box-shadow: 0 22px 44px -32px rgba(0, 0, 0, .5); }
+.razon2 > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #22d377, #128c4a); box-shadow: 0 12px 24px -14px rgba(18, 140, 74, .8); }
+.razon2--vio > span { background: linear-gradient(135deg, #8b5cf6, #4f46e5); box-shadow: 0 12px 24px -14px rgba(99, 70, 229, .8); }
+.razon2--mixto > span { background: linear-gradient(135deg, #22d377, #8b5cf6); box-shadow: 0 12px 24px -14px rgba(60, 120, 200, .8); }
+.razon2 > span svg { width: 23px; height: 23px; }
+.razon2 h3 { margin-top: 16px; font-size: 18px; }
+.razon2 p { margin-top: 8px; color: var(--t2); font-size: 14px; line-height: 1.55; }
+@media (max-width: 1000px) { .razones2__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .razones2__grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .razon2 { transition: none; } .razon2:hover { transform: none; } }
+
+/* ---------- ¿Por qué Enlaza?, mosaico ---------- */
+.razones3__grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr; grid-template-rows: auto auto; gap: 14px; margin-top: 30px; }
+.r3 { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 26px 24px; border-radius: 22px; border: 1px solid var(--linea); background: var(--sup); transition: transform .22s ease, box-shadow .22s ease; }
+html[data-tema="claro"] .r3 { background: #fff; }
+.r3:hover { transform: translateY(-3px); box-shadow: 0 24px 48px -34px rgba(0, 0, 0, .5); }
+.r3 h3 { font-size: 20px; letter-spacing: -.01em; }
+.r3 p { color: var(--t2); font-size: 14.5px; line-height: 1.55; }
+.r3__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #22d377, #128c4a); box-shadow: 0 12px 24px -14px rgba(18, 140, 74, .85); }
+.r3__ico svg { width: 24px; height: 24px; }
+.r3__ico--vio { background: linear-gradient(135deg, #8b5cf6, #4f46e5); box-shadow: 0 12px 24px -14px rgba(99, 70, 229, .85); }
+.r3__ico--mixto { background: linear-gradient(135deg, #22d377, #8b5cf6); }
+/* la grande: Panamá */
+.r3--panama { grid-row: span 2; justify-content: flex-end; min-height: 380px; border: 0; color: #fff; background: radial-gradient(120% 80% at 100% 0%, rgba(34, 211, 119, .45), transparent 55%), radial-gradient(90% 70% at 0% 100%, rgba(0, 82, 147, .55), transparent 60%), linear-gradient(160deg, #0b2a20, #06150f) !important; }
+.r3--panama h3 { color: #fff; font-size: 28px; }
+.r3--panama p { color: rgba(255, 255, 255, .78); font-size: 15px; }
+.r3--panama .r3__ico { margin-bottom: auto; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+.r3__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.r3__chips li { padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font-size: 12.5px; font-weight: 650; }
+.r3__brillo { position: absolute; top: -60px; right: -60px; width: 220px; height: 220px; border-radius: 50%; background: conic-gradient(from 200deg, #d21034, #ffffff, #005293, #22d377, #d21034); opacity: .16; filter: blur(30px); pointer-events: none; }
+/* la ancha: dos sistemas */
+.r3--dos { grid-column: span 2; flex-direction: row; align-items: center; gap: 24px; background: linear-gradient(120deg, rgba(34, 211, 119, .08), rgba(139, 92, 246, .1)) !important; }
+html[data-tema="claro"] .r3--dos { background: linear-gradient(120deg, #eefaf3, #f3efff) !important; }
+.r3--dos > div:first-child { display: flex; flex-direction: column; gap: 10px; flex: 1 1 0; min-width: 0; }
+.r3__union { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.r3__union b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sup); border: 1px solid var(--linea); font-size: 18px; color: var(--t2); }
+.r3__pildora { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; color: #fff; box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .55); }
+.r3__pildora i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .85); }
+.r3__pildora--canales { background: linear-gradient(120deg, #16a35c, #22d377); }
+.r3__pildora--cuentas { background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3); }
+/* seguro y persona */
+.r3__sellos { display: grid; gap: 7px; margin: 4px 0 0; padding: 0; list-style: none; }
+.r3__sellos li { padding: 7px 10px; border-radius: 10px; background: rgba(139, 92, 246, .08); color: var(--t2); font-size: 13.5px; }
+.r3__sellos li::first-letter { color: #7c3aed; font-weight: 800; }
+.r3__chat { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 6px; }
+.r3__burbuja { align-self: flex-start; max-width: 92%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: rgba(34, 211, 119, .12); color: var(--t, inherit); font-size: 13px; }
+.r3__burbuja--yo { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--fondo2, rgba(120, 130, 125, .12)); }
+html[data-tema="claro"] .r3__burbuja--yo { background: #f1f2ee; }
+@media (max-width: 1000px) {
+  .razones3__grid { grid-template-columns: 1fr 1fr; }
+  .r3--panama { grid-row: auto; grid-column: span 2; min-height: 300px; }
+  .r3--dos { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .razones3__grid { grid-template-columns: minmax(0, 1fr); }
+  .r3--panama, .r3--dos { grid-column: auto; }
+  .r3--dos { flex-direction: column; align-items: flex-start; }
+  .r3__union { flex-direction: row; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .r3 { transition: none; } .r3:hover { transform: none; } }
+
+/* la tarjeta grande: sello de Panamá y ejemplos flotando */
+.r3--panama { justify-content: flex-start; gap: 14px; }
+.r3__sello { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font-size: 12.5px; font-weight: 700; }
+.r3__bandera { width: 22px; height: 15px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+.r3__flotan { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 6px 0 auto; padding: 4px 0 10px; }
+.r3__flota { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .6); color: #fff; }
+.r3__flota--1 { margin-right: 18%; } .r3__flota--2 { margin-left: 12%; margin-right: 6%; } .r3__flota--3 { margin-right: 22%; }
+.r3__flota-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(34, 211, 119, .25); color: #b7f5d2; }
+.r3__flota-ic--vio { background: rgba(139, 92, 246, .3); color: #ddd2ff; }
+.r3__flota-ic svg { width: 18px; height: 18px; }
+.r3__flota b { display: block; font-size: 13px; color: #fff; }
+.r3__flota small { display: block; font-size: 11.5px; color: rgba(255, 255, 255, .65); }
+.r3__flota em { font-style: normal; font-weight: 800; font-size: 13.5px; color: #7ff0b4; }
+.r3__ok { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(34, 211, 119, .3); font-size: 12px !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .r3__flota--1 { animation: r3-flota 6s ease-in-out infinite; } .r3__flota--2 { animation: r3-flota 6s ease-in-out -2s infinite; } .r3__flota--3 { animation: r3-flota 6s ease-in-out -4s infinite; }
+  @keyframes r3-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+}
+@media (max-width: 640px) { .r3__flota--1, .r3__flota--2, .r3__flota--3 { margin-left: 0; margin-right: 0; } }
