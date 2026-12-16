@@ -726,3 +726,12 @@ html #producto .tab[aria-selected=true] .tab__n { color: #fff; background: linea
 .vista__chip--2 i { width: 9px; height: 9px; background: #22d377; box-shadow: 0 0 0 4px rgba(34, 211, 119, .25); }
 @media (prefers-reduced-motion: no-preference) { .vista__chip--1 { animation: r3-flota 5s ease-in-out infinite; } .vista__chip--2 { animation: r3-flota 5s ease-in-out -2.5s infinite; } }
 @media (max-width: 860px) { #producto .vista { min-height: 380px; padding: 70px 18px; } .vista__chip--1 { top: 16px; left: 16px; } .vista__chip--2 { right: 16px; bottom: 16px; } }
+
+/* avisos de cada pantalla: arriba a la izquierda y abajo a la derecha, por fuera de la tarjeta */
+#producto .vista { padding: 78px 40px; }
+#producto .vista__p { position: static; }
+.vista__chip-pt { width: 9px !important; height: 9px !important; background: #8b5cf6 !important; box-shadow: 0 0 0 4px rgba(139, 92, 246, .25); }
+.vista__chip-wa { width: 9px !important; height: 9px !important; background: #25d366 !important; box-shadow: 0 0 0 4px rgba(37, 211, 102, .25); }
+.vista__chip--1 { top: 22px; left: 22px; }
+.vista__chip--2 { right: 22px; bottom: 22px; }
+@media (max-width: 860px) { #producto .vista { padding: 64px 14px; } }
