@@ -143,7 +143,7 @@ SERVICIOS = f"""
           <li>El banco cuadra solo con tus ventas, gastos, cobros y pagos</li>
           <li>ITBMS, planilla, inventario y libros listos para tu contador</li>
         </ul>
-        <div class="home-sistema__acc"><a href="/cuentas/#demo" class="btn home-sistema__btn">Ver la demostración <span aria-hidden="true">→</span></a><span class="home-sistema__sec home-sistema__sec--txt">Para el dueño y para su contador</span></div>
+        <div class="home-sistema__acc"><a href="/cuentas/#demo" class="btn home-sistema__btn">Ver la demostración <span aria-hidden="true">→</span></a><a href="#precios" class="home-sistema__sec" data-abrir-precios="cuentas">Ver planes</a></div>
       </article>
     </div>
     <div class="home-services__grid home-services__grid--dos">
@@ -285,7 +285,7 @@ def aplicar(html):
         1,
     )
     html = _actualizar_metadata(html)
-    link = '<link rel="stylesheet" href="/css/portada.css?v=15">\n'
+    link = '<link rel="stylesheet" href="/css/portada.css?v=18">\n'
     html = html.replace("</head>", link + "</head>", 1)
     script = """<script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>\n"""
     html = html.replace("</body>", script + "</body>", 1)

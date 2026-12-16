@@ -591,3 +591,27 @@ html:not([data-tema="claro"]) .cn-estado--ok { color: #63e9a1; }
 #canales .cn__pronto ul { display: grid; flex: 0 0 auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 860px) { #canales .cn__pronto ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { #canales .cn__pronto ul { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- precios de los dos sistemas: pestañas y planes de Enlaza Cuentas ---------- */
+.precios-tabs { display: flex; width: max-content; margin: 26px auto 4px; }
+.plan--cuentas { border-color: rgba(139, 92, 246, .45) !important; background: linear-gradient(180deg, rgba(139, 92, 246, .12), var(--sup) 45%) !important; }
+html[data-tema="claro"] .plan--cuentas { background: linear-gradient(180deg, #f1ecff, #fff 45%) !important; }
+.plan--cuentas .plan__tag { background: linear-gradient(90deg, #6366f1, #a855f7) !important; color: #fff !important; }
+.btn--cuentas { color: #fff; background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3); border: 0; box-shadow: 0 12px 26px -14px rgba(124, 58, 237, .85); }
+.btn--cuentas:hover { filter: brightness(1.06); }
+#precios-cuentas .plan ul li::marker { color: #8b5cf6; }
+#precios-cuentas .nota a { color: #7c3aed; font-weight: 650; text-decoration: underline; }
+@media (max-width: 860px) { .precios-tabs { width: 100%; } }
+
+/* ---------- paquetes con los dos sistemas ---------- */
+.precios-tabs [role=tab][data-sistema=combo] i { background: linear-gradient(90deg, #22d377, #8b5cf6); }
+.precios-tabs [role=tab][data-sistema=combo] b { background: linear-gradient(90deg, #16a35c, #7c3aed); }
+.plan__ahorro { color: #138a4e; font-weight: 700; }
+html:not([data-tema="claro"]) .plan__ahorro { color: #63e9a1; }
+.plan--combo-dest { border-color: rgba(124, 58, 237, .4) !important; background: linear-gradient(180deg, rgba(34, 211, 119, .1), rgba(139, 92, 246, .1) 40%, var(--sup) 70%) !important; }
+html[data-tema="claro"] .plan--combo-dest { background: linear-gradient(180deg, #e8f7ee, #f1ecff 45%, #fff 75%) !important; }
+.plan--combo-dest .plan__tag { background: linear-gradient(90deg, #16a35c, #7c3aed) !important; color: #fff !important; }
+.btn--combo { color: #fff; border: 0; background: linear-gradient(120deg, #16a35c, #22c08a 35%, #7c3aed); box-shadow: 0 12px 26px -14px rgba(60, 90, 200, .8); }
+.btn--combo:hover { filter: brightness(1.06); }
+@media (max-width: 560px) { .precios-tabs [role=tab] b { display: none; } }
+@media (max-width: 560px) { .precios-tabs .solo-pc { display: none; } }

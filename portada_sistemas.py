@@ -119,7 +119,46 @@ SECCION_CUENTAS = f"""
   </section>
 """
 
-PREGUNTAS = """<details><summary>¿Tengo que usar los dos sistemas?</summary><p>No. Usas Enlaza canales, Enlaza Cuentas o los dos, con la misma cuenta. Cada uno funciona por su lado.</p></details>
+def _wa_plan(plan):
+    return WA + ("Hola%20Enlaza%20Studio%2C%20quiero%20Enlaza%20Cuentas%2C%20plan%20" + plan + ".")
+
+
+PLANES_CUENTAS = f"""
+    <div class="planes">
+      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$16.05<small>/mes</small></div><p class="plan__itbms">$15 + ITBMS</p>
+        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li class="no">Planilla</li><li class="no">Asistente con IA</li></ul>
+        <a class="btn btn--o" href="{_wa_plan('Esencial')}" target="_blank" rel="noopener">Quiero este plan</a></div>
+      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$31.03<small>/mes</small></div><p class="plan__itbms">$29 + ITBMS</p>
+        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li></ul>
+        <a class="btn btn--cuentas" href="{_wa_plan('Negocio')}" target="_blank" rel="noopener">Quiero este plan</a></div>
+      <div class="plan"><h3>Completo</h3><p>Con un asistente con IA y todo armado desde el inicio.</p><div class="plan__precio">$63.13<small>/mes</small></div><p class="plan__itbms">$59 + ITBMS</p>
+        <ul><li>Todo lo de Negocio</li><li>Asistente con IA</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
+        <a class="btn btn--o" href="{_wa_plan('Completo')}" target="_blank" rel="noopener">Quiero este plan</a></div>
+    </div>
+    <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""
+
+
+def _wa_paquete(plan):
+    return WA + ("Hola%20Enlaza%20Studio%2C%20quiero%20el%20paquete%20" + plan + "%20con%20los%20dos%20sistemas.")
+
+
+# paquetes con los dos sistemas (decididos por el dueño el 2026-12-16): $35 / $65 / $125 + ITBMS (~15 % menos que por separado)
+PLANES_COMBO = f"""
+    <div class="planes">
+      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$37.45<small>/mes</small></div><p class="plan__itbms">$35 + ITBMS · <b class="plan__ahorro">Ahorras $5.35 al mes</b></p>
+        <ul><li>Bandeja de WhatsApp, bot con menú, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas</li></ul>
+        <a class="btn btn--o" href="{_wa_paquete('Inicial')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
+      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$69.55<small>/mes</small></div><p class="plan__itbms">$65 + ITBMS · <b class="plan__ahorro">Ahorras $13.91 al mes</b></p>
+        <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li></ul>
+        <a class="btn btn--combo" href="{_wa_paquete('Negocio')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
+      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$133.75<small>/mes</small></div><p class="plan__itbms">$125 + ITBMS · <b class="plan__ahorro">Ahorras $24.61 al mes</b></p>
+        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>Asistente con IA en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
+        <a class="btn btn--o" href="{_wa_paquete('Acompañado')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
+    </div>
+    <p class="nota">El ahorro es contra pagar los dos sistemas por separado. Los mensajes que WhatsApp cobra aparte se pagan directo a Meta.</p>"""
+
+
+PREGUNTAS = """<details><summary>¿Tengo que usar los dos sistemas?</summary><p>No. Usas Enlaza canales, Enlaza Cuentas o los dos, con la misma cuenta. Si los tomas juntos, en un paquete pagas menos que por separado.</p></details>
       <details><summary>¿Enlaza Cuentas reemplaza a mi contador?</summary><p>No: le facilita el trabajo. Tu contador entra con su propio acceso, ve tus libros, tus estados y tus impuestos, y cierra el mes contigo.</p></details>
       <details><summary>¿Cómo llegan mis facturas a Enlaza Cuentas?</summary><p>Las reenvías a tu correo de facturas o las subes (PDF, foto, Word o Excel). La IA las lee, las compara con lo que ya tienes y registra lo que está claro; lo dudoso queda para que lo revises.</p></details>
       """
@@ -135,18 +174,26 @@ def aplicar(html):
                          ("</svg> Canales</span>", "</svg> Enlaza canales · canales</span>"),
                          ("</svg> Bot con IA</span>", "</svg> Enlaza canales · bot con IA</span>"),
                          ("</svg> Prueba gratis</span>", "</svg> Enlaza canales · prueba gratis</span>"),
-                         ("</svg> Precios</span>", "</svg> Precios de Enlaza canales</span>")):
+                         ("</svg> Precios</span>", "</svg> Precios</span>")):
         html = _rep(html, viejo, nuevo)
     # canales: los estados como etiquetas de color
     html = html.replace("<small>Próximamente</small>", '<small><em class="cn-estado cn-estado--pronto">Próximamente</em></small>')
     html = html.replace("<small>Disponible · plan Acompañado</small>", '<small><em class="cn-estado cn-estado--ok">Disponible</em> plan Acompañado</small>')
     # la sección de Enlaza Cuentas, después de las de canales y antes de la prueba
     html = _rep(html, '<section class="w sec" id="prueba">', SECCION_CUENTAS + '  <section class="w sec" id="prueba">')
-    # precios: Enlaza Cuentas no tiene planes publicados (no se inventan)
+    # precios: pestañas con los planes de cada sistema
     i = html.index('id="precios"')
+    a = html.index('<div class="planes">', i)
     f = html.index("</section>", i)
-    html = html[:f] + (f'<p class="precios-cuentas">{ICO_LIBRO}<span>¿Te interesa <b>Enlaza Cuentas</b>? '
-                       f'<a href="{WA_CUENTAS}" target="_blank" rel="noopener">Escríbenos</a> y te contamos cómo empezar.</span></p>\n  ') + html[f:]
+    canales = html[a:f].rstrip()
+    pestanas = ('<div class="hero-tabs precios-tabs" role="tablist" aria-label="Precios de cada sistema">'
+                '<button type="button" role="tab" id="tab-precios-canales" aria-controls="precios-canales" aria-selected="true" data-sistema="canales"><i></i><span class="solo-pc">Enlaza </span>canales</button>'
+                '<button type="button" role="tab" id="tab-precios-cuentas" aria-controls="precios-cuentas" aria-selected="false" tabindex="-1" data-sistema="cuentas"><i></i><span class="solo-pc">Enlaza </span>Cuentas</button>'
+                '<button type="button" role="tab" id="tab-precios-combo" aria-controls="precios-combo" aria-selected="false" tabindex="-1" data-sistema="combo"><i></i>Los dos<span class="solo-pc"> sistemas</span> <b>Ahorra</b></button></div>')
+    html = (html[:a] + pestanas
+            + f'<div class="precios-panel" role="tabpanel" id="precios-canales" aria-labelledby="tab-precios-canales">{canales}</div>'
+            + f'<div class="precios-panel" role="tabpanel" id="precios-cuentas" aria-labelledby="tab-precios-cuentas" hidden>{PLANES_CUENTAS}</div>'
+            + f'<div class="precios-panel" role="tabpanel" id="precios-combo" aria-labelledby="tab-precios-combo" hidden>{PLANES_COMBO}</div>\n  ' + html[f:])
     # preguntas: las de los dos sistemas, después de la primera
     i = html.index('<div class="faq">')
     f = html.index("</details>", i) + len("</details>")
@@ -164,5 +211,5 @@ def aplicar(html):
     j = i + len('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     html = html[:j] + ITEM_MENU + html[j:]
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=1" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=2" defer></script>\n</head>')
     return html
