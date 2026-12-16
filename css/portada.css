@@ -520,3 +520,43 @@ html[data-tema="claro"] .precios-cuentas a { color: #6d28d9; }
 @media (max-width: 860px) { .hero__title--dos br { display: none; } }
 .hero--portada .hero__sub { max-width: 34em; }
 .hero__nota--dos { justify-content: flex-start; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+
+/* ---------- sección de Enlaza Cuentas, segunda versión: flujo en una fila, avisos de ejemplo y lista corta ---------- */
+.cuentas-flujo { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 34px 0 0; padding: 0; list-style: none; }
+.cuentas-flujo::before { content: ''; position: absolute; top: 26px; left: 16%; right: 16%; height: 2px; background: repeating-linear-gradient(90deg, rgba(139, 92, 246, .45) 0 8px, transparent 8px 16px); }
+.cuentas-flujo li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.cuentas-flujo__ico { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #4f46e5, #8b5cf6); box-shadow: 0 0 0 6px var(--fondo, #f6f7f4), 0 12px 26px -12px rgba(124, 58, 237, .8); }
+.cuentas-flujo__ico svg { width: 24px; height: 24px; }
+.cuentas-flujo__ico b { position: absolute; top: -4px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #6d28d9; font-size: 12px; font-weight: 800; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.cuentas-flujo strong { display: block; font-size: 16.5px; }
+.cuentas-flujo small { display: block; margin-top: 3px; color: var(--t2); font-size: 14px; line-height: 1.45; }
+.cuentas-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: center; margin-top: 38px; }
+.cuentas-avisos { padding: 14px; border-radius: 20px; border: 1px solid var(--linea); background: var(--sup); box-shadow: 0 30px 60px -40px rgba(40, 20, 90, .55); }
+html[data-tema="claro"] .cuentas-avisos { background: #fff; }
+.cuentas-avisos__cab { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 10px; border-bottom: 1px solid var(--linea); }
+.cuentas-avisos__cab b { font-size: 14.5px; }
+.cuentas-avisos__cab span { padding: 2px 9px; border-radius: 999px; background: rgba(139, 92, 246, .15); color: #7c3aed; font-size: 12px; font-weight: 700; }
+.cuentas-aviso { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: center; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(139, 92, 246, .06); }
+.cuentas-aviso__ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(34, 211, 119, .16); color: #16a35c; }
+.cuentas-aviso--revisar .cuentas-aviso__ic { background: rgba(232, 163, 58, .18); color: #b7700f; }
+.cuentas-aviso__ic svg { width: 18px; height: 18px; }
+.cuentas-aviso b { display: block; font-size: 13.5px; }
+.cuentas-aviso small { display: block; margin-top: 2px; color: var(--t2); font-size: 12.5px; }
+.cuentas-aviso em { font-style: normal; font-weight: 700; font-size: 11px; padding: 1px 7px; margin-right: 5px; border-radius: 999px; }
+.cuentas-aviso em.ok { background: rgba(34, 211, 119, .16); color: #138a4e; }
+.cuentas-aviso em.rev { background: rgba(232, 163, 58, .2); color: #9a5c08; }
+.cuentas-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; margin: 0; padding: 0; list-style: none; }
+.cuentas-lista li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.cuentas-lista li > span { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(139, 92, 246, .14); color: #8b5cf6; }
+html[data-tema="claro"] .cuentas-lista li > span { background: #f1ecff; color: #7c3aed; }
+.cuentas-lista li > span svg { width: 19px; height: 19px; }
+.cuentas-lista b { font-size: 15.5px; }
+.cuentas-lista small { color: var(--t2); font-size: 13.5px; line-height: 1.45; }
+.cuentas-sec .cuentas-asis { margin-top: 34px; }
+@media (max-width: 860px) {
+  .cuentas-flujo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cuentas-flujo::before { display: none; }
+  .cuentas-flujo li { flex-direction: row; text-align: left; }
+  .cuentas-dos { grid-template-columns: minmax(0, 1fr); }
+  .cuentas-lista { grid-template-columns: minmax(0, 1fr); }
+}

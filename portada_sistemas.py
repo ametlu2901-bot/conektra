@@ -87,24 +87,33 @@ SECCION_CUENTAS = f"""
     <div class="sec__cab">
       <span class="etiqueta etiqueta--vio">{ICO_LIBRO} Enlaza Cuentas · contabilidad</span>
       <h2 id="cuentas-titulo">Tu contabilidad, cuadrada y al día</h2>
-      <p>Lo que llega a tu correo de facturas, o lo que subes, la IA lo lee y lo pone donde va. Tú solo revisas lo que necesita tu ojo, y tu contador entra con su propio acceso.</p>
+      <p>La IA lee lo que te llega y lo pone donde va. Tú solo miras lo dudoso.</p>
     </div>
-    <ol class="cuentas-pasos">
-      <li><span class="cuentas-pasos__n">1</span><span class="cuentas-pasos__ico">{ICO["correo"]}</span><b>Llega</b><span>Por correo o lo subes: facturas, extractos del banco, comprobantes de pago y notas de crédito, en PDF, foto, Word o Excel.</span></li>
-      <li><span class="cuentas-pasos__n">2</span><span class="cuentas-pasos__ico">{ICO["chispa"]}</span><b>La IA ve qué es</b><span>Y lo compara con lo que ya tienes: tus proveedores, los montos de siempre y el banco.</span></li>
-      <li><span class="cuentas-pasos__n">3</span><span class="cuentas-pasos__ico">{ICO["orden"]}</span><b>Lo pone en su sección</b><span>Gastos, banco, ventas, cobros o proveedores, y te avisa. Lo dudoso queda en la Bandeja para que lo mires.</span></li>
+    <ol class="cuentas-flujo">
+      <li><span class="cuentas-flujo__ico">{ICO["correo"]}<b>1</b></span><span><strong>Llega</strong><small>Facturas, extractos y comprobantes, por correo o subidos</small></span></li>
+      <li><span class="cuentas-flujo__ico">{ICO["chispa"]}<b>2</b></span><span><strong>La IA ve qué es</strong><small>Y lo compara con tus proveedores y tu banco</small></span></li>
+      <li><span class="cuentas-flujo__ico">{ICO["orden"]}<b>3</b></span><span><strong>Lo pone en su sección</strong><small>Y te avisa; lo dudoso queda para que lo mires</small></span></li>
     </ol>
-    <div class="cuentas-grid">
-      <article class="cuentas-item"><span>{ICO["banco"]}</span><h3>El banco cuadra solo</h3><p>Cada movimiento del extracto se empareja con su venta, cobro, gasto o pago. La conciliación te dice qué falta.</p></article>
-      <article class="cuentas-item"><span>{ICO["itbms"]}</span><h3>El ITBMS del mes</h3><p>Lo cobrado y lo pagado por tasa, con retenciones y notas de crédito, y el informe de compras para tu contador.</p></article>
-      <article class="cuentas-item"><span>{ICO["planilla"]}</span><h3>Planilla de Panamá</h3><p>Quincena o mes, décimo tercer mes, seguro social y educativo, ISR por tramos y prestaciones, con tasas que se pueden ajustar.</p></article>
-      <article class="cuentas-item"><span>{ICO["inventario"]}</span><h3>Inventario y costo de ventas</h3><p>El conteo de fin de mes ajusta solo el costo de ventas y te muestra tu margen bruto.</p></article>
-      <article class="cuentas-item"><span>{ICO["libros"]}</span><h3>Libros para tu contador</h3><p>Diario, mayor, comprobación, estados financieros y cierre del mes. Nada se borra: queda el historial de cada cambio.</p></article>
-      <article class="cuentas-item"><span>{ICO["equipo"]}</span><h3>Tu equipo, con su rol</h3><p>Tu contador lleva todo, quien te ayuda solo registra y un socio solo mira. El contador ve a todos sus clientes en un panel.</p></article>
+    <div class="cuentas-dos">
+      <div class="cuentas-avisos" aria-hidden="true">
+        <div class="cuentas-avisos__cab"><b>Lo que llegó hoy</b><span>4 nuevos</span></div>
+        <div class="cuentas-aviso"><i class="cuentas-aviso__ic">{ICO["itbms"]}</i><span><b>Factura de la luz · $107.00</b><small><em class="ok">En Gastos</em> Servicios · cuadró con el banco</small></span></div>
+        <div class="cuentas-aviso"><i class="cuentas-aviso__ic">{ICO["banco"]}</i><span><b>Extracto del banco</b><small><em class="ok">Cargado en Banco</em> 24 movimientos nuevos</small></span></div>
+        <div class="cuentas-aviso"><i class="cuentas-aviso__ic">{ICO["correo"]}</i><span><b>Pago de un cliente · $640.00</b><small><em class="ok">Cobrado</em> Aplicado a su factura</small></span></div>
+        <div class="cuentas-aviso cuentas-aviso--revisar"><i class="cuentas-aviso__ic">{ICO["ojo"]}</i><span><b>Nota de crédito · $20.00</b><small><em class="rev">Para revisar</em> ¿A qué factura se aplica?</small></span></div>
+      </div>
+      <ul class="cuentas-lista">
+        <li><span>{ICO["banco"]}</span><b>El banco cuadra solo</b><small>Cada movimiento con su venta, cobro, gasto o pago.</small></li>
+        <li><span>{ICO["itbms"]}</span><b>El ITBMS del mes</b><small>Por tasa, con retenciones y el informe de compras.</small></li>
+        <li><span>{ICO["planilla"]}</span><b>Planilla de Panamá</b><small>Quincenas, décimo, seguro social, ISR y prestaciones.</small></li>
+        <li><span>{ICO["inventario"]}</span><b>Inventario</b><small>El conteo del mes ajusta tu costo de ventas.</small></li>
+        <li><span>{ICO["libros"]}</span><b>Libros para tu contador</b><small>Diario, mayor, estados financieros y cierre del mes.</small></li>
+        <li><span>{ICO["equipo"]}</span><b>Tu equipo, con su rol</b><small>Tu contador, quien registra y quien solo mira.</small></li>
+      </ul>
     </div>
     <div class="cuentas-asis">
       <span class="cuentas-asis__ico">{ICO["chispa"]}</span>
-      <p><b>Y un asistente con IA que conoce tu contabilidad.</b> Pregúntale cómo vas, qué te falta para cerrar el mes o cuánto ITBMS te toca, y registra gastos y ventas contigo; siempre te pregunta antes. Viene en el plan más completo.</p>
+      <p><b>Y un asistente con IA que conoce tu contabilidad.</b> Pregúntale cómo vas o qué te falta, y registra contigo; siempre te pregunta antes. Viene en el plan más completo.</p>
       <div class="cuentas-asis__acc"><a class="btn cuentas-asis__btn" href="{DEMO_CUENTAS}">Ver la demostración <span aria-hidden="true">→</span></a><a class="cuentas-asis__sec" href="{WA_CUENTAS}" target="_blank" rel="noopener">Escríbenos</a></div>
     </div>
   </section>
