@@ -966,3 +966,10 @@ html .bc-roles em:first-child { color: #fff; border-color: transparent; backgrou
 .bc-chat__sug { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
 .bc-chat__sug em { font-style: normal; font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; color: #5b3fd6; background: rgba(139, 92, 246, .1); border: 1px solid rgba(139, 92, 246, .25); }
 html:not([data-tema="claro"]) .bc-chat__sug em { color: #c4b5fd; }
+
+/* el teléfono no se estira cuando «escribe» un mensaje largo: el texto se recorta */
+.bot2__tel { min-width: 0; }
+.bot2__tel .tel { width: 100%; max-width: 360px; min-width: 0; }
+.bot2__tel .escribe { min-width: 0; }
+.bot2__tel .escribe__campo { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: ltr; }
+.bot2__tel .escribe__campo.activo { text-overflow: clip; }

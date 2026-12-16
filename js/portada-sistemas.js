@@ -52,7 +52,7 @@
       var k = 0; campoIA.textContent = ''; campoIA.classList.add('activo');
       var paso = function () {
         if (!corriendo) return;
-        campoIA.textContent = par[0].slice(0, ++k);
+        campoIA.textContent = par[0].slice(0, ++k); campoIA.scrollLeft = campoIA.scrollWidth;   // como un campo de verdad: se ve lo último que se escribe
         if (k < par[0].length) { reloj = setTimeout(paso, 28); return; }
         reloj = setTimeout(function () {
           campoIA.textContent = 'Mensaje'; campoIA.classList.remove('activo'); burbuja(par[0], 'm--in');
