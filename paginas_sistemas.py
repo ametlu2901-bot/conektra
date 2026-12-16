@@ -136,6 +136,41 @@ TODO_CUENTAS = [
 ]
 
 
+def _bento():
+    """«Todo lo que hace» como mosaico: tarjetas de distinto tamaño, cada una con un pedacito de la app funcionando."""
+    I = P.ICO
+    ok = '<i class="bc__ok" aria-hidden="true">✓</i>'
+    def t(clase, ico, titulo, texto, vista):
+        return f'<article class="bc {clase}"><div class="bc__vista" aria-hidden="true">{vista}</div><div class="bc__txt"><span class="bc__ico">{I[ico]}</span><h3>{titulo}</h3><p>{texto}</p></div></article>'
+    bandeja = ('<ul class="bc-docs">'
+               '<li><span class="bc-doc bc-doc--pdf">PDF</span><b>Factura · Distribuidora La Económica</b><em class="bc-tag bc-tag--v">En Gastos</em></li>'
+               '<li><span class="bc-doc bc-doc--xls">XLS</span><b>Estado de cuenta · Banco General</b><em class="bc-tag bc-tag--a">En Banco</em></li>'
+               '<li><span class="bc-doc bc-doc--img">IMG</span><b>Comprobante de Yappy · $640.00</b><em class="bc-tag bc-tag--v">Cobrado</em></li>'
+               '<li class="bc-docs__duda"><span class="bc-doc">?</span><b>Nota sin RUC · $20.00</b><em class="bc-tag bc-tag--n">Revísala tú</em></li></ul>')
+    banco = ('<div class="bc-banco"><b>42<small>/43</small></b><span>movimientos cuadrados</span>'
+             '<i class="bc-barra"><i></i></i></div>')
+    itbms = ('<div class="bc-itbms"><small>ITBMS de diciembre</small><b>$176.48</b><span>vence el 15 de enero</span></div>')
+    asistente = ('<div class="bc-chat"><span class="bc-chat__yo">¿Cómo voy este mes?</span>'
+                 '<span class="bc-chat__ia"><i>✦</i>Vendiste <b>$4,061</b>, 135 % más que noviembre. Te queda libre <b>$2,801</b> y tienes 1 factura vencida.</span></div>')
+    planilla = ('<div class="bc-pl"><span class="bc-av" style="--a:#e0892b">MR</span><span class="bc-av" style="--a:#2f7be8">LP</span>'
+                '<span class="bc-av" style="--a:#16a35c">AG</span><em class="bc-tag bc-tag--v">Quincena aprobada</em></div>')
+    cierre = ('<ul class="bc-check"><li>' + ok + 'Banco cuadrado</li><li>' + ok + 'Facturas revisadas</li><li class="pend"><i class="bc__ok" aria-hidden="true"></i>Cerrar noviembre</li></ul>')
+    libros = ('<div class="bc-tabla"><span><b>1101</b> Caja</span><span>$399.67</span><span><b>1102</b> Banco</span><span>$4,063.90</span><span><b>4101</b> Ventas</span><span>$4,103.89</span></div>')
+    inventario = ('<div class="bc-cajas"><i></i><i></i><i></i><span>Costo de ventas<b>$1,218.40</b></span></div>')
+    credito = ('<div class="bc-deben"><small>Te deben</small><b>$1,280.00</b><span><i class="bc-pt bc-pt--r"></i>1 vencida · Clínica Sonrisa</span></div>')
+    equipo = ('<div class="bc-roles"><em>Dueño</em><em>Contador</em><em>Registra</em><em>Solo mira</em></div>')
+    return (t("bc--g bc--bandeja", "correo", "Bandeja con IA", "Reenvías tus facturas o las subes. La IA las lee y las pone donde van; tú solo miras lo dudoso.", bandeja)
+            + t("bc--banco", "banco", "Banco que cuadra solo", "Cada movimiento del extracto se cuadra con tus ventas, gastos y pagos.", banco)
+            + t("bc--itbms", "itbms", "ITBMS listo", "El ITBMS del mes y el informe de compras para la DGI.", itbms)
+            + t("bc--g bc--asis", "chispa", "Asistente con IA", "Pregúntale cómo vas o qué te falta, y registra contigo. Su IA mejora con tu plan.", asistente)
+            + t("bc--pl", "planilla", "Planilla de Panamá", "Quincenas, Seguro Social, décimo y vacaciones, con el asiento hecho.", planilla)
+            + t("bc--cierre", "ojo", "Cierre del mes guiado", "Lo que falta revisar, y el mes queda protegido al cerrar.", cierre)
+            + t("bc--libros", "libros", "Libros y estados", "Diario, mayor, balance, resultados y flujo de efectivo.", libros)
+            + t("bc--inv", "inventario", "Inventario", "Cuentas al cierre y el costo de ventas sale solo.", inventario)
+            + t("bc--cred", "orden", "Créditos", "Lo que debes y lo que te deben, con vencimientos.", credito)
+            + t("bc--eq", "equipo", "Tu contador y tu equipo", "Cada uno entra con su rol.", equipo))
+
+
 def _cuentas(portada):
     flecha = _flecha(portada)
     visual = _entre(portada, '<div class="hero-panel" role="tabpanel" id="panel-cuentas"', '<p class="hero__visual-help">La IA lee')
@@ -155,14 +190,14 @@ def _cuentas(portada):
       </div>
     </div>
   </section>"""
-    tarjetas = "".join(f'<article class="todo__c"><span class="todo__ico">{P.ICO[ico]}</span><h3>{t}</h3><p>{d}</p></article>' for ico, t, d in TODO_CUENTAS)
+    tarjetas = _bento()
     todo = f"""<section class="w sec todo-cuentas" id="todo" aria-labelledby="todo-titulo">
     <div class="sec__cab">
       <span class="etiqueta etiqueta--vio">Enlaza Cuentas · todo lo que hace</span>
       <h2 id="todo-titulo">Todo lo de tu contabilidad, en un solo lugar</h2>
       <p>Pensado para cómo trabaja un negocio en Panamá, y para que cualquier contador se sienta en casa.</p>
     </div>
-    <div class="todo__grid">{tarjetas}</div>
+    <div class="bento-c">{tarjetas}</div>
   </section>"""
     precios = _seccion(portada, "precios")
     precios = re.sub(r'<div class="hero-tabs precios-tabs".*?</div>', "", precios, count=1, flags=re.S)

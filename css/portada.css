@@ -867,3 +867,81 @@ html[data-tema="claro"] .todo__c { background: #fff; }
 .precios-otro { margin: 26px auto 0; text-align: center; color: var(--t2); font-size: 14.5px; }
 .precios-otro a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .hero--cuentas .hero__title em { background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; }
+
+/* «todo lo que hace» Enlaza Cuentas: mosaico con pedacitos de la app */
+.bento-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; gap: 16px; margin-top: 44px; }
+.bc { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .035); transition: transform .25s ease, box-shadow .25s ease; }
+html[data-tema="claro"] .bc { background: #fff; }
+.bc:hover { transform: translateY(-4px); box-shadow: 0 28px 50px -34px rgba(79, 70, 229, .55); }
+.bc--g { grid-column: span 2; }
+.bc__vista { position: relative; flex: 1; min-height: 132px; display: grid; place-items: center; padding: 22px 20px 6px; background: radial-gradient(90% 120% at 100% 0%, rgba(139, 92, 246, .16), transparent 60%), radial-gradient(70% 90% at 0% 100%, rgba(59, 130, 246, .12), transparent 60%); }
+.bc__txt { padding: 14px 20px 20px; }
+.bc__ico { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; background: linear-gradient(135deg, #4f46e5, #8b5cf6); vertical-align: middle; }
+.bc__ico svg { width: 16px; height: 16px; }
+.bc__txt h3 { display: inline; margin: 0 0 0 8px; font-size: 16px; vertical-align: middle; }
+.bc__txt p { margin: 8px 0 0; color: var(--t2); font-size: 13.5px; line-height: 1.5; }
+.bc-tag { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.bc-tag--v { color: #0f7a45; background: rgba(34, 201, 122, .15); } .bc-tag--a { color: #1d4ed8; background: rgba(59, 130, 246, .14); } .bc-tag--n { color: #9a5b05; background: rgba(245, 166, 35, .18); }
+html:not([data-tema="claro"]) .bc-tag--v { color: #6ee7a8; } html:not([data-tema="claro"]) .bc-tag--a { color: #93c5fd; } html:not([data-tema="claro"]) .bc-tag--n { color: #fcd34d; }
+/* bandeja */
+.bc-docs { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; }
+.bc-docs li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid var(--linea); font-size: 13px; animation: bc-llega .6s ease-out both; }
+html[data-tema="claro"] .bc-docs li { background: #fff; box-shadow: 0 10px 24px -20px rgba(30, 30, 80, .5); }
+.bc-docs li:nth-child(2) { animation-delay: .15s; } .bc-docs li:nth-child(3) { animation-delay: .3s; } .bc-docs li:nth-child(4) { animation-delay: .45s; }
+.bc-docs b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-doc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; font-size: 10px; font-weight: 800; color: #fff; background: #94a3b8; }
+.bc-doc--pdf { background: #e5484d; } .bc-doc--xls { background: #16a35c; } .bc-doc--img { background: #8b5cf6; }
+.bc-docs__duda { border-style: dashed !important; }
+@keyframes bc-llega { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+/* banco */
+.bc-banco { width: 100%; text-align: center; }
+.bc-banco b { display: block; font-size: 44px; line-height: 1; letter-spacing: -.03em; }
+.bc-banco b small { font-size: 22px; color: var(--t3); }
+.bc-banco span { font-size: 12.5px; color: var(--t2); }
+.bc-barra { display: block; height: 8px; margin: 12px auto 0; width: 88%; border-radius: 99px; background: rgba(120, 130, 140, .18); overflow: hidden; }
+.bc-barra i { display: block; width: 97%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22c97a, #3b82f6); }
+/* itbms */
+.bc-itbms { text-align: center; }
+.bc-itbms small { display: block; font-size: 12px; color: var(--t2); }
+.bc-itbms b { display: block; margin: 4px 0; font-size: 38px; letter-spacing: -.03em; background: linear-gradient(120deg, #4f46e5, #c026d3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bc-itbms span { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #9a5b05; background: rgba(245, 166, 35, .18); }
+/* asistente */
+.bc-chat { width: 100%; display: grid; gap: 10px; }
+.bc-chat__yo { justify-self: end; padding: 9px 14px; border-radius: 16px 16px 4px 16px; font-size: 13.5px; color: #fff; background: linear-gradient(120deg, #4f46e5, #7c3aed); }
+.bc-chat__ia { justify-self: start; max-width: 88%; padding: 10px 14px; border-radius: 16px 16px 16px 4px; font-size: 13.5px; line-height: 1.5; background: rgba(255, 255, 255, .08); border: 1px solid var(--linea); }
+html[data-tema="claro"] .bc-chat__ia { background: #fff; box-shadow: 0 10px 24px -20px rgba(30, 30, 80, .5); }
+.bc-chat__ia i { font-style: normal; color: #8b5cf6; margin-right: 6px; }
+/* planilla */
+.bc-pl { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.bc-av { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; border-radius: 50%; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--a); border: 3px solid var(--fondo, #fff); }
+.bc-pl .bc-tag { flex-basis: 100%; text-align: center; margin-top: 10px; flex-grow: 0; justify-self: center; width: max-content; margin-inline: auto; }
+/* cierre */
+.bc-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; }
+.bc-check li { display: flex; align-items: center; gap: 9px; }
+.bc__ok { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 800; font-style: normal; color: #fff; background: #22c97a; }
+.bc-check .pend { color: var(--t2); } .bc-check .pend .bc__ok { background: none; border: 2px dashed var(--t3, #94a3b8); }
+/* libros */
+.bc-tabla { display: grid; grid-template-columns: auto auto; gap: 6px 16px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bc-tabla span:nth-child(even) { text-align: right; font-weight: 600; }
+.bc-tabla b { color: #6d5ce7; font-weight: 700; margin-right: 4px; }
+/* inventario */
+.bc-cajas { display: grid; grid-template-columns: repeat(3, 26px); gap: 5px; align-items: end; justify-content: center; }
+.bc-cajas i { height: 26px; border-radius: 6px; background: linear-gradient(135deg, #f5b04a, #d98a2b); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .12); }
+.bc-cajas i:nth-child(2) { height: 36px; } .bc-cajas i:nth-child(3) { height: 20px; }
+.bc-cajas span { grid-column: 1 / -1; margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--t2); white-space: nowrap; }
+.bc-cajas span b { display: block; font-size: 16px; color: var(--t, inherit); }
+/* créditos */
+.bc-deben { text-align: center; }
+.bc-deben small { display: block; font-size: 12px; color: var(--t2); }
+.bc-deben b { display: block; margin: 2px 0 6px; font-size: 30px; letter-spacing: -.02em; }
+.bc-deben span { font-size: 11.5px; color: var(--t2); }
+.bc-pt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; } .bc-pt--r { background: #e5484d; }
+/* equipo */
+.bc-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.bc-roles em { font-style: normal; font-size: 12px; font-weight: 650; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .06); }
+html[data-tema="claro"] .bc-roles em { background: #fff; }
+.bc-roles em:first-child { color: #fff; border-color: transparent; background: linear-gradient(120deg, #4f46e5, #7c3aed); }
+@media (prefers-reduced-motion: reduce) { .bc-docs li { animation: none; } }
+@media (max-width: 1000px) { .bento-c { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .bento-c { grid-template-columns: 1fr; } .bc--g { grid-column: auto; } }
+html .bc-roles em:first-child { color: #fff; border-color: transparent; background: linear-gradient(120deg, #4f46e5, #7c3aed); }
