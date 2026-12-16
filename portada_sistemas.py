@@ -51,6 +51,13 @@ def _hero(html):
     hero = _rep(hero, '<a class="btn btn--o hero__servicios" href="#servicios">Ver soluciones <span aria-hidden="true">↓</span></a>',
                 '<a class="btn btn--o hero__servicios" href="#servicios">Conocer los dos sistemas <span aria-hidden="true">↓</span></a>')
     hero = re.sub(r'<p class="hero__real">.*?</p>', '', hero, count=1, flags=re.S)
+    # dos botones de prueba, uno por sistema; «conocer los dos» queda como enlace debajo
+    flecha = re.search(r'(<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>)Probar 1 día gratis(</span> (<svg.*?</svg>)</a>)', hero, re.S)
+    hero = re.sub(r'<div class="hero__btns">.*?</div>',
+                  '<div class="hero__btns hero__btns--dos">'
+                  f'<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> {flecha.group(3)}</a>'
+                  f'<a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha.group(3)}</a></div>'
+                  '<a class="hero__conocer" href="#servicios">o conoce los dos sistemas <span aria-hidden="true">↓</span></a>', hero, count=1, flags=re.S)
     # las tres marcas de abajo: una de cada sistema y la de la prueba
     hero = re.sub(r'<p class="hero__nota">.*?</p>',
                   '<p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp Business oficial</span>'
@@ -65,7 +72,7 @@ def _hero(html):
         <div class="hero__visual-label"><span class="hero__visual-dot hero__visual-dot--cuentas"></span><span><b>Enlaza Cuentas</b><small>Lo que tienes que hacer, cuánto te queda libre y cómo va el mes</small></span></div>
         <div class="hero-cuentas">
           <div class="hero-cuentas__barra"><span class="demo-vivo__pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="hero-cuentas__vivo"><i></i>Demostración con datos de ejemplo</span></div>
-          <img class="hero-cuentas__img" src="/img/cuentas-resumen-1440.webp" alt="Resumen de Enlaza Cuentas: tareas pendientes, dinero libre y cómo va el mes de una panadería de ejemplo" width="1440" height="791" loading="lazy">
+          <img class="hero-cuentas__img" src="/img/cuentas-resumen-1440.webp" alt="Resumen de Enlaza Cuentas: tareas pendientes, dinero libre y cómo va el mes de una panadería de ejemplo" width="1440" height="883" loading="lazy">
           <div class="hero-cuentas__velo"><a class="btn hero-cuentas__btn" href="{DEMO_CUENTAS}">Probar la demostración <span aria-hidden="true">→</span></a><small>Datos de ejemplo: toca lo que quieras, nada se guarda.</small></div>
         </div>
         <p class="hero__visual-help">La IA lee lo que llega a tu correo de facturas y lo pone en su sección; tú solo miras lo dudoso.</p>"""
@@ -254,8 +261,13 @@ def aplicar(html):
     html = html[:f] + "\n      " + PREGUNTAS + html[f:]
     # el cierre
     html = re.sub(r'(<section class="w fin">\s*<h2>).*?(</h2>\s*<p>).*?(</p>)',
-                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza canales un día sin tarjeta, o escríbenos al +507 6552-3134 y te mostramos Enlaza Cuentas.\3',
+                  r'\1Empieza con un sistema o con los dos.\2Prueba cualquiera de los dos un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
                   html, count=1, flags=re.S)
+    # el cierre: un botón de prueba por sistema
+    m = re.search(r'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Crear mi cuenta</span> (<svg.*?</svg>)</a>', html, re.S)
+    if m:
+        html = html.replace(m.group(0), f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza canales</span> {m.group(1)}</a>'
+                                         f'<a class="btn btn--real btn--real-cuentas" data-real href="/cuentas/#registro"><span>Probar Enlaza Cuentas</span> {m.group(1)}</a>', 1)
     # el pie
     html = _rep(html, "<p>Todos tus chats, tu bot, tus cotizaciones y tus cobros en un solo lugar. Hecho para negocios en Panamá.</p>",
                 "<p>Enlaza canales para atender, cotizar y cobrar; Enlaza Cuentas para llevar tu contabilidad. Hecho para negocios en Panamá.</p>")
@@ -264,6 +276,18 @@ def aplicar(html):
     i = html.index('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     j = i + len('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     html = html[:j] + ITEM_MENU + html[j:]
+    # «Entrar»: cada sistema con su propia pantalla de entrada
+    menu_entrar = ('<details class="entrar-menu"><summary class="barra__entrar">Entrar <span aria-hidden="true">▾</span></summary>'
+                   '<div class="entrar-menu__p">'
+                   '<a href="/app/"><i class="entrar-menu__pt"></i><span><b>Enlaza canales</b><small>Chats, bot, cotizaciones y cobros</small></span></a>'
+                   '<a href="/cuentas/"><i class="entrar-menu__pt entrar-menu__pt--cuentas"></i><span><b>Enlaza Cuentas</b><small>Tu contabilidad</small></span></a>'
+                   '</div></details>')
+    html = _rep(html, '<a class="barra__entrar" href="/app/">Entrar</a>', menu_entrar)
+    html = html.replace('<a class="btn btn--o" href="/app/">Entrar</a>',
+                        '<a class="btn btn--o" href="/app/">Entrar a Enlaza canales</a><a class="btn btn--o" href="/cuentas/">Entrar a Enlaza Cuentas</a>', 1)
+    # la demostración de canales: captura más de cerca (se lee el texto)
+    html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
+                        '<img class="hero__screenshot" src="/img/hero-canales-chats.webp" ', 1)
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=2" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=3" defer></script>\n</head>')
     return html

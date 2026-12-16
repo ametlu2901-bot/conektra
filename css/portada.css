@@ -735,3 +735,33 @@ html #producto .tab[aria-selected=true] .tab__n { color: #fff; background: linea
 .vista__chip--1 { top: 22px; left: 22px; }
 .vista__chip--2 { right: 22px; bottom: 22px; }
 @media (max-width: 860px) { #producto .vista { padding: 64px 14px; } }
+
+/* dos botones de prueba */
+.hero__btns--dos { flex-wrap: wrap; gap: 10px; }
+.btn--real-cuentas { color: #fff !important; border: 0; background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #c026d3) !important; box-shadow: 0 12px 26px -14px rgba(124, 58, 237, .85); }
+.btn--real-cuentas:hover { filter: brightness(1.06); }
+.hero__conocer { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--t2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linea2); }
+.hero__conocer:hover { color: var(--t, inherit); }
+@media (max-width: 640px) { .hero__btns--dos .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* «Entrar»: elegir a qué sistema */
+.entrar-menu { position: relative; }
+.entrar-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.entrar-menu > summary::-webkit-details-marker { display: none; }
+.entrar-menu > summary span { font-size: 10px; opacity: .7; transition: transform .2s ease; }
+.entrar-menu[open] > summary span { transform: rotate(180deg); }
+.entrar-menu__p { position: absolute; z-index: 60; top: calc(100% + 10px); right: 0; width: 260px; padding: 6px; border-radius: 16px; border: 1px solid var(--linea); background: var(--sup); box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .45); }
+html[data-tema="claro"] .entrar-menu__p { background: #fff; }
+.entrar-menu__p a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: inherit; }
+.entrar-menu__p a:hover { background: rgba(120, 130, 125, .08); }
+.entrar-menu__p b { display: block; font-size: 14px; }
+.entrar-menu__p small { display: block; font-size: 12px; color: var(--t2); }
+.entrar-menu__pt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #22d377; box-shadow: 0 0 0 4px rgba(34, 211, 119, .2); }
+.entrar-menu__pt--cuentas { background: #8b5cf6; box-shadow: 0 0 0 4px rgba(139, 92, 246, .2); }
+
+/* demostraciones del inicio: capturas de cerca y el botón sin tapar media pantalla */
+.hero--portada .hero__screenshot { aspect-ratio: 1440 / 862; }
+.hero--portada .demo-vivo__tapa { min-height: 0; padding: 40px 14px 14px; background: linear-gradient(180deg, rgba(5, 8, 7, 0), rgba(5, 8, 7, .55)); }
+.hero--portada .demo-vivo__tapa small { display: none; }
+.hero-cuentas__velo { padding: 40px 14px 14px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85)); }
+.hero-cuentas__velo small { display: none; }

@@ -24,4 +24,10 @@
     a.addEventListener('click', function () { elegirPrecios(a.getAttribute('data-abrir-precios')); });
   });
   if (location.hash === '#cuentas') elegirInicio('cuentas');
+  // el menú «Entrar» se cierra al tocar fuera o con Esc
+  var entrar = document.querySelector('.entrar-menu');
+  if (entrar) {
+    document.addEventListener('click', function (e) { if (entrar.open && !entrar.contains(e.target)) entrar.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && entrar.open) { entrar.open = false; entrar.querySelector('summary').focus(); } });
+  }
 })();
