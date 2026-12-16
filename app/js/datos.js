@@ -65,7 +65,13 @@ export function normalizarBot(b) {
     modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '', conocimiento: normalizarConocimiento(b?.conocimiento) };
 }
 /* «Entrena tu bot» (migración 008, bots.conocimiento): lo que la IA sabe del negocio, por partes. */
-export const BOT_MAX_PRODUCTOS = 300, BOT_MAX_SUCURSALES = 20, BOT_MAX_PREGUNTAS = 40;
+export const BOT_MAX_PRODUCTOS = 300, BOT_MAX_SUCURSALES = 20, BOT_MAX_PREGUNTAS = 40, BOT_MAX_MEMORIA = 60;
+/* Memoria del negocio: reglas, promociones (con fecha de vencimiento: después ya no se usan) y datos sueltos. */
+export const TIPOS_MEMORIA = [['regla', 'Regla'], ['promocion', 'Promoción'], ['dato', 'Dato']];
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** Hoy en Panamá (AAAA-MM-DD), igual que el servidor (ia.ts). */
+export const hoyPanama = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
+export const promoVencida = m => m?.tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') && m.vence < hoyPanama();
 const txt = (v, n) => String(v ?? '').slice(0, n);
 export function normalizarConocimiento(k) {
   const lista = (v, max, f) => (Array.isArray(v) ? v : []).slice(0, max).map(f);
@@ -75,6 +81,10 @@ export function normalizarConocimiento(k) {
     sucursales: lista(k?.sucursales, BOT_MAX_SUCURSALES, s => ({ nombre: txt(s?.nombre, 60), direccion: txt(s?.direccion, 200), horario: txt(s?.horario, 160), mapa: txt(s?.mapa, 300) })),
     delivery: { hay: d.hay === true || d.hay === false ? d.hay : null, zonas: txt(d.zonas, 300), costo: txt(d.costo, 120), tiempo: txt(d.tiempo, 120), minimo: txt(d.minimo, 120) },
     preguntas: lista(k?.preguntas, BOT_MAX_PREGUNTAS, q => ({ pregunta: txt(q?.pregunta, 160), respuesta: txt(q?.respuesta, 600) })),
+    memoria: lista(k?.memoria, BOT_MAX_MEMORIA, m => {
+      const tipo = TIPOS_MEMORIA.some(([t]) => t === m?.tipo) ? m.tipo : 'dato';
+      return { tipo, texto: txt(m?.texto, 400), vence: tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') ? m.vence : '' };
+    }),
     tono: k?.tono === 'formal' ? 'formal' : 'cercano',
   };
 }
@@ -90,6 +100,11 @@ export function textoConocimiento(k, extra = '') {
   else if (d.hay === true) L.push(`Delivery: sí hacemos entregas${d.zonas ? ` a ${d.zonas}` : ''}.${d.costo ? ` Costo: ${d.costo}.` : ''}${d.tiempo ? ` Tiempo: ${d.tiempo}.` : ''}${d.minimo ? ` Pedido mínimo: ${d.minimo}.` : ''}`);
   const qs = x.preguntas.filter(q => q.pregunta.trim() && q.respuesta.trim());
   if (qs.length) L.push('Preguntas frecuentes:', ...qs.map(q => `- ${q.pregunta} ${q.respuesta}`));
+  const mem = x.memoria.filter(m => m.texto.trim() && !promoVencida(m));
+  for (const [tipo, titulo] of [['regla', 'Reglas'], ['promocion', 'Promociones'], ['dato', 'Datos']]) {
+    const g = mem.filter(m => m.tipo === tipo);
+    if (g.length) L.push(`${titulo}:`, ...g.map(m => `- ${m.texto}${m.vence ? ` (hasta el ${m.vence})` : ''}`));
+  }
   if (String(extra).trim()) L.push(String(extra).trim());
   return L.join('\n');
 }
@@ -841,6 +856,14 @@ export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['
  * Probar el bot con IA desde el celular de prueba, con lo que el dueño está escribiendo (aunque no lo guardó).
  * historial: [{ rol: 'cliente' | 'negocio', texto }]. En la demostración contesta con lo que encuentre en el texto.
  */
+/**
+ * «Sube tu catálogo»: la IA del servidor lee el archivo (ya leído en el navegador por archivo-bot.js) y devuelve
+ * { resumen, productos, preguntas, memoria, cortado } o { error, codigo }. En la demostración no hay servidor: { demo: true }.
+ */
+export async function leerArchivoIA({ nombre, texto, pdf }) {
+  if (modo !== 'real') return { demo: true };
+  return llamar('bot-leer', pdf ? { nombre, pdf } : { nombre, texto });
+}
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
   if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
   const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });

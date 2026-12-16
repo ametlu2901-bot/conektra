@@ -2573,3 +2573,38 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
 .arbol4__nodo--sub.arbol4__nodo--sel { border-color: #6a3fe0; background: #f8f6ff; }
 .arbol4__nodo .falta-dot { top: -3px; right: -3px; width: 10px; height: 10px; }
 @media (max-width: 560px) { .arbol4__nodo small { display: none; } .arbol4__nodo b { max-width: 18ch; } }
+
+/* ===================== Sube tu catálogo y memoria del negocio (dic 2026) ===================== */
+.subir4__zona { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1.5px dashed #9fcbb2; border-radius: 14px; background: #f4fbf7; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.subir4__zona:hover, .subir4--encima .subir4__zona { border-color: var(--esmeralda); background: #eaf6ef; }
+.subir4__zona > svg { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 10px; background: #fff; color: var(--esmeralda); box-shadow: 0 1px 2px rgba(11, 31, 24, .08); }
+.subir4__zona span { display: grid; gap: 2px; }
+.subir4__zona b { font-size: .92rem; color: var(--tinta); }
+.subir4__zona small { font-size: .8rem; color: var(--gris); }
+.subir4--leyendo .subir4__zona { cursor: progress; border-style: solid; }
+.subir4--leyendo .subir4__zona > svg { animation: subir4-pulso 1.2s ease-in-out infinite; }
+@keyframes subir4-pulso { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .subir4--leyendo .subir4__zona > svg { animation: none; } }
+.ent__ayuda { margin: 0; font-size: .82rem; color: var(--gris); }
+.ent__fila--mem { grid-template-columns: 130px minmax(0, 1fr); align-items: center; }
+.ent__fila--mem .ent__vence { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--gris); }
+.ent__fila--mem .ent__vence input { width: auto; }
+.ent__vencida { padding: 2px 8px; border-radius: 99px; background: #ffe8e0; color: #a8361a; font-size: .72rem; font-weight: 700; }
+@media (max-width: 640px) { .ent__fila--mem { grid-template-columns: minmax(0, 1fr); } .ent__fila--mem .ent__vence { grid-column: 1; } }
+
+/* lo que encontró la IA en el archivo */
+.lectura4__resumen { margin: 0; font-weight: 600; color: var(--tinta); }
+.lectura4 { display: grid; gap: 14px; max-height: min(52vh, 460px); overflow-y: auto; padding: 2px 4px 2px 0; margin-top: 4px; }
+.lectura4__grupo { display: grid; gap: 4px; }
+.lectura4__grupo h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; font-size: .86rem; }
+.lectura4__grupo h4 small { padding: 1px 7px; border-radius: 99px; background: var(--menta-s, #e8f4ed); color: var(--esmeralda); font-size: .72rem; }
+.lectura4__item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f7faf8; font-size: .85rem; cursor: pointer; }
+.lectura4__item input { margin-top: 3px; accent-color: var(--esmeralda); }
+.lectura4__item > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.lectura4__item b { font-weight: 600; color: var(--tinta); }
+.lectura4__item em { font-style: normal; font-weight: 600; color: var(--esmeralda); }
+.lectura4__item small { flex-basis: 100%; color: var(--gris); font-size: .78rem; }
+.lectura4__item small.lectura4__ya { color: #8a5a00; }
+.lectura4__tipo { padding: 1px 8px; border-radius: 99px; font-size: .7rem; font-weight: 700; background: #eef1f0; color: var(--tinta-2); }
+.lectura4__tipo--regla { background: #e8eefb; color: #3f6aa8; }
+.lectura4__tipo--promocion { background: #fff3d6; color: #8a5a00; }
