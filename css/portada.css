@@ -945,3 +945,24 @@ html[data-tema="claro"] .bc-roles em { background: #fff; }
 @media (max-width: 1000px) { .bento-c { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .bento-c { grid-template-columns: 1fr; } .bc--g { grid-column: auto; } }
 html .bc-roles em:first-child { color: #fff; border-color: transparent; background: linear-gradient(120deg, #4f46e5, #7c3aed); }
+
+/* mosaico con más aire: dos grandes, cuatro medianas y una línea de «y además» */
+.bento-c { gap: 22px; }
+.bento-c--top { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 48px; }
+.bento-c--cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 22px; }
+.bento-c--top .bc__vista { min-height: 250px; padding: 30px 28px 10px; }
+.bento-c--top .bc__txt { padding: 18px 28px 26px; }
+.bento-c--top .bc__txt h3 { font-size: 19px; }
+.bento-c--top .bc__txt p { font-size: 15px; }
+.bento-c--cuatro .bc__vista { min-height: 150px; }
+.bc-ademas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; margin-top: 30px; padding: 18px 24px; border-radius: 20px; border: 1px dashed var(--linea2, var(--linea)); }
+.bc-ademas > b { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #6d5ce7; }
+.bc-ademas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; }
+.bc-ademas li { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
+.bc-ademas .bc__ico { width: 26px; height: 26px; border-radius: 8px; }
+.bc-ademas .bc__ico svg { width: 14px; height: 14px; }
+@media (max-width: 1000px) { .bento-c--cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .bento-c--top, .bento-c--cuatro { grid-template-columns: 1fr; } }
+.bc-chat__sug { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+.bc-chat__sug em { font-style: normal; font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; color: #5b3fd6; background: rgba(139, 92, 246, .1); border: 1px solid rgba(139, 92, 246, .25); }
+html:not([data-tema="claro"]) .bc-chat__sug em { color: #c4b5fd; }

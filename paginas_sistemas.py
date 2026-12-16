@@ -151,7 +151,8 @@ def _bento():
              '<i class="bc-barra"><i></i></i></div>')
     itbms = ('<div class="bc-itbms"><small>ITBMS de diciembre</small><b>$176.48</b><span>vence el 15 de enero</span></div>')
     asistente = ('<div class="bc-chat"><span class="bc-chat__yo">¿Cómo voy este mes?</span>'
-                 '<span class="bc-chat__ia"><i>✦</i>Vendiste <b>$4,061</b>, 135 % más que noviembre. Te queda libre <b>$2,801</b> y tienes 1 factura vencida.</span></div>')
+                 '<span class="bc-chat__ia"><i>✦</i>Vendiste <b>$4,061</b>, 135 % más que noviembre. Te queda libre <b>$2,801</b> y tienes 1 factura vencida.</span>'
+                 '<span class="bc-chat__sug"><em>¿Qué me falta para cerrar?</em><em>¿Cuánto ITBMS pago?</em><em>¿Quién me debe?</em></span></div>')
     planilla = ('<div class="bc-pl"><span class="bc-av" style="--a:#e0892b">MR</span><span class="bc-av" style="--a:#2f7be8">LP</span>'
                 '<span class="bc-av" style="--a:#16a35c">AG</span><em class="bc-tag bc-tag--v">Quincena aprobada</em></div>')
     cierre = ('<ul class="bc-check"><li>' + ok + 'Banco cuadrado</li><li>' + ok + 'Facturas revisadas</li><li class="pend"><i class="bc__ok" aria-hidden="true"></i>Cerrar noviembre</li></ul>')
@@ -159,16 +160,18 @@ def _bento():
     inventario = ('<div class="bc-cajas"><i></i><i></i><i></i><span>Costo de ventas<b>$1,218.40</b></span></div>')
     credito = ('<div class="bc-deben"><small>Te deben</small><b>$1,280.00</b><span><i class="bc-pt bc-pt--r"></i>1 vencida · Clínica Sonrisa</span></div>')
     equipo = ('<div class="bc-roles"><em>Dueño</em><em>Contador</em><em>Registra</em><em>Solo mira</em></div>')
-    return (t("bc--g bc--bandeja", "correo", "Bandeja con IA", "Reenvías tus facturas o las subes. La IA las lee y las pone donde van; tú solo miras lo dudoso.", bandeja)
+    I2 = lambda ico, txt: f'<li><span class="bc__ico">{I[ico]}</span>{txt}</li>'
+    ademas = ('<div class="bc-ademas"><b>Y además</b><ul>' + I2("libros", "Libros y estados financieros") + I2("inventario", "Inventario y costo de ventas")
+              + I2("orden", "Proveedores y clientes a crédito") + I2("equipo", "Tu contador y tu equipo, cada uno con su rol") + '</ul></div>')
+    return ('<div class="bento-c bento-c--top">'
+            + t("bc--bandeja", "correo", "Bandeja con IA", "Reenvías tus facturas o las subes. La IA las lee y las pone donde van; tú solo miras lo dudoso.", bandeja)
+            + t("bc--asis", "chispa", "Asistente con IA", "Pregúntale cómo vas o qué te falta, y registra contigo. Su IA mejora con tu plan.", asistente)
+            + '</div><div class="bento-c bento-c--cuatro">'
             + t("bc--banco", "banco", "Banco que cuadra solo", "Cada movimiento del extracto se cuadra con tus ventas, gastos y pagos.", banco)
             + t("bc--itbms", "itbms", "ITBMS listo", "El ITBMS del mes y el informe de compras para la DGI.", itbms)
-            + t("bc--g bc--asis", "chispa", "Asistente con IA", "Pregúntale cómo vas o qué te falta, y registra contigo. Su IA mejora con tu plan.", asistente)
             + t("bc--pl", "planilla", "Planilla de Panamá", "Quincenas, Seguro Social, décimo y vacaciones, con el asiento hecho.", planilla)
             + t("bc--cierre", "ojo", "Cierre del mes guiado", "Lo que falta revisar, y el mes queda protegido al cerrar.", cierre)
-            + t("bc--libros", "libros", "Libros y estados", "Diario, mayor, balance, resultados y flujo de efectivo.", libros)
-            + t("bc--inv", "inventario", "Inventario", "Cuentas al cierre y el costo de ventas sale solo.", inventario)
-            + t("bc--cred", "orden", "Créditos", "Lo que debes y lo que te deben, con vencimientos.", credito)
-            + t("bc--eq", "equipo", "Tu contador y tu equipo", "Cada uno entra con su rol.", equipo))
+            + '</div>' + ademas)
 
 
 def _cuentas(portada):
@@ -197,7 +200,7 @@ def _cuentas(portada):
       <h2 id="todo-titulo">Todo lo de tu contabilidad, en un solo lugar</h2>
       <p>Pensado para cómo trabaja un negocio en Panamá, y para que cualquier contador se sienta en casa.</p>
     </div>
-    <div class="bento-c">{tarjetas}</div>
+    {tarjetas}
   </section>"""
     precios = _seccion(portada, "precios")
     precios = re.sub(r'<div class="hero-tabs precios-tabs".*?</div>', "", precios, count=1, flags=re.S)
