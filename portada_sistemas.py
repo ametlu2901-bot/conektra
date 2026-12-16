@@ -276,6 +276,46 @@ def aplicar(html):
     i = html.index('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     j = i + len('<div class="mn__p" id="mn-1"><div class="mn__cols">')
     html = html[:j] + ITEM_MENU + html[j:]
+    # canales: un diagrama — cada canal llega por su línea a la misma bandeja
+    i = html.index('id="canales"')
+    c0 = html.index('<div class="cn">', i)
+    c1 = html.index('</section>', c0)
+    icos = re.findall(r'<span class="canal__ico"[^>]*>.*?</svg></span>', html[c0:c1], re.S)
+    assert len(icos) == 6, len(icos)
+    wa, web, ig, msg, tg, correo = icos
+    filas = [(wa, 'WhatsApp Business', 'Disponible', True), (web, 'Chat de tu página web', 'Disponible', True), (correo, 'Correo del negocio', 'Plan Acompañado', True),
+             (ig, 'Instagram', 'Próximamente', False), (msg, 'Messenger', 'Próximamente', False), (tg, 'Telegram', 'Próximamente', False)]
+    lista = ''.join(f'<li class="hub__c{"" if ok else " hub__c--pronto"}">{ico}<span><b>{n}</b><small>{e}</small></span></li>' for ico, n, e, ok in filas)
+    lineas = ''
+    for k, (_, _, _, ok) in enumerate(filas):
+        y = 40 + 80 * k
+        d = f'M0,{y} C120,{y} 100,240 220,240'
+        lineas += f'<path d="{d}" class="hub__l{"" if ok else " hub__l--pronto"}"/>'
+        if ok:
+            for j in range(2):
+                lineas += f'<circle r="4" class="hub__punto"><animateMotion dur="2.6s" begin="-{k * .7 + j * 1.3:.1f}s" repeatCount="indefinite" path="{d}"/></circle>'
+    mini = lambda ico: ico.replace('class="canal__ico"', 'class="canal__ico hub__mini"')
+    bandeja = f"""<div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza canales">
+          <div class="hub__cab"><b>Bandeja</b><span>4 sin leer</span></div>
+          <div class="hub__chat"><span class="hub__av" style="--a:#e0892b">MR{mini(wa)}</span><span class="hub__tx"><b>María Rodríguez</b><small>¿Hacen pedidos para el sábado?</small></span><em class="hub__bot">Bot respondió</em></div>
+          <div class="hub__chat"><span class="hub__av" style="--a:#6a3fe0">VW{mini(web)}</span><span class="hub__tx"><b>Visitante de tu página</b><small>¿Tienen envío a Costa del Este?</small></span><em class="hub__bot">Bot respondió</em></div>
+          <div class="hub__chat"><span class="hub__av" style="--a:#e8721c">HP{mini(correo)}</span><span class="hub__tx"><b>Hotel Las Palmas</b><small>Cotización de pan para desayunos</small></span><em class="hub__nuevo">Nuevo</em></div>
+          <div class="hub__chat"><span class="hub__av" style="--a:#2f7be8">LP{mini(wa)}</span><span class="hub__tx"><b>Luis Pérez</b><small>Ya pagué por Yappy</small></span><em class="hub__cobro">Cobro por confirmar</em></div>
+          <p class="hub__pie">El mismo bot contesta en todos los canales</p>
+        </div>"""
+    nueva = f"""<div class="hub">
+        <ul class="hub__canales">{lista}</ul>
+        <svg class="hub__lineas" viewBox="0 0 220 480" width="220" height="480" aria-hidden="true">{lineas}</svg>
+        {bandeja}
+      </div>
+      <div class="hub__datos">
+        <div><b>Tu mismo número</b><p>Conexión oficial de Meta. Sigues usando WhatsApp Business en tu teléfono.</p></div>
+        <div><b>Todo el equipo</b><p>Varias personas atienden el mismo número, cada chat con su ficha.</p></div>
+        <div><b>Chat web en un minuto</b><p>Pegas una sola línea en tu página y los mensajes llegan aquí.</p></div>
+      </div>
+    """
+    html = html[:c0] + nueva + html[c1:]
+
     # el bot: dos cosas separadas — el programable (menú que armas tú) y el de IA (entiende y conversa)
     i = html.index('<section class="w sec" id="ia">')
     f = html.index('</section>', i)
