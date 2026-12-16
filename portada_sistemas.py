@@ -137,6 +137,9 @@ def aplicar(html):
                          ("</svg> Prueba gratis</span>", "</svg> Enlaza canales · prueba gratis</span>"),
                          ("</svg> Precios</span>", "</svg> Precios de Enlaza canales</span>")):
         html = _rep(html, viejo, nuevo)
+    # canales: los estados como etiquetas de color
+    html = html.replace("<small>Próximamente</small>", '<small><em class="cn-estado cn-estado--pronto">Próximamente</em></small>')
+    html = html.replace("<small>Disponible · plan Acompañado</small>", '<small><em class="cn-estado cn-estado--ok">Disponible</em> plan Acompañado</small>')
     # la sección de Enlaza Cuentas, después de las de canales y antes de la prueba
     html = _rep(html, '<section class="w sec" id="prueba">', SECCION_CUENTAS + '  <section class="w sec" id="prueba">')
     # precios: Enlaza Cuentas no tiene planes publicados (no se inventan)
