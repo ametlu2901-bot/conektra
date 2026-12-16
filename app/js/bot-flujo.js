@@ -5,7 +5,7 @@
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
-import { leerArchivoBot, lecturaLocal, ACEPTA } from './archivo-bot.js?v=3';
+import { leerArchivoBot, lecturaLocal, ACEPTA, MAX_ARCHIVOS } from './archivo-bot.js?v=6';
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -15,7 +15,7 @@ let espera = 0, esperaBorrador = 0;
 let historia = [], ultimoGuardado = 0;
 let intro = false;          // primera configuración guiada (plantillas)
 const abiertos = new Set(['productos']);   // «Lo que sabe tu bot»: secciones abiertas
-let leyendo = '';                          // nombre del archivo que la IA está leyendo («Sube tu catálogo»)
+let leyendo = '';                          // lo que la IA está leyendo («Enséñale a tu bot»), p. ej. «menu.pdf» (1 de 3)
 let uso = null;                    // { usadas, tope } del bot con IA este mes
 const cifra = n => Number(n).toLocaleString('en-US');
 function usoTexto() {
@@ -290,14 +290,21 @@ function editorIA() {
       <select class="ed__input ent__tipo" data-k="memoria" data-n="${n}" data-f="tipo" aria-label="Tipo">${db.TIPOS_MEMORIA.map(([v, t]) => `<option value="${v}"${m.tipo === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
       ${campo('memoria', n, 'texto', m.tipo === 'regla' ? 'Ej.: Los pasteles se piden con 2 días de anticipación' : m.tipo === 'promocion' ? 'Ej.: 2x1 en croissants los martes' : 'Ej.: Tenemos estacionamiento para clientes', 400)}
       ${m.tipo === 'promocion' ? `<label class="ent__vence"><span>Hasta</span><input type="date" class="ed__input" data-k="memoria" data-n="${n}" data-f="vence" value="${esc(m.vence)}" aria-label="Válida hasta">${db.promoVencida(m) ? '<b class="ent__vencida">Vencida</b>' : ''}</label>` : ''}${quitar('memoria', n)}</div>`).join('');
-  const subir = `<div class="subir4${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
-      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo «${esc(corto(leyendo, 40))}»…` : 'Sube tu catálogo, precios, reglas o promociones'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot.' : 'Excel, CSV, PDF o texto. La IA lo lee y tú eliges qué guardar.'}</small></span></label>
-      <input type="file" id="bot-archivo" accept="${ACEPTA}" hidden${leyendo ? ' disabled' : ''}></div>`;
+  // lo que ya sabe, en una línea (las promociones vencidas no cuentan)
+  const vig = K.memoria.filter(m => m.texto.trim() && !db.promoVencida(m));
+  const cuenta = (n, uno, varios) => n ? `<b>${n} ${n === 1 ? uno : varios}</b>` : '';
+  const sabe = [cuenta(nProd, 'producto', 'productos'), cuenta(vig.filter(m => m.tipo === 'regla').length, 'regla', 'reglas'), cuenta(vig.filter(m => m.tipo === 'promocion').length, 'promoción', 'promociones'),
+    cuenta(vig.filter(m => m.tipo === 'dato').length, 'dato', 'datos'), cuenta(nPreg, 'pregunta', 'preguntas'), cuenta(nSuc, 'sucursal', 'sucursales'), d.hay !== null ? '<b>delivery</b>' : ''].filter(Boolean);
+  const subir = `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
+      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Enséñale a tu bot con tus documentos'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : `Catálogo, lista de precios, menú, reglas o promociones. PDF, Word, Excel, fotos o texto; hasta ${MAX_ARCHIVOS} archivos a la vez. Tú eliges qué guardar.`}</small></span>${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
+      <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
+    <p class="sabe4">${sabe.length ? `Tu bot ya sabe: ${sabe.join(' · ')}` : 'Todavía no sabe nada de tu negocio. Sube un documento o escríbelo abajo.'}</p>`;
   const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
   const delivery = `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
     ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`;
   return `${subir}
     <p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p>
+    <p class="ent__titulo">Revisa o completa a mano</p>
     ${seccion('productos', 'Productos y precios', nProd ? `${nProd}` : '', `<div class="ent__lista">${prods}</div>
       <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="productos"${K.productos.length >= db.BOT_MAX_PRODUCTOS ? ' disabled' : ''}>${I.mas} Agregar producto</button><button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`)}
     ${seccion('sucursales', 'Sucursales y horario', nSuc ? `${nSuc}` : '', `<div class="ent__lista">${sucs}</div>
@@ -554,7 +561,7 @@ export function iniciar() {
   }, true);
   // «Sube tu catálogo»: elegir el archivo o soltarlo encima de la zona
   raiz.addEventListener('change', e => {
-    if (e.target.id === 'bot-archivo' && e.target.files?.[0]) procesarArchivo(e.target.files[0]);
+    if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
   });
   raiz.addEventListener('dragover', e => { const z = e.target.closest?.('#subir-zona'); if (!z || leyendo) return; e.preventDefault(); z.classList.add('subir4--encima'); });
@@ -562,7 +569,7 @@ export function iniciar() {
   raiz.addEventListener('drop', e => {
     const z = e.target.closest?.('#subir-zona'); if (!z) return;
     e.preventDefault(); z.classList.remove('subir4--encima');
-    const f = e.dataTransfer?.files?.[0]; if (f && !leyendo) procesarArchivo(f);
+    const f = e.dataTransfer?.files; if (f?.length && !leyendo) procesarArchivos(f);
   });
 
   // escribir: cambia el borrador sin redibujar (no se pierde el foco)
@@ -649,25 +656,42 @@ function pegarProductos() {
 }
 
 // ------------------------------------------------------------------ «Sube tu catálogo»: archivo → lo que sabe el bot
-async function procesarArchivo(archivo) {
+/** Lee uno o varios archivos (hasta MAX_ARCHIVOS) y junta todo lo que encontró en una sola ventana para elegir. */
+async function procesarArchivos(lista) {
   const { db, aviso } = C;
-  let leido;
-  try { leido = await leerArchivoBot(archivo); } catch (e) { return aviso(e.message || 'No se pudo abrir el archivo.', true); }
-  leyendo = leido.nombre; dibujarLienzo();
-  let lectura, nota = '';
+  let archivos = [...lista];
+  const notas = [];
+  if (archivos.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos (es el máximo por vez).`); archivos = archivos.slice(0, MAX_ARCHIVOS); }
+  const junto = { resumen: [], productos: [], preguntas: [], memoria: [] };
+  let leidos = 0;
   try {
-    const r = await db.leerArchivoIA(leido);
-    if (r.demo || r.codigo === 'ia_apagada' || r.codigo === 'plan') {
-      // sin IA: lo que se pueda sacar de la tabla o del texto (un PDF necesita la IA)
-      if (leido.tipo === 'pdf') { aviso(r.demo ? 'En la demostración se leen Excel, CSV y texto. Con tu cuenta, la IA también lee PDF.' : r.error, true); return; }
-      lectura = lecturaLocal(leido, leerLista);
-      nota = r.demo ? 'En la demostración el archivo se lee sin IA: solo tablas con columnas de nombre y precio, y el resto como datos. Con tu cuenta lo lee la IA.' : `${r.error} Por ahora se leyó sin IA: solo productos con precio y datos sueltos.`;
-    } else if (r.error) { aviso(r.error, true); return; }
-    else lectura = r;
-  } catch (e) { console.error('[bot] leer archivo', e); aviso('No se pudo leer el archivo. Inténtalo otra vez.', true); return; }
-  finally { leyendo = ''; if (C.$('#flujo-bot')) dibujarLienzo(); }
-  if (leido.cortado || lectura.cortado) nota += `${nota ? ' ' : ''}El archivo es muy largo: se leyó ${leido.lineas ? `hasta la línea ${leido.lineas}` : 'una parte'}. Sube el resto en otro archivo.`;
-  mostrarLectura(lectura, leido.nombre, nota);
+    for (const [k, archivo] of archivos.entries()) {
+      leyendo = `«${corto(archivo.name, 34)}»${archivos.length > 1 ? ` (${k + 1} de ${archivos.length})` : ''}`; dibujarLienzo();
+      let leido;
+      try { leido = await leerArchivoBot(archivo); } catch (e) { notas.push(e.message || `No se pudo abrir «${archivo.name}».`); continue; }
+      let L;
+      try {
+        const r = await db.leerArchivoIA(leido);
+        if (r.demo || r.codigo === 'ia_apagada' || r.codigo === 'plan') {
+          // sin IA: lo que se pueda sacar de una tabla o un texto (PDF y fotos necesitan la IA)
+          if (leido.tipo === 'pdf' || leido.tipo === 'imagen') { notas.push(`«${leido.nombre}»: ${r.demo ? 'en la demostración no se leen PDF ni fotos; con tu cuenta los lee la IA.' : r.error}`); continue; }
+          L = lecturaLocal(leido, leerLista);
+          const explica = r.demo ? 'En la demostración los archivos se leen sin IA: solo tablas con nombre y precio, y el resto como datos. Con tu cuenta los lee la IA.' : `${r.error} Por ahora se leyó sin IA: solo productos con precio y datos sueltos.`;
+          if (!notas.includes(explica)) notas.push(explica);
+        } else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); continue; }
+        else L = r;
+      } catch (e) { console.error('[bot] leer archivo', e); notas.push(`«${leido.nombre}»: no se pudo leer. Inténtalo otra vez.`); continue; }
+      leidos++;
+      if (leido.cortado || L.cortado) notas.push(`«${leido.nombre}» es muy largo: se leyó ${leido.lineas ? `hasta la línea ${leido.lineas}` : 'una parte'}. Sube el resto en otro archivo.`);
+      if (L.resumen) junto.resumen.push(archivos.length > 1 ? `${leido.nombre}: ${L.resumen}` : L.resumen);
+      const ya = new Set(junto.productos.map(p => p.nombre.toLowerCase()));
+      junto.productos.push(...L.productos.filter(p => !ya.has(p.nombre.toLowerCase())));
+      junto.preguntas.push(...L.preguntas); junto.memoria.push(...L.memoria);
+    }
+  } finally { leyendo = ''; if (C.$('#flujo-bot')) dibujarLienzo(); }
+  const nombre = archivos.length === 1 ? archivos[0].name : `${archivos.length} archivos`;
+  if (!leidos) return aviso(notas.join(' ') || 'No se pudo leer ningún archivo.', true);
+  mostrarLectura({ ...junto, resumen: junto.resumen.join(' · ') }, nombre, notas.join(' '));
 }
 
 /** Lo que encontró, para que el dueño elija qué agregar (todo marcado). Los productos que ya tiene se actualizan. */

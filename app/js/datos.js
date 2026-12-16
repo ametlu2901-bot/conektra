@@ -860,9 +860,9 @@ export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['
  * «Sube tu catálogo»: la IA del servidor lee el archivo (ya leído en el navegador por archivo-bot.js) y devuelve
  * { resumen, productos, preguntas, memoria, cortado } o { error, codigo }. En la demostración no hay servidor: { demo: true }.
  */
-export async function leerArchivoIA({ nombre, texto, pdf }) {
+export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }) {
   if (modo !== 'real') return { demo: true };
-  return llamar('bot-leer', pdf ? { nombre, pdf } : { nombre, texto });
+  return llamar('bot-leer', pdf ? { nombre, pdf } : imagen ? { nombre, imagen, media_type } : { nombre, texto });
 }
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
   if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };

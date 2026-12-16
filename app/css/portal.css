@@ -2608,3 +2608,14 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
 .lectura4__tipo { padding: 1px 8px; border-radius: 99px; font-size: .7rem; font-weight: 700; background: #eef1f0; color: var(--tinta-2); }
 .lectura4__tipo--regla { background: #e8eefb; color: #3f6aa8; }
 .lectura4__tipo--promocion { background: #fff3d6; color: #8a5a00; }
+
+/* «Enséñale a tu bot con tus documentos»: lo primero del paso 2 con IA */
+.subir4--grande .subir4__zona { padding: 20px 20px; gap: 16px; }
+.subir4--grande .subir4__zona > svg { width: 44px; height: 44px; padding: 10px; border-radius: 12px; }
+.subir4--grande .subir4__zona b { font-size: 1rem; }
+.subir4--grande .subir4__zona > span:not(.subir4__boton) { flex: 1; min-width: 0; }
+.subir4__boton { flex: none; pointer-events: none; }
+.sabe4 { margin: 0; padding: 0 4px; font-size: .86rem; color: var(--gris); }
+.sabe4 b { color: var(--tinta-2); font-weight: 600; }
+.ent__titulo { margin: 6px 0 -2px; font-size: .76rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--gris); }
+@media (max-width: 560px) { .subir4--grande .subir4__zona { flex-wrap: wrap; } .subir4__boton { width: 100%; justify-content: center; } }
