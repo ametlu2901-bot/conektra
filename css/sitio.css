@@ -478,7 +478,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
     @media (max-width:760px){.demo-vivo--grande{inset:0;border-radius:0}.demo-vivo--grande .demo-vivo__marco{height:calc(100dvh - 47px)}}
     @keyframes cinta{to{transform:translateX(-50%)}}
     @media (prefers-reduced-motion:reduce){.cinta__riel{animation:none;flex-wrap:wrap;justify-content:center;width:auto}}
-    
+
     /* modo claro */
     .tema{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--linea2);background:transparent;color:var(--t2);cursor:pointer}
     .tema:hover{color:var(--t)} .tema svg{width:18px;height:18px}
@@ -511,7 +511,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.025em}
     html[data-tema="claro"] .modo span{color:var(--t2)}
     html[data-tema="claro"] .modo button{color:var(--t)}
     html[data-tema="claro"] .modo button[aria-pressed=true]{background:var(--t);color:#fff}
-    
+
 .cn{margin-top:44px;display:grid;gap:16px}
 .cn__ya{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .cn-grande{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:30px 28px;border-radius:22px;background:var(--sup);border:1px solid var(--linea)}

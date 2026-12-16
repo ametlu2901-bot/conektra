@@ -223,5 +223,5 @@ def generar(raiz, portada, prefijo=""):
         os.makedirs(carpeta, exist_ok=True)
         with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8", newline="\n") as f:
             f.write(html)
-        hechas.append(ruta)
+        hechas.append(ruta + "/")   # con barra final, igual que las demás páginas del mapa del sitio
     return hechas

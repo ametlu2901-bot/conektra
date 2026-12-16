@@ -41,7 +41,7 @@ def medir_visitas():
     hechas = 0
     for base, carpetas, archivos in os.walk(RAIZ):
         rel = os.path.relpath(base, RAIZ).replace("\\", "/")
-        if rel.split("/")[0] in ("app", "c", ".git", "__pycache__", "crm"):
+        if rel.split("/")[0] in ("app", "cuentas", "c", ".git", "__pycache__", "crm"):
             carpetas[:] = []
             continue
         for a in archivos:

@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
-import { I, LOGO } from './iconos.js?v=6';
-import * as db from './datos.js?v=55';
+import { I, LOGO } from './iconos.js?v=7';
+import * as db from './datos.js?v=56';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
-import * as flujo from './bot-flujo.js?v=22';
+import * as flujo from './bot-flujo.js?v=23';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 

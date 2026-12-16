@@ -1,0 +1,284 @@
+/* Enlaza Cuentas — la contabilidad formal (partida doble), sin pantallas ni base: funciones puras.
+
+   Los asientos de ventas, cobros, gastos y banco se calculan aquí cada vez (base de efectivo: se registra cuando
+   entra o sale el dinero); los de ajuste los escribe el contador y vienen de la tabla asientos. Con todos juntos
+   salen el libro diario, el mayor, el balance de comprobación, el estado de resultados y el balance general.
+
+   Catálogo de cuentas simplificado para una PYME en Panamá (el contador puede usar otras cuentas en sus asientos). */
+
+export const CATALOGO = [
+  ['1101', 'Caja', 'activo'], ['1102', 'Bancos', 'activo'], ['1103', 'Cuentas por cobrar', 'activo'], ['1104', 'ITBMS pagado (crédito fiscal)', 'activo'], ['1105', 'ITBMS retenido por clientes', 'activo'], ['1106', 'Adelantos y préstamos a empleados', 'activo'], ['1107', 'Inventario de mercancías e insumos', 'activo'],
+  ['1201', 'Mobiliario y equipo', 'activo'], ['1202', 'Depreciación acumulada', 'activo'],
+  ['2101', 'Cuentas por pagar', 'pasivo'], ['2102', 'ITBMS por pagar', 'pasivo'], ['2103', 'Planilla y CSS por pagar', 'pasivo'], ['2104', 'Préstamos por pagar', 'pasivo'], ['2106', 'ITBMS retenido por pagar', 'pasivo'], ['2107', 'ISR retenido a empleados por pagar', 'pasivo'], ['2108', 'Prestaciones laborales por pagar', 'pasivo'], ['2109', 'Salarios por pagar', 'pasivo'],
+  ['3101', 'Capital', 'patrimonio'], ['3102', 'Utilidades retenidas', 'patrimonio'], ['3103', 'Retiros del dueño', 'patrimonio'],
+  ['4101', 'Ventas', 'ingreso'], ['4102', 'Otros ingresos', 'ingreso'], ['4103', 'Devoluciones y descuentos en ventas', 'ingreso'],
+  ['5101', 'Compras e insumos', 'gasto'], ['5102', 'Alquiler', 'gasto'], ['5103', 'Planilla', 'gasto'], ['5104', 'Servicios (luz, agua, internet)', 'gasto'],
+  ['5105', 'Transporte y combustible', 'gasto'], ['5106', 'Publicidad', 'gasto'], ['5107', 'Comisiones bancarias', 'gasto'], ['5108', 'Impuestos', 'gasto'],
+  ['5109', 'Mantenimiento', 'gasto'], ['5110', 'Depreciación', 'gasto'], ['5115', 'Pérdida por baja de activos', 'gasto'], ['5113', 'Cuotas patronales', 'gasto'], ['5114', 'Prestaciones laborales (XIII, vacaciones, prima)', 'gasto'], ['5199', 'Otros gastos', 'gasto'],
+];
+const POR_CODIGO = new Map(CATALOGO.map(([c, n, t]) => [c, { codigo: c, nombre: n, tipo: t }]));
+// cuentas del negocio que no están en el catálogo base (sus otras cuentas bancarias: 1102-02, 1102-03…)
+const EXTRA = new Map();
+export function cuentasPropias(lista) {
+  EXTRA.clear();
+  for (const [c, n, t] of lista) if (!POR_CODIGO.has(c)) EXTRA.set(c, { codigo: c, nombre: n, tipo: t || cuenta(c).tipo });
+}
+/** El catálogo con las cuentas propias del negocio: [[codigo, nombre, tipo]], en orden de código. */
+export const catalogoCompleto = () => [...CATALOGO, ...[...EXTRA.values()].map(x => [x.codigo, x.nombre, x.tipo])].sort(([a], [b]) => a.localeCompare(b));
+export const cuenta = c => POR_CODIGO.get(c) ?? EXTRA.get(c) ?? { codigo: c, nombre: `Cuenta ${c}`, tipo: c?.[0] === '1' ? 'activo' : c?.[0] === '2' ? 'pasivo' : c?.[0] === '3' ? 'patrimonio' : c?.[0] === '4' ? 'ingreso' : 'gasto' };
+const GASTO_A_CUENTA = { 'Compras e insumos': '5101', Alquiler: '5102', Planilla: '5103', 'Servicios (luz, agua, internet)': '5104', 'Transporte y combustible': '5105',
+  Publicidad: '5106', 'Comisiones y bancos': '5107', Impuestos: '5108', Mantenimiento: '5109', Otros: '5199' };
+export const cuentaDeGasto = cat => GASTO_A_CUENTA[cat] ?? '5199';
+// el dinero en efectivo va a Caja; tarjeta, Yappy y transferencias, al banco
+// (si el banco lo cuadró con un movimiento de otra cuenta bancaria, va a esa cuenta; ver asientos)
+const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
+
+/**
+ * Todos los asientos, en orden de fecha. datos = { ventas, cobros, gastos, pagos, cobranzas, manuales, banco }.
+ * Las ventas a crédito van a Cuentas por cobrar (1103); cada cobro (cobranza) las baja y entra a caja o banco.
+ * Cada asiento: { id, fecha, descripcion, origen: 'venta'|'cobro'|'gasto'|'pago'|'manual', ref, lineas: [{ cuenta, debe, haber }] }.
+ * Las compras a crédito (forma 'credito') van a Cuentas por pagar; cada pago las baja y sale de caja o banco.
+ * banco: los movimientos clasificados en una cuenta contable ({ id, fecha, descripcion, monto, cuenta, contra }) o
+ * divididos ({ …, partes: [{ tipo: 'cuenta', contra, monto }] }): cada uno es un asiento entre su banco y esa cuenta.
+ * cuentaPorRef: a qué cuenta bancaria fue cada venta, cobro, gasto o pago que el banco cuadró (si no, 1102).
+ */
+export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], cobranzas = [], notas = [], manuales = [], banco = [], activos = [], recurrentes = [], ejercicios = [], otros = [], hasta = '', cuentaPorRef = new Map(), cuentaCategoria = new Map() }) {
+  const A = [];
+  const dinero = (forma, ref) => forma === 'efectivo' ? '1101' : cuentaPorRef.get(ref) ?? '1102';
+  // una compra a crédito queda en Cuentas por pagar hasta que se paga
+  const cuentaDeGastoPagado = (forma, ref) => forma === 'credito' ? '2101' : dinero(forma, ref);
+  for (const v of ventas) {
+    const neto = c2(v.monto - (v.itbms || 0));
+    A.push({ id: `v-${v.id}`, fecha: v.fecha, descripcion: `Venta${v.cliente ? ` a ${v.cliente}` : ''}${v.concepto ? ` · ${v.concepto}` : ''}`, origen: 'venta', ref: v.id,
+      lineas: [{ cuenta: v.forma === 'credito' ? '1103' : dinero(v.forma, v.id), debe: c2(v.monto), haber: 0 }, { cuenta: '4101', debe: 0, haber: neto }, ...(v.itbms ? [{ cuenta: '2102', debe: 0, haber: c2(v.itbms) }] : [])] });
+  }
+  for (const c of cobros) {
+    const itbms = c2(c.itbms || 0);
+    A.push({ id: `c-${c.id}`, fecha: c.fecha, descripcion: `Cobro ${c.referencia || ''} a ${c.cliente}`.replace(/\s+/g, ' '), origen: 'cobro', ref: c.id,
+      lineas: [{ cuenta: cuentaPorRef.get(c.id) ?? '1102', debe: c2(c.monto), haber: 0 }, { cuenta: '4101', debe: 0, haber: c2(c.monto - itbms) }, ...(itbms ? [{ cuenta: '2102', debe: 0, haber: itbms }] : [])] });
+  }
+  // un gasto con el que se compró un activo fijo va a la cuenta del activo, no a gastos del mes
+  const gastoActivo = new Map(activos.filter(a => a.gasto_id && !a.anulado_el).map(a => [a.gasto_id, a.cuenta_activo || '1201']));
+  for (const g of gastos) {
+    const neto = c2(g.monto - (g.itbms || 0));
+    A.push({ id: `g-${g.id}`, fecha: g.fecha, descripcion: `${g.proveedor || 'Gasto'}${g.concepto ? ` · ${g.concepto}` : ''}`, origen: 'gasto', ref: g.id,
+      lineas: [{ cuenta: gastoActivo.get(g.id) ?? cuentaCategoria.get(g.categoria) ?? cuentaDeGasto(g.categoria), debe: neto, haber: 0 }, ...(g.itbms ? [{ cuenta: '1104', debe: c2(g.itbms), haber: 0 }] : []), { cuenta: cuentaDeGastoPagado(g.forma, g.id), debe: 0, haber: c2(g.monto) }] });
+  }
+  for (const p of pagos) A.push({ id: `p-${p.id}`, fecha: p.fecha, descripcion: `Pago a ${p.proveedor || 'proveedor'}${p.factura ? ` · ${p.factura}` : ''}`, origen: 'pago', ref: p.id,
+    lineas: [{ cuenta: '2101', debe: c2(p.monto + (p.itbms_retenido || 0)), haber: 0 }, { cuenta: dinero(p.forma, p.id), debe: 0, haber: c2(p.monto) }, ...(p.itbms_retenido ? [{ cuenta: '2106', debe: 0, haber: c2(p.itbms_retenido) }] : [])] });
+  // cobros de ventas a crédito: entra el dinero y baja lo que el cliente debe
+  for (const c of cobranzas) A.push({ id: `k-${c.id}`, fecha: c.fecha, descripcion: `Cobro a ${c.cliente || 'cliente'}${c.factura ? ` · ${c.factura}` : ''}`, origen: 'cobranza', ref: c.id,
+    lineas: [{ cuenta: dinero(c.forma, c.id), debe: c2(c.monto), haber: 0 }, ...(c.itbms_retenido ? [{ cuenta: '1105', debe: c2(c.itbms_retenido), haber: 0 }] : []), { cuenta: '1103', debe: 0, haber: c2(c.monto + (c.itbms_retenido || 0)) }] });
+  // notas de crédito: devoluciones y descuentos (bajan ventas o el gasto, el ITBMS y la deuda, o se devolvió el dinero)
+  for (const n of notas) {
+    const neto = c2(n.monto - (n.itbms || 0)), contra = n.forma === 'credito' ? (n.tipo === 'venta' ? '1103' : '2101') : dinero(n.forma, n.id);
+    A.push({ id: `n-${n.id}`, fecha: n.fecha, descripcion: `Nota de crédito${n.numero ? ` ${n.numero}` : ''} · ${n.nombre || ''}${n.motivo ? ` · ${n.motivo}` : ''}`.replace(/ · $/, ''), origen: 'nota', ref: n.id,
+      lineas: n.tipo === 'venta'
+        ? [{ cuenta: '4103', debe: neto, haber: 0 }, ...(n.itbms ? [{ cuenta: '2102', debe: c2(n.itbms), haber: 0 }] : []), { cuenta: contra, debe: 0, haber: c2(n.monto) }]
+        : [{ cuenta: contra, debe: c2(n.monto), haber: 0 }, { cuenta: n.cuentaGasto || '5199', debe: 0, haber: neto }, ...(n.itbms ? [{ cuenta: '1104', debe: 0, haber: c2(n.itbms) }] : [])] });
+  }
+  // activos fijos: la compra (si no vino de un gasto) y su depreciación de cada mes
+  for (const a of activos) {
+    if (a.anulado_el) continue;
+    if (!a.gasto_id && !a.apertura) A.push({ id: `af-${a.id}`, fecha: a.fecha, descripcion: `Compra de ${a.nombre}`, origen: 'activo', ref: a.id,
+      lineas: [{ cuenta: a.cuenta_activo || '1201', debe: c2(a.costo), haber: 0 }, { cuenta: a.pagado_con || '1102', debe: 0, haber: c2(a.costo) }] });
+  }
+  if (hasta) A.push(...depreciaciones(activos, hasta));
+  for (const a of activos) {
+    if (a.anulado_el || !a.baja_el || (hasta && a.baja_el > hasta)) continue;
+    const acum = c2((a.apertura ? a.depreciacion_inicial || 0 : 0) + depreciaciones([a], a.baja_el).reduce((s, d) => s + d.lineas[0].debe, 0)), perdida = c2(a.costo - acum);
+    A.push({ id: `ab-${a.id}`, fecha: a.baja_el, descripcion: `Baja de ${a.nombre}`, origen: 'activo', ref: a.id,
+      lineas: [...(acum ? [{ cuenta: '1202', debe: acum, haber: 0 }] : []), ...(perdida > 0 ? [{ cuenta: '5115', debe: perdida, haber: 0 }] : []), { cuenta: a.cuenta_activo || '1201', debe: 0, haber: c2(a.costo) }] });
+  }
+  // movimientos del banco clasificados en una cuenta (comisiones, aportes, préstamos, traspasos…) o en varias partes
+  // (en un movimiento dividido, una parte negativa es lo que el banco descontó, p. ej. la comisión de una liquidación de tarjetas)
+  for (const m of banco) {
+    const partes = m.partes?.length ? m.partes.filter(p => p.tipo === 'cuenta' && p.contra && p.contra !== 'traspaso') : m.contra && m.contra !== 'traspaso' ? [{ contra: m.contra, monto: Math.abs(m.monto) }] : [];
+    if (!partes.length) continue;
+    const signo = m.monto > 0 ? 1 : -1, lineas = [];
+    for (const p of partes) {
+      const efecto = c2(signo * p.monto);   // lo que esa parte metió (+) o sacó (−) del banco
+      if (!efecto) continue;
+      lineas.push(efecto > 0 ? { cuenta: p.contra, debe: 0, haber: efecto } : { cuenta: p.contra, debe: -efecto, haber: 0 });
+    }
+    const neto = c2(lineas.reduce((s, l) => s + l.haber - l.debe, 0));
+    if (!neto) continue;
+    const banc = neto > 0 ? { cuenta: m.cuenta || '1102', debe: neto, haber: 0 } : { cuenta: m.cuenta || '1102', debe: 0, haber: -neto };
+    A.push({ id: `b-${m.id}`, fecha: m.fecha, descripcion: m.descripcion || 'Movimiento del banco', origen: 'banco', ref: m.id, lineas: neto > 0 ? [banc, ...lineas] : [...lineas, banc] });
+  }
+  for (const m of manuales) A.push({ id: `m-${m.id}`, fecha: m.fecha, descripcion: m.descripcion || 'Asiento de ajuste', origen: 'manual', ref: m.id,
+    lineas: (m.lineas || []).map(l => ({ cuenta: String(l.cuenta), debe: c2(l.debe), haber: c2(l.haber) })) });
+  // asientos que se repiten cada mes (provisiones, amortizaciones…), desde su mes de inicio hasta hoy o hasta que se detengan
+  if (hasta) for (const r of recurrentes) {
+    for (let m = r.desde; m <= hasta.slice(0, 7) && (!r.hasta || m <= r.hasta); m = mesSiguiente(m)) {
+      const f = `${m}-${String(Math.min(28, r.dia || 28)).padStart(2, '0')}`;
+      if (f > hasta) break;
+      A.push({ id: `r-${r.id}-${m}`, fecha: f, descripcion: r.descripcion, origen: 'recurrente', ref: r.id, lineas: (r.lineas || []).map(l => ({ cuenta: String(l.cuenta), debe: c2(l.debe), haber: c2(l.haber) })) });
+    }
+  }
+  // otros asientos ya armados (las planillas aprobadas)
+  A.push(...otros);
+  // cierre del año: los ingresos y gastos del año pasan a Utilidades retenidas (al 31 de diciembre)
+  for (const anio of [...ejercicios].sort()) {
+    const S = saldos(A, `${anio}-01-01`, `${anio}-12-31`), lineas = [];
+    for (const [c, x] of S) { const t = cuenta(c).tipo; if ((t === 'ingreso' || t === 'gasto') && x.saldo) lineas.push(x.saldo > 0 ? { cuenta: c, debe: 0, haber: x.saldo } : { cuenta: c, debe: -x.saldo, haber: 0 }); }
+    const d = c2(lineas.reduce((s, l) => s + l.debe - l.haber, 0));
+    if (!lineas.length) continue;
+    lineas.push(d > 0 ? { cuenta: '3102', debe: 0, haber: d } : { cuenta: '3102', debe: -d, haber: 0 });
+    A.push({ id: `cierre-${anio}`, fecha: `${anio}-12-31`, descripcion: `Cierre del año ${anio}: ${d >= 0 ? 'utilidad' : 'pérdida'} a utilidades retenidas`, origen: 'cierre', ref: String(anio), lineas });
+  }
+  return A.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.origen === 'cierre') - (b.origen === 'cierre') || a.id.localeCompare(b.id));
+}
+
+/** Numera los asientos como en el libro diario: 1, 2, 3… en orden de fecha, desde el 1 en cada año. */
+export function numerar(A) {
+  let anio = '', n = 0;
+  return A.map(a => { if (a.fecha.slice(0, 4) !== anio) { anio = a.fecha.slice(0, 4); n = 0; } return { ...a, numero: ++n }; });
+}
+
+/** Las fechas de un periodo que termina en el mes m (AAAA-MM): el mes, el trimestre o lo acumulado del año. */
+export function periodo(m, tipo = 'mes') {
+  const [a, mm] = m.split('-').map(Number);
+  const fin = new Date(Date.UTC(a, mm, 0)).toISOString().slice(0, 10);
+  const ini = tipo === 'anio' ? 1 : tipo === 'trimestre' ? Math.floor((mm - 1) / 3) * 3 + 1 : mm;
+  return { desde: `${a}-${String(ini).padStart(2, '0')}-01`, hasta: fin };
+}
+
+/** ¿Cuadra el asiento? (debe = haber, al centavo, y al menos dos líneas con monto) */
+export function asientoValido(lineas) {
+  const L = (lineas || []).filter(l => c2(l.debe) || c2(l.haber));
+  const debe = c2(L.reduce((s, l) => s + c2(l.debe), 0)), haber = c2(L.reduce((s, l) => s + c2(l.haber), 0));
+  if (L.length < 2) return { ok: false, error: 'Un asiento lleva al menos dos líneas.', debe, haber };
+  if (L.some(l => c2(l.debe) && c2(l.haber))) return { ok: false, error: 'Cada línea va al debe o al haber, no a los dos.', debe, haber };
+  if (L.some(l => c2(l.debe) < 0 || c2(l.haber) < 0)) return { ok: false, error: 'Los montos van en positivo.', debe, haber };
+  if (debe !== haber) return { ok: false, error: `No cuadra: debe ${debe.toFixed(2)} y haber ${haber.toFixed(2)}.`, debe, haber };
+  return { ok: true, debe, haber };
+}
+
+const enRango = (f, desde, hasta) => (!desde || f >= desde) && (!hasta || f <= hasta);
+/** Saldos por cuenta entre dos fechas (incluidas): { cuenta: { debe, haber, saldo } }. saldo = debe − haber. */
+export function saldos(A, desde = '', hasta = '') {
+  const S = new Map();
+  for (const a of A) if (enRango(a.fecha, desde, hasta)) for (const l of a.lineas) {
+    const s = S.get(l.cuenta) ?? { debe: 0, haber: 0 };
+    s.debe = c2(s.debe + l.debe); s.haber = c2(s.haber + l.haber); S.set(l.cuenta, s);
+  }
+  return new Map([...S].map(([c, s]) => [c, { ...s, saldo: c2(s.debe - s.haber) }]).sort(([a], [b]) => a.localeCompare(b)));
+}
+/** Balance de comprobación: cada cuenta con sus sumas y su saldo deudor o acreedor; los totales deben ser iguales. */
+export function comprobacion(A, desde, hasta) {
+  const filas = [...saldos(A, desde, hasta)].map(([c, s]) => ({ ...cuenta(c), ...s, deudor: s.saldo > 0 ? s.saldo : 0, acreedor: s.saldo < 0 ? c2(-s.saldo) : 0 }));
+  const tot = k => c2(filas.reduce((x, f) => x + f[k], 0));
+  const debe = tot('debe'), haber = tot('haber'), deudor = tot('deudor'), acreedor = tot('acreedor');
+  return { filas, debe, haber, deudor, acreedor, cuadra: debe === haber && deudor === acreedor };
+}
+/** El mayor de una cuenta: saldo anterior (todo lo de antes de «desde») y sus movimientos con el saldo que va quedando. */
+export function mayor(A, codigo, desde, hasta) {
+  const t = cuenta(codigo).tipo, deudora = t === 'activo' || t === 'gasto';
+  const efecto = l => deudora ? l.debe - l.haber : l.haber - l.debe;
+  let inicial = 0;
+  if (desde) for (const a of A) if (a.fecha < desde) for (const l of a.lineas) if (l.cuenta === codigo) inicial = c2(inicial + efecto(l));
+  let saldo = inicial, debe = 0, haber = 0; const filas = [];
+  for (const a of A) if (enRango(a.fecha, desde, hasta)) for (const l of a.lineas) if (l.cuenta === codigo) {
+    saldo = c2(saldo + efecto(l)); debe = c2(debe + l.debe); haber = c2(haber + l.haber);
+    filas.push({ fecha: a.fecha, numero: a.numero, descripcion: a.descripcion, origen: a.origen, debe: l.debe, haber: l.haber, saldo });
+  }
+  return { cuenta: cuenta(codigo), naturaleza: deudora ? 'deudora' : 'acreedora', inicial, filas, debe, haber, saldo };
+}
+/** Estado de resultados: ingresos − gastos del periodo (sin el asiento de cierre del año, que los lleva a cero). */
+export function resultados(A, desde, hasta, { conCierre = false } = {}) {
+  const S = saldos(conCierre ? A : A.filter(a => a.origen !== 'cierre'), desde, hasta);
+  const lista = tipo => [...S].filter(([c]) => cuenta(c).tipo === tipo).map(([c, s]) => ({ ...cuenta(c), monto: tipo === 'ingreso' ? c2(s.haber - s.debe) : c2(s.debe - s.haber) })).filter(x => x.monto);
+  const ingresos = lista('ingreso'), gastos = lista('gasto');
+  const ti = c2(ingresos.reduce((s, x) => s + x.monto, 0)), tg = c2(gastos.reduce((s, x) => s + x.monto, 0));
+  // costo de ventas: compras e insumos ajustadas por el inventario (si se cuenta); margen bruto sobre las ventas
+  const costoVentas = c2(gastos.find(x => x.codigo === '5101')?.monto ?? 0), bruta = c2(ti - costoVentas);
+  return { ingresos, gastos, totalIngresos: ti, totalGastos: tg, utilidad: c2(ti - tg), costoVentas, utilidadBruta: bruta, margenBruto: ti ? Math.round(bruta / ti * 1000) / 10 : 0 };
+}
+/** Balance general a una fecha: activos = pasivos + patrimonio (con el resultado acumulado). */
+export function balance(A, hasta) {
+  const S = saldos(A, '', hasta);
+  const lista = (tipo, signo) => [...S].filter(([c]) => cuenta(c).tipo === tipo).map(([c, s]) => ({ ...cuenta(c), monto: c2(signo * s.saldo) })).filter(x => x.monto);
+  const activos = lista('activo', 1), pasivos = lista('pasivo', -1), patrimonio = lista('patrimonio', -1);
+  const r = resultados(A, '', hasta, { conCierre: true });   // lo de años cerrados ya está en Utilidades retenidas
+  const ta = c2(activos.reduce((s, x) => s + x.monto, 0)), tp = c2(pasivos.reduce((s, x) => s + x.monto, 0));
+  const tpat = c2(patrimonio.reduce((s, x) => s + x.monto, 0) + r.utilidad);
+  return { activos, pasivos, patrimonio, resultado: r.utilidad, totalActivos: ta, totalPasivos: tp, totalPatrimonio: tpat, cuadra: c2(ta - tp - tpat) === 0 };
+}
+
+const finDeMes = m => { const [a, mm] = m.split('-').map(Number); return new Date(Date.UTC(a, mm, 0)).toISOString().slice(0, 10); };
+const mesSiguiente = m => { const [a, mm] = m.split('-').map(Number); return new Date(Date.UTC(a, mm, 1)).toISOString().slice(0, 7); };
+/**
+ * Depreciación en línea recta: (costo − valor residual) / vida en meses, desde el mes siguiente a la compra, al cierre de
+ * cada mes, hasta «hasta», la baja o hasta depreciar todo (el último mes ajusta los centavos).
+ */
+export function depreciaciones(activos, hasta) {
+  const A = [];
+  for (const a of activos) {
+    if (a.anulado_el) continue;
+    // un activo de los saldos iniciales sigue desde la apertura con lo que le falta depreciar
+    const total = c2(a.costo - (a.valor_residual || 0) - (a.apertura ? a.depreciacion_inicial || 0 : 0)), cuota = c2(total / a.vida_meses);
+    let m = mesSiguiente(a.fecha.slice(0, 7)), llevado = 0, k = 0;
+    while (k < a.vida_meses && finDeMes(m) <= hasta && (!a.baja_el || finDeMes(m) <= a.baja_el)) {
+      k++; const monto = k === a.vida_meses ? c2(total - llevado) : cuota; llevado = c2(llevado + monto);
+      A.push({ id: `dp-${a.id}-${m}`, fecha: finDeMes(m), descripcion: `Depreciación de ${a.nombre} (${k} de ${a.vida_meses})`, origen: 'depreciacion', ref: a.id,
+        lineas: [{ cuenta: '5110', debe: monto, haber: 0 }, { cuenta: '1202', debe: 0, haber: monto }] });
+      m = mesSiguiente(m);
+    }
+  }
+  return A;
+}
+/** Valor en libros de un activo a una fecha: costo − depreciación acumulada. */
+export function valorEnLibros(a, hasta) {
+  const dep = c2((a.apertura ? a.depreciacion_inicial || 0 : 0) + depreciaciones([a], hasta).reduce((s, x) => s + x.lineas[0].debe, 0));
+  return { depreciado: dep, valor: c2(a.costo - dep), meses: depreciaciones([a], hasta).length };
+}
+
+/**
+ * Estado de flujo de efectivo (método directo): cuánto entró y salió de caja y bancos, por actividad.
+ * Cada asiento que mueve efectivo se reparte entre sus otras cuentas (proporcional), y cada cuenta dice de qué actividad es.
+ */
+export function flujoEfectivo(A, desde, hasta) {
+  const esCaja = c => c === '1101' || String(c).startsWith('1102');
+  const etiqueta = (c, entra) => {
+    if (/^12/.test(c)) return ['inversion', entra ? 'Venta de activos fijos' : 'Compra de activos fijos'];
+    if (c === '2104') return ['financiamiento', entra ? 'Préstamos recibidos' : 'Pago de préstamos'];
+    if (c === '3103') return ['financiamiento', 'Retiros del dueño'];
+    if (/^3/.test(c)) return ['financiamiento', entra ? 'Aportes del dueño' : 'Devolución de aportes'];
+    if (entra) return ['operacion', /^4101|^1103|^2102/.test(c) ? 'Cobros de ventas' : 'Otros cobros'];
+    if (c === '5103' || c === '2103') return ['operacion', 'Planilla y CSS'];
+    if (c === '5108' || c === '2102') return ['operacion', 'Impuestos'];
+    return ['operacion', 'Pagos a proveedores y gastos'];
+  };
+  const G = { operacion: new Map(), inversion: new Map(), financiamiento: new Map() };
+  let inicial = 0, final = 0;
+  for (const a of A) {
+    const caja = c2(a.lineas.filter(l => esCaja(l.cuenta)).reduce((s, l) => s + l.debe - l.haber, 0));
+    if (a.fecha < desde) inicial = c2(inicial + caja);
+    if (a.fecha <= hasta) final = c2(final + caja);
+    if (a.fecha < desde || a.fecha > hasta || !caja) continue;
+    const otras = a.lineas.filter(l => !esCaja(l.cuenta) && (l.debe || l.haber)), base = otras.reduce((s, l) => s + Math.abs(l.debe - l.haber), 0);
+    if (!base) continue;
+    let repartido = 0;
+    otras.forEach((l, k) => {
+      const parte = k === otras.length - 1 ? c2(caja - repartido) : c2(caja * Math.abs(l.debe - l.haber) / base); repartido = c2(repartido + parte);
+      const [grupo, nombre] = etiqueta(l.cuenta, caja > 0);
+      G[grupo].set(nombre, c2((G[grupo].get(nombre) ?? 0) + parte));
+    });
+  }
+  const lista = g => [...G[g]].map(([nombre, monto]) => ({ nombre, monto })).filter(x => x.monto).sort((a, b) => b.monto - a.monto);
+  const tot = l => c2(l.reduce((s, x) => s + x.monto, 0));
+  const operacion = lista('operacion'), inversion = lista('inversion'), financiamiento = lista('financiamiento');
+  const neto = c2(tot(operacion) + tot(inversion) + tot(financiamiento));
+  return { operacion, inversion, financiamiento, totalOperacion: tot(operacion), totalInversion: tot(inversion), totalFinanciamiento: tot(financiamiento), neto, inicial, final, cuadra: c2(inicial + neto) === final };
+}
+export const CATALOGO_BASE = CATALOGO;
+
+/** Estado de resultados por mes de un año (comparativo): cada cuenta con sus 12 meses y el total. */
+export function comparativo(A, anio) {
+  const meses = Array.from({ length: 12 }, (_, k) => `${anio}-${String(k + 1).padStart(2, '0')}`);
+  const R = meses.map(m => resultados(A, `${m}-01`, finDeMes(m)));
+  const fila = (tipo) => { const M = new Map(); R.forEach((r, k) => (tipo === 'ingreso' ? r.ingresos : r.gastos).forEach(x => { if (!M.has(x.codigo)) M.set(x.codigo, { codigo: x.codigo, nombre: x.nombre, montos: Array(12).fill(0) }); M.get(x.codigo).montos[k] = x.monto; }));
+    return [...M.values()].map(x => ({ ...x, total: c2(x.montos.reduce((s, v) => s + v, 0)) })).sort((a, b) => a.codigo.localeCompare(b.codigo)); };
+  return { meses, ingresos: fila('ingreso'), gastos: fila('gasto'), totalIngresos: R.map(r => r.totalIngresos), totalGastos: R.map(r => r.totalGastos), utilidad: R.map(r => r.utilidad) };
+}

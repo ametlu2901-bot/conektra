@@ -1,13 +1,17 @@
 /* «Enséñale a tu bot con tus documentos» (Bot → Lo que sabe tu bot): lee en el navegador lo que sube el negocio.
    - Excel (.xlsx, .xls) y CSV: con SheetJS (se baja solo cuando hace falta) → una tabla por hoja y su texto.
    - Word (.docx): el texto del documento (con las tablas fila por fila).  - Texto (.txt, .md): tal cual.
+   - JSON: una lista de productos ([{ "nombre": …, "precio": … }], también dentro de un objeto) se lee como tabla;
+     cualquier otro JSON, como texto.
    - PDF y fotos (JPG, PNG, WebP): en base64; solo la IA del servidor los puede leer (función bot-leer). Las fotos
      se achican antes de enviarlas (lado mayor de 2000 px, JPG).
    Límites: hasta MAX_ARCHIVOS por vez, 15 MB por archivo, unos 4 MB por PDF y MAX_TEXTO caracteres de texto.
    lecturaLocal() saca productos y datos de una tabla o un texto sin IA: para la demostración y para cuando la IA
    no está activada. Nada se guarda aquí: la pantalla muestra lo encontrado y el dueño elige qué agregar. */
 const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
-export const ACEPTA = '.pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.jpg,.jpeg,.png,.webp';
+export const ACEPTA = '.pdf,.docx,.xlsx,.xls,.csv,.json,.txt,.md,.jpg,.jpeg,.png,.webp';
+/** Lo que acepta «Subir catálogo» en Productos y precios. */
+export const ACEPTA_CATALOGO = '.pdf,.docx,.xlsx,.xls,.csv,.json';
 export const MAX_ARCHIVOS = 5;
 export const MAX_TEXTO = 60000;            // lo mismo que acepta el servidor (ia.ts)
 const MAX_PDF_BYTES = 4_400_000;           // en base64 queda por debajo de los 6 MB del servidor
@@ -41,11 +45,12 @@ export async function leerArchivoBot(archivo) {
     return { nombre, tipo: 'pdf', pdf: await base64(archivo) };
   }
   if (ext === 'txt' || ext === 'md') return recortar({ nombre, tipo: 'texto', texto: (await archivo.text()).trim() });
+  if (ext === 'json') return leerJson(nombre, await archivo.text());
   if (ext === 'docx') return recortar({ nombre, tipo: 'texto', texto: await textoDeDocx(await archivo.arrayBuffer()) });
   if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return { nombre, tipo: 'imagen', ...(await fotoChica(archivo)) };
   if (ext === 'doc') throw new Error(`«${nombre}» es un Word antiguo (.doc): guárdalo como .docx o PDF y súbelo otra vez.`);
   if (ext === 'heic' || ext === 'heif') throw new Error(`«${nombre}» es una foto HEIC del iPhone: envíala como JPG (en el iPhone: Compartir → Opciones → Más compatible).`);
-  if (!['xlsx', 'xls', 'csv'].includes(ext)) throw new Error(`«${nombre}» no se puede leer. Sube PDF, Word (.docx), Excel, CSV, fotos (JPG, PNG) o texto.`);
+  if (!['xlsx', 'xls', 'csv'].includes(ext)) throw new Error(`«${nombre}» no se puede leer. Sube PDF, Word (.docx), Excel, CSV, JSON, fotos (JPG, PNG) o texto.`);
   let XLSX;
   try { XLSX = await import(SHEETJS); } catch (_) { throw new Error('No se pudo cargar el lector de Excel. Revisa tu conexión e inténtalo otra vez.'); }
   const libro = ext === 'csv' ? XLSX.read(await archivo.text(), { type: 'string' }) : XLSX.read(await archivo.arrayBuffer(), { type: 'array' });
@@ -57,6 +62,34 @@ export async function leerArchivoBot(archivo) {
   if (!hojas.length) throw new Error('El archivo no tiene datos.');
   const texto = hojas.map(h => `${hojas.length > 1 ? `Hoja «${h.nombre}»:\n` : ''}${h.filas.map(f => f.join(' | ')).join('\n')}`).join('\n\n');
   return recortar({ nombre, tipo: 'tabla', texto, hojas });
+}
+
+// JSON: la primera lista de objetos que encuentre (la raíz o dentro de un objeto, p. ej. { "productos": [ … ] }) es
+// una tabla con una columna por clave (las claves de adentro, como «precio.normal», también). Si no hay lista, texto.
+function leerJson(nombre, crudo) {
+  let datos;
+  try { datos = JSON.parse(crudo.replace(/^\uFEFF/, '')); } catch (_) { throw new Error(`«${nombre}» no es un JSON válido. Revísalo o súbelo como Excel o CSV.`); }
+  const esObjeto = o => o && typeof o === 'object' && !Array.isArray(o);
+  const buscar = (v, nivel = 0) => {
+    if (Array.isArray(v) && v.some(x => esObjeto(x) || typeof x !== 'object')) return v;
+    if (!esObjeto(v) || nivel > 3) return null;
+    for (const x of Object.values(v)) { const l = buscar(x, nivel + 1); if (l) return l; }
+    return null;
+  };
+  const lista = buscar(datos);
+  if (!lista?.length) return recortar({ nombre, tipo: 'texto', texto: JSON.stringify(datos, null, 1) });
+  const plano = (o, pre = '', fuera = {}) => {
+    for (const [k, v] of Object.entries(o)) {
+      if (esObjeto(v)) plano(v, `${pre}${k}.`, fuera);
+      else fuera[pre + k] = Array.isArray(v) ? v.map(x => (typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : v;
+    }
+    return fuera;
+  };
+  const filas = lista.slice(0, 2000).map(x => (esObjeto(x) ? plano(x) : { valor: x }));
+  const cab = [...new Set(filas.flatMap(Object.keys))];
+  const hojas = [{ nombre: 'JSON', filas: [cab, ...filas.map(f => cab.map(c => celda(f[c])))].filter(f => f.some(Boolean)) }];
+  if (hojas[0].filas.length < 2) throw new Error('El archivo no tiene datos.');
+  return recortar({ nombre, tipo: 'tabla', texto: hojas[0].filas.map(f => f.join(' | ')).join('\n'), hojas });
 }
 
 // Word (.docx) es un ZIP: se busca word/document.xml en el directorio central y se descomprime con el navegador.

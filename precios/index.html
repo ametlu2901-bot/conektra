@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#050807">
   <script>document.documentElement.dataset.tema=localStorage.getItem('enlaza-tema')||'claro'</script>
-  <link rel="stylesheet" href="/css/sitio.css?v=8fb67a90">
+  <link rel="stylesheet" href="/css/sitio.css?v=dda1a1f7">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Los precios incluyen ITBMS?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. El precio que ves ya incluye el 7 % de ITBMS."}}, {"@type": "Question", "name": "¿Hay contrato?", "acceptedAnswer": {"@type": "Answer", "text": "No. Pagas mes a mes y cancelas cuando quieras."}}, {"@type": "Question", "name": "¿Cómo funciona la prueba?", "acceptedAnswer": {"@type": "Answer", "text": "Tienes un día gratis. Las 24 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine."}}, {"@type": "Question", "name": "¿WhatsApp cobra aparte?", "acceptedAnswer": {"@type": "Answer", "text": "Contestar a un cliente que te escribió es gratis durante 24 horas. Algunos mensajes que tú inicias tienen la tarifa de Meta, que Meta le cobra directo a tu negocio."}}, {"@type": "Question", "name": "¿Qué pasa si se acaban las respuestas con IA?", "acceptedAnswer": {"@type": "Answer", "text": "Te avisamos al 80 % y al llegar al tope. El bot sigue con su menú de botones hasta el mes siguiente."}}, {"@type": "Question", "name": "¿Cómo pago?", "acceptedAnswer": {"@type": "Answer", "text": "Por Yappy o transferencia. Escríbenos y te mandamos los datos."}}]}, {"@type": "Product", "name": "Enlaza Studio", "description": "Planes de Enlaza en dólares con ITBMS incluido: Inicial $26.75, Negocio $52.43 y Acompañado $95.23 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.", "brand": {"@type": "Brand", "name": "Enlaza Studio"}, "offers": [{"@type": "Offer", "name": "Inicial", "price": "26.75", "priceCurrency": "USD"}, {"@type": "Offer", "name": "Negocio", "price": "52.43", "priceCurrency": "USD"}, {"@type": "Offer", "name": "Acompañado", "price": "95.23", "priceCurrency": "USD"}]}]}</script>
 </head>
 <body class="pg">
@@ -50,9 +50,9 @@
   </section>
   <section class="w sec" id="planes">
     
-    <div class="planes">
+    <div class="hero-tabs precios-tabs" role="tablist" aria-label="Precios de cada sistema"><button type="button" role="tab" id="tab-precios-canales" aria-controls="precios-canales" aria-selected="true" data-sistema="canales"><i></i><span class="solo-pc">Enlaza </span>canales</button><button type="button" role="tab" id="tab-precios-cuentas" aria-controls="precios-cuentas" aria-selected="false" tabindex="-1" data-sistema="cuentas"><i></i><span class="solo-pc">Enlaza </span>Cuentas</button><button type="button" role="tab" id="tab-precios-combo" aria-controls="precios-combo" aria-selected="false" tabindex="-1" data-sistema="combo"><i></i>Los dos<span class="solo-pc"> sistemas</span> <b>Ahorra</b></button></div><div class="precios-panel" role="tabpanel" id="precios-canales" aria-labelledby="tab-precios-canales"><div class="planes">
       <div class="plan"><h3>Inicial</h3><p>Para ordenar la atención de tus clientes.</p><div class="plan__precio">$26.75<small>/mes</small></div><p class="plan__itbms">$25 + ITBMS</p>
-        <ul><li>Bandeja de WhatsApp</li><li>Bot con menú</li><li>Cotizaciones y cobros</li><li class="no">Bot con IA</li><li class="no">Recordatorios de pago</li></ul>
+        <ul><li>Bandeja de WhatsApp</li><li>Bot programable</li><li>Cotizaciones y cobros</li><li class="no">Bot con IA</li><li class="no">Recordatorios de pago</li></ul>
         <a class="btn btn--o" href="/app/#registro">Probar gratis</a></div>
       <div class="plan plan--dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para que el bot venda y cobre por ti, también fuera de horario.</p><div class="plan__precio">$52.43<small>/mes</small></div><p class="plan__itbms">$49 + ITBMS</p>
         <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li><li>Recordatorios de pago</li></ul>
@@ -61,7 +61,31 @@
         <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li><li>Correo del negocio como chat</li><li>Te dejamos todo armado: bot, textos y cobros</li></ul>
         <a class="btn btn--o" href="/app/#registro">Probar gratis</a></div>
     </div>
-    <p class="nota">WhatsApp cobra aparte algunos mensajes según la tarifa de Meta. Ese cobro lo pagas directo a Meta.</p>
+    <p class="nota">WhatsApp cobra aparte algunos mensajes según la tarifa de Meta. Ese cobro lo pagas directo a Meta.</p></div><div class="precios-panel" role="tabpanel" id="precios-cuentas" aria-labelledby="tab-precios-cuentas" hidden>
+    <div class="planes">
+      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$16.05<small>/mes</small></div><p class="plan__itbms">$15 + ITBMS</p>
+        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica</li><li class="no">Planilla</li></ul>
+        <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20Enlaza%20Cuentas%2C%20plan%20Esencial." target="_blank" rel="noopener">Quiero este plan</a></div>
+      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$31.03<small>/mes</small></div><p class="plan__itbms">$29 + ITBMS</p>
+        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia</li></ul>
+        <a class="btn btn--cuentas" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20Enlaza%20Cuentas%2C%20plan%20Negocio." target="_blank" rel="noopener">Quiero este plan</a></div>
+      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$63.13<small>/mes</small></div><p class="plan__itbms">$59 + ITBMS</p>
+        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada y más mensajes al día</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
+        <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20Enlaza%20Cuentas%2C%20plan%20Completo." target="_blank" rel="noopener">Quiero este plan</a></div>
+    </div>
+    <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="/cuentas/#demo">Ver la demostración</a></p></div><div class="precios-panel" role="tabpanel" id="precios-combo" aria-labelledby="tab-precios-combo" hidden>
+    <div class="planes">
+      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$37.45<small>/mes</small></div><p class="plan__itbms">$35 + ITBMS · <b class="plan__ahorro">Ahorras $5.35 al mes</b></p>
+        <ul><li>Bandeja de WhatsApp, bot programable, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas</li><li>Asistente con IA básica en tu contabilidad</li></ul>
+        <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20el%20paquete%20Inicial%20con%20los%20dos%20sistemas." target="_blank" rel="noopener">Quiero este paquete</a></div>
+      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$69.55<small>/mes</small></div><p class="plan__itbms">$65 + ITBMS · <b class="plan__ahorro">Ahorras $13.91 al mes</b></p>
+        <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li><li>Asistente con IA intermedia</li></ul>
+        <a class="btn btn--combo" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20el%20paquete%20Negocio%20con%20los%20dos%20sistemas." target="_blank" rel="noopener">Quiero este paquete</a></div>
+      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$133.75<small>/mes</small></div><p class="plan__itbms">$125 + ITBMS · <b class="plan__ahorro">Ahorras $24.61 al mes</b></p>
+        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
+        <a class="btn btn--o" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20el%20paquete%20Acompañado%20con%20los%20dos%20sistemas." target="_blank" rel="noopener">Quiero este paquete</a></div>
+    </div>
+    <p class="nota">El ahorro es contra pagar los dos sistemas por separado. Los mensajes que WhatsApp cobra aparte se pagan directo a Meta.</p></div>
   </section>
   <section class="w sec">
     <div class="sec__cab"><h2>Preguntas sobre los planes</h2></div>

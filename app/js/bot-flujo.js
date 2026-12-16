@@ -5,7 +5,9 @@
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
-import { leerArchivoBot, lecturaLocal, ACEPTA, MAX_ARCHIVOS } from './archivo-bot.js?v=6';
+import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
+import { menuAFlujo } from './flujo-motor.js?v=1';
+import * as L from './bot-lienzo.js?v=1';     // el lienzo del bot con flujo (modo «menu»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -14,6 +16,8 @@ let paso = {};              // estado del celular de prueba
 let espera = 0, esperaBorrador = 0;
 let historia = [], ultimoGuardado = 0;
 let intro = false;          // primera configuración guiada (plantillas)
+let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
+const conFlujo = () => !intro && B?.modo !== 'ia';
 const abiertos = new Set(['productos']);   // «Lo que sabe tu bot»: secciones abiertas
 let leyendo = '';                          // lo que la IA está leyendo («Enséñale a tu bot»), p. ej. «menu.pdf» (1 de 3)
 let uso = null;                    // { usadas, tope } del bot con IA este mes
@@ -29,7 +33,13 @@ async function cargarUso() {
   const el = C.$('#ent-uso'); if (el) el.innerHTML = usoTexto();
 }
 
-export const configurar = ctx => { C = ctx; };
+export const configurar = ctx => {
+  C = ctx;
+  L.configurar({
+    C, bot: () => B, foto, problemas, hayCambios, convertido: () => convertido, aviso: (...a) => C.aviso(...a),
+    cambio: (estructura = true) => cambio(estructura), dibujarLienzo, dibujarPanel: pintarPanel, dibujarTodo: dibujar,
+  });
+};
 /** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
 export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
 export function salir() { clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto'); }
@@ -104,6 +114,7 @@ function problemas() {
     if (vencidas) P.push({ sel: 'ia', texto: `${vencidas === 1 ? 'Una promoción de la memoria ya venció' : `${vencidas} promociones de la memoria ya vencieron`}: la IA ya no la${vencidas === 1 ? '' : 's'} menciona. Quítala${vencidas === 1 ? '' : 's'} o cambia la fecha.` });
     return P;
   }
+  if (B.flujo) return L.problemasDe(B.flujo, db.pagos().length > 0);
   if (!b.saludo.trim()) P.push({ error: true, sel: 'saludo', texto: 'Escribe el saludo.' });
   if (!b.opciones.length) P.push({ error: true, sel: 'saludo', texto: 'Agrega al menos una opción al menú.' });
   b.opciones.forEach((o, i) => {
@@ -131,6 +142,11 @@ export function vista() {
   B = bor?.bot ? db.normalizarBot(bor.bot) : pub;
   B.activo = pub.activo;
   ultimoGuardado = bor?.fecha ?? 0;
+  // el menú de antes se muestra pasado a flujo (llega a los clientes al publicar)
+  convertido = !pub.flujo;
+  // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
+  if (!B.flujo) B.flujo = menuAFlujo(B);
+  L.reiniciar();
   if (!elegido()) sel = '';
   paso = {}; historia = []; subFoco = null;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
@@ -183,14 +199,13 @@ function guion() {
   const reglas = `<details class="reglas4"><summary>${I.info} ¿Cuándo contesta el bot?</summary><ul class="ed__reglas">
       <li>Solo contesta cuando un cliente te escribe. Nunca escribe primero.</li>
       <li>Si tú respondiste ese chat en las últimas 12 horas, no se mete.</li>
-      ${ia ? '<li>La IA contesta cada mensaje escrito; si no sabe algo, te pasa el chat.</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
+      ${ia ? '<li>La IA contesta cada mensaje escrito; si no sabe algo, te pasa el chat.</li><li>Si la IA no puede contestar (por ejemplo, se acabaron las respuestas del mes) o el cliente escribe «menú», el bot sigue con tu flujo de «Con flujo».</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
     </ul></details>`;
   const n = B.opciones.length, max = db.BOT_MAX_OPCIONES;
   if (ia) {
     return `<div class="guion4">
       ${pasoBot(1, 'modo', '¿Cómo contesta tu bot?', '', modo)}
       ${pasoBot(2, 'ia', 'Lo que sabe tu bot', 'La IA contesta solo con esto y tus formas de pago. Si le preguntan algo que no está aquí, te pasa el chat.', avisos('ia') + editorIA())}
-      ${pasoBot(3, 'menu', 'Botones de respaldo <small>opcional</small>', 'Si el cliente escribe «menú», ve estos botones.', opciones())}
       ${reglas}</div>`;
   }
   return `<div class="guion4">
@@ -296,7 +311,7 @@ function editorIA() {
   const sabe = [cuenta(nProd, 'producto', 'productos'), cuenta(vig.filter(m => m.tipo === 'regla').length, 'regla', 'reglas'), cuenta(vig.filter(m => m.tipo === 'promocion').length, 'promoción', 'promociones'),
     cuenta(vig.filter(m => m.tipo === 'dato').length, 'dato', 'datos'), cuenta(nPreg, 'pregunta', 'preguntas'), cuenta(nSuc, 'sucursal', 'sucursales'), d.hay !== null ? '<b>delivery</b>' : ''].filter(Boolean);
   const subir = `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
-      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Enséñale a tu bot con tus documentos'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : `Catálogo, lista de precios, menú, reglas o promociones. PDF, Word, Excel, fotos o texto; hasta ${MAX_ARCHIVOS} archivos a la vez. Tú eliges qué guardar.`}</small></span>${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
+      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Enséñale a tu bot con tus documentos'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : `Catálogo, lista de precios, menú, reglas o promociones. PDF, Word, Excel, CSV, JSON, fotos o texto; hasta ${MAX_ARCHIVOS} archivos a la vez. Tú eliges qué guardar.`}</small></span>${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
       <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
     <p class="sabe4">${sabe.length ? `Tu bot ya sabe: ${sabe.join(' · ')}` : 'Todavía no sabe nada de tu negocio. Sube un documento o escríbelo abajo.'}</p>`;
   const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
@@ -306,7 +321,9 @@ function editorIA() {
     <p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p>
     <p class="ent__titulo">Revisa o completa a mano</p>
     ${seccion('productos', 'Productos y precios', nProd ? `${nProd}` : '', `<div class="ent__lista">${prods}</div>
-      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="productos"${K.productos.length >= db.BOT_MAX_PRODUCTOS ? ' disabled' : ''}>${I.mas} Agregar producto</button><button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`)}
+      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="productos"${K.productos.length >= db.BOT_MAX_PRODUCTOS ? ' disabled' : ''}>${I.mas} Agregar producto</button><button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button>
+        <label class="btn btn--mini btn--suave ent__catalogo${leyendo ? ' ent__catalogo--no' : ''}" title="PDF, Word, Excel, CSV o JSON">${I.subir} Subir catálogo<input type="file" id="bot-catalogo" accept="${ACEPTA_CATALOGO}" multiple hidden${leyendo ? ' disabled' : ''}></label></div>
+      <p class="ent__ayuda">Sube tu catálogo en PDF, Word, Excel, CSV o JSON: sacamos los productos con su precio y tú eliges cuáles agregar.</p>`)}
     ${seccion('sucursales', 'Sucursales y horario', nSuc ? `${nSuc}` : '', `<div class="ent__lista">${sucs}</div>
       <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="sucursales"${K.sucursales.length >= db.BOT_MAX_SUCURSALES ? ' disabled' : ''}>${I.mas} Agregar sucursal</button></div>`)}
     ${seccion('delivery', 'Delivery', d.hay === true ? 'Sí' : d.hay === false ? 'No' : '', delivery)}
@@ -338,6 +355,7 @@ function bienvenida() {
 function pintarPanel() {
   const { I } = C;
   const p = C.$('#panel'); if (!p) return;
+  if (conFlujo()) { p.innerHTML = L.panel(); C.$$('textarea', p).forEach(crecer); return L.pintarCelular(); }
   p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
       <header><b>Así lo verá tu cliente</b><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <div class="cel" id="cel"></div>
@@ -350,7 +368,12 @@ function pintarPanel() {
 const crecer = t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
 function dibujarLienzo() {
   const l = C.$('#lienzo'); if (!l) return;
-  l.innerHTML = intro ? bienvenida() : guion();
+  const fl = conFlujo(), raiz = C.$('#flujo-bot');
+  if (fl) L.antes();
+  raiz?.classList.toggle('flujo4--fl', fl);
+  raiz?.classList.toggle('flujo4--oscuro', fl && L.esOscuro());
+  l.innerHTML = intro ? bienvenida() : fl ? L.lienzo() : guion();
+  if (fl) L.despues();
   C.$$('textarea', l).forEach(crecer);
   if (!uso && C.$('#ent-uso')) cargarUso();
 }
@@ -374,6 +397,7 @@ const hace = t => { const s = (Date.now() - t) / 1000; return s < 50 ? 'hace un 
 
 // El celular sigue lo que se está editando: el saludo, la opción abierta y, adentro, la que se escribe.
 function mostrarEnCelular() {
+  if (conFlujo()) return L.pintarCelular();
   if (B.modo === 'ia' && paso.ia) return pintarCelular();   // no borrar la prueba con la IA
   nuevaCharla();
   const e = elegido();
@@ -394,6 +418,7 @@ function cambio(estructura = true) {
 }
 /** Ir a un paso o abrir una opción. alternar: si ya estaba abierta, se cierra. */
 function elegir(s, alternar = false) {
+  if (s.startsWith('fl:')) return L.elegir(s);
   if (s === 'inicio' || s === 'saludo' || s === 'ia') {
     const p = C.$(`#paso-${s === 'inicio' ? 'modo' : s}`); if (!p) return;
     p.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -443,13 +468,14 @@ function usarPlantilla(id) {
     const p = PLANTILLAS.find(x => x.id === id); if (!p) return;
     foto();
     B = db.normalizarBot({ ...B, modo: 'menu', saludo: p.saludo, opciones: JSON.parse(JSON.stringify(p.opciones)) });
+    B.flujo = menuAFlujo(B); L.reiniciar();
     aviso('Listo. Cambia lo que está entre [corchetes] por tus datos y publica cuando quieras.');
   }
   cambio();
 }
 function elegirPlantillas() {
   const { dialogo, esc, I } = C;
-  dialogo('Usar una plantilla', `<p>Reemplaza el saludo y las opciones del borrador. Lo publicado no cambia hasta que publiques.</p>
+  dialogo('Usar una plantilla', `<p>Reemplaza ${B.modo === 'ia' ? 'el saludo y las opciones' : 'tus flujos'} del borrador. Lo publicado no cambia hasta que publiques.</p>
     <div class="intro__tipos intro__tipos--dialogo">${PLANTILLAS.map(p => `<label class="intro__tipo"><input type="radio" name="plantilla" value="${p.id}" required><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></label>`).join('')}</div>`,
   datos => { if (!datos.plantilla) return 'Elige un tipo de negocio'; usarPlantilla(datos.plantilla); }, 'Usar plantilla');
 }
@@ -464,7 +490,7 @@ function publicar() {
   }
   const hacer = () => {
     const limpio = { ...B, activo, opciones: B.opciones.filter(o => o.titulo || o.respuesta || o.tipo !== 'texto').map(o => ({ ...o, opciones: o.opciones.filter(s => s.titulo || s.respuesta) })) };
-    B = db.guardarBot(limpio);
+    B = db.guardarBot(limpio); convertido = false;
     try { localStorage.removeItem(clave()); } catch (_) { /* nada */ }
     historia = []; ultimoGuardado = 0;
     if (!elegido()) sel = '';
@@ -485,9 +511,10 @@ export function iniciar() {
   const reloj = setInterval(() => { if (!C.$('#flujo-bot')) return clearInterval(reloj); pintarEstado(); }, 30000);
 
   raiz.addEventListener('click', e => {
-    if (e.target.closest('#cel')) return;
-    const t = e.target.closest('[data-sel], button'); if (!t) return;
+    if (e.target.closest('#cel') && !(conFlujo() && e.target.closest('[data-fl-cel-op], [data-fl-cel-lista], [data-fl-cel-cerrar], [data-fl-cel-saltar]'))) return;
+    const t = e.target.closest('[data-sel], [data-fl-sel], button'); if (!t) return;
     const d = t.dataset;
+    if (conFlujo() && L.click(t)) return;
     if (d.masSub !== undefined) {
       const i = +d.masSub, x = B.opciones[i]; if (!x || x.opciones.length >= db.BOT_MAX_SUB) return;
       foto(); x.opciones.push({ titulo: '', respuesta: '' }); guardarBorrador(); pintarEstado();
@@ -496,7 +523,11 @@ export function iniciar() {
     if (d.sel !== undefined) return elegir(d.sel, !t.hasAttribute('data-arbol'));   // en el árbol, siempre abre
     if (t.hasAttribute('data-cerrar-op')) { sel = ''; subFoco = null; dibujarLienzo(); return mostrarEnCelular(); }
     if (t.hasAttribute('data-cerrar-panel')) { document.body.classList.remove('panel4-abierto'); return; }
-    if (t.hasAttribute('data-probar')) { document.body.classList.add('panel4-abierto'); paso = {}; nuevaCharla(); return pintarCelular(); }
+    if (t.hasAttribute('data-probar')) {
+      document.body.classList.add('panel4-abierto');
+      if (conFlujo()) { L.probar(); dibujarLienzo(); return pintarPanel(); }
+      paso = {}; nuevaCharla(); return pintarCelular();
+    }
     if (d.plantilla) return usarPlantilla(d.plantilla);
     if (t.hasAttribute('data-plantillas')) return elegirPlantillas();
     if (t.hasAttribute('data-agregar')) return agregar({});
@@ -527,7 +558,9 @@ export function iniciar() {
     if (t.hasAttribute('data-pegar-productos')) return pegarProductos();
     if (d.modo && t.closest('.modo-bot')) {
       if (t.disabled || B.modo === d.modo) return;
-      foto(); B.modo = d.modo; sel = ''; paso = {}; return cambio();
+      foto(); B.modo = d.modo; sel = ''; paso = {};
+      if (B.modo !== 'ia' && !B.flujo) B.flujo = menuAFlujo(B);
+      L.reiniciar(); return cambio();
     }
     if (d.sug !== undefined) return agregar(db.BOT_SUGERENCIAS[+d.sug]);
     if (d.tipoA) { const [i, ti] = d.tipoA.split(':'); return cambiarTipo(+i, ti); }
@@ -561,7 +594,7 @@ export function iniciar() {
   }, true);
   // «Sube tu catálogo»: elegir el archivo o soltarlo encima de la zona
   raiz.addEventListener('change', e => {
-    if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
+    if ((e.target.id === 'bot-archivo' || e.target.id === 'bot-catalogo') && e.target.files?.length) procesarArchivos(e.target.files);
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
   });
   raiz.addEventListener('dragover', e => { const z = e.target.closest?.('#subir-zona'); if (!z || leyendo) return; e.preventDefault(); z.classList.add('subir4--encima'); });
@@ -575,6 +608,7 @@ export function iniciar() {
   // escribir: cambia el borrador sin redibujar (no se pierde el foco)
   raiz.addEventListener('input', e => {
     const t = e.target, k = t.dataset.k;
+    if (conFlujo() && t.closest('#panel') && L.entrada(t)) return;
     if (k && !t.closest('#cel')) {
       foto(true);
       if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
@@ -618,7 +652,7 @@ export function iniciar() {
       const err = problemas().find(p => p.error);
       if (err) { elegir(err.sel); return aviso(`Para encenderlo: ${err.texto.charAt(0).toLowerCase()}${err.texto.slice(1)}`, true); }
       const limpio = { ...B, activo: true, opciones: B.opciones.filter(o => o.titulo || o.respuesta || o.tipo !== 'texto') };
-      B = db.guardarBot(limpio);
+      B = db.guardarBot(limpio); convertido = false;
       try { localStorage.removeItem(clave()); } catch (_) { /* nada */ }
       aviso('Bot encendido con tus últimos cambios'); return render();
     }
@@ -793,6 +827,7 @@ function escribir(texto) {
 }
 
 function pintarCelular() {
+  if (conFlujo()) return L.pintarCelular();
   const { db, I, esc, iniciales, $, $$ } = C;
   const cel = $('#cel'); if (!cel) return;
   if (!paso.hist) nuevaCharla();
@@ -820,7 +855,7 @@ function pintarCelular() {
     ev.preventDefault(); ev.stopPropagation();
     const t = $('#cel-txt', cel).value.trim(); if (!t) return;
     // en modo IA el texto va a la IA, salvo «menú» o un número (botones de respaldo)
-    if (paso.ia && !/^(\d{1,2}|men[uú]|opciones|inicio)$/i.test(t)) return preguntarIA(t).then(() => $('#cel-txt')?.focus());
+    if (paso.ia) return preguntarIA(t).then(() => $('#cel-txt')?.focus());
     escribir(t); pintarCelular(); $('#cel-txt', cel)?.focus();
   });
   const hilo = $('.cel__chat', cel); hilo.scrollTop = hilo.scrollHeight;

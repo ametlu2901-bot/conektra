@@ -4,6 +4,7 @@
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
 import { SUPABASE } from './config.js?v=10';
+import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=1';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;
@@ -62,7 +63,9 @@ export function normalizarBot(b) {
   if (b?.pagos_en_menu && !opciones.some(o => o.tipo === 'pagos')) opciones.push({ titulo: 'Formas de pago', tipo: 'pagos', respuesta: '', opciones: [] });
   if (b?.humano_en_menu && !opciones.some(o => o.tipo === 'humano')) opciones.push({ titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '', opciones: [] });
   return { activo: !!b?.activo, saludo: b?.saludo ?? '', opciones: opciones.slice(0, BOT_MAX_OPCIONES), pagos_en_menu: false, humano_en_menu: false,
-    modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '', conocimiento: normalizarConocimiento(b?.conocimiento) };
+    modo: b?.modo === 'ia' ? 'ia' : 'menu', info_ia: b?.info_ia ?? '', conocimiento: normalizarConocimiento(b?.conocimiento),
+    // el bot con flujo (migración 011, js/flujo-motor.js); null = todavía con el menú de antes
+    flujo: b?.flujo && Array.isArray(b.flujo.flujos) ? normalizarFlujo(b.flujo) : null };
 }
 /* «Entrena tu bot» (migración 008, bots.conocimiento): lo que la IA sabe del negocio, por partes. */
 export const BOT_MAX_PRODUCTOS = 300, BOT_MAX_SUCURSALES = 20, BOT_MAX_PREGUNTAS = 40, BOT_MAX_MEMORIA = 60;
@@ -122,6 +125,7 @@ export async function usoIA() {
 export function faltaBot(b) {
   const x = normalizarBot(b);
   if (x.modo === 'ia') return textoConocimiento(x.conocimiento, x.info_ia).trim().length < 20 ? 'Enséñale a la IA sobre tu negocio: productos, precios, horario' : '';
+  if (x.flujo) return revisarFlujo(x.flujo, { hayPagos: !!D?.pagos?.length }).find(p => p.error)?.texto ?? '';
   if (!x.saludo.trim()) return 'Escribe el saludo del bot';
   if (!x.opciones.length) return 'Agrega al menos una opción al menú';
   for (const [i, o] of x.opciones.entries()) {
@@ -148,13 +152,42 @@ const botInicial = () => ({
   pagos_en_menu: true, humano_en_menu: true,
 });
 const botDemo = () => ({
-  ...botInicial(), activo: true,
+  ...botInicial(), activo: true, flujo: flujoDemo(),
   opciones: [
     { titulo: 'Cotizar una mudanza', respuesta: 'Con gusto. Cuéntanos qué vas a mudar, desde dónde, hacia dónde y para qué fecha. Te respondemos con el precio en minutos.' },
     { titulo: 'Zonas que cubrimos', respuesta: 'Trabajamos en toda la ciudad de Panamá, San Miguelito, Panamá Oeste y viajes al interior.' },
     { titulo: 'Horario', respuesta: 'Atendemos de lunes a sábado, de 7:00 a. m. a 6:00 p. m.' },
   ],
 });
+/** El bot con flujo de la demostración: muestra todos los bloques (horario, menú con ramas, cotizar, esperar, persona). */
+function flujoDemo() {
+  const regla = (campo, op, valor) => ({ campo, op, valor });
+  const rama = (id, nombre, reglas, sig, todas = true) => ({ id, nombre, todas, reglas, sig });
+  return normalizarFlujo({ v: 1, flujos: [
+    { id: 'bienvenida', nombre: 'Bienvenida', disparador: { tipo: 'conversacion' }, inicio: 'horario', pasos: {
+      horario: { tipo: 'condicion', nombre: '¿Estamos abiertos?', ramas: [rama('abierto', 'Abierto', [regla('hora', 'mayor', '6'), regla('hora', 'menor', '18'), regla('dia', 'distinto', 'domingo')], 'menu')], sino: 'cerrado' },
+      menu: { tipo: 'pregunta', nombre: 'Menú', texto: '¡Hola {nombre}! Gracias por escribir a {negocio} 🚚 ¿En qué te ayudamos?', respuesta: 'opciones',
+        opciones: [{ titulo: 'Cotizar una mudanza' }, { titulo: 'Zonas que cubrimos' }, { titulo: 'Formas de pago' }, { titulo: 'Hablar con alguien' }], sig: 'eligio', invalida: null },
+      eligio: { tipo: 'condicion', nombre: '¿Qué eligió?', ramas: [
+        rama('cotizar', 'Cotizar', [regla('p:menu', 'igual', 'Cotizar una mudanza')], 'ir-cotizar'),
+        rama('zonas', 'Zonas', [regla('p:menu', 'igual', 'Zonas que cubrimos')], 'zonas-msg'),
+        rama('pagos', 'Pagos', [regla('p:menu', 'igual', 'Formas de pago')], 'pagos-msg'),
+      ], sino: 'persona' },
+      'ir-cotizar': { tipo: 'ir', nombre: 'Cotizar', flujo: 'cotizar' },
+      'zonas-msg': { tipo: 'mensaje', nombre: 'Zonas', texto: 'Trabajamos en toda la ciudad de Panamá, San Miguelito, Panamá Oeste y viajes al interior.', sig: null },
+      'pagos-msg': { tipo: 'pagos', nombre: 'Formas de pago', texto: 'Puedes pagarnos así:', sig: null },
+      persona: { tipo: 'humano', nombre: 'Atención', equipo: 'Atención al cliente', texto: '' },
+      cerrado: { tipo: 'mensaje', nombre: 'Fuera de horario', texto: 'Ahora estamos cerrados (abrimos de lunes a sábado de 7:00 a. m. a 6:00 p. m.). Déjanos tu mensaje y te respondemos temprano.', sig: null },
+    } },
+    { id: 'cotizar', nombre: 'Cotizar', disparador: { tipo: 'palabra', palabras: ['cotizar', 'precio', 'cuánto cuesta'], exacta: false }, inicio: 'que', pasos: {
+      que: { tipo: 'pregunta', nombre: '¿Qué muda?', texto: '¿Qué vas a mudar?', respuesta: 'opciones', opciones: [{ titulo: 'Apartamento' }, { titulo: 'Casa' }, { titulo: 'Oficina' }], sig: 'ruta', invalida: null },
+      ruta: { tipo: 'pregunta', nombre: 'Ruta y fecha', texto: 'Perfecto. ¿Desde dónde, hacia dónde y para qué fecha?', respuesta: 'texto', opciones: [], sig: 'gracias', invalida: null },
+      gracias: { tipo: 'mensaje', nombre: 'Recibido', texto: '¡Gracias! Con eso preparamos tu cotización y te la mandamos por aquí en unos minutos.', sig: 'espera' },
+      espera: { tipo: 'esperar', nombre: '', cantidad: 2, unidad: 'horas', sig: 'seguimiento' },
+      seguimiento: { tipo: 'mensaje', nombre: 'Seguimiento', texto: '{nombre}, ¿pudiste revisar la cotización? Si tienes dudas, escríbenos aquí.', sig: null },
+    } },
+  ] });
+}
 const pagosDemo = () => [
   { id: id(), tipo: 'yappy', titulo: 'Yappy', detalle: 'Busca «Acarreos Demo» en el directorio de Yappy o envía al 6000-0000.', orden: 0 },
   { id: id(), tipo: 'banco', titulo: 'Transferencia (ACH)', detalle: 'Banco General · Cuenta de ahorros 04-00-00-000000-0 · A nombre de Acarreos Demo', orden: 1 },
@@ -405,6 +438,8 @@ function cargarDemo() {
   if (!D) { D = semilla(); guardar(); }
   // datos guardados antes de que existieran el bot y las formas de pago
   if (!D.bot || !D.pagos) { D.bot ??= botDemo(); D.pagos ??= pagosDemo(); guardar(); }
+  // datos guardados antes del bot con flujo: la demostración trae el suyo
+  if (D.bot.flujo === undefined) { D.bot.flujo = flujoDemo(); guardar(); }
   // datos guardados antes de que los cobros tuvieran número de factura
   if (D.cobros.some(cb => !cb.numero)) { D.cobros.forEach((cb, j) => { cb.numero ??= j + 1; }); guardar(); }
   if (D.cotizaciones.some(q => q.etapa === 'ganado' && !q.ganada_el)) { D.cotizaciones.forEach(q => { if (q.etapa === 'ganado') q.ganada_el ??= q.ultimo_contacto; }); guardar(); }
@@ -715,7 +750,7 @@ async function cargarReal() {
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
     leerConOpcionales(cols => sb.from('bots').select(cols).eq('negocio_id', n).maybeSingle(),
-      'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia', 'conocimiento'),
+      'activo, saludo, opciones, pagos_en_menu, humano_en_menu', 'modo, info_ia', 'conocimiento', 'flujo'),
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
     // chat de la página y Telegram (migración 007): sin ella, el portal sigue solo con WhatsApp
     sb.rpc('canales_estado'),
@@ -1757,7 +1792,7 @@ export function alternarAutomatizacion(aid) {
 }
 export function guardarBot(b) {
   D.bot = normalizarBot(b);
-  enSupabase(sb && sinColumnasNuevas(d => sb.from('bots').upsert(d), { negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }, ['modo', 'info_ia', 'conocimiento']));
+  enSupabase(sb && sinColumnasNuevas(d => sb.from('bots').upsert(d), { negocio_id: nid(), ...D.bot, actualizado: new Date().toISOString() }, ['modo', 'info_ia', 'conocimiento', 'flujo']));
   guardar(); return D.bot;
 }
 export function agregarPago({ tipo, titulo, detalle }) {
