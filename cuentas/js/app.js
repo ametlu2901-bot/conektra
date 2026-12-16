@@ -2,6 +2,7 @@
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
 import { I, LOGO, LOGO_CUENTAS } from './iconos.js?v=5';
 import { libroEnlaza } from './excel.js?v=2';
+import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=5';
 import * as db from './datos.js?v=42';
@@ -171,6 +172,7 @@ function marco(ruta, cuerpo) {
       ${varios}<nav class="lado__nav" aria-label="Enlaza Cuentas">${menu}</nav>
       <div class="lado__pie">
         ${campana(true)}
+        <button type="button" class="cu-avisos-btn" id="ver-recorrido">${I.info}<span>Ver el recorrido</span></button>
         <a class="cu-otro cu-opinion" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola, tengo un comentario sobre Enlaza Cuentas (pantalla ${RUTAS.find(x => x[0] === ruta)?.[1] ?? ruta}, plan ${PLAN_TXT[db.plan()]}): `)}" target="_blank" rel="noopener" title="Cuéntanos qué mejorar o qué no entendiste: te leemos nosotros">${I.estrella}<span>Danos tu opinión</span></a>
         <a class="cu-otro" href="/app/" title="El sistema de WhatsApp y otros canales">${I.chat}<span>Enlaza canales</span></a>
         <div class="lado__cuenta"><span class="mini-av">${esc((N.nombre || '?').slice(0, 2).toUpperCase())}</span><span><b>${esc(N.nombre)}</b><small>${db.enModoReal() ? `${esc(db.correoUsuario())}${db.rol() === 'contador' ? ' · contador' : ''}` : 'Demostración'}</small></span></div>
@@ -1606,6 +1608,41 @@ async function volverDePago() {
   planInfo = null; aviso('Tu pago está en proceso. Te avisamos cuando se confirme.'); render();
 }
 
+// ------------------------------------------------------------------ recorrido guiado (la primera vez, o desde «Ver el recorrido»)
+const RECORRIDO_VISTO = 'cuadre-recorrido-visto';
+function pasosRecorrido() {
+  const ver = db.permisos().ver;
+  return [
+    { titulo: 'Bienvenido a Enlaza Cuentas', texto: 'Te muestro dónde está cada cosa en menos de un minuto. Puedes salir cuando quieras con «✕» o la tecla Esc.' },
+    { ruta: 'resumen', sel: '.lado__nav a[href="#/resumen"]', titulo: 'El Resumen', texto: 'Es tu inicio: lo que tienes que hacer, cuánto dinero te queda libre y cómo va el mes.' },
+    { ruta: 'resumen', sel: '.cu-hacer', titulo: 'Lo que tienes que hacer', texto: 'Facturas por revisar, pagos que vencen, el banco por cuadrar… Toca cualquiera y te lleva directo al lugar.' },
+    ver && { ruta: 'resumen', sel: '.cu-plata', titulo: 'Tu dinero hoy', texto: 'Lo que tienes en caja y banco, menos lo que debes y el ITBMS por pagar: lo que de verdad te queda libre.' },
+    { sel: '.lado__nav a[href="#/bandeja"]', titulo: 'La Bandeja', texto: 'Sube o reenvía tus facturas, extractos y comprobantes. La IA los lee y los pone donde van; lo dudoso queda aquí para que lo mires.' },
+    { sel: '.lado__nav a[href="#/ventas"]', titulo: 'Ventas y gastos', texto: 'Todo lo que entra y sale. Registras a mano, importas un Excel o dejas que la Bandeja lo haga por ti.' },
+    ver && { sel: '.lado__nav a[href="#/banco"]', titulo: 'El banco', texto: 'Sube el extracto del mes y cada movimiento se cuadra solo con tus ventas, gastos y pagos.' },
+    ver && { sel: '.lado__nav a[href="#/libros"]', titulo: 'Para tu contador', texto: 'Libros, estados financieros y el cierre del mes, listos para revisar con tu contador.' },
+    { ruta: 'resumen', sel: '#exportar', titulo: 'Excel del mes', texto: 'Un toque y descargas ventas, gastos y banco del mes, con la plantilla de Enlaza, para llevárselo a tu contador.' },
+    { sel: '.cu-asis-boton', titulo: 'Tu asistente con IA', texto: 'Pregúntale «¿cómo voy este mes?» o pídele que registre un gasto. Siempre te pregunta antes de guardar algo.' },
+    { sel: '.cu-avisos-btn[data-campana]', titulo: 'Avisos', texto: 'Aquí te avisamos lo que llega y lo que necesita tu atención.' },
+    { sel: '.lado__nav a[href="#/ajustes"]', titulo: 'Ajustes', texto: 'Tu plan, tu contador y tu equipo, el correo de facturas, la seguridad y el modo oscuro.' },
+    { ruta: 'resumen', titulo: '¡Listo para empezar!', texto: 'Sigue los pasos de «Empieza aquí» en el Resumen. Si te pierdes, vuelve a ver este recorrido con «Ver el recorrido» en el menú.' },
+  ].filter(Boolean);
+}
+function abrirRecorrido() {
+  menuAbierto = false; campanaAbierta = false;
+  iniciarRecorrido(pasosRecorrido(), {
+    ir: r => { location.hash = '#/' + r; },
+    alTerminar: () => { try { localStorage.setItem(RECORRIDO_VISTO, '1'); } catch (_) {} },
+  });
+}
+/** La primera vez que entra (con la app lista y su plan activo), el recorrido arranca solo. */
+function recorridoPrimeraVez() {
+  let visto = true; try { visto = localStorage.getItem(RECORRIDO_VISTO) === '1'; } catch (_) {}
+  if (visto || recorridoAbierto() || !db.listo() || !db.habilitado() || rutaActual() !== 'resumen') return;
+  try { localStorage.setItem(RECORRIDO_VISTO, '1'); } catch (_) {}
+  setTimeout(abrirRecorrido, 600);
+}
+
 // ------------------------------------------------------------------ lo que viene en otro plan
 const PLAN_TXT = { esencial: 'Esencial', negocio: 'Negocio', completo: 'Completo' };
 const WA_ENLAZA = '50765523134';
@@ -1643,6 +1680,7 @@ function render() {
   window.scrollTo(0, y);
   enlazar();
   enlazarAsistente();
+  recorridoPrimeraVez();
   limitarPorRol();
 }
 // solo mira: se apagan los controles que cambian algo (la base igual no lo deja); registra: no anula, no edita, no cobra ni paga
@@ -1708,6 +1746,7 @@ function enlazar() {
     const r = await db.cobro(rechazar ? 'admin_rechazar' : 'admin_confirmar', { pago_id: b.dataset.id, nota });
     if (r?.ok) { planInfo = null; planAdmin = null; aviso(rechazar ? 'Pago rechazado.' : 'Pago confirmado: el plan quedó activo.'); render(); } else aviso(r?.error || 'No se pudo.', true);
   }));
+  $('#ver-recorrido')?.addEventListener('click', abrirRecorrido);
   $('#ver-plan')?.addEventListener('change', e => { db.verPlanDemo(e.target.value); render(); aviso(`Ahora ves Enlaza Cuentas con el plan ${PLAN_TXT[e.target.value]}.`); });
   $('#ver-como')?.addEventListener('change', e => { const r = e.target.value; db.verComoDemo(r); render(); aviso(`Ahora ves Enlaza Cuentas como ${r === 'dueno' ? 'el dueño' : `«${(db.ROLES.find(x => x[0] === r) ?? [])[1]}»`}`); });
   $$('[data-rol-de]').forEach(sel => sel.addEventListener('change', () => db.cambiarRol(sel.dataset.rolDe, sel.value).then(ok => { render(); aviso(ok ? 'Rol cambiado' : 'No se pudo cambiar el rol.', !ok); })));

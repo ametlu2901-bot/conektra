@@ -806,3 +806,24 @@ body.asis-mini .cu-asis-burbuja { display: none; }
 .cu-pago--confirmado { color: #0f7a45; background: rgba(34, 201, 122, .15); } .cu-pago--por_confirmar { color: #9a5b05; background: rgba(245, 166, 35, .18); }
 .cu-pago--rechazado, .cu-pago--fallido { color: #b42318; background: rgba(229, 72, 77, .12); }
 @media (max-width: 760px) { .cu-planes { grid-template-columns: 1fr; } }
+
+/* recorrido guiado */
+.rc { position: fixed; inset: 0; z-index: 200; pointer-events: auto; font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.rc .btn { font-family: inherit; }
+.rc__luz { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(8, 15, 30, .58), 0 0 0 3px rgba(139, 92, 246, .9), 0 0 24px 6px rgba(139, 92, 246, .45); transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; pointer-events: none; }
+.rc--centro .rc__luz { box-shadow: 0 0 0 9999px rgba(8, 15, 30, .62); }
+.rc__tip { position: fixed; padding: 16px 18px 14px; border-radius: 16px; background: var(--papel, #fff); color: var(--tinta, #111827); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .55); transition: top .3s ease, left .3s ease; outline: none; }
+html[data-tema="oscuro"] .rc__tip { background: #1b2230; color: #eef2f7; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .08); }
+.rc__cab { display: flex; justify-content: space-between; align-items: center; }
+.rc__paso { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6d5ce7; }
+.rc__x { border: 0; background: none; color: inherit; opacity: .55; font-size: 1rem; cursor: pointer; padding: 2px 4px; }
+.rc__x:hover { opacity: 1; }
+.rc__titulo { margin: 6px 0 4px; font-size: 1.08rem; }
+.rc__texto { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--tinta-2, #4b5563); }
+html[data-tema="oscuro"] .rc__texto { color: #c3cbd8; }
+.rc__pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
+.rc__puntos { display: flex; gap: 4px; flex-wrap: wrap; }
+.rc__puntos i { width: 6px; height: 6px; border-radius: 50%; background: rgba(120, 130, 150, .35); }
+.rc__puntos i.si { width: 16px; border-radius: 99px; background: #6d5ce7; }
+.rc__btns { display: flex; gap: 6px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .rc__luz, .rc__tip { transition: none; } }
