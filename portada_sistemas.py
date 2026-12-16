@@ -214,6 +214,14 @@ def aplicar(html):
     # canales: los estados como etiquetas de color
     html = html.replace("<small>Próximamente</small>", '<small><em class="cn-estado cn-estado--pronto">Próximamente</em></small>')
     html = html.replace("<small>Disponible · plan Acompañado</small>", '<small><em class="cn-estado cn-estado--ok">Disponible</em> plan Acompañado</small>')
+    # «del chat al pago»: pasos numerados y avisos flotando en el recuadro
+    for n, txt in ((1, "<b>Atiende:"), (2, "<b>Cotiza:"), (3, "<b>Cobra:")):
+        html = _rep(html, txt, f'<i class="tab__n">{n}</i>' + txt)
+    i = html.index('id="producto"')
+    v = html.index('<div class="vista">', i)
+    html = html[:v + len('<div class="vista">')] + (
+        '<span class="vista__chip vista__chip--1" aria-hidden="true"><i>✓</i>El bot respondió en 1 min</span>'
+        '<span class="vista__chip vista__chip--2" aria-hidden="true"><i></i>Pago recibido · Yappy</span>') + html[v + len('<div class="vista">'):]
     # la sección de Enlaza Cuentas, después de las de canales y antes de la prueba
     html = _rep(html, '<section class="w sec" id="prueba">', SECCION_CUENTAS + '  <section class="w sec" id="prueba">')
     # precios: pestañas con los planes de cada sistema
