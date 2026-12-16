@@ -120,7 +120,7 @@ SECCION_CUENTAS = f"""
     </div>
     <div class="cuentas-asis">
       <span class="cuentas-asis__ico">{ICO["chispa"]}</span>
-      <p><b>Y un asistente con IA que conoce tu contabilidad.</b> Pregúntale cómo vas o qué te falta, y registra contigo; siempre te pregunta antes. Viene en el plan más completo.</p>
+      <p><b>Y un asistente con IA que conoce tu contabilidad.</b> Pregúntale cómo vas o qué te falta, y registra contigo; siempre te pregunta antes. Viene en todos los planes: básica en Esencial, intermedia en Negocio y la más avanzada en Completo.</p>
       <div class="cuentas-asis__acc"><a class="btn cuentas-asis__btn" href="{DEMO_CUENTAS}">Ver la demostración <span aria-hidden="true">→</span></a><a class="cuentas-asis__sec" href="{WA_CUENTAS}" target="_blank" rel="noopener">Escríbenos</a></div>
     </div>
   </section>
@@ -133,13 +133,13 @@ def _wa_plan(plan):
 PLANES_CUENTAS = f"""
     <div class="planes">
       <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$16.05<small>/mes</small></div><p class="plan__itbms">$15 + ITBMS</p>
-        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li class="no">Planilla</li><li class="no">Asistente con IA</li></ul>
+        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica</li><li class="no">Planilla</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Esencial')}" target="_blank" rel="noopener">Quiero este plan</a></div>
       <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$31.03<small>/mes</small></div><p class="plan__itbms">$29 + ITBMS</p>
-        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li></ul>
+        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia</li></ul>
         <a class="btn btn--cuentas" href="{_wa_plan('Negocio')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan"><h3>Completo</h3><p>Con un asistente con IA y todo armado desde el inicio.</p><div class="plan__precio">$63.13<small>/mes</small></div><p class="plan__itbms">$59 + ITBMS</p>
-        <ul><li>Todo lo de Negocio</li><li>Asistente con IA</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
+      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$63.13<small>/mes</small></div><p class="plan__itbms">$59 + ITBMS</p>
+        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada y más mensajes al día</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Completo')}" target="_blank" rel="noopener">Quiero este plan</a></div>
     </div>
     <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""
@@ -153,13 +153,13 @@ def _wa_paquete(plan):
 PLANES_COMBO = f"""
     <div class="planes">
       <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$37.45<small>/mes</small></div><p class="plan__itbms">$35 + ITBMS · <b class="plan__ahorro">Ahorras $5.35 al mes</b></p>
-        <ul><li>Bandeja de WhatsApp, bot con menú, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas</li></ul>
+        <ul><li>Bandeja de WhatsApp, bot con menú, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas</li><li>Asistente con IA básica en tu contabilidad</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Inicial')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
       <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$69.55<small>/mes</small></div><p class="plan__itbms">$65 + ITBMS · <b class="plan__ahorro">Ahorras $13.91 al mes</b></p>
-        <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li></ul>
+        <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li><li>Asistente con IA intermedia</li></ul>
         <a class="btn btn--combo" href="{_wa_paquete('Negocio')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
       <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$133.75<small>/mes</small></div><p class="plan__itbms">$125 + ITBMS · <b class="plan__ahorro">Ahorras $24.61 al mes</b></p>
-        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>Asistente con IA en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
+        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Acompañado')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
     </div>
     <p class="nota">El ahorro es contra pagar los dos sistemas por separado. Los mensajes que WhatsApp cobra aparte se pagan directo a Meta.</p>"""
