@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=5';
-import * as db from './datos.js?v=52';
+import * as db from './datos.js?v=53';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=14';
 
@@ -1842,6 +1842,21 @@ async function enviarEntrada(boton, cargando, errorEl, accion) {
   if (error && boton.isConnected) { errorEl.textContent = error; boton.disabled = false; boton.textContent = antes; }
 }
 
+/* Botón de Google (el clásico, según sus pautas de marca: fondo blanco, borde gris y la «G» de cuatro colores).
+   Empieza oculto y aparece solo si Google está activado en Supabase: así nunca hay un botón que no funcione. */
+const G_GOOGLE = '<svg class="btn-google__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const botonGoogle = texto => `<div class="caja-google" id="caja-google" hidden>
+        <button type="button" class="btn-google" id="con-google">${G_GOOGLE}<span>${texto}</span></button>
+        <p class="dialogo__error" role="alert" id="error-google"></p>
+        <div class="separador"><span>o con tu correo</span></div></div>`;
+function activarGoogle() {
+  const caja = $('#caja-google');
+  if (!caja) return;
+  db.googleDisponible().then(si => { if (si && caja.isConnected) caja.hidden = false; });
+  const boton = $('#con-google');
+  boton.addEventListener('click', () => enviarEntrada(boton, 'Abriendo Google…', $('#error-google'), () => db.entrarConGoogle()));
+}
+
 /** Pantalla de entrar. motivo: por qué se volvió aquí (p. ej. la sesión venció). */
 function entrar(motivo = '') {
   if (typeof motivo !== 'string') motivo = '';   // cuando se usa directo como manejador de un clic
@@ -1849,6 +1864,7 @@ function entrar(motivo = '') {
   const real = db.hayConexion();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Entra a tu negocio</h1><p>Con tu correo y tu contraseña.</p>
+      ${real ? botonGoogle('Iniciar sesión con Google') : ''}
       ${real
         ? `<form id="form-entrar">${campo('Correo', '<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email">')}
             <div id="caja-clave">${campo('Contraseña', '<input name="clave" type="password" autocomplete="current-password" required>')}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
@@ -1864,6 +1880,7 @@ function entrar(motivo = '') {
   const irRegistro = $('#ir-registro');
   if (irRegistro) irRegistro.addEventListener('click', e => { e.preventDefault(); registro(); });
   document.title = 'Entrar · Enlaza Studio';
+  activarGoogle();
   const form = $('#form-entrar');
   let conClave = true;
   const usarClave = $('#usar-clave');
@@ -2022,6 +2039,7 @@ function claveNueva() {
 function registro() {
   document.body.innerHTML = pantallaEntrada(`
       <h1>Crea tu cuenta</h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
+      ${botonGoogle('Registrarse con Google')}
       <form id="form-registro">
         ${campo('Nombre del negocio', '<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
         ${campo('Tu nombre', '<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name">')}
@@ -2031,6 +2049,7 @@ function registro() {
         <button class="btn btn--tinta btn--ancho">Crear cuenta</button></form>
       <p class="nota">¿Ya tienes cuenta? <a href="#" id="ir-entrar"><b>Entrar</b></a></p>`);
   document.title = 'Crear cuenta · Enlaza Studio';
+  activarGoogle();
   $('#ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
   const form = $('#form-registro');
   form.addEventListener('submit', e => {
@@ -2052,7 +2071,7 @@ function bienvenida() {
   document.body.innerHTML = pantallaEntrada(`
       <h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Ahora crea tu negocio: es lo que verás en tu portal.</p>
       <form id="form-negocio-nuevo">${campo('Nombre del negocio', '<input name="nombre" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
-        ${campo('Tu nombre', '<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name">')}
+        ${campo('Tu nombre', `<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name" value="${esc(db.nombreUsuario())}">`)}
         <p class="dialogo__error" role="alert" id="error-negocio"></p>
         <button class="btn btn--tinta btn--ancho">Crear mi negocio</button></form>
       <button class="btn btn--suave btn--ancho" id="salir-bienvenida">Usar otro correo</button>`);

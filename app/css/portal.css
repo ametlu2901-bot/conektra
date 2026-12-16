@@ -2456,3 +2456,16 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
   .pagar-op__ico--yappy img { width: 60px; }
   .plan-resumen > b { font-size: 1.35rem; }
 }
+
+/* ---------- Botón de Google (pautas de marca de Google: blanco, borde #747775, texto #1f1f1f, «G» a color) ---------- */
+.caja-google { display: grid; gap: 14px; }
+.caja-google[hidden] { display: none; }
+.caja-google .dialogo__error:empty { display: none; }
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 20px;
+  border: 1px solid #747775; border-radius: 999px; background: #fff; color: #1f1f1f; cursor: pointer;
+  font: 500 .98rem/1.2 Roboto, var(--sans), sans-serif; letter-spacing: .01em;
+  transition: background var(--rapido, .15s), box-shadow var(--rapido, .15s); }
+.btn-google:hover { background: #f8faff; box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
+.btn-google:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
+.btn-google:disabled { cursor: progress; opacity: .7; box-shadow: none; }
+.btn-google__g { width: 20px; height: 20px; flex: none; }

@@ -363,6 +363,8 @@ export const hayConexion = () => !!(SUPABASE.url && SUPABASE.anonKey);
 /** La dirección de Supabase (va en el código del chat de la página: ahí están sus funciones). */
 export const urlServidor = () => SUPABASE.url;
 export const correoUsuario = () => usuario?.email ?? '';
+/** El nombre que trae la cuenta (Google lo manda como full_name o name); vacío si no hay. */
+export const nombreUsuario = () => { const m = usuario?.user_metadata || {}; return String(m.dueno || m.full_name || m.name || '').trim(); };
 export function cuandoFalle(fn) { alFallar = fn; }
 
 const DEMO = 'conektra-portal-sesion';
@@ -457,8 +459,12 @@ export async function iniciar() {
   if (INCRUSTADA) { ponerMarcaDemo(true); cargarDemo(); if (!location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + '#/inicio'); return 'demo'; }
   if (location.hash === '#demo') { ponerMarcaDemo(true); history.replaceState(null, '', location.pathname + '#/inicio'); }
   const datosUrl = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  const veniaDeGoogle = sessionStorage.getItem(MARCA_GOOGLE) === '1';
+  sessionStorage.removeItem(MARCA_GOOGLE);
   if (datosUrl.get('error_code') || datosUrl.get('error')) {
-    errorDelEnlace = datosUrl.get('error_code') === 'otp_expired'
+    errorDelEnlace = veniaDeGoogle
+      ? 'No se pudo entrar con Google. Inténtalo otra vez o entra con tu correo.'
+      : datosUrl.get('error_code') === 'otp_expired'
       ? 'Ese enlace ya se usó o venció (cada enlace sirve una sola vez). Pide uno nuevo aquí abajo.'
       : 'No se pudo entrar con ese enlace. Pide uno nuevo aquí abajo.';
     history.replaceState(null, '', location.pathname);
@@ -553,6 +559,31 @@ export async function reenviarCodigo(correo, tipo) {
   if (tipo === 'email') return enviarCodigo(correo);
   const { error } = await s.auth.resend({ type: 'signup', email: correo });
   return error ? (error.status === 429 ? MUCHOS_CORREOS : 'No se pudo reenviar el código.') : null;
+}
+/**
+ * Entrar o crear cuenta con Google. El botón solo se muestra si Google está activado en Supabase
+ * (Authentication → Providers → Google): se pregunta a /auth/v1/settings, que es público.
+ */
+const MARCA_GOOGLE = 'enlaza_google';
+let googleActivo = null;
+export async function googleDisponible() {
+  if (!hayConexion()) return false;
+  if (googleActivo === null) googleActivo = (async () => {
+    try {
+      const r = await fetch(`${SUPABASE.url}/auth/v1/settings`, { headers: { apikey: SUPABASE.anonKey }, signal: AbortSignal.timeout(6000) });
+      return r.ok && (await r.json())?.external?.google === true;
+    } catch (_) { googleActivo = null; return false; }
+  })();
+  return googleActivo;
+}
+/** Se va a Google y vuelve aquí con la sesión (iniciar() la lee). Si es nueva, pide el nombre del negocio. */
+export async function entrarConGoogle() {
+  const s = await cliente();
+  sessionStorage.setItem(MARCA_GOOGLE, '1');
+  ponerMarcaDemo(false);
+  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) { sessionStorage.removeItem(MARCA_GOOGLE); return 'No se pudo abrir Google. Inténtalo otra vez o entra con tu correo.'; }
+  return null;
 }
 /** Entrar con correo y contraseña (alternativa al enlace, para quien ya tiene contraseña). */
 export async function entrarConClave(correo, clave) {
