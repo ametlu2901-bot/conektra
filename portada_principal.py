@@ -3,10 +3,10 @@ import json
 import re
 
 
-TITULO = "Enlaza Studio | WhatsApp, páginas web e integraciones en Panamá"
+TITULO = "Enlaza Studio | Automatización de ventas y contabilidad para negocios en Panamá"
 DESCRIPCION = (
-    "Ordena los chats, respuestas, cotizaciones y cobros de tu negocio. "
-    "Enlaza Studio también crea páginas web e integra herramientas para empresas en Panamá."
+    "Dos sistemas, una cuenta: Enlaza canales ordena tus chats, respuestas, cotizaciones y cobros; "
+    "Enlaza Cuentas lleva tu contabilidad con IA. También creamos páginas web e integraciones en Panamá."
 )
 
 
@@ -84,6 +84,18 @@ def _icono_web():
             '</linearGradient></defs></svg>')
 
 
+def _icono_cuentas():
+    """Un libro de cuentas con una marca de «cuadra»."""
+    return ('<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+            '<rect x="12" y="9" width="36" height="46" rx="7" fill="url(#cuentas-fill)"/>'
+            '<path d="M20 21h20M20 29h20M20 37h11" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>'
+            '<circle cx="45" cy="45" r="11" fill="currentColor"/>'
+            '<path d="m40 45.2 3.4 3.4 6.4-7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<defs><linearGradient id="cuentas-fill" x1="12" y1="9" x2="48" y2="55" gradientUnits="userSpaceOnUse">'
+            '<stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity=".08"/></linearGradient>'
+            '</defs></svg>')
+
+
 def _icono_integracion():
     return ('<svg class="home-service__art home-service__art--integracion" viewBox="0 0 64 64" fill="none" '
             'aria-hidden="true"><path d="M21 23c4.3 0 6.6 2.1 8.9 5.3l4.2 6c2 2.9 4.7 4.7 9 4.7" '
@@ -108,18 +120,33 @@ def _icono_integracion():
 SERVICIOS = f"""
   <section class="w sec home-services" id="servicios" aria-labelledby="servicios-titulo">
     <div class="home-services__intro">
-      <p class="home-services__eyebrow">Enlaza Studio · soluciones digitales</p>
-      <h2 id="servicios-titulo">La tecnología correcta para que tu negocio avance.</h2>
-      <p>Empieza por ordenar tus conversaciones o cuéntanos qué proceso quieres mejorar. Te ayudamos a elegir una solución práctica para tu etapa.</p>
+      <p class="home-services__eyebrow">Enlaza Studio · dos sistemas, una cuenta</p>
+      <h2 id="servicios-titulo">Atiende a tus clientes y lleva tus cuentas, en un solo lugar.</h2>
+      <p>Enlaza canales automatiza tus conversaciones, cotizaciones y cobros. Enlaza Cuentas lleva tu contabilidad. Entras a los dos con la misma cuenta y usas uno o los dos, según lo que necesite tu negocio.</p>
     </div>
-    <div class="home-services__grid">
-      <article class="home-service home-service--principal" data-revelar>
-        <span class="home-service__icon">{_icono_chat()}</span>
-        <p class="home-service__tag">Plataforma Enlaza</p>
-        <h3>Atiende, cotiza y cobra con orden</h3>
-        <p>Reúne tus conversaciones, el bot, las cotizaciones y los cobros en un mismo panel.</p>
-        <a href="#producto" class="home-service__link">Conocer la plataforma <span aria-hidden="true">↗</span></a>
+    <div class="home-sistemas">
+      <article class="home-sistema home-sistema--canales" data-revelar>
+        <div class="home-sistema__cab"><span class="home-service__icon">{_icono_chat()}</span><span><p class="home-service__tag">Automatizaciones</p><h3>Enlaza canales</h3></span></div>
+        <p class="home-sistema__lema">Atiende, cotiza y cobra con orden.</p>
+        <ul class="home-sistema__lista">
+          <li>WhatsApp, Messenger, chat web y correo en una sola bandeja</li>
+          <li>Un bot con menú o con IA que responde por ti</li>
+          <li>Cotizaciones, cobros y el seguimiento de cada cliente</li>
+        </ul>
+        <div class="home-sistema__acc"><a href="#producto" class="btn home-sistema__btn">Conocer Enlaza canales <span aria-hidden="true">→</span></a><a href="/precios/" class="home-sistema__sec">Ver planes</a></div>
       </article>
+      <article class="home-sistema home-sistema--cuentas" data-revelar>
+        <div class="home-sistema__cab"><span class="home-service__icon home-service__icon--cuentas">{_icono_cuentas()}</span><span><p class="home-service__tag">Contabilidad <b class="home-sistema__nuevo">Nuevo</b></p><h3>Enlaza Cuentas</h3></span></div>
+        <p class="home-sistema__lema">Tu contabilidad, cuadrada y al día.</p>
+        <ul class="home-sistema__lista">
+          <li>La IA lee las facturas y extractos que te llegan y los pone en su sección</li>
+          <li>El banco cuadra solo con tus ventas, gastos, cobros y pagos</li>
+          <li>ITBMS, planilla, inventario y libros listos para tu contador</li>
+        </ul>
+        <div class="home-sistema__acc"><a href="/cuentas/#demo" class="btn home-sistema__btn">Ver la demostración <span aria-hidden="true">→</span></a><span class="home-sistema__sec home-sistema__sec--txt">Para el dueño y para su contador</span></div>
+      </article>
+    </div>
+    <div class="home-services__grid home-services__grid--dos">
       <article class="home-service" data-revelar>
         <span class="home-service__icon home-service__icon--web">{_icono_web()}</span>
         <p class="home-service__tag">Presencia digital</p>
@@ -151,10 +178,10 @@ def _hero(main):
         raise ValueError("No se encontró la sección principal.")
     _, _, _, anterior = seccion
     chips = _elemento(anterior, "div", "hero__chips")
-    chips = chips.replace(
-        "<b>Nuevo</b>Bot con IA que entiende a tus clientes",
-        "<b>Bot</b> con menú o IA, según tu negocio",
-    )
+    # el aviso de arriba presenta el sistema nuevo (Enlaza Cuentas) y lleva a la sección de los dos sistemas
+    chips = re.sub(r'<a class="insignia" href="[^"]*">.*?(<svg)',
+                   lambda m: '<a class="insignia" href="#servicios"><b>Nuevo</b> Enlaza Cuentas: tu contabilidad con IA ' + m.group(1),
+                   chips, count=1, flags=re.S)
     demo = _elemento(anterior, "div", "demo-vivo")
     demo = demo.replace(
         '<iframe class="demo-vivo__marco"',
@@ -172,7 +199,7 @@ def _hero(main):
     nuevo = f"""
   <section class="w hero hero--portada" aria-labelledby="portada-titulo">
     <div class="hero__copy">
-      <p class="hero__eyebrow">Atención y ventas, mejor conectadas · Panamá</p>
+      <p class="hero__eyebrow">Atención, ventas y contabilidad, mejor conectadas · Panamá</p>
       {chips}
       <h1 class="hero__title" id="portada-titulo">De un mensaje a una venta, <em>sin perder el hilo.</em></h1>
       <p class="hero__sub">Enlaza reúne tus conversaciones, respuestas automáticas, cotizaciones y cobros para que sepas qué sigue con cada cliente, desde la primera consulta hasta confirmar el pago.</p>
@@ -257,7 +284,7 @@ def aplicar(html):
         1,
     )
     html = _actualizar_metadata(html)
-    link = '<link rel="stylesheet" href="/css/portada.css?v=5">\n'
+    link = '<link rel="stylesheet" href="/css/portada.css?v=6">\n'
     html = html.replace("</head>", link + "</head>", 1)
     script = """<script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>\n"""
     html = html.replace("</body>", script + "</body>", 1)
