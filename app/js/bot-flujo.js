@@ -33,25 +33,15 @@ export const configurar = ctx => { C = ctx; };
 export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
 export function salir() { clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto'); }
 
-const QUE_HACE = [['texto', 'Contestar con un texto'], ['pagos', 'Mandar tus formas de pago'], ['humano', 'Pasarte el chat a ti'], ['submenu', 'Mostrar más botones']];
-const corto = (t, n = 70) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-const vistaGuardada = () => { try { return localStorage.getItem('enlaza-bot-vista') === 'lista' ? 'lista' : 'mapa'; } catch (_) { return 'mapa'; } };
-let vista_ = 'mapa';
-
-// ------------------------------------------------------------------ acciones listas para agregar
-// Todas son cosas que el bot ya sabe hacer: contestar un texto, abrir más botones, mandar las formas
-// de pago o pasar el chat a una persona. «Pedir datos» es un texto que le pide los datos al cliente:
-// el bot no los guarda en ningún lado, los lees tú en el chat.
-const ACCIONES = [
-  { id: 'texto', ico: 'chat', titulo: 'Responder con un texto', base: { titulo: '', tipo: 'texto', respuesta: '' } },
-  { id: 'horario', ico: 'reloj', titulo: 'Horario', base: { titulo: 'Horario', tipo: 'texto', respuesta: 'Atendemos de lunes a viernes de 8:00 a. m. a 5:00 p. m. y sábados de 8:00 a. m. a 12:00 m.' } },
-  { id: 'ubicacion', ico: 'web', titulo: 'Ubicación', base: { titulo: 'Ubicación', tipo: 'texto', respuesta: 'Estamos en [dirección]. Aquí el mapa: [enlace de Google Maps]' } },
-  { id: 'productos', ico: 'hoja', titulo: 'Productos y precios', base: { titulo: 'Productos y precios', tipo: 'texto', respuesta: 'Estos son nuestros productos y precios:\n• [producto] – $[precio]\n• [producto] – $[precio]' } },
-  { id: 'datos', ico: 'lapiz', titulo: 'Pedir datos', base: { titulo: 'Hacer un pedido', tipo: 'texto', respuesta: '¡Con gusto! Escríbenos tu nombre, qué necesitas y para qué fecha, y te confirmamos en un momento.' } },
-  { id: 'submenu', ico: 'base', titulo: 'Más botones', base: { titulo: 'Nuestros servicios', tipo: 'submenu', respuesta: '¿Sobre cuál quieres información?', opciones: [{ titulo: '', respuesta: '' }] } },
-  { id: 'pagos', ico: 'pago', titulo: 'Formas de pago', base: { titulo: 'Formas de pago', tipo: 'pagos', respuesta: '' } },
-  { id: 'humano', ico: 'soporte', titulo: 'Hablar con alguien', base: { titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '' } },
+const QUE_HACE = [
+  ['texto', 'Enviar un mensaje', 'El bot manda el texto que escribas.'],
+  ['submenu', 'Mostrar otro menú', 'El cliente elige entre más opciones.'],
+  ['pagos', 'Enviar formas de pago', 'Usa las cuentas que agregaste en Ajustes.'],
+  ['humano', 'Pasarte la conversación', 'Te avisa y pausa el bot para que respondas.'],
 ];
+const corto = (t, n = 70) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const vistaGuardada = () => { try { return localStorage.getItem('enlaza-bot-vista-v3') === 'lista' ? 'lista' : 'mapa'; } catch (_) { return 'mapa'; } };
+let vista_ = 'mapa';
 
 // ------------------------------------------------------------------ plantillas por tipo de negocio
 const hum = { titulo: 'Hablar con alguien', tipo: 'humano', respuesta: '' }, pag = { titulo: 'Formas de pago', tipo: 'pagos', respuesta: '' };
@@ -149,11 +139,11 @@ export function vista() {
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
   let visto = false; try { visto = localStorage.getItem(`enlaza-bot-intro-${db.negocio().id || 'demo'}`) === '1'; } catch (_) { visto = true; }
   intro = !pub.activo && !bor && !visto && pub.opciones.filter(o => o.respuesta.trim()).length <= 1;
-  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Diseña lo que pasa cuando un cliente te escribe. Los cambios se guardan solos y llegan a tus clientes cuando publicas.</p></div>
+  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Elige cómo responder, escribe tus mensajes y prueba la conversación antes de publicarla.</p></div>
       <label class="bot__encendido"><span id="bot-enc-txt">${pub.activo ? 'Encendido' : 'Apagado'}</span><button class="interruptor" role="switch" aria-checked="${pub.activo}" id="bot-activo" aria-label="Bot encendido"><i></i></button></label></div>
     <div class="flujo4" id="flujo-bot">
       <div class="flujo4__barra">
-        <div class="seg" role="tablist" aria-label="Cómo ver el bot"><button type="button" role="tab" data-vista="mapa" aria-selected="${vista_ === 'mapa'}">${I.base} Mapa</button><button type="button" role="tab" data-vista="lista" aria-selected="${vista_ === 'lista'}">${I.hoja} Lista sencilla</button></div>
+        <div class="seg" role="tablist" aria-label="Vista del bot"><button type="button" role="tab" data-vista="mapa" aria-selected="${vista_ === 'mapa'}">${I.base} Diagrama</button><button type="button" role="tab" data-vista="lista" aria-selected="${vista_ === 'lista'}">${I.lapiz} Lista de respuestas</button></div>
         <button type="button" class="btn btn--mini btn--suave" data-plantillas>${I.estrella} Plantillas</button>
         <button type="button" class="btn btn--mini btn--suave" data-deshacer disabled title="Deshacer el último cambio">${I.deshacer} Deshacer</button>
         <span class="flujo4__estado" id="bot-estado" role="status"></span>
@@ -173,7 +163,7 @@ export function vista() {
 
 // ------------------------------------------------------------------ el mapa
 const ICO_TIPO = { texto: 'chat', submenu: 'base', pagos: 'pago', humano: 'soporte' };
-const NOMBRE_TIPO = { texto: 'Responde', submenu: 'Muestra más botones', pagos: 'Manda tus formas de pago', humano: 'Te pasa el chat' };
+const NOMBRE_TIPO = { texto: 'El bot responde', submenu: 'Abre otro menú', pagos: 'Envía formas de pago', humano: 'Te pasa la conversación' };
 function marca(s) { const p = problemasDe(s); return p.some(x => x.error) ? '<i class="falta-dot falta-dot--error" title="Falta algo"></i>' : p.length ? '<i class="falta-dot falta-dot--aviso" title="Revisar"></i>' : ''; }
 function elegido() {
   const m = /^op:(\d+)(?::(\d+))?$/.exec(sel); if (!m) return null;
@@ -196,20 +186,23 @@ function mapa() {
     const info = partes.join(' · ');
     const carriles = B.opciones.length ? carrilesMenu(true) : '';
     return `<div class="mapa">
+      <p class="mapa__ayuda">Elige un bloque para editarlo. Las preguntas pasan por la IA; las opciones quedan como ramas rápidas.</p>
       <div class="mapa__cabeza">${inicio}<span class="mapa__flecha" aria-hidden="true"></span>
         ${nodo('ia', 'nodo--ia', `${I.bot} La IA contesta`, `<b>Con lo que le enseñaste de tu negocio</b><small>${info ? esc(info) : 'Todavía no le enseñaste nada.'}</small>`)}
         <span class="mapa__flecha" aria-hidden="true"></span>
         <div class="nodo nodo--fin"><span class="nodo__cab">${I.soporte} Si no sabe algo</span><b>Te pasa el chat</b><small>Te avisa en Inicio y se calla 12 horas en ese chat.</small></div></div>
-      <div class="mapa__respaldo"><h4>Botones de respaldo <small>Si el cliente escribe «menú», ve estos botones. La IA también usa sus respuestas.</small></h4>${carriles || '<p class="tenue">Sin botones. No hacen falta para la IA.</p>'}
-        <button type="button" class="mapa__agregar" data-agregar>${I.mas} Agregar botón</button></div></div>`;
+      <div class="mapa__respaldo"><h4>Atajos del menú <small>Si el cliente escribe «menú», puede elegir una de estas ramas.</small></h4><span class="mapa__trunk" aria-hidden="true"></span>${carriles || '<p class="tenue">Sin botones. No hacen falta para la IA.</p>'}
+        <button type="button" class="mapa__agregar" data-agregar>${I.mas} Agregar una rama</button></div></div>`;
   }
   return `<div class="mapa">
+    <p class="mapa__ayuda">Sigue el recorrido de arriba hacia abajo. Cada opción abre una rama con su propia respuesta.</p>
     <div class="mapa__cabeza">${inicio}<span class="mapa__flecha" aria-hidden="true"></span>
       ${nodo('saludo', 'nodo--saludo', `${I.chat} Bienvenida`, `<b>${esc(corto(db.saludoBot(B), 120)) || '<span class="tenue">Sin saludo</span>'}</b><small>Debajo: botón «Ver opciones»</small>`)}
       <span class="mapa__flecha" aria-hidden="true"></span>
-      <div class="mapa__menu-cab"><span class="nodo__cab">${I.hoja} Menú</span><b>${B.opciones.length} de ${db.BOT_MAX_OPCIONES} botones</b><small>El cliente toca uno y pasa esto:</small></div></div>
+      <div class="mapa__menu-cab"><span class="nodo__cab">${I.hoja} Opciones para el cliente</span><b>${B.opciones.length} de ${db.BOT_MAX_OPCIONES} ramas</b><small>De aquí sale una respuesta por cada botón.</small></div></div>
+    <span class="mapa__trunk" aria-hidden="true"></span>
     ${carrilesMenu(false)}
-    <button type="button" class="mapa__agregar" data-agregar${B.opciones.length >= db.BOT_MAX_OPCIONES ? ' disabled' : ''}>${I.mas} Agregar botón al menú</button>
+    <button type="button" class="mapa__agregar" data-agregar${B.opciones.length >= db.BOT_MAX_OPCIONES ? ' disabled' : ''}>${I.mas} Agregar una rama al menú</button>
   </div>`;
 }
 
@@ -222,12 +215,12 @@ function carrilesMenu(respaldo) {
     // «Mostrar más botones»: sus botones van en carriles propios, debajo y con sangría (un menú dentro de la respuesta)
     const hijos = sub ? `<span class="carril__hijos-nota">${I.base} Muestra ${o.opciones.length} ${o.opciones.length === 1 ? 'botón' : 'botones'} + «Volver al menú»</span>` : '';
     const subcarriles = sub ? `<ol class="subcarriles">${o.opciones.map((h, j) => `<li class="subcarril">
-        <button type="button" class="carril__boton carril__boton--sub${sel === `${s}:${j}` ? ' carril__boton--sel' : ''}" data-sel="${s}:${j}"><span class="carril__num">${i + 1}.${j + 1}</span>${esc(h.titulo) || '<span class="falta">Sin nombre</span>'}</button>
+        <button type="button" class="carril__boton carril__boton--sub${sel === `${s}:${j}` ? ' carril__boton--sel' : ''}" data-sel="${s}:${j}"><span class="carril__num">${i + 1}.${j + 1}</span><span class="carril__texto"><small>EL CLIENTE ELIGE</small><b>${esc(h.titulo) || '<span class="falta">Sin nombre</span>'}</b></span></button>
         <span class="carril__linea" aria-hidden="true"></span>
         <div class="carril__resp nodo nodo--sub${sel === `${s}:${j}` ? ' nodo--sel' : ''}" data-sel="${s}:${j}" role="button" tabindex="0">${marca(`${s}:${j}`)}<small class="carril__que">${h.respuesta.trim() ? esc(corto(h.respuesta, 110)) : '<span class="falta">Falta la respuesta</span>'}</small></div></li>`).join('')}
-        <li class="subcarril subcarril--mas"><button type="button" class="mapa__agregar mapa__agregar--sub" data-mas-sub="${i}"${o.opciones.length >= C.db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar botón dentro de «${esc(corto(o.titulo, 22) || 'este menú')}»</button></li></ol>` : '';
+        <li class="subcarril subcarril--mas"><button type="button" class="mapa__agregar mapa__agregar--sub" data-mas-sub="${i}"${o.opciones.length >= C.db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar otra opción aquí</button></li></ol>` : '';
     return `<li class="carril${sel.startsWith(s + ':') || sel === s ? ' carril--sel' : ''}">
-      <button type="button" class="carril__boton" data-sel="${s}"><span class="carril__num">${i + 1}</span>${esc(o.titulo) || '<span class="falta">Sin nombre</span>'}</button>
+      <button type="button" class="carril__boton" data-sel="${s}"><span class="carril__num">${i + 1}</span><span class="carril__texto"><small>EL CLIENTE ELIGE</small><b>${esc(o.titulo) || '<span class="falta">Sin nombre</span>'}</b></span></button>
       <span class="carril__linea" aria-hidden="true"></span>
       <div class="carril__resp nodo${sel === s ? ' nodo--sel' : ''}" data-sel="${s}" role="button" tabindex="0">${marca(s)}
         <span class="nodo__cab nodo__cab--${o.tipo}">${I[ICO_TIPO[o.tipo]]} ${NOMBRE_TIPO[o.tipo]}</span>
@@ -245,7 +238,7 @@ function bienvenida() {
     <h2>Arma tu bot en un minuto</h2>
     <p>Elige tu tipo de negocio y te dejamos un bot listo para ajustar. Nada llega a tus clientes hasta que lo publiques.</p>
     <div class="intro__tipos">${PLANTILLAS.map(p => `<button type="button" class="intro__tipo" data-plantilla="${p.id}"><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></button>`).join('')}</div>
-    <div class="intro__otras"><button type="button" class="btn btn--suave" data-plantilla="cero">Empezar desde cero</button><button type="button" class="enlace-btn" data-vista="lista">Solo quiero respuestas básicas (lista sencilla)</button></div>
+    <div class="intro__otras"><button type="button" class="btn btn--suave" data-plantilla="cero">Empezar desde cero</button><button type="button" class="enlace-btn" data-vista="lista">Configurar manualmente</button></div>
   </div>`;
 }
 
@@ -303,28 +296,42 @@ function editorBloque() {
   }
   const e = elegido(); if (!e) return '<p class="tenue">Elige un bloque del mapa para editarlo.</p>';
   if (e.s) {
-    return `<button type="button" class="ed__volver" data-sel="op:${e.i}">← ${esc(e.o.titulo || `Botón ${e.i + 1}`)}</button>
-      <h3>Botón dentro de «${esc(corto(e.o.titulo, 22) || 'este menú')}»</h3>${avisos}
-      <label class="ed__campo"><span class="ed__etq">Texto del botón</span><input class="ed__input" id="ed-sub-t" data-campo="titulo" data-i="${e.i}" data-j="${e.j}" value="${esc(e.s.titulo)}" maxlength="24" placeholder="Ej.: Pan del día"><small class="ed__cuenta" data-cuenta-de="ed-sub-t">${e.s.titulo.length} / 24</small></label>
-      <label class="ed__campo"><span class="ed__etq">Cuando lo toca, el bot responde</span><textarea class="ed__texto" id="ed-sub-r" data-campo="respuesta" data-i="${e.i}" data-j="${e.j}" rows="5" maxlength="1000" placeholder="Lo que contesta el bot">${esc(e.s.respuesta)}</textarea><small class="ed__cuenta" data-cuenta-de="ed-sub-r">${e.s.respuesta.length} / 1000</small></label>
+    return `<button type="button" class="ed__volver" data-sel="op:${e.i}">← Volver a «${esc(corto(e.o.titulo, 22) || `Rama ${e.i + 1}`)}»</button>
+      <h3>Rama ${e.i + 1}.${e.j + 1}</h3>${avisos}
+      <div class="ed__rama">
+        <section class="ed__rama-paso"><div class="ed__rama-cab"><i>1</i><span><b>El cliente toca</b><small>Este texto aparece en el botón de WhatsApp.</small></span></div>
+          <label class="ed__campo"><span class="ed__etq">Nombre del botón</span><input class="ed__input" id="ed-sub-t" data-campo="titulo" data-i="${e.i}" data-j="${e.j}" value="${esc(e.s.titulo)}" maxlength="24" placeholder="Ej.: Pan del día"><small class="ed__cuenta" data-cuenta-de="ed-sub-t">${e.s.titulo.length} / 24</small></label>
+        </section>
+        <span class="ed__rama-conector" aria-hidden="true"></span>
+        <section class="ed__rama-paso ed__rama-paso--bot"><div class="ed__rama-cab"><i>2</i><span><b>El bot responde</b><small>Escribe lo que quieres que reciba.</small></span></div>
+          <label class="ed__campo"><span class="ed__etq">Mensaje de respuesta</span><textarea class="ed__texto" id="ed-sub-r" data-campo="respuesta" data-i="${e.i}" data-j="${e.j}" rows="4" maxlength="1000" placeholder="Ej.: Hoy tenemos pan de masa madre y croissants.">${esc(e.s.respuesta)}</textarea><small class="ed__cuenta" data-cuenta-de="ed-sub-r">${e.s.respuesta.length} / 1000</small></label>
+        </section>
+      </div>
       <p class="ed__despues">${I.flecha}<span>Después le aparecen <b>«Otras opciones»</b> y <b>«Menú principal»</b>.</span></p>
       <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:-1"${e.j === 0 ? ' disabled' : ''}>${I.arriba} Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover-sub="${e.i}:${e.j}:1"${e.j === e.o.opciones.length - 1 ? ' disabled' : ''}>${I.abajo} Bajar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar-sub="${e.i}:${e.j}">Eliminar</button></div>`;
   }
   const o = e.o, i = e.i;
-  const tipos = QUE_HACE.map(([v, t]) => `<button type="button" class="tipo${o.tipo === v ? ' tipo--sel' : ''}" data-tipo-a="${i}:${v}" aria-pressed="${o.tipo === v}">${I[ICO_TIPO[v]]}<span>${t}</span></button>`).join('');
+  const tipos = QUE_HACE.map(([v, t, ayuda]) => `<button type="button" class="tipo${o.tipo === v ? ' tipo--sel' : ''}" data-tipo-a="${i}:${v}" aria-pressed="${o.tipo === v}">${I[ICO_TIPO[v]]}<span><b>${t}</b><small>${ayuda}</small></span></button>`).join('');
   const resp = o.tipo === 'pagos' ? `<p class="ed__auto">${I.pago}<span>Le manda tus formas de pago de <a href="#/ajustes">Ajustes</a>.${db.pagos().length ? ` Tienes ${db.pagos().length}.` : ' <b class="rojo">Todavía no agregaste ninguna.</b>'}</span></p>`
     : o.tipo === 'humano' ? `<p class="ed__auto">${I.soporte}<span>Le contesta: «${esc(db.BOT_HUMANO)}»</span></p>`
-    : `<label class="ed__campo"><span class="ed__etq">${o.tipo === 'submenu' ? 'Texto antes de los botones' : 'Cuando lo toca, el bot responde'}</span><textarea class="ed__texto" id="ed-r" data-campo="respuesta" data-i="${i}" rows="${o.tipo === 'submenu' ? 2 : 5}" maxlength="${o.tipo === 'submenu' ? 900 : 1000}" placeholder="${o.tipo === 'submenu' ? 'Ej.: ¿Sobre cuál quieres información?' : 'Lo que contesta el bot'}">${esc(o.respuesta)}</textarea><small class="ed__cuenta" data-cuenta-de="ed-r">${o.respuesta.length} / ${o.tipo === 'submenu' ? 900 : 1000}</small></label>
+    : `<label class="ed__campo"><span class="ed__etq">${o.tipo === 'submenu' ? 'Mensaje antes de las nuevas opciones' : 'El mensaje que recibirá el cliente'}</span><textarea class="ed__texto" id="ed-r" data-campo="respuesta" data-i="${i}" rows="${o.tipo === 'submenu' ? 2 : 5}" maxlength="${o.tipo === 'submenu' ? 900 : 1000}" placeholder="${o.tipo === 'submenu' ? 'Ej.: ¿Qué tipo de servicio buscas?' : 'Escribe aquí el mensaje del bot'}">${esc(o.respuesta)}</textarea><small class="ed__cuenta" data-cuenta-de="ed-r">${o.respuesta.length} / ${o.tipo === 'submenu' ? 900 : 1000}</small></label>
       ${o.tipo === 'texto' ? '<div class="ed__pie"><button type="button" class="enlace-btn" data-insertar="{negocio}">+ Insertar nombre del negocio</button></div>' : ''}`;
   const hijos = o.tipo !== 'submenu' ? '' : `<div class="ed__campo"><span class="ed__etq">Botones que le aparecen (${o.opciones.length} de ${db.BOT_MAX_SUB})</span>
       <ul class="ed__hijos">${o.opciones.map((s, j) => `<li><button type="button" data-sel="op:${i}:${j}">${marca(`op:${i}:${j}`)}<b>${esc(s.titulo) || `Botón ${j + 1}`}</b><small>${esc(corto(s.respuesta, 60)) || '<span class="falta">Sin respuesta</span>'}</small><span>›</span></button></li>`).join('')}</ul>
-      <button type="button" class="btn btn--mini btn--suave" data-mas-sub="${i}"${o.opciones.length >= db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar botón adentro</button></div>`;
+      <button type="button" class="btn btn--mini btn--suave" data-mas-sub="${i}"${o.opciones.length >= db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar opción a esta rama</button></div>`;
   const despues = o.tipo === 'humano' ? 'El bot se calla 12 horas en ese chat y te avisa en Inicio para que contestes tú.'
     : o.tipo === 'submenu' ? 'Al final de esos botones también ve <b>«Volver al menú»</b>.' : 'Después le aparece el botón <b>«Menú principal»</b> para seguir.';
-  return `<h3>Botón ${i + 1} del menú</h3>${avisos}
-    <label class="ed__campo"><span class="ed__etq">Texto del botón</span><input class="ed__input" id="ed-t" data-campo="titulo" data-i="${i}" value="${esc(o.titulo)}" maxlength="24" placeholder="Ej.: Horario"><small class="ed__cuenta" data-cuenta-de="ed-t">${o.titulo.length} / 24</small></label>
-    <div class="ed__campo"><span class="ed__etq">¿Qué pasa cuando lo toca?</span><div class="tipos">${tipos}</div></div>
-    ${resp}${hijos}
+  return `<h3>Rama ${i + 1} de ${B.opciones.length}</h3>${avisos}
+    <div class="ed__rama">
+      <section class="ed__rama-paso"><div class="ed__rama-cab"><i>1</i><span><b>El cliente toca</b><small>Escribe el texto que verá en el botón.</small></span></div>
+        <label class="ed__campo"><span class="ed__etq">Nombre del botón</span><input class="ed__input" id="ed-t" data-campo="titulo" data-i="${i}" value="${esc(o.titulo)}" maxlength="24" placeholder="Ej.: Cotizar una mudanza"><small class="ed__cuenta" data-cuenta-de="ed-t">${o.titulo.length} / 24</small></label>
+      </section>
+      <span class="ed__rama-conector" aria-hidden="true"></span>
+      <section class="ed__rama-paso ed__rama-paso--bot"><div class="ed__rama-cab"><i>2</i><span><b>El bot responde</b><small>Elige qué debe pasar y completa el mensaje si hace falta.</small></span></div>
+        <div class="tipos" role="group" aria-label="Qué responde el bot">${tipos}</div>
+        ${resp}${hijos}
+      </section>
+    </div>
     <p class="ed__despues">${I.flecha}<span>${despues}</span></p>
     <div class="ed__acc"><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''}>${I.arriba} Subir</button><button type="button" class="btn btn--mini btn--suave" data-mover="${i}:1"${i === B.opciones.length - 1 ? ' disabled' : ''}>${I.abajo} Bajar</button><button type="button" class="btn btn--mini btn--suave" data-duplicar="${i}">Duplicar</button><button type="button" class="btn btn--mini btn--suave ed__borrar" data-borrar="${i}">Eliminar</button></div>`;
 }
@@ -409,7 +416,10 @@ function agregar(base) {
   const k = B.opciones.findIndex(o => o.tipo === 'humano');
   const pos = x.tipo !== 'humano' && k >= 0 ? k : B.opciones.length;
   B.opciones.splice(pos, 0, x);
-  sel = `op:${pos}`; foco = pos; subFoco = null; cambio();
+  sel = `op:${pos}`; foco = pos; subFoco = null; panel = 'editar';
+  if (vista_ === 'mapa') document.body.classList.add('panel4-abierto');
+  cambio();
+  if (vista_ === 'mapa' && window.matchMedia('(min-width: 1001px)').matches) C.$('#ed-t')?.focus({ preventScroll: true });
 }
 function cambiarTipo(i, tipo) {
   const x = B.opciones[i]; if (!x || x.tipo === tipo) return;
@@ -438,16 +448,6 @@ function elegirPlantillas() {
     <div class="intro__tipos intro__tipos--dialogo">${PLANTILLAS.map(p => `<label class="intro__tipo"><input type="radio" name="plantilla" value="${p.id}" required><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></label>`).join('')}</div>`,
   datos => { if (!datos.plantilla) return 'Elige un tipo de negocio'; usarPlantilla(datos.plantilla); }, 'Usar plantilla');
 }
-function elegirAccion() {
-  const { dialogo, I, db } = C;
-  const ya = t => B.opciones.some(o => o.tipo === t);
-  dialogo('Agregar un botón', `<p>¿Qué pasa cuando tu cliente lo toca?</p><div class="acciones4">${ACCIONES.map(a => {
-    const no = (a.id === 'pagos' && ya('pagos')) || (a.id === 'humano' && ya('humano'));
-    return `<label class="accion4${no ? ' accion4--no' : ''}"><input type="radio" name="accion" value="${a.id}"${no ? ' disabled' : ''} required>${I[a.ico]}<span><b>${a.titulo}</b>${no ? '<small>Ya está en tu menú</small>' : a.id === 'datos' ? '<small>Le pide sus datos; los lees en el chat</small>' : ''}</span></label>`;
-  }).join('')}</div>${db.pagos().length ? '' : '<p class="nota">«Formas de pago» usa las cuentas que agregues en Ajustes.</p>'}`,
-  datos => { const a = ACCIONES.find(x => x.id === datos.accion); if (!a) return 'Elige qué hace el botón'; agregar(a.base); }, 'Agregar');
-}
-
 function publicar() {
   const { db, aviso, dialogo } = C;
   const errores = problemas().filter(p => p.error);
@@ -485,18 +485,26 @@ export function iniciar() {
     const d = t.dataset;
     if (t.matches('[data-mas-sub]')) {
       const i = +d.masSub, x = B.opciones[i]; if (!x || x.opciones.length >= db.BOT_MAX_SUB) return;
-      foto(); x.opciones.push({ titulo: '', respuesta: '' }); sel = `op:${i}:${x.opciones.length - 1}`; foco = i; subFoco = x.opciones.length - 1; cambio();
+      foto(); x.opciones.push({ titulo: '', respuesta: '' }); sel = `op:${i}:${x.opciones.length - 1}`; foco = i; subFoco = x.opciones.length - 1; panel = 'editar';
+      if (vista_ === 'mapa') document.body.classList.add('panel4-abierto');
+      cambio();
       return vista_ === 'lista' ? enfocar(`.qa__boton[data-i="${i}"][data-j="${subFoco}"]`) : C.$('#ed-sub-t')?.focus();
     }
     // botones de acción dentro de un bloque del mapa: no lo eligen
     if (d.sel !== undefined && !e.target.closest('.carril__acc')) return elegir(d.sel);
-    if (d.vista) { vista_ = d.vista; try { localStorage.setItem('enlaza-bot-vista', vista_); } catch (_) { /* nada */ } if (intro && vista_ === 'lista') usarPlantilla('cero'); return dibujar(); }
+    if (d.vista) {
+      vista_ = d.vista;
+      try { localStorage.setItem('enlaza-bot-vista-v3', vista_); } catch (_) { /* nada */ }
+      if (intro && vista_ === 'lista') usarPlantilla('cero');
+      $$('[data-vista]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.vista === vista_)));
+      return dibujar();
+    }
     if (d.panel) { panel = d.panel; return pintarPanel(); }
     if (t.hasAttribute('data-cerrar-panel')) { document.body.classList.remove('panel4-abierto'); return; }
     if (t.hasAttribute('data-probar')) { panel = 'probar'; document.body.classList.add('panel4-abierto'); pintarPanel(); return C.$('#panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (d.plantilla) return usarPlantilla(d.plantilla);
     if (t.hasAttribute('data-plantillas')) return elegirPlantillas();
-    if (t.hasAttribute('data-agregar')) return elegirAccion();
+    if (t.hasAttribute('data-agregar')) return agregar({});
     if (t.hasAttribute('data-deshacer')) { const f = historia.pop(); if (!f) return; B = JSON.parse(f); if (!elegido() && sel.startsWith('op:')) sel = 'saludo'; guardarBorrador(); return dibujar(); }
     if (t.hasAttribute('data-descartar')) {
       return C.dialogo('Descartar los cambios', '<p>Se borra el borrador y vuelves a lo que está publicado.</p>', () => {
@@ -506,7 +514,7 @@ export function iniciar() {
     }
     if (t.id === 'bot-publicar') return publicar();
     if (t.id === 'bot-revisar') { const p = problemas()[0]; if (p) elegir(p.sel); return; }
-    if (d.arreglo === 'humano') return agregar(ACCIONES.find(a => a.id === 'humano').base);
+    if (d.arreglo === 'humano') return agregar(hum);
     if (d.insertar) {
       const campo = C.$('#panel .ed__texto'); if (!campo) return;
       const a = campo.selectionStart ?? campo.value.length;
@@ -590,6 +598,10 @@ export function iniciar() {
     cambio(false);
     if (campo !== 'info_ia') refrescarLuego();
   });
+  raiz.addEventListener('change', e => {
+    const t = e.target.closest('select[data-tipo-a]'); if (!t) return;
+    cambiarTipo(+t.dataset.tipoA, t.value);
+  });
   // vista «Lista»: al pasar a otra fila, el celular muestra esa
   raiz.addEventListener('focusin', e => {
     if (vista_ !== 'lista') return;
@@ -653,13 +665,18 @@ function respuestaLista(o, i) {
   return `<textarea class="qa__resp" data-campo="respuesta" data-i="${i}" rows="1" maxlength="900" placeholder="Ej.: ¿Sobre cuál servicio quieres información?" aria-label="Texto antes de los botones">${esc(o.respuesta)}</textarea>
     <p class="qa__nota">…y le muestra estos botones:</p>`;
 }
+const OPCIONES_RESPUESTA = [
+  ['texto', 'Responder con un mensaje'],
+  ['submenu', 'Mostrar otro menú'],
+  ['pagos', 'Enviar formas de pago'],
+  ['humano', 'Pasar el chat a una persona'],
+];
 function menuFila(o, i) {
   const { db } = C;
   const lleno = B.opciones.length >= db.BOT_MAX_OPCIONES;
-  const tipos = QUE_HACE.map(([v, t]) => `<button type="button" data-tipo-a="${i}:${v}"${o.tipo === v ? ' aria-pressed="true"' : ''}>${o.tipo === v ? '✓ ' : ''}${t}</button>`).join('');
   return `<details class="qa__menu"><summary class="icono-btn" aria-label="Más opciones de este botón" title="Más opciones">⋯</summary>
-      <div class="qa__menu-lista"><small>Cuando lo toca, el bot…</small>${tipos}<hr>
-        <button type="button" data-duplicar="${i}"${lleno ? ' disabled' : ''}>Duplicar</button>
+      <div class="qa__menu-lista"><small>Administrar botón</small>
+        <button type="button" data-duplicar="${i}"${lleno ? ' disabled' : ''}>Duplicar botón</button>
         <button type="button" class="qa__borrar" data-borrar="${i}">Eliminar</button></div></details>`;
 }
 function filaLista(o, i) {
@@ -668,7 +685,7 @@ function filaLista(o, i) {
   const subs = o.tipo !== 'submenu' ? '' : `<div class="qa__subs">${o.opciones.map((s, j) => `<div class="qa qa--sub">
         <span class="qa__num qa__num--sub">${i + 1}.${j + 1}</span>
         <input class="qa__boton" data-campo="titulo" data-i="${i}" data-j="${j}" value="${esc(s.titulo)}" maxlength="24" placeholder="Nombre del botón" aria-label="Botón ${i + 1}.${j + 1}">
-        <div class="qa__lado"><textarea class="qa__resp" data-campo="respuesta" data-i="${i}" data-j="${j}" rows="2" maxlength="1000" placeholder="Lo que contesta el bot" aria-label="Respuesta del botón ${i + 1}.${j + 1}">${esc(s.respuesta)}</textarea></div>
+        <div class="qa__lado"><label class="qa__tipo"><span>El bot responde</span><textarea class="qa__resp" data-campo="respuesta" data-i="${i}" data-j="${j}" rows="2" maxlength="1000" placeholder="Escribe la respuesta" aria-label="Respuesta del botón ${i + 1}.${j + 1}">${esc(s.respuesta)}</textarea></label></div>
         <span class="qa__acc"><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:-1"${j === 0 ? ' disabled' : ''} aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-sub="${i}:${j}:1"${j === o.opciones.length - 1 ? ' disabled' : ''} aria-label="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-borrar-sub="${i}:${j}" aria-label="Eliminar">${I.cerrar}</button></span>
       </div>`).join('')}
       <button type="button" class="qa__agregar qa__agregar--sub" data-mas-sub="${i}"${o.opciones.length >= db.BOT_MAX_SUB ? ' disabled' : ''}>${I.mas} Agregar botón dentro de «${esc(corto(o.titulo, 20) || 'este')}»</button>
@@ -677,7 +694,10 @@ function filaLista(o, i) {
       <div class="qa">
         <span class="qa__num">${i + 1}</span>
         <input class="qa__boton" data-campo="titulo" data-i="${i}" value="${esc(o.titulo)}" maxlength="24" placeholder="Ej.: Horario" aria-label="Botón ${i + 1}">
-        <div class="qa__lado">${respuestaLista(o, i)}</div>
+        <div class="qa__lado">
+          <label class="qa__tipo"><span>Cuando el cliente lo toca, el bot…</span><select class="qa__selector" data-tipo-a="${i}" aria-label="Qué hace el bot al tocar ${esc(o.titulo || `el botón ${i + 1}`)}">${OPCIONES_RESPUESTA.map(([v, t]) => `<option value="${v}"${o.tipo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          ${respuestaLista(o, i)}
+        </div>
         <span class="qa__acc"><button type="button" class="icono-btn" data-mover="${i}:-1"${i === 0 ? ' disabled' : ''} aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover="${i}:1"${i === n - 1 ? ' disabled' : ''} aria-label="Bajar">${I.abajo}</button>${menuFila(o, i)}</span>
       </div>${subs}
     </div>`;
@@ -685,24 +705,33 @@ function filaLista(o, i) {
 function editorLista() {
   const { db, I, esc } = C;
   const lleno = B.opciones.length >= db.BOT_MAX_OPCIONES, ia = B.modo === 'ia';
+  const puedeIA = db.permiteIA();
   const ya = t => B.opciones.some(x => x.titulo.trim().toLowerCase() === t.toLowerCase());
   const sugs = db.BOT_SUGERENCIAS.map((s, k) => ((s.tipo === 'pagos' || s.tipo === 'humano') ? B.opciones.some(x => x.tipo === s.tipo) : ya(s.titulo)) ? ''
     : `<button type="button" class="sug" data-sug="${k}"${lleno ? ' disabled' : ''}>${I.mas} ${esc(s.titulo)}</button>`).join('');
   return `<div class="lista4">
-    ${ia ? `<section class="qa-caja"><h3>Lo que sabe la IA</h3><p class="qa-caja__ayuda">Escríbelo como se lo explicarías a alguien nuevo. Si le preguntan otra cosa, te pasa el chat.</p>
+    <section class="qa-caja qa-caja--modo">
+      <h3>1. ¿Cómo quieres que responda?</h3>
+      <p class="qa-caja__ayuda">Elige una forma de empezar. Puedes cambiarla cuando quieras.</p>
+      <div class="modo-bot" role="radiogroup" aria-label="Cómo responde el bot">
+        <button type="button" class="modo-bot__op" role="radio" aria-checked="${!ia}" data-modo="menu"><b>Con un menú</b><span>Tu cliente toca una opción y recibe la respuesta que preparaste.</span></button>
+        <button type="button" class="modo-bot__op" role="radio" aria-checked="${ia}" data-modo="ia"${puedeIA ? '' : ' disabled'}><b>Con inteligencia artificial${puedeIA ? '' : ' · plan superior'}</b><span>${puedeIA ? 'Responde preguntas usando la información de tu negocio.' : 'Disponible en los planes Negocio y Acompañado.'}</span></button>
+      </div>
+    </section>
+    ${ia ? `<section class="qa-caja"><h3>2. Cuéntale a la IA sobre tu negocio</h3><p class="qa-caja__ayuda">Escríbelo como se lo explicarías a alguien nuevo. Si no sabe una respuesta, te pasa el chat.</p>
       <textarea class="qa__saludo qa__info" data-campo="info_ia" rows="8" maxlength="6000" aria-label="Información del negocio para la IA">${esc(B.info_ia)}</textarea></section>` : ''}
     <section class="qa-caja">
-      <h3>Saludo</h3>
+      <h3>${ia ? '3' : '2'}. Saludo inicial</h3>
       <p class="qa-caja__ayuda">Es lo primero que recibe el cliente cuando te escribe. Debajo le sale el botón «Ver opciones».</p>
       <textarea class="qa__saludo" data-campo="saludo" rows="3" maxlength="900" aria-label="Saludo del bot" placeholder="Ej.: ¡Hola! Gracias por escribir a {negocio}.">${esc(B.saludo)}</textarea>
       <p class="nota">Escribe <code>{negocio}</code> y se cambia por el nombre de tu negocio.</p>
     </section>
     <section class="qa-caja">
-      <h3>${ia ? 'Botones de respaldo' : 'Botones que ve el cliente'}</h3>
-      <p class="qa-caja__ayuda">${ia ? 'Si el cliente escribe «menú», ve estos botones.' : 'Al tocar «Ver opciones», el cliente ve estos botones. Escribe qué contesta el bot en cada uno.'}</p>
-      ${B.opciones.length ? `<div class="qa-cab"><span></span><span>Si el cliente toca…</span><span>El bot contesta…</span><span></span></div>
+      <h3>${ia ? '4' : '3'}. Opciones y respuestas</h3>
+      <p class="qa-caja__ayuda">${ia ? 'Si el cliente escribe «menú», puede elegir una de estas opciones.' : 'El cliente elige una opción y el bot hace lo que definas aquí.'}</p>
+      ${B.opciones.length ? `<div class="qa-cab"><span></span><span>Lo que verá el cliente</span><span>Qué hace el bot</span><span></span></div>
       <div class="qa-lista">${B.opciones.map(filaLista).join('')}</div>` : '<p class="tenue">Todavía no hay botones. Agrega el primero.</p>'}
-      <button type="button" class="qa__agregar" data-nuevo${lleno ? ' disabled' : ''}>${I.mas} Agregar botón</button>
+      <button type="button" class="qa__agregar" data-nuevo${lleno ? ' disabled' : ''}>${I.mas} Agregar una opción</button>
       ${sugs ? `<div class="panel__sugs"><span>Ideas para agregar</span><div class="sugs">${sugs}</div></div>` : ''}
     </section></div>`;
 }

@@ -2,7 +2,7 @@
 import { I, LOGO } from './iconos.js?v=5';
 import * as db from './datos.js?v=52';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
-import * as flujo from './bot-flujo.js?v=14';
+import * as flujo from './bot-flujo.js?v=18';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
