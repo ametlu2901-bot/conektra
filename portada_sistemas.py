@@ -42,20 +42,19 @@ def _hero(html):
     f = html.index("</section>", i) + len("</section>")
     hero = html[i:f]
     hero = _rep(hero, '<p class="hero__eyebrow">Atención, ventas y contabilidad, mejor conectadas · Panamá</p>',
-                '<p class="hero__eyebrow">Dos sistemas, una cuenta · Hecho en Panamá</p>')
+                '<p class="hero__eyebrow">Dos sistemas, una cuenta</p>')
     hero = re.sub(r'<h1 class="hero__title" id="portada-titulo">.*?</h1>',
-                  '<h1 class="hero__title" id="portada-titulo">Tus ventas y tus cuentas, <em>sin perder el hilo.</em></h1>', hero, count=1, flags=re.S)
+                  '<h1 class="hero__title hero__title--dos" id="portada-titulo">Tus ventas y <br>tus cuentas, <em>sin perder el hilo.</em></h1>', hero, count=1, flags=re.S)
     hero = re.sub(r'<p class="hero__sub">.*?</p>',
-                  '<p class="hero__sub"><b>Enlaza canales</b> atiende, cotiza y cobra por WhatsApp y tus otros canales. '
-                  '<b>Enlaza Cuentas</b> lleva tu contabilidad con IA: lee tus facturas, cuadra tu banco y deja todo listo para tu contador. '
-                  'Entras a los dos con una sola cuenta.</p>', hero, count=1, flags=re.S)
+                  '<p class="hero__sub"><b>Enlaza canales</b> atiende, cotiza y cobra por WhatsApp. '
+                  '<b>Enlaza Cuentas</b> lleva tu contabilidad con IA y cuadra tu banco. Usas uno o los dos, con una sola cuenta.</p>', hero, count=1, flags=re.S)
     hero = _rep(hero, '<a class="btn btn--o hero__servicios" href="#servicios">Ver soluciones <span aria-hidden="true">↓</span></a>',
                 '<a class="btn btn--o hero__servicios" href="#servicios">Conocer los dos sistemas <span aria-hidden="true">↓</span></a>')
-    hero = hero.replace("te lleva a la app real", "te lleva a Enlaza canales", 1)
+    hero = re.sub(r'<p class="hero__real">.*?</p>', '', hero, count=1, flags=re.S)
     # las tres marcas de abajo: una de cada sistema y la de la prueba
     hero = re.sub(r'<p class="hero__nota">.*?</p>',
-                  '<p class="hero__nota"><span><i>✓</i>Conexión oficial con WhatsApp Business</span>'
-                  '<span><i>✓</i>La IA lee tus facturas y extractos</span><span><i>✓</i>Sin tarjeta para probar</span></p>', hero, count=1, flags=re.S)
+                  '<p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp Business oficial</span>'
+                  '<span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>1 día gratis, sin tarjeta</span></p>', hero, count=1, flags=re.S)
     # a la derecha: dos pestañas, la demostración de canales (como estaba) y Enlaza Cuentas
     v0 = hero.index('<div class="hero__visual">')
     v1 = hero.rindex("</div>", v0, hero.rindex("</section>"))

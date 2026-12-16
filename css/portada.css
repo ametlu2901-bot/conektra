@@ -514,3 +514,9 @@ html[data-tema="claro"] .precios-cuentas a { color: #6d28d9; }
   .hero-cuentas__btn { padding: 10px 16px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-tabs [role=tab] { transition: none; } }
+
+/* inicio de los dos sistemas: título en tres líneas parejas, frase más angosta, marcas en una fila */
+.hero__title--dos { text-wrap: balance; }
+@media (max-width: 860px) { .hero__title--dos br { display: none; } }
+.hero--portada .hero__sub { max-width: 34em; }
+.hero__nota--dos { justify-content: flex-start; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
