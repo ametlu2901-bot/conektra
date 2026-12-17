@@ -223,15 +223,17 @@ export async function salir() {
 }
 
 // ------------------------------------------------------------------ carga
-/** Trae una tabla entera de a 1.000 filas, una página tras otra (en paralelo, Supabase corta las lentas a los 8 s;
-    con la migración 026 cada página es rápida y se puede volver a pedir varias a la vez). */
+/** Trae una tabla entera de a 1.000 filas: la primera página sola y, si hay más, de a 4 páginas a la vez (en orden).
+    Con la migración 026 cada página tarda ~0,3 s; sin ella tardaban ~3 s y en paralelo Supabase las cortaba a los 8 s. */
 async function traerTodo(consulta) {
-  const filas = [];
-  for (;;) {
-    const { data, error } = await consulta(filas.length, filas.length + 999);
-    if (error) return { error };
-    filas.push(...data);
-    if (data.length < 1000) return { data: filas };
+  const primera = await consulta(0, 999);
+  if (primera.error) return { error: primera.error };
+  const filas = [...primera.data];
+  if (primera.data.length < 1000) return { data: filas };
+  for (let desde = 1000; ; desde += 4000) {
+    const lotes = await Promise.all(Array.from({ length: 4 }, (_, k) => consulta(desde + k * 1000, desde + k * 1000 + 999)));
+    for (const r of lotes) { if (r.error) return { error: r.error }; filas.push(...r.data); }
+    if (lotes.some(r => r.data.length < 1000)) return { data: filas };
   }
 }
 const ELEGIDO = 'enlaza-cuadre-negocio';
