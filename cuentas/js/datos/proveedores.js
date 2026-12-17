@@ -1,0 +1,68 @@
+// Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { claveFijo, fijosDelMes } from '../fijos.js?v=3';
+import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=4';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=1';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=1';
+import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=1';
+import { notas } from './notas.js?v=1';
+// ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
+export const fijosOcultos = () => D?.fijosOcultos ?? [];
+/** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
+export const fijos = m => fijosDelMes(gastos(), m, hoyPanama(), { banco: banco(), ocultos: fijosOcultos() });
+/** «Ya no la pago»: deja de esperarse esa factura (se puede volver a mostrar). */
+export function ocultarFijo(clave, proveedor = '') {
+  if (!clave || fijosOcultos().includes(clave)) return;
+  anotar('gastos_fijos_ocultos', clave, 'crear', null, { proveedor });
+  D.fijosOcultos = [...fijosOcultos(), clave]; D.nombresOcultos = { ...(D.nombresOcultos ?? {}), [clave]: proveedor }; guardar();
+  enSupabase(sb?.from('gastos_fijos_ocultos').insert({ negocio_id: nid(), clave, proveedor }));
+}
+export function mostrarFijo(clave) {
+  D.fijosOcultos = fijosOcultos().filter(c => c !== clave); anotar('gastos_fijos_ocultos', clave, 'borrar', { proveedor: nombreOculto(clave) }, null); guardar();
+  enSupabase(sb?.from('gastos_fijos_ocultos').delete().eq('negocio_id', nid()).eq('clave', clave));
+}
+export const nombreOculto = clave => D?.nombresOcultos?.[clave] || clave;
+
+// ------------------------------------------------------------------ proveedores y compras a crédito (cuentas por pagar)
+export const pagos = () => (D?.pagos ?? []).filter(p => !p.anulado_el);
+export const pagosDe = gid => pagos().filter(p => p.gasto_id === gid);
+/** Las facturas a crédito que todavía se deben (vencidas primero). */
+export const porPagar = () => memo('porPagar', () => calcularPorPagar(gastosConApertura(), pagos(), hoyPanama(), notas()));
+/** Los datos guardados de un proveedor (teléfono, días de crédito…), por su RUC o su nombre. */
+export const detalleProveedor = g => D?.proveedores?.[claveFijo(g)] ?? null;
+/** Cada proveedor con lo que se le compra, lo que se le debe y sus datos. */
+export const proveedores = () => memo('proveedores', () => resumenProveedores(gastosConApertura(), pagos(), hoyPanama(), D?.proveedores ?? {}, notas()));
+export function guardarProveedor(clave, datos) {
+  if (!clave) return { error: 'Proveedor sin nombre.' };
+  const antes = D.proveedores?.[clave] ?? {};
+  const x = { nombre: String(datos.nombre ?? '').trim().slice(0, 120), ruc: String(datos.ruc ?? '').trim().slice(0, 40), telefono: String(datos.telefono ?? '').trim().slice(0, 40),
+    correo: String(datos.correo ?? '').trim().slice(0, 120), dias_credito: Math.max(0, Math.min(365, Math.round(+datos.dias_credito || 0))), nota: String(datos.nota ?? '').trim().slice(0, 500) };
+  D.proveedores = { ...(D.proveedores ?? {}), [clave]: x };
+  const dif = diferencia(antes, x); if (dif) anotar('proveedores', clave, Object.keys(antes).length ? 'cambiar' : 'crear', dif.antes, { ...dif.despues, nombre: x.nombre });
+  enSupabase(sb?.from('proveedores').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
+  guardar(); return { ok: true };
+}
+/** Pagar (o abonar a) una factura a crédito. Si salió del banco, se cuadra solo con el movimiento. */
+export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia', nota = '', sinCuadrar = false, itbms_retenido = 0 }) {
+  const g = gastosConApertura().find(x => x.id === gasto_id);
+  if (!g || g.forma !== 'credito') return { error: 'Esa factura no es a crédito.' };
+  const deuda = porPagar().find(x => x.gasto.id === gasto_id);
+  monto = Math.abs(centavos(monto));
+  if (!deuda) return { error: 'Esa factura ya está pagada.' };
+  const ret = Math.abs(centavos(itbms_retenido || 0));
+  if (!(monto > 0)) return { error: 'Escribe cuánto pagaste.' };
+  if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por pagar (${dineroTexto(deuda.saldo)}).` };
+  if (!FECHA.test(fecha ?? '')) fecha = hoyPanama();
+  if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const p = { id: uuid(), gasto_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };
+  (D.pagos ??= []).push(p);
+  enSupabase(sb?.from('pagos_proveedor').insert({ ...p, negocio_id: nid() }));
+  anotar('pagos_proveedor', p.id, 'crear', null, { ...p, proveedor: g.proveedor });
+  if (!sinCuadrar) cuadrarSolos();
+  guardar(); return { pago: p, saldo: centavos(deuda.saldo - monto - ret) };
+}
+export function anularPago(pid, motivo) {
+  const r = marcarAnulado(D?.pagos ?? [], 'pagos_proveedor', pid, motivo); if (r.error) return r;
+  for (const m of banco().filter(x => x.cuadra_tipo === 'pago' && x.cuadra_id === pid)) cuadrar(m.id, null);
+  guardar(); return r;
+}

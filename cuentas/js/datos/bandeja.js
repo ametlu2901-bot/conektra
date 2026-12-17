@@ -1,0 +1,130 @@
+// Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { decidir, textoAviso } from '../destino.js?v=5';
+import { candidatoBanco, revisar } from '../revision.js?v=2';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=1';
+import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=1';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1';
+import { cuentasBancarias } from './conciliacion.js?v=1';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=1';
+import { notas, registrarNota } from './notas.js?v=1';
+import { porPagar } from './proveedores.js?v=1';
+// ------------------------------------------------------------------ bandeja automática de facturas
+// Lo que llega (por correo o subido) se revisa contra lo que ya hay: lo claro se registra solo; lo dudoso queda aquí.
+export const bandeja = () => D?.bandeja ?? [];
+export const porRevisar = () => bandeja().filter(b => b.estado === 'para_revisar');
+/** El código que mandó Gmail para confirmar el reenvío (vale unas horas; después ya no se muestra). */
+export const confirmacionGmail = () => { const c = D?.confirmacion; return c?.confirmacion_codigo && Date.now() - new Date(c.confirmacion_el) < 2 * 86400000 ? { codigo: c.confirmacion_codigo, cuenta: c.confirmacion_cuenta || '', el: c.confirmacion_el } : null; };
+export const direccionFacturas = () => D?.buzon ? `facturas-${D.buzon}@correo.enlazastudio.com` : '';
+const datosRevision = () => ({ gastos: gastos(), banco: banco(), cierres: cierres() });
+/** Vuelve a revisar con lo que hay ahora (otra factura pudo registrarse después). */
+export const revisarDeNuevo = g => revisar(g, datosRevision());
+function guardarFila(f, nueva = false) {
+  if (nueva) { D.bandeja.unshift(f); enSupabase(sb?.from('bandeja').insert({ ...f, negocio_id: nid() })); }
+  else enSupabase(sb?.from('bandeja').update({ estado: f.estado, automatico: f.automatico, gasto: f.gasto, avisos: f.avisos, gasto_id: f.gasto_id, datos: f.datos ?? null, registro_id: f.registro_id ?? null }).eq('id', f.id));
+  guardar();
+}
+export function registrar(g) {
+  const [nuevo] = agregarGastos([g]); if (!nuevo) return null;
+  // solo lo que se pagó por el banco: a crédito todavía no salió dinero; en efectivo salió de la caja
+  const porBanco = nuevo.forma !== 'credito' && nuevo.forma !== 'efectivo';
+  const mov = porBanco && permisos().contabilidad ? candidatoBanco(nuevo, banco()) : null; if (mov) cuadrar(mov.id, 'gasto', nuevo.id);
+  return nuevo;
+}
+/** Facturas leídas de un archivo subido: cada una se revisa; las claras se registran solas. */
+async function subirOriginal(file) {
+  if (modo !== 'real' || !file || !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) return null;
+  const r = `${nid()}/${uuid()}-${String(file.name).normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)}`;
+  const { error } = await sb.storage.from('cuadre-documentos').upload(r, file, { contentType: file.type });
+  return error ? null : r;
+}
+export async function aLaBandeja(archivo, leidos, file = null, ruta = undefined) {
+  if (ruta === undefined) ruta = await subirOriginal(file);
+  const base = { origen: 'subido', remitente: correoUsuario() || '', asunto: '', archivo: String(archivo).slice(0, 160), ruta, nota: '', recibido: new Date().toISOString(), visto: true };
+  if (!leidos.length) { guardarFila({ id: uuid(), ...base, estado: 'error', automatico: false, gasto: null, avisos: [], gasto_id: null, nota: 'No encontramos una factura en este archivo.' }, true); return { solos: 0, revisar: 0 }; }
+  let solos = 0, revisarN = 0;
+  for (const leido of leidos) {
+    const r = revisarDeNuevo(leido), nuevo = r.seguro ? registrar(r.sugerido) : null;
+    guardarFila({ id: uuid(), ...base, estado: nuevo ? 'registrado' : 'para_revisar', automatico: !!nuevo, gasto: r.sugerido, avisos: r.avisos, gasto_id: nuevo?.id ?? null }, true);
+    nuevo ? solos++ : revisarN++;
+  }
+  return { solos, revisar: revisarN };
+}
+// ---- cualquier documento (extracto, factura de venta, pago de un cliente, nota de crédito, planilla): destino.js decide
+const ctxDestino = () => {
+  const deuda = new Map(porPagar().map(x => [x.gasto.id, x.saldo])), clienteDe = new Map(ventasConApertura().map(v => [v.id, v.cliente]));
+  return { cuentas: cuentasBancarias(), movs: banco(), cierres: cierres(), ventas: ventasConApertura(),
+    facturas: gastosConApertura().map(g => ({ ...g, saldo: g.forma === 'credito' ? deuda.get(g.id) ?? 0 : 0 })),
+    notas: notas().map(n => ({ ref_id: n.ref_id, numero: n.numero })),
+    cobros: cobranzas().map(c => ({ fecha: c.fecha, monto: c.monto, nota: c.nota, cliente: clienteDe.get(c.venta_id) ?? '' })),
+    porCobrar: porCobrar().map(x => ({ id: x.venta.id, cliente: x.venta.cliente, numero_factura: x.venta.numero_factura ?? '', fecha: x.venta.fecha, saldo: x.saldo })) };
+};
+/** Registra en su sección lo que se decidió. Devuelve { ok, registro_id } o { error }. */
+function ejecutar(tipo, d) {
+  if (tipo === 'extracto_banco') { if (!d.cuenta_id) return { error: 'Elige la cuenta del banco.' }; const r = agregarMovimientos(d.movimientos ?? [], d.cuenta_id); return r.nuevos ? { ok: true, registro_id: null } : { error: 'Esos movimientos ya estaban cargados.' }; }
+  if (tipo === 'factura_venta') { const [v] = agregarVentas([d.venta]); return v ? { ok: true, registro_id: v.id } : { error: 'Revisa la fecha y el monto (o el mes está cerrado).' }; }
+  if (tipo === 'pago_cliente') { if (!d.venta_id) return { error: 'Elige qué factura paga.' }; const r = registrarCobro({ venta_id: d.venta_id, fecha: d.pago.fecha, monto: d.pago.monto, forma: d.pago.forma, nota: d.pago.referencia ? `Ref. ${d.pago.referencia}` : '' }); return r.error ? r : { ok: true, registro_id: r.cobranza.id }; }
+  if (tipo === 'nota_credito') { if (!d.ref_id) return { error: 'Elige a qué factura se aplica.' }; const r = registrarNota({ tipo: 'compra', ref_id: d.ref_id, fecha: d.nota.fecha, monto: d.nota.monto, itbms: d.nota.itbms, forma: d.forma || 'credito', numero: d.nota.numero, motivo: d.nota.motivo }); return r.error ? r : { ok: true, registro_id: r.nota.id }; }
+  return { error: 'Esto no se registra: guárdalo o descártalo.' };
+}
+/** Un documento leído por la IA (tipo «auto»): va a su sección si está claro; si no, a la bandeja para revisar. */
+export async function aLaBandejaDoc(archivo, doc, file = null) {
+  const ruta = await subirOriginal(file);
+  if (!doc || doc.tipo === 'factura_compra') return aLaBandeja(archivo, doc?.gastos ?? [], null, ruta);
+  return archivarDoc(archivo, doc, { ruta });
+}
+export function archivarDoc(archivo, doc, { ruta = null, visto = true, origen = 'subido', remitente = null } = {}) {
+  const base = { origen, remitente: remitente ?? correoUsuario() ?? '', asunto: '', archivo: String(archivo).slice(0, 160), ruta, nota: '', recibido: new Date().toISOString(), visto, resumen: String(doc.resumen ?? '').slice(0, 300), automatico: false, gasto: null, gasto_id: null };
+  let solos = 0, revisarN = 0; const filas = [];
+  for (const a of decidir(doc, ctxDestino())) {
+    const f = { id: uuid(), ...base, tipo: a.tipo, destino: a.destino, datos: a.datos ?? {}, avisos: a.avisos ?? [], registro_id: null };
+    if (a.yaEstaba) { f.estado = 'descartado'; f.nota = 'Ya estaban cargados'; }
+    else { const r = a.seguro && permisos().contabilidad ? ejecutar(a.tipo, a.datos) : null;
+      if (r?.ok) { f.estado = 'registrado'; f.automatico = true; f.registro_id = r.registro_id; solos++; }
+      else { f.estado = 'para_revisar'; if (r?.error) f.avisos = [...f.avisos, { tipo: 'error', texto: r.error, grave: true }]; revisarN++; } }
+    guardarFila(f, true); filas.push(f);
+  }
+  return { solos, revisar: revisarN, filas };
+}
+/** La persona decide lo que la IA no pudo: elige cuenta, factura o forma (elecciones) y se registra; o lo guarda. */
+export function aprobarDoc(id, elecciones = {}) {
+  const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'para_revisar') return { error: 'Ya no está por revisar.' };
+  if (elecciones.guardar) { f.estado = 'archivado'; guardarFila(f); return { ok: true }; }
+  const d = { ...(f.datos ?? {}), ...elecciones };
+  const r = ejecutar(f.tipo, d); if (r.error) return r;
+  Object.assign(f, { estado: 'registrado', automatico: false, datos: d, registro_id: r.registro_id }); guardarFila(f);
+  return { ok: true };
+}
+/** Avisos: lo que llegó y todavía no se ha visto (la campana). */
+export const sinVer = () => bandeja().filter(b => b.visto === false);
+export const avisoDe = textoAviso;
+export function marcarVisto(ids = null) {
+  const lista = ids ? bandeja().filter(b => ids.includes(b.id) && b.visto === false) : sinVer(); if (!lista.length) return;
+  for (const b of lista) b.visto = true;
+  enSupabase(sb?.from('bandeja').update({ visto: true }).in('id', lista.map(b => b.id))); guardar();
+}
+/** La persona aprueba (con sus cambios): se registra el gasto. */
+export function aprobar(id, cambios = {}) {
+  const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'para_revisar' || !f.gasto && !cambios.monto) return { error: 'No hay nada que registrar.' };
+  const g = { ...(f.gasto ?? {}), ...cambios };
+  if (mesCerrado(g.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const nuevo = registrar(g); if (!nuevo) return { error: 'Revisa la fecha y el monto.' };
+  Object.assign(f, { estado: 'registrado', automatico: false, gasto: { ...g, ...nuevo }, gasto_id: nuevo.id }); guardarFila(f);
+  return { gasto: nuevo };
+}
+export function descartar(id) {
+  const f = bandeja().find(x => x.id === id); if (!f) return;
+  f.estado = 'descartado'; guardarFila(f);
+}
+/** Lo que se registró solo y no estaba bien: se borra el gasto y vuelve a «para revisar». */
+export function deshacer(id) {
+  const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'registrado' || !f.gasto_id) return false;
+  if (anularGasto(f.gasto_id, 'Deshecho desde la bandeja (se había registrado solo)').error) return false;
+  Object.assign(f, { estado: 'para_revisar', automatico: false, gasto_id: null, avisos: revisarDeNuevo(f.gasto).avisos }); guardarFila(f);
+  return true;
+}
+/** El archivo original (enlace firmado por 10 minutos). */
+export async function verArchivo(id) {
+  const f = bandeja().find(x => x.id === id); if (!f?.ruta || modo !== 'real') return null;
+  const { data } = await sb.storage.from('cuadre-documentos').createSignedUrl(f.ruta, 600);
+  return data?.signedUrl ?? null;
+}

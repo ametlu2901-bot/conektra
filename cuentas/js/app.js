@@ -5,12 +5,12 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=53';
+import * as db from './datos.js?v=56';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
 import { proximoItbms, dineroLibre, comoVa } from './resumen.js?v=2';
-import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=7';
+import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=9';
 import { antiguedad, recordatorio } from './clientes.js?v=3';
 import { leerLista } from './inventario.js?v=1';
 
@@ -123,6 +123,28 @@ function aviso(texto, error = false) {
 }
 db.cuandoFalle(t => aviso(t, true));
 let numDialogo = 0;
+// ------------------------------------------------------------------ conciliación por forma de pago
+/** Por mes: lo vendido en cada forma de pago contra lo que llegó al banco por su canal (en el mes de la venta). */
+function porFormaDePago(meses) {
+  const R = db.conciliacionFormas(), F = [['tarjeta', 'Tarjeta (crédito)'], ['clave', 'Clave (débito)'], ['yappy', 'Yappy'], ['plataforma', 'PedidosYa y plataformas'], ['vales', 'Vales (Pluxee)'], ['efectivo', 'Efectivo']];
+  const sumar = (f, campo) => meses.reduce((a, m) => a + (R[m]?.[f]?.[campo] ?? 0), 0);
+  const fila = (nombre, v, l, nota = '') => { const pct = v ? l / v * 100 : null, d = l - v;
+    return `<tr><td>${esc(nombre)}${nota ? `<small class="tenue">${esc(nota)}</small>` : ''}</td><td class="num">${dinero(v)}</td><td class="num">${dinero(l)}</td><td class="num ${Math.abs(d) > Math.max(1, v * 0.02) ? 'rojo' : ''}">${d >= 0 ? '+' : ''}${dinero(d)}</td><td class="num"><b>${pct === null ? '—' : pct.toFixed(1) + ' %'}</b></td></tr>`; };
+  const filas = F.filter(([f]) => sumar(f, 'vendido') || sumar(f, 'llego')).map(([f, n]) => fila(n, sumar(f, 'vendido'), sumar(f, 'llego'),
+    f === 'plataforma' ? 'Llega con su comisión descontada (~21 % en PedidosYa)' : f === 'efectivo' ? 'Depósitos de caja; llegan con desfase' : ''));
+  const tv = sumar('tarjeta', 'vendido') + sumar('clave', 'vendido'), tl = sumar('tarjeta', 'llego') + sumar('clave', 'llego') + sumar('enlinea', 'llego');
+  if (!filas.length) return '';
+  const presentes = F.filter(([f]) => sumar(f, 'vendido'));
+  const pctDe = (m, f) => { const x = R[m]?.[f]; return x?.vendido ? `${(x.llego / x.vendido * 100).toFixed(1)} %` : '—'; };
+  const pctTarj = m => { const v = (R[m]?.tarjeta?.vendido ?? 0) + (R[m]?.clave?.vendido ?? 0), l = (R[m]?.tarjeta?.llego ?? 0) + (R[m]?.clave?.llego ?? 0) + (R[m]?.enlinea?.llego ?? 0); return v ? `${(l / v * 100).toFixed(1)} %` : '—'; };
+  const porMes = meses.length > 1 ? `<h4 class="cu-mini-t">Mes por mes (llegó ÷ vendido)</h4><div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th>${presentes.map(([, n]) => `<th class="num">${esc(n.split(' (')[0])}</th>`).join('')}<th class="num">Tarjetas en total</th></tr></thead>
+    <tbody>${meses.filter(m => R[m]).map(m => `<tr><td>${esc(nombreMes(m))}</td>${presentes.map(([f]) => `<td class="num">${pctDe(m, f)}</td>`).join('')}<td class="num"><b>${pctTarj(m)}</b></td></tr>`).join('')}</tbody></table></div>` : '';
+  return `<section class="caja cu-caja cu-por-forma"><h3>Por forma de pago${meses.length > 1 ? ' · todo el período' : ''}</h3>${R.hasta ? `<p class="nota">Con el extracto hasta el ${fechaCorta(R.hasta)}: lo vendido después todavía no tenía por qué llegar.</p>` : ''}
+    <p class="tenue">Lo vendido en cada forma de pago contra lo que llegó al banco por ese canal, contando cada depósito en el día de su venta (tarjeta 2 días hábiles antes, Clave y Yappy 1). Lo que no cuadra depósito por depósito (el banco corta el lote a otra hora) se compensa en el mes.</p>
+    <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Forma de pago</th><th class="num">Vendido</th><th class="num">Llegó al banco</th><th class="num">Diferencia</th><th class="num">%</th></tr></thead><tbody>${filas.join('')}
+      ${tv ? `<tr class="cu-dl__total">${fila('Tarjetas en total', tv, tl, 'Crédito, Clave y pagos en línea juntos (en la caja a veces se anota una por otra)').slice(4)}` : ''}</tbody></table></div>${porMes}</section>`;
+}
+
 // ------------------------------------------------------------------ sugerencias del banco: qué hace cada una y revisarlas antes
 const HECHO_SUG = { comision: 'Listo: registrado como comisión del banco', efectivo: 'Listo: depósito de efectivo (de la caja al banco)', lote: 'Listo: cuadrado con sus ventas', plataforma: 'Listo: cuadrado con sus ventas y la comisión separada', planilla: 'Listo: pago de planilla registrado', agrupado: 'Listo: facturas pagadas' };
 /** Lo que hará una sugerencia, en una frase, para la ayuda al pasar el mouse. */
@@ -404,7 +426,7 @@ V.ventas = () => {
   const origen = v => v.origen === 'manual' ? '<span class="pill pill--neutro">A mano</span>' : v.origen === 'canales' ? '<span class="pill pill--info">Enlaza canales</span>' : v.origen === 'archivo' ? '<span class="pill pill--neutro">De archivo</span>' : `<span class="pill pill--pagado">${esc(SISTEMA[v.origen] || v.origen)}</span>`;
   const filas = [...R.ventas].reverse().map(v => `<tr><td class="tenue">${fechaCorta(v.fecha)}</td><td><b>${esc(v.cliente || v.concepto || 'Venta')}</b>${v.cliente && v.concepto ? `<small>${esc(v.concepto)}</small>` : ''}${v.referencia ? `<small class="mono">${esc(v.referencia)}</small>` : ''}</td>
       <td>${esc(v.sucursal) || '<span class="tenue">—</span>'}</td><td>${origen(v)}</td><td class="tenue">${v.forma === 'credito' ? estadoCobro(v, deuda) : esc(FORMA[v.forma] || 'Otro')}</td><td class="num"><b>${dinero(v.monto)}</b>${notaTxt(v.id)}</td>
-      <td class="acciones">${v.origen === 'manual' ? `<button type="button" class="icono-btn" data-editar-venta="${esc(v.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-venta="${esc(v.id)}" aria-label="Anular" title="Anular">${I.basura}</button>` : ''}${v.origen === 'canales' ? '' : `<button type="button" class="icono-btn" data-nota-venta="${esc(v.id)}" aria-label="Nota de crédito" title="Nota de crédito (devolución o descuento)">${I.deshacer}</button>`}</td></tr>`).join('');
+      <td class="acciones">${v.origen === 'manual' ? `<button type="button" class="icono-btn" data-editar-venta="${esc(v.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-venta="${esc(v.id)}" aria-label="Anular" title="Anular">${I.basura}</button>` : ''}${v.origen === 'canales' ? '' : `<button type="button" class="icono-btn" data-nota-venta="${esc(v.id)}" aria-label="Nota de crédito" title="Nota de crédito (devolución o descuento)">${I.deshacer}</button>`}${v.origen === 'canales' ? '' : (() => { const f = db.facturasDe(v.id).at(-1); return `<button type="button" class="icono-btn${f ? ' cu-fe-hecha' : ''}" data-factura-venta="${esc(v.id)}" aria-label="Factura electrónica" title="${f ? `Factura electrónica ${esc(f.punto)}-${String(f.numero).padStart(10, '0')}${f.estado === 'demo' ? ' (demostración)' : ''}` : 'Emitir factura electrónica (DGI)'}">${I.factura}</button>`; })()}</td></tr>`).join('');
   return cabecera('Ventas', 'Todo lo que entra: lo que registras aquí, lo que llega de tus sistemas conectados y los cobros de Enlaza canales.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nueva-venta">${I.mas} Agregar venta</button>`) + tabs + cerrado() + (db.mesCerrado(mes) ? '' : zona('ventas')) + `
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Venta</th><th>Sucursal</th><th>De dónde</th><th>Forma</th><th class="num">Total</th><th></th></tr></thead>
       <tbody>${filas || '<tr><td colspan="7" class="vacio">No hay ventas este mes. Agrégalas a mano o conecta tu sistema de cobros en Conexiones.</td></tr>'}</tbody>
@@ -526,7 +548,7 @@ V.banco = () => {
       return `<tr><td><button type="button" class="enlace-btn" data-ir-mes="${m}" data-ir-conc="1">${esc(nombreMes(m))}</button></td><td class="num">${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</td><td class="num">${dinero(K.saldoLibros)}</td><td class="num">${pend ? `${pend} · ${dinero(K.entSin.concat(K.salSin).reduce((a, x) => a + x.monto, 0))}` : '—'}</td><td>${estado}</td></tr>`; }).join('');
     cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreP}`) + `<section class="caja cu-caja"><h3>Conciliación mes por mes · ${esc(nombreP === 'todo' ? 'todo' : `año ${nombreP}`)}</h3>
       <p class="tenue">Cada mes, el saldo del banco contra el de tus libros. Toca un mes para ver su conciliación completa.</p>
-      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>`;
+      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>` + porFormaDePago(mesesP);
   } else if (bancoTab === 'conciliacion') {
     const K = db.conciliacionDe(cuentaSel, mes);
     const lista = (l, vacio) => l.length ? `<ul class="cu-conc__lista">${l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(x.texto)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>` : `<p class="tenue cu-conc__vacio">${vacio}</p>`;
@@ -544,7 +566,7 @@ V.banco = () => {
         <dl class="cu-dl"><div class="cu-dl__total"><dt>Saldo en libros ajustado</dt><dd>${dinero(K.librosAjustado)}</dd></div></dl></section></div>
       <section class="caja cu-caja cu-conc-final">${K.diferencia === null ? '<p class="tenue">Falta el saldo del extracto.</p>' : K.cuadra ? `<p class="cu-al-dia">${I.check}<span><b>La conciliación cuadra.</b> El banco ajustado y los libros ajustados dan ${dinero(K.librosAjustado)}.${K.entSin.length + K.salSin.length ? ` Registra ${K.entSin.length + K.salSin.length === 1 ? 'la partida' : `las ${K.entSin.length + K.salSin.length} partidas`} sin registrar para que los libros queden al día.` : ''}</span></p>`
         : `<p><span class="pill pill--vencido">Diferencia de ${dinero(Math.abs(K.diferencia))}</span> Revisa: un movimiento que falta en el extracto, un saldo mal escrito o algo registrado dos veces.</p>`}
-        ${K.salSin.length + K.entSin.length ? `<button type="button" class="btn btn--suave" data-banco-tab="movimientos" data-filtro-ir="sin">Ver lo que falta registrar (${dinero(sum(K.entSin) + sum(K.salSin))})</button>` : ''} ${botonImprimir}</section>`;
+        ${K.salSin.length + K.entSin.length ? `<button type="button" class="btn btn--suave" data-banco-tab="movimientos" data-filtro-ir="sin">Ver lo que falta registrar (${dinero(sum(K.entSin) + sum(K.salSin))})</button>` : ''} ${botonImprimir}</section>` + porFormaDePago([mes]);
   } else {
     const R = db.reglas();
     cuerpo = `<section class="caja cu-caja"><h3>Reglas del banco</h3><p class="tenue">Cuando un movimiento dice ciertas palabras, Enlaza Cuentas lo clasifica solo al importar el extracto (después de cuadrar lo que tiene factura).</p>
@@ -554,8 +576,10 @@ V.banco = () => {
         ${campo('Clasificar como', `<select name="contra_cuenta">${CLASES.map(c => `<option value="${c.contra}">${esc(c.nombre)}</option>`).join('')}${db.catalogo().filter(([c]) => !CLASES.some(k => k.contra === c)).map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select>`)}
         <button class="btn btn--tinta">${I.mas} Agregar regla</button></form>
       ${R.length ? `<button type="button" class="btn btn--suave" id="aplicar-reglas">${I.rayo} Aplicar a lo que está sin cuadrar</button>` : ''}</section>
-      <section class="caja cu-caja"><h3>Liquidaciones de tarjetas</h3><p class="tenue">El banco deposita tus ventas con tarjeta (de uno o varios días) ya sin la comisión. Enlaza Cuentas busca qué ventas son y separa la comisión, hasta este porcentaje:</p>
-        <form id="form-comision" class="cu-comision">${campo('Comisión máxima (%)', `<input name="comision" type="number" step="0.1" min="0" max="20" value="${db.comisionMaxima()}">`)}<button class="btn btn--suave">Guardar</button></form></section>`;
+      <section class="caja cu-caja"><h3>Cómo deposita tu banco las tarjetas</h3>
+        <p class="tenue">Banco General deposita la venta completa de cada lote (de una sucursal, a los 2 días hábiles; la Clave al día siguiente) y cobra la comisión aparte, en otro movimiento. Así Enlaza Cuentas cuadra al centavo y nunca pone una comisión que no existe; lo que no cuadra exacto queda sin cuadrar para que lo revise tu contador.</p>
+        <label class="cu-check"><input type="checkbox" id="comision-en-deposito"${db.comisionEnDeposito() ? ' checked' : ''}> Mi banco deposita las tarjetas ya sin la comisión</label>
+        ${db.comisionEnDeposito() ? `<form id="form-comision" class="cu-comision">${campo('Comisión máxima (%)', `<input name="comision" type="number" step="0.1" min="0" max="20" value="${db.comisionMaxima()}">`)}<button class="btn btn--suave">Guardar</button></form>` : ''}</section>`;
   }
   return cabecera('Banco', 'El extracto de cada cuenta, cuadrado con tus ventas, gastos y pagos. Lo que no cuadra es lo que falta registrar.', bancoTab === 'conciliacion' ? botonImprimir : '')
     + cerrado() + cuentasBar + `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${tabs}</div>${bancoTab !== 'reglas' ? periodoBar : ''}</div>` + cuerpo;
@@ -818,7 +842,7 @@ function estadoDeCuenta(clave, deProveedor = false) {
 // ------------------------------------------------------------------ planilla
 let planillaTab = 'planillas', planillaAbierta = null;
 const ETQ_TASAS = [['seguroEmpleado', 'Seguro social: empleado (%)'], ['seguroPatrono', 'Seguro social: patrono (%)'], ['educativoEmpleado', 'Seguro educativo: empleado (%)'], ['educativoPatrono', 'Seguro educativo: patrono (%)'],
-  ['riesgos', 'Riesgos profesionales: patrono (%)'], ['decimoSeguroEmpleado', 'Seguro social sobre el décimo: empleado (%)'], ['decimoSeguroPatrono', 'Seguro social sobre el décimo: patrono (%)'], ['vacaciones', 'Provisión de vacaciones (%)'], ['prima', 'Prima de antigüedad (%)']];
+  ['riesgos', 'Riesgos profesionales: patrono (%) · la de tu actividad (CSS)'], ['decimoSeguroEmpleado', 'Seguro social sobre el décimo: empleado (%)'], ['decimoSeguroPatrono', 'Seguro social sobre el décimo: patrono (%)'], ['vacaciones', 'Provisión de vacaciones (%)'], ['prima', 'Prima de antigüedad (%)']];
 V.planilla = () => {
   const tabs = [['planillas', 'Planillas'], ['empleados', `Empleados (${db.empleados().filter(e => !e.salida).length})`], ['prestaciones', 'Prestaciones'], ['tasas', 'Tasas']].map(([id, t]) => `<button type="button" role="tab" data-planilla-tab="${id}" aria-selected="${planillaTab === id}">${t}</button>`).join('');
   let cuerpo = '';
@@ -837,14 +861,18 @@ V.planilla = () => {
   } else if (planillaTab === 'tasas') {
     const T = db.tasasPlanilla();
     cuerpo = `<section class="caja cu-caja"><h3>Tasas de la planilla</h3><p class="tenue">Con estas tasas se calculan las planillas nuevas (las aprobadas guardan las suyas). Vienen como en Panamá; <b>confirma las vigentes con tu contador</b>: la reforma de la CSS va cambiando las cuotas, y riesgos profesionales depende de la actividad. Para otro país, cámbialas aquí.</p>
-      <form id="form-tasas" class="cu-tasas">${ETQ_TASAS.map(([k, t]) => campo(t, `<input name="${k}" type="number" step="0.01" min="0" max="50" value="${T[k]}">`)).join('')}
+      <form id="form-tasas" class="cu-tasas">${ETQ_TASAS.map(([k, t]) => k === 'seguroPatrono'
+        ? campo('Seguro social: patrono (%) · vacío = según la ley', `<input name="${k}" type="number" step="0.01" min="0" max="50" value="${T[k] === 'ley' ? '' : T[k]}" placeholder="${db.cuotaPatronalHoy()} (ley)">`)
+        : campo(t, `<input name="${k}" type="number" step="0.01" min="0" max="50" value="${T[k]}">`)).join('')}
+        <p class="nota cu-tasas__nota">Seguro social del patrono según la reforma de la CSS (Ley 462 de 2025): 13,25 % desde abril de 2025, 14,25 % desde el 1 de marzo de 2027 y 15,25 % desde el 1 de marzo de 2029; cada planilla usa la que toca en su fecha. Riesgos profesionales: la tarifa que la CSS le asignó a tu actividad (va de 0,56 % a 5,67 %).</p>
         <label class="cu-check"><input type="checkbox" name="decimo"${T.decimo ? ' checked' : ''}> Hay décimo tercer mes (se provisiona 1/12 de lo ganado y se paga en 3 partidas)</label>
         <div class="cu-isr-tramos"><span class="cu-mini-t">Impuesto sobre la renta de salarios (tabla anual por tramos)</span>${T.isrTramos.map((t, k) => `<div class="cu-dos3"><input name="tramo-desde-${k}" type="number" value="${t.desde}" aria-label="Desde"><input name="tramo-hasta-${k}" type="number" value="${t.hasta ?? ''}" placeholder="En adelante" aria-label="Hasta"><input name="tramo-tasa-${k}" type="number" step="0.01" value="${t.tasa}" aria-label="Tasa %"></div>`).join('')}<small class="tenue">Desde · hasta · tasa %. Lo que está por debajo del primer tramo no paga.</small></div>
         <button class="btn btn--tinta">Guardar tasas</button></form></section>`;
   } else if (planillaAbierta) cuerpo = panelPlanillaAbierta(planillaAbierta);
   else {
     const L = [...db.planillas()].sort((a, b) => b.fecha.localeCompare(a.fecha));
-    cuerpo = `<div class="cu-acc"><button type="button" class="btn btn--tinta" id="nueva-planilla"${db.empleados().length ? '' : ' disabled title="Primero agrega a tus empleados"'}>${I.mas} Nueva planilla</button><span class="tenue">Se calcula sola con el salario y las tasas; agrega horas extra, vacaciones o descuentos y apruébala. Su asiento va solo a los libros.</span></div>
+    const avisoRiesgos = db.empleados().length && !db.riesgosPuestos() ? `<div class="caja cu-cerrado">${I.info}<span><b>Pon tu tarifa de riesgos profesionales.</b> Se está usando 0,98 % de ejemplo, pero la CSS la fija según tu actividad (de 0,56 % a 5,67 %). <button type="button" class="btn btn--mini btn--tinta" data-planilla-tab="tasas">Ir a Tasas</button></span></div>` : '';
+    cuerpo = avisoRiesgos + `<div class="cu-acc"><button type="button" class="btn btn--tinta" id="nueva-planilla"${db.empleados().length ? '' : ' disabled title="Primero agrega a tus empleados"'}>${I.mas} Nueva planilla</button><span class="tenue">Se calcula sola con el salario y las tasas; agrega horas extra, vacaciones o descuentos y apruébala. Su asiento va solo a los libros.</span></div>
       <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Planilla</th><th>Pago</th><th>Estado</th><th class="num">Empleados</th><th class="num">Bruto</th><th class="num">Neto a pagar</th><th class="num">Costo total</th></tr></thead><tbody>
       ${L.map(p => { const T = db.totalesDe(p); return `<tr class="cu-fila-link" data-abrir-planilla="${esc(p.id)}" tabindex="0"><td><b>${esc(db.nombrePlanilla(p))}</b></td><td class="tenue">${fechaCorta(p.fecha)}</td><td>${p.estado === 'aprobada' ? '<span class="pill pill--pagado">Aprobada</span>' : '<span class="pill pill--aviso">Borrador</span>'}</td><td class="num">${p.lineas.length}</td><td class="num">${dinero(T.bruto)}</td><td class="num"><b>${dinero(T.neto)}</b></td><td class="num tenue">${dinero(T.costo)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="vacio">Todavía no hay planillas.</td></tr>'}</tbody></table></div>`;
   }
@@ -936,8 +964,43 @@ V.conexiones = () => {
       <li><b>Nos dices qué sistema usas.</b> Invu, Loyverse, Square, Shopify u otro: si tu proveedor ofrece una API, lo podemos conectar.</li>
       <li><b>Pides el acceso a tu proveedor.</b> Te ayudamos a pedirlo; las credenciales se guardan solo en nuestro servidor y nadie las ve en pantalla.</li>
       <li><b>Las ventas llegan solas.</b> Cada venta de tus sucursales aparece en Ventas y en el Resumen, en vivo, lista para cuadrar con el banco.</li></ol>
-      <p class="nota">Es un servicio a medida de Enlaza Studio: el costo depende del sistema. Te lo decimos antes de empezar.</p></section>`;
+      <p class="nota">Es un servicio a medida de Enlaza Studio: el costo depende del sistema. Te lo decimos antes de empezar.</p></section>
+    ${seccionFacturaElectronica()}`;
 };
+/** Ajustes › Conexiones: los datos del negocio como emisor de la factura electrónica de la DGI. */
+function seccionFacturaElectronica() {
+  const e = db.emisorFE(), n = (db.facturasDe ? (db.ventas().flatMap(v => db.facturasDe(v.id))) : []).length;
+  return `<section class="caja cu-caja" id="factura-electronica"><h3>${I.factura} Factura electrónica (DGI)</h3>
+    <p class="tenue">Desde cada venta emites su factura electrónica: Enlaza Cuentas la arma con los datos de la DGI y un proveedor autorizado (PAC) la firma y la manda. <b>Por ahora está en modo demostración:</b> la factura se arma, se valida y se guarda, pero no se manda a la DGI hasta que Enlaza active el proveedor.${n ? ` Llevas ${plural(n, 'factura', 'facturas')} de prueba.` : ''}</p>
+    <form id="form-fe" class="cu-tasas">
+      ${campo('RUC del negocio', `<input name="ruc" required maxlength="30" value="${esc(e.ruc ?? '')}" placeholder="155704428-2-2021">`)}
+      ${campo('DV', `<input name="dv" required maxlength="2" inputmode="numeric" value="${esc(e.dv ?? '')}" placeholder="22">`)}
+      ${campo('Persona', `<select name="tipo_ruc"><option value="juridico"${e.tipo_ruc !== 'natural' ? ' selected' : ''}>Jurídica (sociedad)</option><option value="natural"${e.tipo_ruc === 'natural' ? ' selected' : ''}>Natural</option></select>`)}
+      ${campo('Razón social', `<input name="nombre" required maxlength="100" value="${esc(e.nombre ?? '')}">`)}
+      ${campo('Sucursal (código DGI)', `<input name="sucursal" maxlength="4" inputmode="numeric" value="${esc(e.sucursal ?? '0000')}">`)}
+      ${campo('Punto de facturación', `<input name="punto" maxlength="3" inputmode="numeric" value="${esc(e.punto ?? '001')}">`)}
+      ${campo('Dirección', `<input name="direccion" maxlength="100" value="${esc(e.direccion ?? '')}">`)}
+      <button class="btn btn--tinta">Guardar datos del emisor</button></form></section>`;
+}
+/** La factura electrónica de una venta: la que ya tiene, o emitirla. */
+function dialogoFactura(ventaId) {
+  const v = db.ventas().find(x => x.id === ventaId); if (!v) return;
+  const hechas = db.facturasDe(ventaId), e = db.emisorFE();
+  if (hechas.length) {
+    const f = hechas.at(-1);
+    return dialogo(`Factura ${f.punto}-${String(f.numero).padStart(10, '0')}`, `<dl class="cu-dl"><div><dt>Estado</dt><dd>${f.estado === 'demo' ? '<span class="pill pill--aviso">Demostración: no se mandó a la DGI</span>' : f.estado === 'autorizada' ? '<span class="pill pill--pagado">Autorizada por la DGI</span>' : esc(f.estado)}</dd></div>
+      <div><dt>CUFE</dt><dd class="mono" style="word-break:break-all">${esc(f.cufe || '—')}</dd></div><div><dt>Cliente</dt><dd>${esc(f.receptor?.nombre || 'Consumidor final')}${f.receptor?.ruc ? ` · RUC ${esc(f.receptor.ruc)}-${esc(f.receptor.dv ?? '')}` : ''}</dd></div>
+      <div><dt>Total</dt><dd>${dinero(f.total)} <small class="tenue">(ITBMS ${dinero(f.itbms)})</small></dd></div></dl>${f.error ? `<p class="rojo">${esc(f.error)}</p>` : ''}`, () => {}, 'Listo');
+  }
+  if (!e.ruc) return dialogo('Primero, los datos de tu negocio', '<p>Para emitir facturas electrónicas pon el RUC, el DV y la razón social de tu negocio en <b>Ajustes › Conexiones › Factura electrónica</b>.</p>', () => { ajustesTab = 'conexiones'; location.hash = '#/ajustes'; }, 'Ir a Ajustes');
+  dialogo('Emitir factura electrónica', `<p class="tenue">Venta del ${fechaCorta(v.fecha)} por <b>${dinero(v.monto)}</b>${v.itbms ? ` (ITBMS ${dinero(v.itbms)})` : ''}. <b>Modo demostración:</b> se arma y se guarda, pero todavía no se manda a la DGI.</p>
+    ${campo('Cliente', '<select name="tipo"><option value="consumidor">Consumidor final</option><option value="contribuyente">Contribuyente (con RUC)</option><option value="extranjero">Extranjero</option></select>')}
+    ${campo('Nombre o razón social', `<input name="nombre" maxlength="100" value="${esc(v.cliente || '')}">`)}
+    <div class="cu-dos">${campo('RUC (si es contribuyente)', '<input name="ruc" maxlength="30" placeholder="8-123-456">')}${campo('DV', '<input name="dv" maxlength="2" inputmode="numeric">')}</div>
+    ${campo('Dirección (opcional)', '<input name="direccion" maxlength="100">')}`, x => {
+      db.emitirFactura(ventaId, { tipo: x.tipo, nombre: x.nombre, ruc: x.ruc, dv: x.dv, direccion: x.direccion }).then(r => { render(); aviso(r.error || (r.demo ? 'Factura de demostración guardada (no se mandó a la DGI)' : 'Factura electrónica emitida'), !!r.error); });
+    }, 'Emitir factura');
+}
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -1804,7 +1867,7 @@ function render() {
   limitarPorRol();
 }
 // solo mira: se apagan los controles que cambian algo (la base igual no lo deja); registra: no anula, no edita, no cobra ni paga
-const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
+const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], #comision-en-deposito, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
 const NO_REGISTRA = '[data-anular-venta], [data-anular-gasto], [data-anular-cobro], [data-anular-pago], [data-anular-conteo], [data-editar-venta], [data-editar-gasto], [data-cobrar], [data-pagar], [data-aprobar-conteo], [data-borrar-conteo], [data-quitar-producto], [data-editar-producto], [data-deshacer], #nuevo-producto, #pegar-productos';
 function limitarPorRol() {
   const r = db.rol(), v = $('#vista'); if (!v || (r !== 'mira' && r !== 'registra')) return;
@@ -1850,6 +1913,7 @@ function enlazar() {
   $('#mas-banco')?.addEventListener('click', () => { limiteBanco += 100; render(); });
   $('#todo-banco')?.addEventListener('click', () => { limiteBanco = Infinity; render(); });
   $('#reglas-ia')?.addEventListener('click', crearReglasIA);
+  $('#comision-en-deposito')?.addEventListener('change', e => { db.ponerComisionEnDeposito(e.target.checked); render(); aviso(e.target.checked ? 'Listo: las sugerencias separan la comisión del depósito' : 'Listo: cuadre al centavo, la comisión va aparte'); });
   $('#form-comision')?.addEventListener('submit', e => { e.preventDefault(); const v = db.ponerComisionMaxima(new FormData(e.target).get('comision')); render(); aviso(`Comisión máxima: ${v} %`); });
   $('#nuevo-activo')?.addEventListener('click', dialogoActivo);
   $('#nuevo-empleado')?.addEventListener('click', () => dialogoEmpleado());
@@ -1892,7 +1956,8 @@ function enlazar() {
   $('#nueva-planilla')?.addEventListener('click', dialogoNuevaPlanilla);
   $('#volver-planillas')?.addEventListener('click', () => { planillaAbierta = null; render(); });
   $$('.cu-pl-in').forEach(i => i.addEventListener('change', () => { const emp = i.dataset.plEmp, a = Object.fromEntries($$(`.cu-pl-in[data-pl-emp="${emp}"]`).map(x => [x.dataset.plK, x.value])); const r = db.ajustarLinea(planillaAbierta, emp, a); if (r.error) aviso(r.error, true); render(); }));
-  $('#form-tasas')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target, T = db.tasasPlanilla(), x = Object.fromEntries(ETQ_TASAS.map(([k]) => [k, +f[k].value || 0]));
+  $('#form-fe')?.addEventListener('submit', e => { e.preventDefault(); const r = db.guardarEmisorFE(Object.fromEntries(new FormData(e.target))); if (r.error) return aviso(r.error, true); render(); aviso('Datos del emisor guardados'); });
+  $('#form-tasas')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target, T = db.tasasPlanilla(), x = Object.fromEntries(ETQ_TASAS.map(([k]) => [k, k === 'seguroPatrono' && f[k].value === '' ? 'ley' : +f[k].value || 0]));
     x.decimo = f.decimo.checked; x.isrTramos = T.isrTramos.map((_, k) => ({ desde: +f[`tramo-desde-${k}`].value || 0, hasta: f[`tramo-hasta-${k}`].value === '' ? null : +f[`tramo-hasta-${k}`].value, tasa: +f[`tramo-tasa-${k}`].value || 0 }));
     db.guardarTasasPlanilla(x); render(); aviso('Tasas guardadas: se usan en las planillas nuevas'); });
   $('#ver-recurrentes')?.addEventListener('click', dialogoRecurrentes);
@@ -1949,6 +2014,7 @@ function enlazar() {
     if (d.sugerirRecordatorio) { const f = $('#form-recordatorio'); f.titulo.value = d.sugerirRecordatorio; f.repetir.value = d.repetir; $('[data-mes]', f).hidden = d.repetir !== 'anual'; f.dia.focus(); return; }
     if (d.aplicarSug) { const r = db.aplicarSugerencia(d.aplicarSug); render(); return aviso(r.error || HECHO_SUG[r.grupo] || 'Listo: cuadrado', !!r.error); }
     if (d.notaVenta) return dialogoNota('venta', d.notaVenta);
+    if (d.facturaVenta) return dialogoFactura(d.facturaVenta);
     if (d.notaGasto) return dialogoNota('compra', d.notaGasto);
     if (d.guiaAccion === 'apertura') return dialogoApertura();
     if (d.cierreTab) { cierreTab = d.cierreTab; return render(); }

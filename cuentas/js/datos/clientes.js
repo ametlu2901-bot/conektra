@@ -1,0 +1,50 @@
+// Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=3';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=1';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=1';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=1';
+import { notas } from './notas.js?v=1';
+// ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
+export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
+export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
+/** Las ventas a crédito que todavía se deben (vencidas primero). */
+export const porCobrar = () => memo('porCobrar', () => calcularPorCobrar(ventasConApertura(), cobranzas(), hoyPanama(), notas()));
+/** Cada cliente con lo que compra, lo que debe, su límite y sus datos. */
+export const clientes = () => memo('clientes', () => resumenClientes(ventasConApertura(), cobranzas(), hoyPanama(), D?.clientes ?? {}, notas()));
+export function guardarCliente(clave, datos) {
+  if (!clave) return { error: 'Cliente sin nombre.' };
+  const antes = D.clientes?.[clave] ?? {};
+  const lim = datos.limite_credito === '' || datos.limite_credito === undefined || datos.limite_credito === null ? null : Math.max(0, centavos(+datos.limite_credito));
+  const x = { nombre: String(datos.nombre ?? '').trim().slice(0, 120), ruc: String(datos.ruc ?? '').trim().slice(0, 40), telefono: String(datos.telefono ?? '').trim().slice(0, 40),
+    correo: String(datos.correo ?? '').trim().slice(0, 120), dias_credito: Math.max(0, Math.min(365, Math.round(+datos.dias_credito || 0))), limite_credito: Number.isFinite(lim) ? lim : null, nota: String(datos.nota ?? '').trim().slice(0, 500) };
+  D.clientes = { ...(D.clientes ?? {}), [clave]: x };
+  const dif = diferencia(antes, x); if (dif) anotar('clientes', clave, Object.keys(antes).length ? 'cambiar' : 'crear', dif.antes, { ...dif.despues, nombre: x.nombre });
+  enSupabase(sb?.from('clientes').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
+  guardar(); return { ok: true };
+}
+/** Cobrar (o recibir un abono de) una venta a crédito. Si entró al banco, se cuadra solo con el movimiento. */
+export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia', nota = '', sinCuadrar = false, itbms_retenido = 0 }) {
+  const v = ventasConApertura().find(x => x.id === venta_id);
+  if (!v || v.forma !== 'credito') return { error: 'Esa venta no es a crédito.' };
+  const deuda = porCobrar().find(x => x.venta.id === venta_id);
+  monto = Math.abs(centavos(monto));
+  if (!deuda) return { error: 'Esa venta ya está cobrada.' };
+  const ret = Math.abs(centavos(itbms_retenido || 0));
+  if (!(monto > 0)) return { error: 'Escribe cuánto te pagaron.' };
+  if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por cobrar (${dineroTexto(deuda.saldo)}).` };
+  if (ret > (v.itbms || 0) + 0.004) return { error: 'La retención no puede pasar el ITBMS de la venta.' };
+  if (!FECHA.test(fecha ?? '')) fecha = hoyPanama();
+  if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const c = { id: uuid(), venta_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };
+  (D.cobranzas ??= []).push(c);
+  enSupabase(sb?.from('cobranzas').insert({ ...c, negocio_id: nid() }));
+  anotar('cobranzas', c.id, 'crear', null, { ...c, cliente: v.cliente });
+  if (!sinCuadrar) cuadrarSolos();
+  guardar(); return { cobranza: c, saldo: centavos(deuda.saldo - monto - ret) };
+}
+export function anularCobro(cid, motivo) {
+  const r = marcarAnulado(D?.cobranzas ?? [], 'cobranzas', cid, motivo); if (r.error) return r;
+  for (const m of banco().filter(x => x.cuadra_tipo === 'cobranza' && x.cuadra_id === cid)) cuadrar(m.id, null);
+  guardar(); return r;
+}

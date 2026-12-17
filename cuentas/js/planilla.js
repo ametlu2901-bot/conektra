@@ -2,7 +2,10 @@
 
    General y configurable: las cuotas (seguro social, seguro educativo, riesgos de trabajo), el décimo tercer mes, las
    vacaciones, la prima de antigüedad y la tabla del impuesto sobre la renta salen de «tasas», que el contador ajusta.
-   TASAS_PANAMA es la configuración de partida (verificar las vigentes: la reforma de la CSS cambia las cuotas por año).
+   TASAS_PANAMA es la configuración de partida. La cuota patronal del seguro social sigue la Ley 462 de 2025 (reforma
+   de la CSS) según la fecha de la planilla: 12,25 % hasta marzo de 2025, 13,25 % desde el 1 de abril de 2025, 14,25 %
+   desde el 1 de marzo de 2027 y 15,25 % desde el 1 de marzo de 2029 (la cuota del empleado sigue en 9,75 %). Riesgos
+   profesionales depende de la actividad del negocio (la CSS la fija al inscribirlo): el 0,98 % es solo un ejemplo.
 
    Cuentas: 5103 Planilla (sueldos), 5113 Cuotas patronales, 5114 Prestaciones laborales; 2103 Planilla y CSS por pagar,
    2107 ISR retenido a empleados, 2108 Prestaciones por pagar, 2109 Salarios por pagar; 1106 Adelantos a empleados. */
@@ -11,17 +14,27 @@ const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs
 
 export const TASAS_PANAMA = {
   pais: 'Panamá',
-  seguroEmpleado: 9.75, seguroPatrono: 12.25,       // seguro social (CSS)
+  seguroEmpleado: 9.75, seguroPatrono: 'ley',       // seguro social (CSS); 'ley' = según la fecha (CUOTA_PATRONAL_CSS)
   educativoEmpleado: 1.25, educativoPatrono: 1.5,   // seguro educativo
-  riesgos: 0.98,                                     // riesgos profesionales (depende de la actividad)
+  riesgos: 0.98,                                     // riesgos profesionales: ejemplo; cada negocio pone la de su actividad
   decimo: true, decimoSeguroEmpleado: 7.25, decimoSeguroPatrono: 10.75, decimoIsr: false,
   decimoPagos: [[4, 15], [8, 15], [12, 15]],         // 15 de abril, 15 de agosto y 15 de diciembre
   vacaciones: 9.09,                                  // 30 días por cada 11 meses
   prima: 1.92,                                       // prima de antigüedad: una semana por año
   isrTramos: [{ desde: 11000, hasta: 50000, tasa: 15 }, { desde: 50000, hasta: null, tasa: 25 }],
 };
-/** Las tasas del negocio sobre las de partida (lo que no se cambió queda como en Panamá). */
-export const tasasCon = (propias = {}) => ({ ...TASAS_PANAMA, ...propias });
+/** Cuota patronal del seguro social según la Ley 462 de 2025: [desde, %]. */
+export const CUOTA_PATRONAL_CSS = [['0000-01-01', 12.25], ['2025-04-01', 13.25], ['2027-03-01', 14.25], ['2029-03-01', 15.25]];
+export const cuotaPatronalLey = fecha => CUOTA_PATRONAL_CSS.filter(([d]) => String(fecha || new Date().toISOString().slice(0, 10)) >= d).at(-1)[1];
+/** Las tasas del negocio sobre las de partida (lo que no se cambió queda como en Panamá). El 12,25 % guardado antes de la
+    reforma era el de partida, no una decisión del negocio: vuelve a «según la ley». */
+export const tasasCon = (propias = {}) => {
+  const t = { ...TASAS_PANAMA, ...propias };
+  if (t.seguroPatrono === 12.25 || t.seguroPatrono === '' || t.seguroPatrono === null || t.seguroPatrono === undefined) t.seguroPatrono = 'ley';
+  return t;
+};
+/** Las tasas con la cuota patronal que toca en esa fecha (las que se guardan en la planilla). */
+export const tasasParaFecha = (t, fecha) => ({ ...t, seguroPatrono: t.seguroPatrono === 'ley' ? cuotaPatronalLey(fecha) : Number(t.seguroPatrono) });
 
 /** Impuesto anual por tramos (progresivo): cada tramo paga su tasa sobre lo que cae dentro de él. */
 export function isrAnual(renta, tramos) {
@@ -40,7 +53,8 @@ export function calcularLinea(emp, pago, ajustes = {}, tasas = TASAS_PANAMA) {
   // ISR: lo que ganaría en el año a este ritmo (con el décimo si aplica), repartido entre los pagos del año
   const anual = bruto * periodos * (tasas.decimo && !tasas.decimoIsr ? 13 / 12 : 1), isr = c2(isrAnual(anual, tasas.isrTramos) / periodos);
   const neto = c2(bruto - seguroE - educativoE - isr - descuentos);
-  const seguroP = c2(bruto * tasas.seguroPatrono / 100), educativoP = c2(bruto * tasas.educativoPatrono / 100), riesgos = c2(bruto * tasas.riesgos / 100);
+  const tasaP = tasas.seguroPatrono === 'ley' ? cuotaPatronalLey() : Number(tasas.seguroPatrono);
+  const seguroP = c2(bruto * tasaP / 100), educativoP = c2(bruto * tasas.educativoPatrono / 100), riesgos = c2(bruto * tasas.riesgos / 100);
   const decimo = tasas.decimo ? c2(bruto / 12) : 0, provVacaciones = c2((bruto - vacaciones) * tasas.vacaciones / 100), prima = c2(bruto * tasas.prima / 100);
   return { empleado_id: emp.id, nombre: emp.nombre, cedula: emp.cedula || '', salario, extras, vacaciones, ausencias, descuentos, bruto, seguroE, educativoE, isr, neto,
     seguroP, educativoP, riesgos, decimo, provVacaciones, prima };

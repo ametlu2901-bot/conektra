@@ -1,0 +1,44 @@
+// Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=1';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1';
+import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=1';
+import { porCobrar } from './clientes.js?v=1';
+import { mesCerrado } from './movimientos.js?v=1';
+import { porPagar } from './proveedores.js?v=1';
+// ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
+export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
+export const notasDe = refId => notas().filter(n => n.ref_id === refId);
+/** La venta o la compra de una nota de crédito. */
+export const facturaDe = n => n.tipo === 'venta' ? (D?.ventas ?? []).find(v => v.id === n.ref_id) : (D?.gastos ?? []).find(g => g.id === n.ref_id);
+/**
+ * Registrar una nota de crédito sobre una venta o una compra. forma 'credito': baja lo que se debe (solo si la factura
+ * era a crédito); si no, cómo se devolvió el dinero. El ITBMS sale proporcional si no se escribe.
+ */
+export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero = '', motivo = '' }) {
+  const f = (tipo === 'venta' ? D?.ventas : D?.gastos)?.find(x => x.id === ref_id && !x.anulado_el);
+  if (!f) return { error: 'No se encontró la factura.' };
+  monto = Math.abs(centavos(monto));
+  if (!(monto > 0)) return { error: 'Escribe el monto de la nota (con ITBMS).' };
+  const ya = notasDe(ref_id).reduce((s, n) => s + n.monto, 0);
+  if (monto > f.monto - ya + 0.004) return { error: `Pasa el total de la factura (quedan ${dineroTexto(f.monto - ya)}).` };
+  forma = forma === 'credito' ? 'credito' : formaValida(forma);
+  if (forma === 'credito') {
+    if (f.forma !== 'credito') return { error: 'La factura no era a crédito: indica cómo se devolvió el dinero.' };
+    const deuda = (tipo === 'venta' ? porCobrar().find(x => x.venta.id === ref_id) : porPagar().find(x => x.gasto.id === ref_id))?.saldo ?? 0;
+    if (monto > deuda + 0.004) return { error: `Pasa lo que falta por ${tipo === 'venta' ? 'cobrar' : 'pagar'} (${dineroTexto(deuda)}). Registra lo demás como devolución de dinero.` };
+  }
+  const iv = itbms === '' || itbms === undefined || itbms === null ? centavos(f.monto ? monto * (f.itbms || 0) / f.monto : 0) : Math.min(Math.abs(centavos(itbms)), monto);
+  if (!FECHA.test(fecha ?? '') || fecha < f.fecha) fecha = hoyPanama() < f.fecha ? f.fecha : hoyPanama();
+  if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const n = { id: uuid(), tipo, ref_id, fecha, monto, itbms: iv, forma, numero: String(numero).trim().slice(0, 40), motivo: String(motivo).trim().slice(0, 300) };
+  (D.notas ??= []).push(n);
+  enSupabase(sb?.from('notas_credito').insert({ ...n, negocio_id: nid() }));
+  anotar('notas_credito', n.id, 'crear', null, { ...n, nombre: tipo === 'venta' ? f.cliente : f.proveedor });
+  if (forma !== 'credito' && forma !== 'efectivo') cuadrarSolos();
+  guardar(); return { nota: n };
+}
+export function anularNota(id, motivo) {
+  const r = marcarAnulado(D?.notas ?? [], 'notas_credito', id, motivo); if (r.error) return r;
+  for (const m of banco().filter(x => x.cuadra_tipo === 'nota' && x.cuadra_id === id)) cuadrar(m.id, null);
+  guardar(); return r;
+}

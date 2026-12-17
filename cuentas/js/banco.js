@@ -127,12 +127,16 @@ export function sugerirAgrupado(m, deudas) {
        parece más a la que esa plataforma suele cobrar. */
 const PLATAFORMAS = [['PedidosYa', /PEDIDOS ?YA|DELIVERY HERO/], ['Uber Eats', /UBER/], ['Glovo', /GLOVO/], ['Appetito', /APPETITO/], ['Rappi', /RAPPI/]];
 const VALES = [['Pluxee', /PLUXEE|SODEXO/], ['Edenred', /EDENRED|TICKET/]];
-/** El canal de un movimiento por su descripción: tarjeta, yappy, plataforma, vales, efectivo o null (no se sabe). */
+/** El canal de un movimiento por su descripción: tarjeta, clave (débito), enlinea (tarjeta en línea / link de pago),
+    yappy, plataforma, vales, efectivo o null (no se sabe). En el BG: «DEPOSITO T/C 001 <comercio>» = tarjeta;
+    «DEPOSITO POS-…<comercio>» = Clave; «DEPOSITO TC EPOS …» = en línea (ojo: «DEPOSITO» contiene «EPOS»). */
 export function canalDelMovimiento(descripcion) {
   const d = simple(descripcion);
   if (PLATAFORMAS.some(([, r]) => r.test(d))) return 'plataforma';
   if (VALES.some(([, r]) => r.test(d))) return 'vales';
   if (/YAPPY/.test(d)) return 'yappy';
+  if (/TC EPOS|LINK DE PAGO/.test(d)) return 'enlinea';
+  if (/DEPOSITO POS|^POS-/.test(d) && !/T\/C/.test(d)) return 'clave';
   if (/T\/C|\bTC\b|\bPOS\b|POS-|VISA|MASTERCARD|CLAVE|TARJETA/.test(d)) return 'tarjeta';
   if (/^DEPOSITO( DE)?( EN)? ?(EFECTIVO)?$|DEPOSITO EFECTIVO|DEP\.? EFECTIVO/.test(d)) return 'efectivo';
   return null;
@@ -147,17 +151,37 @@ export function plataformaDe(v) {
   const r = [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(t) || r.test(t.replace(/\s/g, '')))?.[0] ?? '';
   platCache.set(clave, r); return r;
 }
+/** De dónde viene una venta con tarjeta: 'clave' (débito), 'enlinea' (link de pago) o su forma. */
+export function subcanalVenta(v) {
+  const t = simple(`${v.concepto ?? ''} ${v.referencia ?? ''}`);
+  if (v.forma === 'tarjeta' && /CLAVE|DEBITO/.test(t)) return 'clave';
+  if (v.forma === 'tarjeta' && /LINK DE PAGO|EPOS|TARJETA EN LINEA/.test(t)) return 'enlinea';
+  return v.forma;
+}
+/** Cuántos días hábiles (lunes a sábado) hay de a a b. */
+export function diasHabiles(a, b) {
+  let n = 0, x = Date.parse(a + 'T12:00Z'); const fin = Date.parse(b + 'T12:00Z');
+  while (x < fin) { x += 864e5; if (new Date(x).getUTCDay() !== 0) n++; }
+  return n;
+}
+/** Días hábiles que tarda en llegar cada canal (BG: tarjeta 2, Clave y Yappy 1). */
+export const LAG_CANAL = { tarjeta: 2, clave: 1, yappy: 1 };
 const nombrePlataforma = d => [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(simple(d)))?.[0] ?? '';
 /** ¿Puede esta venta estar dentro de este depósito? */
 const canalCache = new Map();
 const canalDe = d => { if (!canalCache.has(d)) { if (canalCache.size > 5000) canalCache.clear(); canalCache.set(d, canalDelMovimiento(d)); } return canalCache.get(d); };
-export function ventaDelCanal(m, v) {
+export function ventaDelCanal(m, v, { hayClave = true } = {}) {
   const c = canalDe(m.descripcion);
   if (v.forma === 'efectivo' || v.forma === 'credito') return false;
   if (c === 'efectivo') return false;
   if (c === 'plataforma' || c === 'vales') return plataformaDe(v) === nombrePlataforma(m.descripcion);
   if (plataformaDe(v)) return false;   // lo de las plataformas solo llega en sus pagos
-  if (c === 'tarjeta' || c === 'yappy') return v.forma === c;
+  const sub = subcanalVenta(v);
+  if (c === 'enlinea') return sub === 'enlinea';
+  // si el negocio registra Clave aparte, la Clave llega en su propio depósito y la tarjeta en el suyo
+  if (c === 'clave') return hayClave ? sub === 'clave' : v.forma === 'tarjeta';
+  if (c === 'tarjeta') return v.forma === 'tarjeta' && (!hayClave || sub === 'tarjeta');
+  if (c === 'yappy') return v.forma === 'yappy';
   // una transferencia o ACH nunca trae ventas con tarjeta ni Yappy (esas llegan en sus lotes)
   if (/TRANSFERENCIA|TRANSF\b|\bACH\b/.test(String(m.descripcion ?? '').toUpperCase())) return v.forma !== 'tarjeta' && v.forma !== 'yappy';
   return true;   // no se sabe el canal (cada banco lo escribe distinto): cualquier venta que no sea en efectivo
@@ -169,7 +193,7 @@ export function comerciosAprendidos(cuadrados) {
   const visto = new Map();
   for (const { descripcion, sucursales } of cuadrados) {
     const k = comercioDe(descripcion), s = [...new Set(sucursales.filter(Boolean))];
-    if (!k || s.length !== 1 || canalDelMovimiento(descripcion) !== 'tarjeta') continue;   // solo los lotes de tarjeta traen el comercio
+    if (!k || s.length !== 1 || !['tarjeta', 'clave'].includes(canalDelMovimiento(descripcion))) continue;   // solo los lotes de tarjeta y Clave traen el comercio
     visto.set(k, visto.has(k) && visto.get(k) !== s[0] ? null : s[0]);
   }
   return Object.fromEntries([...visto].filter(([, s]) => s));
@@ -180,11 +204,11 @@ export function comerciosAprendidos(cuadrados) {
  *   opciones.comercios: { comercio: sucursal } aprendido;
  *   opciones.tasas: { plataforma: % que suele cobrar } aprendido (si no, 20 % para plataformas y 5 % para vales).
  */
-export function sugerirDeposito(m, ventasLibres, { maxComision = 5, comercios = {}, tasas = {} } = {}) {
+export function sugerirDeposito(m, ventasLibres, { maxComision = 5, comercios = {}, tasas = {}, hayClave = true } = {}) {
   if (!(m.monto > 0)) return null;
   const canal = canalDe(m.descripcion);
-  if (canal === 'efectivo') return null;
-  let pool = ventasLibres.filter(v => ventaDelCanal(m, v));
+  if (canal === 'efectivo' || canal === 'enlinea') return null;   // el efectivo es caja → banco; lo en línea no trae sucursal ni venta: lo revisa el contador
+  let pool = ventasLibres.filter(v => ventaDelCanal(m, v, { hayClave }));
   if (canal === 'plataforma' || canal === 'vales') {
     const nombre = nombrePlataforma(m.descripcion), tasa = tasas[nombre] ?? (canal === 'plataforma' ? 20 : 5);
     const dias = [...new Set(pool.filter(v => v.fecha <= m.fecha && diasEntre(v.fecha, m.fecha) <= 21).map(v => v.fecha))].sort();
@@ -199,13 +223,15 @@ export function sugerirDeposito(m, ventasLibres, { maxComision = 5, comercios = 
     // demasiado lejos de lo que esa plataforma suele cobrar: mejor no sugerir
     return mejor && Math.abs(mejor.pct - tasa) <= (tasas[nombre] === undefined ? 12 : 4) ? mejor : null;
   }
-  const k = canal === 'tarjeta' ? comercioDe(m.descripcion) : '';
+  const lote = canal === 'tarjeta' || canal === 'clave';
+  const k = lote ? comercioDe(m.descripcion) : '';
   if (k && comercios[k]) pool = pool.filter(v => v.sucursal === comercios[k]);
-  // primero cada sucursal por separado (un lote es de una sola); si ninguna, todas juntas (Yappy junta todo el negocio)
+  // primero cada sucursal por separado (un lote de tarjeta o Clave es de una sola, nunca se mezclan); si ninguna, todas
+  // juntas solo para Yappy y lo que no se sabe (Yappy junta todo el negocio en un depósito)
   const grupos = [...new Set(pool.map(v => v.sucursal ?? ''))].map(s => pool.filter(v => (v.sucursal ?? '') === s));
   const deUna = grupos.map(g => sugerirLiquidacion(m, g, maxComision)).filter(Boolean)
     .sort((a, b) => a.pct - b.pct || b.hasta.localeCompare(a.hasta))[0];
-  const L = deUna ?? (grupos.length > 1 ? sugerirLiquidacion(m, pool, maxComision) : null);
+  const L = deUna ?? (grupos.length > 1 && !lote ? sugerirLiquidacion(m, pool, maxComision) : null);
   return L ? { tipo: 'liquidacion', ...L } : null;
 }
 /** Lo que una plataforma suele cobrar, de sus liquidaciones ya cuadradas: { plataforma: % } (la mediana). */
@@ -220,7 +246,7 @@ export function tasasAprendidas(liquidaciones) {
    los escribe el banco salen solos (tipoFijo); el resto lo nombra la IA una vez por «patrón» (la descripción con los
    números cambiados por #) y queda guardado como filtro del negocio (tabla banco_filtros, migración 027). */
 export const TIPOS_BANCO = {
-  tarjeta: { nombre: 'Depósitos de tarjeta' }, yappy: { nombre: 'Depósitos de Yappy' }, plataforma: { nombre: 'Pagos de plataformas' },
+  tarjeta: { nombre: 'Depósitos de tarjeta' }, clave: { nombre: 'Depósitos de Clave' }, enlinea: { nombre: 'Pagos en línea con tarjeta' }, yappy: { nombre: 'Depósitos de Yappy' }, plataforma: { nombre: 'Pagos de plataformas' },
   vales: { nombre: 'Vales (Pluxee y otros)' }, efectivo: { nombre: 'Depósitos de efectivo', cuenta: { entra: '1101' } },
   cobro_cliente: { nombre: 'Cobros de clientes' }, comision: { nombre: 'Comisiones y cargos del banco', cuenta: { sale: '5107' } },
   impuesto: { nombre: 'Impuestos', cuenta: { sale: '5108' } }, css: { nombre: 'CSS', cuenta: { sale: '2103' } }, salario: { nombre: 'Salarios' },
@@ -237,7 +263,7 @@ export function tipoFijo(m) {
   const d = String(m.descripcion ?? '').toUpperCase();
   if (m.monto < 0) return COMISION_RE.test(d) ? 'comision' : null;
   const c = canalDe(m.descripcion);
-  return c === 'tarjeta' || c === 'yappy' || c === 'plataforma' || c === 'vales' || c === 'efectivo' ? c : null;
+  return ['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'efectivo'].includes(c) ? c : null;
 }
 /** Los patrones que todavía no tienen tipo (ni fijo ni guardado), con cuántos son y un ejemplo: los más repetidos primero. */
 export function patronesSinTipo(movs, guardados, max = 400) {
@@ -257,4 +283,49 @@ export function reglaDeFiltro(f) {
   const palabra = simple(f.palabra || '').replace(/#/g, '').trim();
   if (!cuenta || palabra.length < 3 || !simple(f.patron).includes(palabra)) return null;
   return { contiene: palabra, sentido: f.sentido, contra_cuenta: cuenta, nombre: f.nombre || TIPOS_BANCO[f.categoria].nombre };
+}
+
+/* ------------------------------------------------------------------ conciliación por forma de pago (como la hace un contador)
+   Por mes: lo vendido en cada forma de pago contra lo que llegó al banco por ese canal, contando el depósito en el mes
+   de la venta (tarjeta: 2 días hábiles después; Clave y Yappy: 1). Lo que no llega exacto depósito por depósito (el banco
+   corta el lote a otra hora) se compensa en el mes; así se ve si de verdad falta dinero. */
+export const FORMAS_CONCILIAR = [
+  ['tarjeta', 'Tarjeta (crédito)'], ['clave', 'Clave (débito)'], ['yappy', 'Yappy'], ['plataforma', 'PedidosYa y otras plataformas'], ['vales', 'Vales (Pluxee)'], ['efectivo', 'Efectivo'],
+];
+/** De qué forma de conciliar es una venta (o null si no pasa por el banco por un canal propio). */
+export function formaConciliar(v, hayClave = true) {
+  if (plataformaDe(v)) return VALES.some(([n]) => n === plataformaDe(v)) ? 'vales' : 'plataforma';
+  const s = subcanalVenta(v);
+  if (s === 'clave') return hayClave ? 'clave' : 'tarjeta';
+  if (s === 'tarjeta' || s === 'yappy' || s === 'efectivo') return s;
+  return null;
+}
+/** El día de la venta que corresponde a un depósito (restando los días hábiles de espera de su canal). */
+export function diaDeVenta(fecha, canal) {
+  let n = LAG_CANAL[canal] ?? 0, x = Date.parse(fecha + 'T12:00Z');
+  while (n > 0) { x -= 864e5; if (new Date(x).getUTCDay() !== 0) n--; }
+  return new Date(x).toISOString().slice(0, 10);
+}
+/** { mes: { forma: { vendido, llego, diferencia, pct } } } de ventas y movimientos (los depósitos en el mes de su venta). */
+/** Hasta qué día ya debió llegar al banco una venta de ese día (por los días hábiles de su canal; plataformas y vales ~2 semanas). */
+const ESPERA_FORMA = { tarjeta: 2, clave: 1, yappy: 1, efectivo: 3, plataforma: 12, vales: 12 };
+function llegaria(fecha, forma) {
+  let n = ESPERA_FORMA[forma] ?? 0, x = Date.parse(fecha + 'T12:00Z');
+  while (n > 0) { x += 864e5; if (new Date(x).getUTCDay() !== 0) n--; }
+  return new Date(x).toISOString().slice(0, 10);
+}
+export function conciliacionPorForma(ventas, movimientos, { hayClave = true } = {}) {
+  const R = {}, de = (m, f) => ((R[m] ??= {})[f] ??= { vendido: 0, llego: 0 });
+  // solo cuenta lo vendido cuyo dinero ya debía estar en el extracto (hasta su último movimiento)
+  const hasta = movimientos.reduce((a, m) => m.fecha > a ? m.fecha : a, '');
+  for (const v of ventas) { const f = formaConciliar(v, hayClave); if (f && v.monto > 0 && (!hasta || llegaria(v.fecha, f) <= hasta)) de(v.fecha.slice(0, 7), f).vendido += v.monto; }
+  Object.defineProperty(R, 'hasta', { value: hasta, enumerable: false });
+  for (const m of movimientos) {
+    if (!(m.monto > 0)) continue;
+    const c = canalDe(m.descripcion);
+    if (!['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'efectivo'].includes(c)) continue;
+    de(diaDeVenta(m.fecha, c).slice(0, 7), c).llego += m.monto;
+  }
+  for (const x of Object.values(R)) for (const r of Object.values(x)) { r.vendido = c2(r.vendido); r.llego = c2(r.llego); r.diferencia = c2(r.llego - r.vendido); r.pct = r.vendido ? Math.round(r.llego / r.vendido * 1000) / 10 : null; }
+  return R;
 }

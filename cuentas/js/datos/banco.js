@@ -1,0 +1,152 @@
+// Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL } from '../banco.js?v=9';
+import { cobraItbms } from './ajustes.js?v=1';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, memo, nid, sb, uuid } from './base.js?v=1';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=1';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1';
+import { aplicarReglas } from './conciliacion.js?v=1';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1';
+import { facturaDe, notas } from './notas.js?v=1';
+import { cobro } from './plan.js?v=1';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=1';
+// ------------------------------------------------------------------ banco
+export const banco = () => D?.banco ?? [];
+export function agregarMovimientos(lista, cuentaId = null) {
+  const clave = m => `${m.cuenta_id || ''}|${m.fecha}|${centavos(m.monto)}|${String(m.descripcion).trim().toLowerCase()}`;
+  // cuántas veces ya estaba cada movimiento: dos «ACH 0.50» iguales el mismo día son dos cargos de verdad
+  const ya = new Map(); for (const m of banco()) ya.set(clave(m), (ya.get(clave(m)) ?? 0) + 1);
+  const nuevos = [];
+  for (const m of lista) {
+    const x = { fecha: m.fecha, descripcion: String(m.descripcion ?? '').trim().slice(0, 160), monto: centavos(m.monto), referencia: String(m.referencia ?? '').trim().slice(0, 60), cuenta_id: cuentaId };
+    if (!FECHA.test(x.fecha) || !x.monto || mesCerrado(x.fecha)) continue;
+    const k = clave(x), n = ya.get(k) ?? 0; if (n) { ya.set(k, n - 1); continue; }
+    nuevos.push({ id: uuid(), ...x, cuadra_tipo: null, cuadra_id: null });
+  }
+  if (nuevos.length) { D.banco.push(...nuevos); enSupabase(sb?.from('movimientos_banco').insert(nuevos.map(m => ({ ...m, negocio_id: nid() })))); anotar('movimientos_banco', '', 'crear', null, { movimientos: nuevos.length }); guardar(); }
+  return { nuevos: nuevos.length, repetidos: lista.length - nuevos.length };
+}
+export function borrarMovimiento(mid) {
+  if (mesCerrado(banco().find(x => x.id === mid)?.fecha)) return false;
+  const m = banco().find(x => x.id === mid);
+  D.banco = banco().filter(x => x.id !== mid);
+  if (m) anotar('movimientos_banco', mid, 'borrar', m, null);
+  enSupabase(sb?.from('movimientos_banco').delete().eq('id', mid)); guardar();
+}
+export function cuadrar(mid, tipo, refId = null) {
+  const m = banco().find(x => x.id === mid); if (!m || mesCerrado(m.fecha)) return;
+  if (tipo === 'pagar') {   // pagar una factura a crédito con este movimiento
+    const r = registrarPago({ gasto_id: refId, fecha: m.fecha, monto: -m.monto, forma: 'transferencia', nota: m.descripcion, sinCuadrar: true });
+    if (r.error) { alFallar(r.error); return; }
+    tipo = 'pago'; refId = r.pago.id;
+  }
+  if (tipo === 'cobrar') {   // cobrar una venta a crédito con este movimiento
+    const r = registrarCobro({ venta_id: refId, fecha: m.fecha, monto: m.monto, forma: 'transferencia', nota: m.descripcion, sinCuadrar: true });
+    if (r.error) { alFallar(r.error); return; }
+    tipo = 'cobranza'; refId = r.cobranza.id;
+  }
+  const antes = { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id };
+  m.cuadra_tipo = ['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota', 'otro'].includes(tipo) ? tipo : null;
+  m.cuadra_id = m.cuadra_tipo && m.cuadra_tipo !== 'otro' ? refId : null;
+  m.contra_cuenta = null; m.partes = null;
+  const dif = diferencia(antes, { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id }); if (dif) anotar('movimientos_banco', mid, 'cambiar', { ...dif.antes, descripcion: m.descripcion }, dif.despues);
+  enSupabase(sb?.from('movimientos_banco').update({ cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: null, partes: null }).eq('id', mid)); guardar();
+}
+const diasEntre = (a, b) => Math.abs(new Date(a + 'T00:00') - new Date(b + 'T00:00')) / DIA;
+/** Lo que Enlaza Cuentas aprendió de lo ya cuadrado: qué sucursal es cada número de comercio y cuánto cobra cada plataforma. */
+export function aprendido() {
+  return memo('aprendido', () => {
+    const porId = new Map(ventas().map(v => [v.id, v])), cuadrados = [], plataformas = [];
+    for (const m of banco()) {
+      const ids = [...(m.cuadra_tipo === 'venta' && m.cuadra_id ? [m.cuadra_id] : []), ...(m.partes ?? []).filter(p => p.tipo === 'venta' && p.id).map(p => p.id)];
+      const vs = ids.map(i => porId.get(i)).filter(Boolean);
+      if (!vs.length) continue;
+      cuadrados.push({ descripcion: m.descripcion, sucursales: vs.map(v => v.sucursal) });
+      const pl = plataformaDe(vs[0]), total = vs.reduce((x, v) => x + v.monto, 0);
+      if (pl && total > 0) plataformas.push({ plataforma: pl, pct: (total - m.monto) / total * 100 });
+    }
+    return { comercios: comerciosAprendidos(cuadrados), tasas: tasasAprendidas(plataformas) };
+  });
+}
+/** Si ya se sabe de qué sucursal es el comercio del depósito, solo ventas de esa sucursal (tarjeta y Clave). */
+function delComercio(m, v, comercios = aprendido().comercios) { if (!['tarjeta', 'clave'].includes(canalDelMovimiento(m.descripcion))) return true; const s = comercios[comercioDe(m.descripcion)]; return !s || v.sucursal === s; }
+/** ¿El negocio registra la Clave (débito) aparte de la tarjeta? (entonces llegan en depósitos distintos) */
+export const hayClave = () => memo('hay-clave', () => ventas().some(v => subcanalVenta(v) === 'clave'));
+/** Qué tan lejos está una venta de cuándo debería llegar al banco: días hábiles de diferencia con la espera de su canal
+    (tarjeta 2, Clave y Yappy 1); una venta posterior al depósito no puede estar en él. */
+function lejania(m, v) {
+  const canal = canalDelMovimiento(m.descripcion), lag = LAG_CANAL[canal];
+  if (lag === undefined) return diasEntre(v.fecha, m.fecha);
+  if (v.fecha > m.fecha) return Infinity;
+  return Math.abs(diasHabiles(v.fecha, m.fecha) - lag);
+}
+/** Lo que no cambia de un movimiento a otro al buscar candidatos: lo ya usado y las listas por monto (una vez por versión). */
+function contextoCandidatos() {
+  return memo('ctx-candidatos', () => {
+    const usados = new Set(banco().flatMap(x => [...(x.cuadra_id ? [`${x.cuadra_tipo}:${x.cuadra_id}`] : []), ...(x.partes ?? []).filter(p => p.id).map(p => `${p.tipo}:${p.id}`)]));
+    const porMonto = (l, monto) => { const M = new Map(); for (const x of l) { const k = Math.round(Math.abs(monto(x)) * 100); (M.get(k) ?? M.set(k, []).get(k)).push(x); } return M; };
+    return { usados, ventas: porMonto(ventas(), v => v.monto), gastos: porMonto(gastos(), g => g.monto), cobrar: porMonto(porCobrar(), x => x.saldo), pagar: porMonto(porPagar(), x => x.saldo),
+      notas: porMonto(notas(), n => n.monto), cobranzas: porMonto(cobranzas(), c => c.monto), pagos: porMonto(pagos(), p => p.monto), cobros: porMonto(cobrosCanales(), c => c.monto) };
+  });
+}
+/** Con qué puede cuadrar: ventas y cobros (si entró) o gastos (si salió) del mismo monto; los de fecha más cercana primero. */
+export function candidatos(m, ctx = contextoCandidatos()) {
+  const { usados } = ctx, k = Math.round(Math.abs(m.monto) * 100), de = M => M.get(k) ?? [];
+  const libre = clave => !usados.has(clave) || false;
+  const lista = m.monto > 0
+    // lo cobrado o pagado en efectivo no pasa por el banco (un depósito de efectivo se clasifica: caja → banco)
+    ? [...de(ctx.cobrar).filter(x => libre(`cobrar:${x.venta.id}`)).map(x => ({ tipo: 'cobrar', id: x.venta.id, desde: x.venta.fecha, fecha: x.vence, texto: `Cobro a ${x.venta.cliente} (venta del ${x.venta.fecha})` })),
+       ...de(ctx.notas).filter(n => n.tipo === 'compra' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución de ${facturaDe(n)?.proveedor || 'proveedor'} (nota de crédito)` })),
+       ...de(ctx.cobranzas).filter(c => c.forma !== 'efectivo' && libre(`cobranza:${c.id}`)).map(c => ({ tipo: 'cobranza', id: c.id, fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}` })),
+       ...de(ctx.ventas).filter(v => libre(`venta:${v.id}`) && ventaDelCanal(m, v, { hayClave: ctx.hayClave ?? hayClave() }) && delComercio(m, v, ctx.comercios)).map(v => ({ tipo: 'venta', id: v.id, fecha: v.fecha, dias: lejania(m, v), texto: `Venta · ${v.sucursal || v.cliente || v.concepto}` })).filter(c => c.dias !== Infinity),
+       ...de(ctx.cobros).filter(c => libre(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el.slice(0, 10), texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
+    : [...de(ctx.gastos).filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && libre(`gasto:${g.id}`)).map(g => ({ tipo: 'gasto', id: g.id, fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}` })),
+       // facturas a crédito: el movimiento es su pago (se registra al elegirlo) o un pago ya registrado sin cuadrar
+       ...de(ctx.pagar).filter(x => libre(`pagar:${x.gasto.id}`)).map(x => ({ tipo: 'pagar', id: x.gasto.id, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),
+       ...de(ctx.notas).filter(n => n.tipo === 'venta' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución a ${facturaDe(n)?.cliente || 'cliente'} (nota de crédito)` })),
+       ...de(ctx.pagos).filter(p => p.forma !== 'efectivo' && libre(`pago:${p.id}`)).map(p => ({ tipo: 'pago', id: p.id, fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}` }))];
+  // una factura a crédito se puede pagar o cobrar en cualquier día entre su fecha y su vencimiento
+  return lista.map(c => ({ ...c, dias: c.dias ?? (c.desde && m.fecha >= c.desde && m.fecha <= c.fecha ? 0 : diasEntre(c.fecha, m.fecha)) })).sort((a, b) => a.dias - b.dias);
+}
+export function textoCuadre(m) {
+  if (m.cuadra_tipo === 'otro') return 'Otro';
+  if (m.cuadra_tipo === 'venta') { const v = ventas().find(x => x.id === m.cuadra_id); return v ? `Venta · ${v.sucursal || v.cliente || v.concepto}` : 'Venta'; }
+  if (m.cuadra_tipo === 'cobro') { const c = cobrosCanales().find(x => x.id === m.cuadra_id); return c ? `Cobro · ${c.cliente}` : 'Cobro'; }
+  if (m.cuadra_tipo === 'gasto') { const g = gastos().find(x => x.id === m.cuadra_id); return g ? `Gasto · ${g.proveedor || g.concepto}` : 'Gasto'; }
+  if (m.cuadra_tipo === 'nota') { const n = (D.notas ?? []).find(x => x.id === m.cuadra_id), f = n && facturaDe(n); return f ? `Nota de crédito · ${n.tipo === 'venta' ? f.cliente : f.proveedor}` : 'Nota de crédito'; }
+  if (m.cuadra_tipo === 'cobranza') { const c = (D.cobranzas ?? []).find(x => x.id === m.cuadra_id), v = c && (D.ventas ?? []).find(x => x.id === c.venta_id); return v ? `Cobro a ${v.cliente}` : 'Cobro a cliente'; }
+  if (m.cuadra_tipo === 'pago') { const p = (D.pagos ?? []).find(x => x.id === m.cuadra_id), g = p && (D.gastos ?? []).find(x => x.id === p.gasto_id); return g ? `Pago a ${g.proveedor}` : 'Pago a proveedor'; }
+  return 'Sin cuadrar';
+}
+/** Cuadra solos los movimientos con un candidato claro: mismo monto al centavo, de su canal y sucursal, y a su tiempo
+    (tarjeta 2 días hábiles, Clave y Yappy 1, con hasta 2 de diferencia; lo demás hasta 7 días). Devuelve cuántos. */
+export function cuadrarSolos() {
+  let n = 0;
+  // se calcula una vez; lo que se va usando (y qué sucursal es cada comercio) se anota aquí mismo, sin recalcular todo en cada cuadre
+  const ctx = { ...contextoCandidatos(), hayClave: hayClave(), comercios: { ...aprendido().comercios } };
+  ctx.usados = new Set(ctx.usados);
+  const porId = new Map(ventas().map(v => [v.id, v])), visto = new Map(Object.entries(ctx.comercios));
+  for (const m of banco().filter(x => !x.cuadra_tipo).sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+    const canal = canalDelMovimiento(m.descripcion), conLag = LAG_CANAL[canal] !== undefined;
+    const c = candidatos(m, ctx).filter(x => x.dias <= (conLag && x.tipo === 'venta' ? 2 : 7));
+    if (c.length && (c.length === 1 || c[0].dias < c[1].dias)) {
+      cuadrar(m.id, c[0].tipo, c[0].id); ctx.usados.add(`${c[0].tipo}:${c[0].id}`); n++;
+      // aprende la sucursal del comercio (si siempre es la misma)
+      const k = comercioDe(m.descripcion), suc = c[0].tipo === 'venta' ? porId.get(c[0].id)?.sucursal : '';
+      if (k && suc && (canal === 'tarjeta' || canal === 'clave')) { const ya = visto.get(k); visto.set(k, ya === undefined || ya === suc ? suc : null); ctx.comercios = Object.fromEntries([...visto].filter(([, x]) => x)); }
+    }
+  }
+  return n + aplicarReglas();   // lo que queda, por las reglas del negocio
+}
+/** Un movimiento que salió del banco sin factura cargada → gasto, y quedan cuadrados. */
+export function gastoDesdeMovimiento(mid) {
+  const m = banco().find(x => x.id === mid); if (!m || m.monto >= 0) return null;
+  const comision = /comisi|cargo|manejo|intereses/i.test(m.descripcion);
+  const [g] = agregarGastos([{ fecha: m.fecha, proveedor: m.descripcion, concepto: comision ? 'Cargo del banco' : '', categoria: comision ? 'Comisiones y bancos' : 'Otros', monto: -m.monto, forma: 'transferencia' }]);
+  if (g) cuadrar(mid, 'gasto', g.id); return g;
+}
+/** Un depósito sin venta registrada (p. ej. efectivo del día) → venta, y quedan cuadrados. */
+export function ventaDesdeMovimiento(mid) {
+  const m = banco().find(x => x.id === mid); if (!m || m.monto <= 0) return null;
+  const [v] = agregarVentas([{ fecha: m.fecha, cliente: '', concepto: m.descripcion, monto: m.monto, itbms: cobraItbms() ? m.monto * ITBMS / (1 + ITBMS) : 0, forma: /efectivo/i.test(m.descripcion) ? 'transferencia' : 'transferencia' }]);
+  if (v) cuadrar(mid, 'venta', v.id); return v;
+}

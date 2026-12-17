@@ -1,0 +1,113 @@
+// Enlaza Cuentas — datos: parte «libros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=10';
+import { ajustesInventario } from '../inventario.js?v=1';
+import { asientoPlanilla } from '../planilla.js?v=3';
+import { cobraItbms, mes } from './ajustes.js?v=1';
+import { banco, cuadrar } from './banco.js?v=1';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=1';
+import { ITBMS, anotar, marcarAnulado } from './catalogo.js?v=1';
+import { ejercicios, recurrentes } from './cierre.js?v=1';
+import { cobranzas } from './clientes.js?v=1';
+import { cuadradosConBanco, cuentaContableDe, cuentasBancarias } from './conciliacion.js?v=1';
+import { activos, compras43, itbms430 } from './impuestos.js?v=1';
+import { cuentaDeCategoria } from './inicio.js?v=1';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=1';
+import { cierres, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1';
+import { facturaDe, notas } from './notas.js?v=1';
+import { planillas } from './planilla.js?v=1';
+import { fijos, pagos } from './proveedores.js?v=1';
+// ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
+export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
+/** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
+/** El catálogo completo: el base, las cuentas bancarias y las cuentas que agregó el contador. */
+export function catalogo() { refrescarCuentas(); return catalogoCompleto(); }
+function refrescarCuentas() {
+  cuentasPropias([...cuentasBancarias().map(c => [c.cuenta_contable, `Banco · ${c.nombre}`, 'activo']), ...(D?.cuentasContables ?? []).filter(c => c.activa !== false).map(c => [c.codigo, c.nombre, c.tipo])]);
+}
+export function libro() { return memo('libro', libroSinMemo); }
+function libroSinMemo() {
+  refrescarCuentas();
+  return numerar(calcularAsientos({
+    ventas: ventas(), gastos: gastos(), manuales: asientosManuales(),
+    banco: banco().filter(m => m.cuadra_tipo === 'varios' || (m.cuadra_tipo === 'otro' && m.contra_cuenta)).map(m => ({ id: m.id, fecha: m.fecha, descripcion: m.descripcion, monto: m.monto, cuenta: cuentaContableDe(m), contra: m.contra_cuenta, partes: m.partes })),
+    cuentaPorRef: cuadradosConBanco(), activos: activos(), hasta: hoyPanama(), recurrentes: D?.recurrentes ?? [], ejercicios: ejercicios(),
+    otros: [...planillas().filter(p => p.estado === 'aprobada').map(asientoPlanilla), ...ajustesInventario(conteos(), inventarioInicial()).asientos], cuentaCategoria: new Map((D?.categorias ?? []).filter(c => c.activa !== false).map(c => [c.nombre, c.cuenta])),
+    notas: notas().map(n => { const f = facturaDe(n); return { ...n, nombre: f ? (n.tipo === 'venta' ? f.cliente : f.proveedor) : '', cuentaGasto: n.tipo === 'compra' && f ? cuentaDeCategoria(f.categoria) : '' }; }),
+    cobranzas: cobranzas().map(c => { const v = (D.ventas ?? []).find(x => x.id === c.venta_id); return { ...c, cliente: v?.cliente || '', factura: v ? `venta del ${v.fecha}` : '' }; }),
+    pagos: pagos().map(p => { const g = (D.gastos ?? []).find(x => x.id === p.gasto_id); return { ...p, proveedor: g?.proveedor || '', factura: g ? `factura del ${g.fecha}` : '' }; }),
+    cobros: cobrosCanales().map(c => ({ id: c.id, fecha: c.pagado_el.slice(0, 10), cliente: c.cliente, referencia: `#${String(c.numero ?? '').padStart(4, '0')}`, monto: c.monto, itbms: cobraItbms() ? centavos(c.monto * ITBMS / (1 + ITBMS)) : 0 })),
+  }));
+}
+export function agregarAsiento({ fecha, descripcion, lineas }) {
+  if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const a = { id: uuid(), fecha, descripcion: String(descripcion ?? '').trim().slice(0, 200), lineas: lineas.map(l => ({ cuenta: String(l.cuenta), debe: centavos(l.debe), haber: centavos(l.haber) })).filter(l => l.debe || l.haber) };
+  D.asientos.push(a);
+  enSupabase(sb?.from('asientos').insert({ ...a, negocio_id: nid(), creado_por: usuario?.id ?? null }));
+  anotar('asientos', a.id, 'crear', null, a);
+  guardar(); return { asiento: a };
+}
+export function anularAsiento(aid, motivo) {
+  const r = marcarAnulado(D?.asientos ?? [], 'asientos', aid, motivo); if (!r.error) guardar(); return r;
+}
+export function cerrarMes(m) {
+  if (mesCerrado(m)) return;
+  D.cierres.push(m); anotar('cierres', m, 'cerrar');
+  enSupabase(sb?.from('cierres').insert({ negocio_id: nid(), mes: m, cerrado_por: usuario?.id ?? null })); guardar();
+}
+export function reabrirMes(m) {
+  if (ejercicios().includes(+m.slice(0, 4))) return { error: `El año ${m.slice(0, 4)} está cerrado: reábrelo primero.` };
+  D.cierres = cierres().filter(x => x !== m); anotar('cierres', m, 'reabrir');
+  enSupabase(sb?.from('cierres').delete().eq('negocio_id', nid()).eq('mes', m)); guardar();
+}
+/** Lo que conviene revisar antes de cerrar el mes (lista de cierre). */
+export function listaDeCierre(m) {
+  const R = mes(m);
+  return [
+    { id: 'banco', ok: R.banco.length > 0, texto: 'Subiste el extracto del banco del mes', ayuda: 'Sin extracto no se puede saber si falta algo.' },
+    { id: 'cuadre', ok: R.banco.length > 0 && R.sinCuadrar === 0, texto: 'Todo el banco está cuadrado', ayuda: `${R.sinCuadrar} movimientos sin cuadrar.` },
+    { id: 'gastos', ok: R.gastos.length > 0, texto: 'Hay gastos registrados', ayuda: 'Un mes sin gastos suele ser un mes con facturas sin subir.' },
+    ...(productos().length ? [{ id: 'inventario', ok: conteos().some(c => c.estado === 'aprobado' && c.fecha.startsWith(m)), texto: 'Contaste el inventario del mes', ayuda: 'Sin el conteo, el costo de ventas queda igual a las compras del mes.' }] : []),
+    { id: 'ruc', ok: R.gastos.every(g => g.proveedor_ruc || g.monto < 50), texto: 'Las facturas grandes tienen el RUC del proveedor', ayuda: 'Lo pide el informe de compras de la DGI.' },
+    ...(() => { const F = fijos(m).filter(f => f.estado !== 'llego'); return F.length || fijos(m).length ? [{ id: 'fijos', ok: !F.length, texto: 'Llegaron las facturas fijas del mes', ayuda: `Faltan: ${F.map(f => `${f.proveedor} (${dineroTexto(f.monto)})`).join(', ')}.` }] : []; })(),
+    (() => { const I = itbms430(m); return { id: 'itbms', ok: true, texto: I.aPagar ? `ITBMS del mes: ${dineroTexto(I.aPagar)} por pagar` : `ITBMS del mes: ${dineroTexto(I.saldoSiguiente)} a favor`, ayuda: 'Formulario 430, en o antes del 15 del mes siguiente. Míralo en la pestaña Impuestos.' }; })(),
+    (() => { const F = compras43(m).filter(f => f.falta); return { id: 'compras43', ok: !F.length, texto: 'El informe de compras tiene RUC y número de factura', ayuda: `${plural2(F.length, 'compra')} sin RUC o sin número de factura.` }; })(),
+  ];
+}
+export const plural2 = (n, p) => `${n} ${n === 1 ? p : p + 's'}`;
+// el contador: el dueño lo invita por correo; al entrar con ese correo, queda con acceso solo a Enlaza Cuentas
+export const equipo = () => D?.equipo ?? { invitaciones: [], contadores: [] };
+export async function cargarEquipo() {
+  if (modo !== 'real') return equipo();
+  const [inv, con] = await Promise.all([
+    sb.from('invitaciones_contador').select('*').eq('negocio_id', nid()).order('creado'),
+    sb.from('contadores').select('user_id, correo, desde, rol').eq('negocio_id', nid()),
+  ]);
+  D.equipo = { invitaciones: inv.error ? [] : inv.data, contadores: con.error ? [] : con.data };
+  return D.equipo;
+}
+export async function cambiarRol(userId, nuevo) {
+  if (!ROLES.some(([r]) => r === nuevo)) return false;
+  if (modo === 'real') { const { error } = await sb.from('contadores').update({ rol: nuevo }).eq('negocio_id', nid()).eq('user_id', userId); if (error) return false; }
+  const c = equipo().contadores.find(x => x.user_id === userId); if (c) c.rol = nuevo;
+  anotar('contadores', userId, 'cambiar', null, { rol: nuevo, correo: c?.correo ?? '' }); guardar(); return true;
+}
+export async function invitarContador(correo, rolNuevo = 'contador') {
+  if (!ROLES.some(([r]) => r === rolNuevo)) rolNuevo = 'contador';
+  correo = String(correo ?? '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { error: 'Escribe un correo válido.' };
+  if (equipo().invitaciones.some(i => i.correo === correo)) return { error: 'Ya invitaste a ese correo.' };
+  const x = { id: uuid(), correo, rol: rolNuevo, creado: new Date().toISOString(), aceptada_el: null };
+  if (modo === 'real') {
+    const { error } = await sb.from('invitaciones_contador').insert({ id: x.id, negocio_id: nid(), correo, ...(rolNuevo !== 'contador' ? { rol: rolNuevo } : {}) });
+    if (error) return { error: 'No se pudo enviar la invitación. Inténtalo otra vez.' };
+  }
+  D.equipo.invitaciones.push(x); guardar(); return { invitacion: x };
+}
+export async function quitarInvitacion(id) {
+  if (modo === 'real') { const { error } = await sb.from('invitaciones_contador').delete().eq('id', id); if (error) return false; }
+  D.equipo.invitaciones = equipo().invitaciones.filter(x => x.id !== id); guardar(); return true;
+}
+export async function quitarContador(userId) {
+  if (modo === 'real') { const { error } = await sb.from('contadores').delete().eq('negocio_id', nid()).eq('user_id', userId); if (error) return false; }
+  D.equipo.contadores = equipo().contadores.filter(x => x.user_id !== userId); guardar(); return true;
+}

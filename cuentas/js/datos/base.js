@@ -1,0 +1,577 @@
+// Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { claveCliente } from '../clientes.js?v=3';
+import { SUPABASE } from '../config.js?v=1';
+import { claveFijo } from '../fijos.js?v=3';
+import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=3';
+import { revisar } from '../revision.js?v=2';
+import { integraciones, mes } from './ajustes.js?v=1';
+import { banco } from './banco.js?v=1';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=1';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=1';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=1';
+import { clientes, cobranzas } from './clientes.js?v=1';
+import { extractosDemo, reglas } from './conciliacion.js?v=1';
+import { activos, cuentasContables } from './impuestos.js?v=1';
+import { categorias } from './inicio.js?v=1';
+import { contar, conteos, productos } from './inventario.js?v=1';
+import { equipo } from './libros.js?v=1';
+import { llegadasDemo } from './llego.js?v=1';
+import { cierres, gastos, ventas } from './movimientos.js?v=1';
+import { notas } from './notas.js?v=1';
+import { empleados, planillas } from './planilla.js?v=1';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=1';
+/* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
+
+   Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
+   con el mismo correo y ve su negocio. Los cobros pagados del sistema de canales (tabla cobros) cuentan como ventas.
+
+   Modo demostración: datos de ejemplo en el navegador (localStorage). Modo real: tablas ventas, gastos,
+   movimientos_banco e integraciones (supabase/migraciones/001-cuadre.sql). */
+
+const CLAVE = 'enlaza-cuadre-demo-v20';
+const SESION_DEMO = 'enlaza-cuadre-sesion';
+export const DIA = 864e5;
+const hace = d => new Date(Date.now() - d * DIA).toISOString();
+export const dia = d => new Date(Date.now() - d * DIA).toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
+const mesAtras = k => { const f = new Date(hoyPanama() + 'T12:00Z'); f.setUTCDate(1); f.setUTCMonth(f.getUTCMonth() - k); return f.toISOString().slice(0, 7); };
+export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 12));
+// la fecha de hoy en Panamá (pedirla al sistema es lento: se guarda un minuto)
+let hoyGuardado = { t: 0, v: '' };
+export const hoyPanama = () => { const t = Date.now(); if (t - hoyGuardado.t > 60000) hoyGuardado = { t, v: new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) }; return hoyGuardado.v; };
+
+export let D = null, modo = 'demo', sb = null, usuario = null, alFallar = () => {};
+export const enModoReal = () => modo === 'real';
+export const hayConexion = () => !!(SUPABASE.url && SUPABASE.anonKey);
+export const correoUsuario = () => usuario?.email ?? '';
+export const negocio = () => D?.negocio ?? { nombre: '' };
+export function cuandoFalle(fn) { alFallar = fn; }
+export let version = 0;
+const memoria = new Map();
+/** Un cálculo caro (el libro, los saldos…) se hace una vez por versión de los datos, no en cada pantalla. */
+export function memo(clave, fn) {
+  const k = `${clave}|${version}|${hoyPanama()}`;
+  if (!memoria.has(k)) { if (memoria.size > 200) memoria.clear(); memoria.set(k, fn()); }
+  return memoria.get(k);
+}
+const cambio = () => { version++; };
+export const guardar = () => { cambio(); if (modo !== 'demo' || D?.__local) return; try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (_) { /* sin almacenamiento */ } };
+/** Guarda en Supabase sin hacer esperar a la pantalla; si falla, avisa. */
+const pendientes = new Set();
+let fallidos = 0, alGuardar = () => {};
+/** Cómo va el guardado: { guardando, fallidos }. La pantalla lo muestra y ofrece recargar si algo no se guardó. */
+export const estadoGuardado = () => ({ guardando: pendientes.size, fallidos });
+export function cuandoGuarde(fn) { alGuardar = fn; }
+export function enSupabase(p) {
+  cambio();
+  if (!p || modo !== 'real') return;
+  const fallo = e => { console.error('[cuadre]', e); fallidos++; alFallar(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin internet: el último cambio no se guardó.' : 'No se pudo guardar el último cambio.'); };
+  const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error); }).catch(fallo).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
+  pendientes.add(t); alGuardar(estadoGuardado());
+}
+/** Vuelve a cargar todo desde la base (después de un error de guardado, para ver lo que de verdad quedó). */
+export async function recargar() {
+  if (modo !== 'real') return true;
+  await guardadoListo(); fallidos = 0;
+  const r = await cargarReal(); alGuardar(estadoGuardado()); return r === true;
+}
+/** Espera a que terminen los guardados en curso (antes de salir, y en las pruebas). */
+export async function guardadoListo() { while (pendientes.size) await Promise.all([...pendientes]); }
+/** Solo para las pruebas (supabase/pruebas/app-real.test.ts): conecta un cliente de prueba y carga el negocio. */
+export async function _conectarPrueba(cliente, user) { sb = cliente; usuario = user; D = null; return cargarReal(); }
+export const nid = () => D.negocio.id;
+export const num = v => Number(v ?? 0);
+export const centavos = n => { n = Number(n); return Number.isFinite(n) ? Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100 : 0; };
+export const dineroTexto = n => (n < 0 ? '−' : '') + '$' + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ------------------------------------------------------------------ sesión (igual que en el resto de Enlaza)
+export async function cliente() {
+  if (sb) return sb;
+  // supabase-js 2.45.4 guardado en vendor/ (no se carga de otro sitio): define window.supabase
+  if (!globalThis.supabase?.createClient) await new Promise((ok, mal) => { const t = document.createElement('script'); t.src = 'vendor/supabase/supabase.js?v=2.45.4'; t.onload = ok; t.onerror = () => mal(new Error('sin-cdn')); document.head.append(t); });
+  const { createClient } = globalThis.supabase;
+  sb = createClient(SUPABASE.url, SUPABASE.anonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+  return sb;
+}
+const marcaDemo = () => { try { return localStorage.getItem(SESION_DEMO) === '1'; } catch (_) { return false; } };
+const ponerMarcaDemo = si => { try { if (si) localStorage.setItem(SESION_DEMO, '1'); else localStorage.removeItem(SESION_DEMO); } catch (_) {} };
+export let errorDelEnlace = '';
+
+/** 'demo' | 'real' | 'sin-negocio' | 'fuera' | 'sin-cdn' | 'error' */
+export async function iniciar() {
+  // solo en esta computadora (localhost): ?datos=archivo.json abre la app con esos datos, sin guardarlos (para probar con un respaldo)
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('datos');
+  if (local) { const ok = await cargarLocal(local); if (ok) return 'demo'; }
+  if (location.hash === '#demo') { ponerMarcaDemo(true); history.replaceState(null, '', location.pathname + '#/resumen'); }
+  const url = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  if (url.get('error') || url.get('error_code')) { errorDelEnlace = 'No se pudo entrar con ese enlace. Inténtalo otra vez.'; history.replaceState(null, '', location.pathname); }
+  const vieneDeVuelta = location.hash.includes('access_token=');
+  if (vieneDeVuelta) ponerMarcaDemo(false);
+  if (marcaDemo()) { cargarDemo(); return 'demo'; }
+  if (!hayConexion()) return 'fuera';
+  let s; try { s = await cliente(); } catch (e) { console.error('[cuadre] sin Supabase', e); return 'sin-cdn'; }
+  const { data: { session } } = await s.auth.getSession();
+  if (vieneDeVuelta) history.replaceState(null, '', location.pathname);
+  if (!session) return 'fuera';
+  usuario = session.user;
+  const r = await despuesDeEntrar();
+  return r === 'codigo' ? 'codigo' : r === 'error' ? 'error' : r ? 'real' : 'sin-negocio';
+}
+// ------------------------------------------------------------------ verificación en dos pasos (app de códigos)
+// Si la persona la activó, después de la contraseña (o de Google) se pide el código de 6 números de su app.
+// La base lo exige también (migración 006: sin el código no ve nada), así que no depende solo de esta pantalla.
+export async function faltaSegundoPaso() {
+  if (!sb) return false;
+  const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  return data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2';
+}
+async function despuesDeEntrar() { return (await faltaSegundoPaso()) ? 'codigo' : cargarReal(); }
+export async function verificarSegundoPaso(codigo) {
+  const code = String(codigo ?? '').replace(/\D/g, '');
+  if (code.length !== 6) return { error: 'El código tiene 6 números.' };
+  const { data } = await sb.auth.mfa.listFactors();
+  const factor = data?.totp?.find(f => f.status === 'verified');
+  if (!factor) return { error: 'No encontramos tu verificación en dos pasos.' };
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { error: error.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'Ese código no es correcto. Mira tu app otra vez.' };
+  const r = await cargarReal(); return r === 'error' ? { error: 'No se pudo cargar tu negocio.' } : { estado: r ? 'real' : 'sin-negocio' };
+}
+/** Las apps de códigos ya activadas en esta cuenta. */
+export async function dosPasos() {
+  if (modo !== 'real') return [];
+  const { data } = await sb.auth.mfa.listFactors();
+  return (data?.totp ?? []).filter(f => f.status === 'verified');
+}
+/** Empieza a activar: devuelve el código QR para escanear con la app (Google Authenticator, Microsoft Authenticator…). */
+export async function empezarDosPasos() {
+  if (modo !== 'real') return { error: 'Con tu cuenta puedes activarla. En la demostración no.' };
+  const { data: hay } = await sb.auth.mfa.listFactors();
+  for (const f of (hay?.all ?? []).filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });   // intentos a medias
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Enlaza Cuentas ${new Date().toISOString().slice(0, 16)}` });
+  if (error) return { error: 'No se pudo empezar. Inténtalo otra vez.' };
+  return { id: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
+}
+export async function confirmarDosPasos(id, codigo) {
+  const code = String(codigo ?? '').replace(/\D/g, '');
+  if (code.length !== 6) return 'El código tiene 6 números.';
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: id, code });
+  return error ? 'Ese código no es correcto. Mira la app otra vez.' : null;
+}
+export async function quitarDosPasos(id) {
+  const { error } = await sb.auth.mfa.unenroll({ factorId: id });
+  return error ? 'Para quitarla, sal y vuelve a entrar con tu código.' : null;
+}
+export async function entrarDemo() { ponerMarcaDemo(true); cargarDemo(); }
+const MUCHOS = 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.';
+export async function entrarConClave(correo, clave) {
+  const s = await cliente();
+  const { data, error } = await s.auth.signInWithPassword({ email: correo, password: clave });
+  if (error || !data.session) return { error: error?.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'Correo o contraseña incorrectos.' };
+  ponerMarcaDemo(false); usuario = data.session.user;
+  const r = await despuesDeEntrar(); if (r === 'codigo') return { estado: 'codigo' };
+  return r === 'error' ? { error: 'No se pudo cargar tu negocio. Revisa tu conexión.' } : { estado: r ? 'real' : 'sin-negocio' };
+}
+export async function enviarCodigo(correo) {
+  const s = await cliente();
+  const { error } = await s.auth.signInWithOtp({ email: correo });
+  return error ? (error.status === 429 ? MUCHOS : 'No se pudo enviar el código. Revisa el correo.') : null;
+}
+export const LARGO_CODIGO = 8;
+export async function verificarCodigo(correo, codigo, tipo) {
+  const token = String(codigo ?? '').replace(/\D/g, '');
+  if (token.length !== LARGO_CODIGO) return { error: `El código tiene ${LARGO_CODIGO} números.` };
+  const s = await cliente();
+  const { data, error } = await s.auth.verifyOtp({ email: correo, token, type: tipo });
+  if (error || !data?.session) return { error: error?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'Ese código no es correcto o ya venció.' };
+  ponerMarcaDemo(false); usuario = data.session.user;
+  const r = await despuesDeEntrar(); if (r === 'codigo') return { estado: 'codigo' };
+  if (r === 'error') return { error: 'No se pudo cargar tu negocio. Revisa tu conexión.' };
+  if (r) return { estado: 'real' };
+  const meta = usuario.user_metadata || {};
+  if (meta.negocio) return (await crearNegocio(meta.negocio, meta.dueno || '')) ? { estado: 'sin-negocio' } : { estado: 'real' };
+  return { estado: 'sin-negocio' };
+}
+export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
+  const s = await cliente();
+  const { data, error } = await s.auth.signUp({ email: correo, password: clave, options: { data: { negocio: nombre, dueno } } });
+  if (error) {
+    const m = String(error.message || '');
+    if (/already registered|already exists/i.test(m)) return { error: 'Ya hay una cuenta de Enlaza con ese correo. Entra con tu contraseña.' };
+    if (/password/i.test(m)) return { error: 'La contraseña debe tener al menos 8 caracteres.' };
+    return { error: error.status === 429 ? 'Demasiados intentos seguidos. Espera unos minutos.' : 'No se pudo crear la cuenta.' };
+  }
+  if (!data.session) return { confirmar: true };
+  ponerMarcaDemo(false); usuario = data.session.user;
+  const e = await crearNegocio(nombre, dueno); return e ? { error: e } : { estado: 'real' };
+}
+export async function olvideClave(correo) {
+  const s = await cliente();
+  const { error } = await s.auth.resetPasswordForEmail(correo);
+  return error ? (error.status === 429 ? MUCHOS : 'No se pudo enviar el correo.') : null;
+}
+export async function ponerClaveNueva(clave) {
+  const { error } = await sb.auth.updateUser({ password: clave });
+  return error ? 'La contraseña debe tener al menos 8 caracteres.' : null;
+}
+let googleActivo = null;
+export async function googleDisponible() {
+  if (!hayConexion()) return false;
+  googleActivo ??= fetch(`${SUPABASE.url}/auth/v1/settings`, { headers: { apikey: SUPABASE.anonKey } }).then(r => r.json()).then(d => d?.external?.google === true).catch(() => false);
+  return googleActivo;
+}
+export async function entrarConGoogle() {
+  const s = await cliente();
+  ponerMarcaDemo(false);
+  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  return error ? 'No se pudo abrir Google. Inténtalo otra vez.' : null;
+}
+export async function crearNegocio(nombre, dueno) {
+  nombre = String(nombre ?? '').trim(); if (!nombre) return 'Escribe el nombre de tu negocio.';
+  const { error } = await sb.rpc('crear_negocio', { p_nombre: nombre, p_dueno: String(dueno ?? '').trim() });
+  if (error) return error.message || 'No se pudo crear el negocio.';
+  return (await cargarReal()) === true ? null : 'No se pudo cargar el negocio.';
+}
+export async function salir() {
+  ponerMarcaDemo(false);
+  try { if (canal) await sb.removeChannel(canal); canal = null; if (sb) await sb.auth.signOut(); } catch (e) { console.error('[cuadre] salir', e); }
+  usuario = null; D = null; modo = 'demo'; cambio();
+}
+
+// ------------------------------------------------------------------ carga
+/** Trae una tabla entera de a 1.000 filas: la primera página sola y, si hay más, de a 4 páginas a la vez (en orden).
+    Con la migración 026 cada página tarda ~0,3 s; sin ella tardaban ~3 s y en paralelo Supabase las cortaba a los 8 s. */
+async function traerTodo(consulta) {
+  const primera = await consulta(0, 999);
+  if (primera.error) return { error: primera.error };
+  const filas = [...primera.data];
+  if (primera.data.length < 1000) return { data: filas };
+  for (let desde = 1000; ; desde += 4000) {
+    const lotes = await Promise.all(Array.from({ length: 4 }, (_, k) => consulta(desde + k * 1000, desde + k * 1000 + 999)));
+    for (const r of lotes) { if (r.error) return { error: r.error }; filas.push(...r.data); }
+    if (lotes.some(r => r.data.length < 1000)) return { data: filas };
+  }
+}
+const ELEGIDO = 'enlaza-cuadre-negocio';
+/** Los negocios que puede abrir (propios y los que lleva como contador) y el elegido, con todos sus datos. */
+async function cargarReal() {
+  // las invitaciones a su correo como contador se aceptan solas al entrar (migración 002; sin ella, se sigue)
+  await sb.rpc('aceptar_invitaciones_contador').then(() => {}, () => {});
+  let lista = [];
+  const r = await sb.rpc('cuadre_negocios');
+  if (!r.error) lista = r.data ?? [];
+  else {   // sin la migración 002: solo los negocios propios
+    const { data: m, error: em } = await sb.from('miembros').select('negocio_id, rol').eq('user_id', usuario.id);
+    if (em) { console.error('[cuadre]', em); return 'error'; }
+    const { data: ns } = await sb.from('negocios').select('id, nombre').in('id', (m ?? []).map(x => x.negocio_id));
+    lista = (ns ?? []).map(x => ({ ...x, rol: m.find(y => y.negocio_id === x.id)?.rol ?? 'dueno' }));
+  }
+  if (!lista.length) return false;
+  let elegido = null; try { elegido = localStorage.getItem(ELEGIDO); } catch (_) {}
+  const actual = lista.find(x => x.id === elegido) ?? lista.find(x => x.rol !== 'contador') ?? lista[0];
+  const n = actual.id;
+  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal, fe_emisor, comision_en_deposito').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal, fe_emisor').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno').eq('id', n).maybeSingle();
+  const perfil = await sb.from('cuadre_perfiles').select('negocio_id').eq('negocio_id', n).maybeSingle();
+  const perfilCargado = perfil.error ? undefined : (perfil.data ?? null);
+  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil, fac] = await Promise.all([
+    traerTodo((a, b) => sb.from('ventas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    traerTodo((a, b) => sb.from('gastos').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    traerTodo((a, b) => sb.from('movimientos_banco').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    // los cobros pagados de Enlaza canales (también para el contador, sin abrirle clientes ni chats)
+    sb.rpc('cuadre_cobros', { p_negocio: n }),
+    sb.from('integraciones').select('id, sistema, nombre, estado, nota, ultima_sincronizacion, creado').eq('negocio_id', n).order('creado'),
+    traerTodo((a, b) => sb.from('asientos').select('id, fecha, descripcion, lineas').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    sb.from('cierres').select('mes, cerrado_el').eq('negocio_id', n),
+    sb.from('bandeja').select('*').eq('negocio_id', n).order('recibido', { ascending: false }).limit(300),
+    ['dueno', 'contador'].includes(actual.rol) ? sb.rpc('cuadre_buzon', { p_negocio: n }) : Promise.resolve({ data: '', error: null }),   // el correo de facturas lo ve el dueño o el contador
+    sb.from('gastos_fijos_ocultos').select('clave, proveedor').eq('negocio_id', n),
+    traerTodo((a, b) => sb.from('pagos_proveedor').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    sb.from('proveedores').select('*').eq('negocio_id', n),
+    sb.from('cuentas_bancarias').select('*').eq('negocio_id', n).order('cuenta_contable'),
+    sb.from('extractos_banco').select('*').eq('negocio_id', n),
+    sb.from('reglas_banco').select('*').eq('negocio_id', n).order('creado'),
+    traerTodo((a, b) => sb.from('cobranzas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    sb.from('clientes').select('*').eq('negocio_id', n),
+    sb.from('cuentas_contables').select('*').eq('negocio_id', n).order('codigo'),
+    sb.from('activos_fijos').select('*').eq('negocio_id', n).order('fecha'),
+    sb.from('categorias_gasto').select('*').eq('negocio_id', n).order('nombre'),
+    traerTodo((a, b) => sb.from('notas_credito').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
+    sb.from('ejercicios').select('anio').eq('negocio_id', n),
+    sb.from('asientos_recurrentes').select('*').eq('negocio_id', n).order('creado'),
+    sb.from('recordatorios').select('*').eq('negocio_id', n).order('creado'),
+    sb.from('empleados').select('*').eq('negocio_id', n).order('nombre'),
+    sb.from('planillas').select('*').eq('negocio_id', n).order('fecha'),
+    sb.from('productos').select('*').eq('negocio_id', n).order('nombre'),
+    sb.from('conteos').select('*').eq('negocio_id', n).order('fecha'),
+    traerTodo((a, b) => sb.from('banco_filtros').select('patron, sentido, categoria, nombre, palabra, origen').eq('negocio_id', n).order('patron').order('sentido').range(a, b)),
+    sb.from('facturas_electronicas').select('id, venta_id, punto, numero, estado, cufe, proveedor, total, itbms, receptor, error, creado').eq('negocio_id', n).order('creado'),
+  ]);
+  // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
+  const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
+  D = {
+    perfil: perfilCargado,
+    negocios: lista, rol: actual.rol,
+    negocio: { ...(neg.data ?? { id: n, nombre: actual.nombre }), nombre: neg.data?.nombre ?? actual.nombre, cobra_itbms: !!(neg.data?.cobra_itbms ?? actual.cobra_itbms) },
+    listo: !ven.error && !gas.error && !mov.error,
+    ventas: (ven.data ?? []).map(v => ({ ...v, monto: num(v.monto), itbms: num(v.itbms), cliente_ruc: v.cliente_ruc ?? '' })),
+    gastos: (gas.data ?? []).map(g => ({ ...g, monto: num(g.monto), itbms: num(g.itbms), proveedor_ruc: g.proveedor_ruc ?? '' })),
+    banco: (mov.data ?? []).map(({ negocio_id: _n, creado: _c, ...x }) => ({ ...x, monto: num(x.monto), referencia: x.referencia ?? '' })),
+    cuentas: cta.error ? [] : cta.data ?? [],
+    extractos: Object.fromEntries((ext.error ? [] : ext.data ?? []).map(e => [`${e.cuenta_contable}|${e.mes}`, { saldo_inicial: e.saldo_inicial === null ? null : num(e.saldo_inicial), saldo_final: e.saldo_final === null ? null : num(e.saldo_final) }])),
+    reglas: reg.error ? [] : reg.data ?? [],
+    filtros: fil.error ? [] : fil.data ?? [],
+    facturas: fac.error ? [] : (fac.data ?? []).map(f => ({ ...f, total: num(f.total), itbms: num(f.itbms) })),
+    cobranzas: (cbz.data ?? []).map(c => ({ ...c, monto: num(c.monto), itbms_retenido: num(c.itbms_retenido) })),
+    cuentasContables: ccc.error ? [] : ccc.data ?? [],
+    activos: (act.error ? [] : act.data ?? []).map(a => ({ ...a, costo: num(a.costo), valor_residual: num(a.valor_residual), depreciacion_inicial: num(a.depreciacion_inicial) })),
+    categorias: cat.error ? [] : cat.data ?? [],
+    notas: (nts.data ?? []).map(x => ({ ...x, monto: num(x.monto), itbms: num(x.itbms) })),
+    ejercicios: eje.error ? [] : (eje.data ?? []).map(e => e.anio),
+    recurrentes: rec.error ? [] : (rec.data ?? []).map(r => ({ ...r, lineas: (r.lineas ?? []).map(l => ({ ...l, debe: num(l.debe), haber: num(l.haber) })) })),
+    recordatorios: rcd.error ? [] : rcd.data ?? [],
+    empleados: (emp.error ? [] : emp.data ?? []).map(e => ({ ...e, salario: num(e.salario) })),
+    planillas: pla.error ? [] : pla.data ?? [],
+    productos: (pro.error ? [] : pro.data ?? []).map(x => ({ ...x, costo: num(x.costo) })),
+    conteos: cnt.error ? [] : cnt.data ?? [],
+    clientes: Object.fromEntries((cli.error ? [] : cli.data ?? []).map(({ negocio_id: _n, clave, actualizado: _a, ...x }) => [clave, { ...x, limite_credito: x.limite_credito === null ? null : num(x.limite_credito) }])),
+    cobros: cob.error ? [] : (cob.data ?? []).map(c => ({ ...c, monto: num(c.monto) })),
+    integraciones: int.error ? [] : int.data,
+    asientos: asi.error ? [] : asi.data,
+    cierres: cie.error ? [] : (cie.data ?? []).map(c => c.mes),
+    bandeja: ban.error ? [] : ban.data ?? [], buzon: buz.error ? '' : String(buz.data ?? ''),
+    fijosOcultos: ocu.error ? [] : (ocu.data ?? []).map(x => x.clave),
+    confirmacion: conf.error ? null : conf.data ?? null,
+    pagos: (pag.data ?? []).map(p => ({ ...p, monto: num(p.monto), itbms_retenido: num(p.itbms_retenido) })),
+    proveedores: Object.fromEntries((prv.error ? [] : prv.data ?? []).map(({ negocio_id: _n, clave, actualizado: _a, ...x }) => [clave, x])),
+    nombresOcultos: Object.fromEntries((ocu.error ? [] : ocu.data ?? []).map(x => [x.clave, x.proveedor || ''])),
+    equipo: { invitaciones: [], contadores: [] },
+  };
+  modo = 'real'; cambio();
+  if (canal) { try { await sb.removeChannel(canal); } catch (_) {} canal = null; }
+  escucharVentas();
+  return true;
+}
+export const negocios = () => D?.negocios ?? [];
+export const rol = () => D?.rol ?? 'dueno';
+/** Qué puede hacer la persona en este negocio (la base lo hace cumplir; la pantalla solo no ofrece lo que no puede). */
+export const permisos = () => { const r = rol(); return { contabilidad: r === 'dueno' || r === 'contador', ver: r !== 'registra', registrar: r !== 'mira', dueno: r === 'dueno' }; };
+/** Solo en la demostración: ver Enlaza Cuentas como lo ve cada rol. */
+export function verComoDemo(r) { if (modo === 'real' || !['dueno', 'contador', 'registra', 'mira'].includes(r)) return; D.rol = r; cambio(); guardar(); }
+export const ROLES = [['contador', 'Contador', 'Lleva toda la contabilidad: banco, libros, planilla, cierre.'], ['registra', 'Registra', 'Anota ventas, gastos y facturas, y cuenta el inventario. No ve el banco, los libros ni los salarios.'], ['mira', 'Solo mira', 'Ve todo (libros, estados, banco) y no cambia nada. Para un socio o un gerente.']];
+/** El panel del contador: cómo va cada negocio que lleva (sin abrirlo). */
+export async function despacho() {
+  if (modo !== 'real') {
+    const R = mes(hoyPanama().slice(0, 7)), ult = cierres().slice().sort().pop() ?? null;
+    return [{ id: 'demo', nombre: negocio().nombre, rol: 'dueno', ultimo_cierre: ult, por_revisar: porRevisar().length, sin_cuadrar: R.sinCuadrar, ventas_mes: R.entro, gastos_mes: R.salio, ultimo_registro: hoyPanama(), por_pagar_vencido: porPagar().filter(x => x.estado === 'vencida').reduce((s, x) => s + x.saldo, 0) },
+      { id: 'demo-2', nombre: 'Taller Díaz', rol: 'contador', ultimo_cierre: mesAtras(3), por_revisar: 7, sin_cuadrar: 23, ventas_mes: 4120, gastos_mes: 2890.5, ultimo_registro: hoyPanama(), por_pagar_vencido: 640 },
+      { id: 'demo-3', nombre: 'Clínica Sonrisa', rol: 'contador', ultimo_cierre: mesAtras(1), por_revisar: 0, sin_cuadrar: 2, ventas_mes: 11850, gastos_mes: 6230.2, ultimo_registro: mesAtras(0) + '-03', por_pagar_vencido: 0 }];
+  }
+  const { data, error } = await sb.rpc('cuadre_despacho');
+  return error ? null : (data ?? []).map(x => ({ ...x, ventas_mes: num(x.ventas_mes), gastos_mes: num(x.gastos_mes), por_pagar_vencido: num(x.por_pagar_vencido) }));
+}
+/** Cambia al negocio elegido (un contador lleva varios) y recarga todo. */
+export async function cambiarNegocio(id) {
+  try { localStorage.setItem(ELEGIDO, id); } catch (_) {}
+  if (modo !== 'real') return true;
+  return (await cargarReal()) === true;
+}
+// tablero en vivo: una venta nueva (p. ej. de una conexión) se ve sin recargar
+export let canal = null, alCambiar = () => {};
+export function cuandoCambie(fn) { alCambiar = fn; }
+function escucharVentas() {
+  if (canal || !sb) return;
+  canal = sb.channel('cuadre-' + nid()).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ventas', filter: `negocio_id=eq.${nid()}` }, ({ new: v }) => {
+    if (!v || D.ventas.some(x => x.id === v.id)) return;
+    D.ventas.push({ ...v, monto: num(v.monto), itbms: num(v.itbms) }); cambio(); alCambiar('venta');
+  }).on('postgres_changes', { event: '*', schema: 'public', table: 'bandeja', filter: `negocio_id=eq.${nid()}` }, ({ eventType, new: b, old }) => {
+    // facturas que llegan por correo (las registra o deja para revisar el servidor)
+    if (eventType === 'DELETE') { D.bandeja = bandeja().filter(x => x.id !== old?.id); cambio(); return alCambiar('bandeja'); }
+    if (!b?.id) return;
+    const i = bandeja().findIndex(x => x.id === b.id);
+    if (i >= 0) D.bandeja[i] = b; else D.bandeja.unshift(b);
+    if (b.gasto_id && b.automatico && !gastos().some(g => g.id === b.gasto_id)) recargarGasto(b.gasto_id);
+    // el servidor cargó movimientos, una venta, un cobro o una nota: traer todo de nuevo
+    if (eventType === 'INSERT' && b.automatico && b.tipo && b.tipo !== 'factura_compra') recargar().then(() => alCambiar('bandeja'));
+    cambio(); alCambiar('bandeja', eventType === 'INSERT' && i < 0 ? b : null);
+  }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'cuadre_buzones', filter: `negocio_id=eq.${nid()}` }, ({ new: b }) => {
+    if (!b?.confirmacion_codigo) return;
+    D.confirmacion = { confirmacion_codigo: b.confirmacion_codigo, confirmacion_cuenta: b.confirmacion_cuenta, confirmacion_el: b.confirmacion_el }; cambio(); alCambiar('buzon');
+  }).subscribe();
+}
+
+async function recargarGasto(id) {
+  const { data } = await sb.from('gastos').select('*').eq('id', id).maybeSingle();
+  if (data && !gastos().some(g => g.id === id)) { D.gastos.push({ ...data, monto: num(data.monto), itbms: num(data.itbms), proveedor_ruc: data.proveedor_ruc ?? '' }); cambio(); alCambiar('gasto'); }
+  const { data: mov } = await sb.from('movimientos_banco').select('id, cuadra_tipo, cuadra_id').eq('cuadra_id', id);
+  for (const m of mov ?? []) { const x = banco().find(y => y.id === m.id); if (x) { x.cuadra_tipo = m.cuadra_tipo; x.cuadra_id = m.cuadra_id; } }
+}
+
+// ------------------------------------------------------------------ demostración
+/** Abre la app con los datos de un archivo local (localhost); no se guardan en el navegador. */
+async function cargarLocal(ruta) {
+  try {
+    const j = await (await fetch(ruta)).json();
+    const base = semilla();
+    for (const k of Object.keys(base)) if (Array.isArray(base[k])) base[k] = [];
+    D = { ...base, negocio: { ...base.negocio, id: 'local', nombre: j.negocio || 'Datos locales' }, rol: 'dueno', listo: true,
+      ventas: j.ventas ?? [], banco: j.banco ?? [], cuentas: j.cuentas ?? [], extractos: j.extractos ?? {}, __local: true };
+    modo = 'demo'; cambio(); return true;
+  } catch (e) { console.error('[cuadre] datos locales', e); return false; }
+}
+function cargarDemo() {
+  modo = 'demo'; cambio();
+  try { D = JSON.parse(localStorage.getItem(CLAVE)); } catch (_) { D = null; }
+  if (!D?.ventas || !D.asientos || !D.bandeja) { D = semilla(); D.extractos = extractosDemo(); llegadasDemo(); guardar(); }
+}
+function semilla() {
+  const V = [[0, 'Mostrador', 'Ventas de la mañana', 'Sucursal Obarrio', 186.3, 'tarjeta', 'invu'], [0, 'Mostrador', 'Ventas de la mañana', 'Sucursal Costa del Este', 142.8, 'yappy', 'invu'],
+    [1, 'Mostrador', 'Venta del día', 'Sucursal Obarrio', 312.4, 'tarjeta', 'invu'], [1, 'Mostrador', 'Venta del día', 'Sucursal Costa del Este', 268.9, 'yappy', 'invu'],
+    [2, 'Mostrador', 'Venta del día', 'Sucursal Obarrio', 295.1, 'tarjeta', 'invu'], [2, 'Clínica Sonrisa', 'Pedido para evento', '', 480, 'transferencia', 'manual'],
+    [3, 'Mostrador', 'Venta del día', 'Sucursal Costa del Este', 241.75, 'efectivo', 'invu'], [5, 'Taller Díaz', 'Servicio mensual', '', 150, 'yappy', 'manual']];
+  const ventas = V.map(([d, cliente, concepto, sucursal, monto, forma, origen], k) => ({ id: uuid(), fecha: dia(d), cliente, concepto, sucursal, monto, itbms: centavos(monto * 0.07 / 1.07), forma, origen, referencia: origen === 'invu' ? `INV-${1040 + k}` : '' }));
+  const G = [[2, 'Super 99', 'Insumos de cocina', 'Compras e insumos', 153.5, 10.04, 'tarjeta'], [3, 'Texaco Vía España', 'Combustible del reparto', 'Transporte y combustible', 85, 0, 'tarjeta'],
+    [5, 'Inmobiliaria Bella Vista', 'Alquiler del local', 'Alquiler', 1200, 0, 'transferencia'], [6, 'Cable & Wireless', 'Internet y teléfono', 'Servicios (luz, agua, internet)', 64.2, 4.2, 'transferencia'],
+    [8, 'Meta', 'Anuncios en Instagram', 'Publicidad', 40, 0, 'tarjeta'], [9, 'Ferretería Novey', 'Mantenimiento de la cocina', 'Mantenimiento', 32.1, 2.1, 'efectivo']];
+  const gastos = G.map(([d, proveedor, concepto, categoria, monto, itbms, forma]) => ({ id: uuid(), fecha: dia(d), proveedor, concepto, categoria, monto, itbms, forma }));
+  // los 4 meses anteriores: gastos fijos de cada mes y las ventas del mes en un resumen (para los acumulados y las facturas que faltan)
+  const FIJOS = [[5, 'Inmobiliaria Bella Vista', 'Alquiler del local', 'Alquiler', 1200, 0, '8-NT-2-71542'], [6, 'Cable & Wireless', 'Internet y teléfono', 'Servicios (luz, agua, internet)', 64.2, 4.2, ''],
+    [9, 'ENSA', 'Luz del local', 'Servicios (luz, agua, internet)', 186.4, 0, '1570-12-20201'], [24, 'IDAAN', 'Agua', 'Servicios (luz, agua, internet)', 18.6, 0, '']];
+  const hornoGasto = { id: uuid(), fecha: `${mesAtras(3)}-18`, proveedor: 'Equipos Gastronómicos Panamá', proveedor_ruc: '155600111-2-2014 DV 45', concepto: 'Horno de convección', categoria: 'Otros', monto: 2675, itbms: 175, forma: 'transferencia', numero_factura: 'FE-0004512' };
+  gastos.push(hornoGasto);
+  for (const k of [1, 2, 3, 4]) {
+    const mm = mesAtras(k);
+    for (const [d, proveedor, concepto, categoria, monto, itbms, ruc] of FIJOS) gastos.push({ id: uuid(), fecha: `${mm}-${String(d).padStart(2, '0')}`, proveedor, proveedor_ruc: ruc, concepto, categoria, monto: centavos(monto + (proveedor === 'ENSA' ? k * 7.3 : 0)), itbms, forma: 'transferencia' });
+    for (const [n, d] of ['07', '14', '21', '28'].entries()) {
+      const total = centavos(640 + k * 30 + n * 45);
+      ventas.push({ id: uuid(), fecha: `${mm}-${d}`, cliente: 'Punto de venta', concepto: 'Ventas de la semana (resumen del punto de venta)', sucursal: '', monto: total, itbms: centavos(total * 0.07 / 1.07), forma: 'tarjeta', origen: 'invu', referencia: `RES-${mm}-${d}` });
+    }
+  }
+  const banco = [
+    ...ventas.filter(v => v.forma !== 'efectivo').map(v => ({ fecha: v.fecha, descripcion: v.forma === 'tarjeta' ? `LIQUIDACION TARJETAS ${v.sucursal.toUpperCase() || v.cliente.toUpperCase()}` : `${v.forma === 'yappy' ? 'YAPPY' : 'ACH'} RECIBIDO ${v.cliente.toUpperCase()}`, monto: v.monto, cuadra_tipo: 'venta', cuadra_id: v.id })),
+    ...gastos.filter(g => g.forma !== 'efectivo').map(g => ({ fecha: g.fecha, descripcion: `${g.forma === 'tarjeta' ? 'COMPRA TDC' : 'ACH ENVIADO'} ${g.proveedor.toUpperCase()}`, monto: -g.monto, cuadra_tipo: 'gasto', cuadra_id: g.id })),
+    { fecha: dia(4), descripcion: 'CARGO POR MANEJO DE CUENTA', monto: -3.5, cuadra_tipo: null, cuadra_id: null },
+    { fecha: dia(5), descripcion: 'ACH ENVIADO ENSA', monto: -centavos(186.4 + 7.3), cuadra_tipo: null, cuadra_id: null },
+    { fecha: dia(7), descripcion: 'DEPOSITO EN EFECTIVO', monto: 241.75, cuadra_tipo: null, cuadra_id: null },
+  ].map(x => ({ id: uuid(), referencia: '', ...x }));
+  // la bandeja de ejemplo: lo que habría llegado al correo de facturas, ya revisado contra estos gastos
+  const llegaron = [
+    [0, 'correo', 'facturacion@ejemplo.com', 'Su factura electrónica de enero', 'factura-enero.pdf', { fecha: dia(0), proveedor: 'CABLE & WIRELESS PANAMA, S.A.', proveedor_ruc: '', concepto: 'Internet y teléfono · enero', categoria: 'Otros', monto: 78.5, itbms: 5.14, forma: 'transferencia' }],
+    [0.3, 'correo', 'ventas@ejemplo.com', 'Factura 00981', 'FE-00981.pdf', { fecha: dia(1), proveedor: 'Empaques del Istmo', proveedor_ruc: '155698765-2-2019', concepto: 'Cajas para pasteles', categoria: 'Compras e insumos', monto: 214, itbms: 14, forma: 'transferencia' }],
+    [1, 'subido', '', '', 'foto-recibo.jpg', { fecha: dia(9), proveedor: 'Ferreteria Novey', proveedor_ruc: '', concepto: 'Mantenimiento de la cocina', categoria: 'Mantenimiento', monto: 32.1, itbms: 2.1, forma: 'efectivo' }],
+  ];
+  // compras a crédito: La Económica (30 días) y Molinos del Istmo (15 días); unas pagadas, otras por pagar
+  const pagos = [];
+  const credito = (fecha, proveedor, ruc, concepto, monto, diasCredito, pagadoEl) => {
+    const g = { id: uuid(), fecha, proveedor, proveedor_ruc: ruc, concepto, categoria: 'Compras e insumos', monto, itbms: 0, forma: 'credito', vence: new Date(Date.parse(fecha + 'T12:00Z') + diasCredito * DIA).toISOString().slice(0, 10) };
+    gastos.push(g);
+    if (pagadoEl) { const p = { id: uuid(), gasto_id: g.id, fecha: pagadoEl, monto, forma: 'transferencia', nota: '' }; pagos.push(p);
+      banco.push({ id: uuid(), fecha: pagadoEl, descripcion: `ACH ENVIADO ${proveedor.toUpperCase()}`, monto: -monto, referencia: '', cuadra_tipo: 'pago', cuadra_id: p.id }); }
+    return g;
+  };
+  credito(`${mesAtras(3)}-12`, 'Distribuidora La Económica', '155612345-2-2016', 'Harina, azúcar y mantequilla', 386.4, 30, `${mesAtras(2)}-10`);
+  credito(`${mesAtras(2)}-14`, 'Distribuidora La Económica', '155612345-2-2016', 'Harina y azúcar', 412.9, 30, `${mesAtras(1)}-12`);
+  credito(dia(40), 'Distribuidora La Económica', '155612345-2-2016', 'Harina, huevos y azúcar', 398.75, 30, null);   // vencida
+  credito(dia(9), 'Distribuidora La Económica', '155612345-2-2016', 'Harina y mantequilla', 254.3, 30, null);
+  credito(`${mesAtras(1)}-20`, 'Molinos del Istmo', '', 'Harina de trigo (10 sacos)', 280, 15, `${mesAtras(1)}-28`);
+  credito(dia(11), 'Molinos del Istmo', '', 'Harina de trigo (8 sacos)', 224, 15, null);   // vence en pocos días
+  // ventas a crédito: el hotel (30 días) y la clínica (15 días); unas cobradas, otras por cobrar
+  const cobranzas = [];
+  const ventaCredito = (fecha, cliente, ruc, concepto, monto, diasCredito, cobros) => {
+    const v = { id: uuid(), fecha, cliente, cliente_ruc: ruc, concepto, sucursal: '', monto, itbms: centavos(monto * 0.07 / 1.07), forma: 'credito', origen: 'manual', referencia: '', vence: new Date(Date.parse(fecha + 'T12:00Z') + diasCredito * DIA).toISOString().slice(0, 10) };
+    ventas.push(v);
+    for (const [f, mto] of cobros) { const c = { id: uuid(), venta_id: v.id, fecha: f, monto: mto, forma: 'transferencia', nota: '' }; cobranzas.push(c);
+      banco.push({ id: uuid(), fecha: f, descripcion: `ACH RECIBIDO ${cliente.toUpperCase()}`, monto: mto, referencia: '', cuadra_tipo: 'cobranza', cuadra_id: c.id }); }
+    return v;
+  };
+  const hotelAgosto = ventaCredito(`${mesAtras(4)}-22`, 'Hotel Las Américas', '2345678-1-2015', 'Pan para desayunos (agosto)', 1180, 30, []);   // lleva meses vencida
+  ventaCredito(`${mesAtras(2)}-05`, 'Hotel Las Américas', '2345678-1-2015', 'Pan para desayunos (octubre)', 1240, 30, [[`${mesAtras(1)}-08`, 1240]]);
+  ventaCredito(`${mesAtras(1)}-03`, 'Clínica Sonrisa', '', 'Bocadillos para eventos', 480, 15, [[`${mesAtras(1)}-25`, 200]]);   // vencida, con abono
+  ventaCredito(dia(8), 'Clínica Sonrisa', '', 'Pedido para evento', 360, 15, []);
+  ventaCredito(dia(4), 'Hotel Las Américas', '2345678-1-2015', 'Pan para desayunos (diciembre)', 640, 30, []);
+  // notas de crédito: un descuento al hotel (baja lo que debe) y una devolución de la ferretería (en efectivo)
+  const novey = gastos.find(g => g.proveedor === 'Ferretería Novey');
+  const notas = [{ id: uuid(), tipo: 'venta', ref_id: hotelAgosto.id, fecha: `${mesAtras(3)}-02`, monto: 107, itbms: 7, forma: 'credito', numero: 'NC-0003', motivo: 'Pan quemado en un pedido' },
+    { id: uuid(), tipo: 'compra', ref_id: novey.id, fecha: novey.fecha, monto: 10.7, itbms: 0.7, forma: 'efectivo', numero: 'NC-88', motivo: 'Devolución de una pieza' }];
+  const tarjeta1 = { id: uuid(), fecha: dia(6), cliente: 'Mostrador', concepto: 'Ventas con tarjeta', sucursal: 'Sucursal Obarrio', monto: 412.6, itbms: centavos(412.6 * 0.07 / 1.07), forma: 'tarjeta', origen: 'invu', referencia: 'INV-T1' };
+  const tarjeta2 = { id: uuid(), fecha: dia(5), cliente: 'Mostrador', concepto: 'Ventas con tarjeta', sucursal: 'Sucursal Obarrio', monto: 388.4, itbms: centavos(388.4 * 0.07 / 1.07), forma: 'tarjeta', origen: 'invu', referencia: 'INV-T2' };
+  ventas.push(tarjeta1, tarjeta2);
+  banco.push({ id: uuid(), fecha: dia(3), descripcion: 'LIQUIDACION VISA/MC COMERCIO 4471', monto: centavos((412.6 + 388.4) * 0.97), referencia: '', cuadra_tipo: null, cuadra_id: null },
+    { id: uuid(), fecha: dia(1), descripcion: 'ACH ENVIADO DISTRIBUIDORA LA ECONOMICA', monto: -centavos(398.75 + 254.3), referencia: '', cuadra_tipo: null, cuadra_id: null });
+  // planilla: dos empleados por quincena y una por mes; el mes pasado completo y la 1.ª quincena de este mes
+  const T = tasasCon({}), antes = mesAtras(2).slice(0, 4) + '-01-01';
+  const empleados = [{ id: uuid(), nombre: 'María González', cedula: '8-812-1203', cargo: 'Cajera', salario: 800, pago: 'quincenal', ingreso: antes, salida: null, nota: '' },
+    { id: uuid(), nombre: 'José Rodríguez', cedula: '8-744-2981', cargo: 'Panadero', salario: 1200, pago: 'quincenal', ingreso: antes, salida: null, nota: '' },
+    { id: uuid(), nombre: 'Ana Pérez', cedula: '8-901-3345', cargo: 'Administradora', salario: 1800, pago: 'mensual', ingreso: antes, salida: null, nota: '' }];
+  const finMes = mm => new Date(Date.UTC(+mm.slice(0, 4), +mm.slice(5, 7), 0)).toISOString().slice(0, 10);
+  const planillas = [], ant = mesAtras(1), actual = hoyPanama().slice(0, 7);
+  const hacer = (periodo, fecha, pago, extras = {}) => { const lineas = empleados.filter(e => e.pago === pago).map(e => ({ ...calcularLinea(e, pago, extras[e.cargo] ?? {}, tasasParaFecha(T, fecha)), ajustes: extras[e.cargo] ?? {} }));
+    const pl = { id: uuid(), tipo: 'regular', periodo, fecha, estado: 'aprobada', lineas, tasas: T, aprobada_el: fecha + 'T17:00:00-05:00' }; planillas.push(pl); return pl; };
+  const pagos1 = [hacer(`${ant}-1`, `${ant}-15`, 'quincenal'), hacer(`${ant}-2`, finMes(ant), 'quincenal', { Panadero: { extras: 85 } }), hacer(ant, finMes(ant), 'mensual')];
+  if (+hoyPanama().slice(8, 10) >= 15) pagos1.push(hacer(`${actual}-1`, `${actual}-15`, 'quincenal'));
+  for (const pl of pagos1) banco.push({ id: uuid(), fecha: pl.fecha, descripcion: `PAGO PLANILLA ${pl.periodo}`, monto: -totalesPlanilla(pl.lineas).neto, referencia: '', cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: '2109' });
+  const css = totalesPlanilla(planillas.filter(p => p.fecha.startsWith(ant)).flatMap(p => p.lineas)).seguroSocial;
+  banco.push({ id: uuid(), fecha: `${actual}-10` <= hoyPanama() ? `${actual}-10` : hoyPanama(), descripcion: 'PAGO CSS SIPE', monto: -css, referencia: '', cuadra_tipo: null, cuadra_id: null });
+  // inventario: insumos de la panadería y el conteo de fin de mes de los dos meses pasados
+  const productos = [['Harina de trigo', 'saco 50 lb', 28.5], ['Azúcar', 'quintal', 31], ['Mantequilla', 'caja 10 lb', 42], ['Huevos', 'cartón 30', 4.75], ['Levadura', 'paquete 500 g', 3.2], ['Cajas para pastel', 'paquete 25', 9.8]]
+    .map(([nombre, unidad, costo]) => ({ id: uuid(), nombre, unidad, costo, activo: true }));
+  const contar = (mm, cant) => ({ id: uuid(), fecha: finMes(mm), estado: 'aprobado', aprobado_el: finMes(mm) + 'T18:00:00-05:00', lineas: productos.map((p, k) => ({ producto_id: p.id, nombre: p.nombre, unidad: p.unidad, cantidad: cant[k], costo: p.costo })) });
+  const conteos = [contar(mesAtras(2), [12, 6, 4, 20, 10, 8]), contar(mesAtras(1), [9, 5, 3, 16, 8, 12])];
+  const ctx = { gastos, banco, cierres: [] };
+  const bandeja = llegaron.map(([d, origen, remitente, asunto, archivo, g]) => { const r = revisar(g, ctx);
+    return { id: uuid(), origen, remitente, asunto, archivo, ruta: null, estado: 'para_revisar', automatico: false, gasto: r.sugerido, avisos: r.avisos, gasto_id: null, nota: '', recibido: hace(d) }; });
+  const solo = { id: uuid(), fecha: dia(1), proveedor: 'Super 99', proveedor_ruc: '', concepto: 'Leche, huevos y mantequilla', categoria: 'Compras e insumos', monto: 96.3, itbms: 2.34, forma: 'tarjeta' };
+  gastos.push(solo);
+  bandeja.push({ id: uuid(), origen: 'correo', remitente: 'facturas@ejemplo.com', asunto: 'Comprobante de compra', archivo: 'comprobante.pdf', ruta: null, estado: 'registrado', automatico: true, gasto: solo, avisos: [], gasto_id: solo.id, nota: '', recibido: hace(0.8) },
+    { id: uuid(), origen: 'correo', remitente: 'promociones@ejemplo.com', asunto: 'Ofertas de la semana', archivo: 'volante.png', ruta: null, estado: 'error', automatico: false, gasto: null, avisos: [], gasto_id: null, nota: 'No encontramos una factura en este archivo.', recibido: hace(0.5) });
+  // la bitácora de ejemplo: lo último que se hizo y quién
+  const asientoAporte = { id: uuid(), fecha: dia(3), descripcion: 'Provisión del décimo tercer mes', lineas: [{ cuenta: '5103', debe: 45, haber: 0 }, { cuenta: '2103', debe: 0, haber: 45 }] };
+  // una segunda cuenta (ahorros) con el aporte del dueño, intereses y un traspaso a la principal
+  const ahorros = { id: uuid(), nombre: 'Ahorros BAC', banco: 'BAC Credomatic', ultimos4: '4471', tipo: 'ahorros', cuenta_contable: '1102-02', activa: true };
+  const cuentaPrincipal = { id: uuid(), nombre: 'Corriente Banco General', banco: 'Banco General', ultimos4: '0921', tipo: 'corriente', cuenta_contable: '1102', activa: true };
+  banco.push(
+    { id: uuid(), cuenta_id: ahorros.id, fecha: `${mesAtras(4)}-02`, descripcion: 'DEPOSITO APORTE DEL DUEÑO', monto: 5000, referencia: '', cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: '3101' },
+    { id: uuid(), cuenta_id: ahorros.id, fecha: `${mesAtras(1)}-30`, descripcion: 'INTERESES GANADOS', monto: 4.12, referencia: '', cuadra_tipo: null, cuadra_id: null },
+    { id: uuid(), cuenta_id: ahorros.id, fecha: dia(6), descripcion: 'TRANSFERENCIA A CTA 0921', monto: -1500, referencia: '', cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: '1102' },
+    { id: uuid(), fecha: dia(6), descripcion: 'TRANSFERENCIA DE CTA 4471', monto: 1500, referencia: '', cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: 'traspaso' });
+  const reglas = [{ id: uuid(), contiene: 'CARGO POR MANEJO', sentido: 'sale', contra_cuenta: '5107', nombre: 'Comisión del banco', activa: true }];   // el depósito de efectivo queda para clasificar a mano
+  const cuando = (f, h) => `${f}T${h}:00-05:00`;
+  const texaco = gastos.find(g => g.proveedor.startsWith('Texaco'));
+  const historial = [
+    { id: uuid(), tabla: 'gastos', registro: solo.id, accion: 'crear', antes: null, despues: solo, correo: '', cuando: hace(0.8) },
+    ...gastos.filter(g => g.fecha >= dia(10) && g !== solo).map(g => ({ id: uuid(), tabla: 'gastos', registro: g.id, accion: 'crear', antes: null, despues: g, correo: QUIEN_DEMO, cuando: cuando(g.fecha, '10:15') })),
+    { id: uuid(), tabla: 'gastos', registro: texaco.id, accion: 'cambiar', antes: { monto: 80 }, despues: { monto: 85 }, correo: QUIEN_DEMO, cuando: cuando(texaco.fecha, '18:40') },
+    ...ventas.filter(v => v.origen === 'manual').map(v => ({ id: uuid(), tabla: 'ventas', registro: v.id, accion: 'crear', antes: null, despues: v, correo: QUIEN_DEMO, cuando: cuando(v.fecha, '16:05') })),
+    { id: uuid(), tabla: 'asientos', registro: asientoAporte.id, accion: 'crear', antes: null, despues: asientoAporte, correo: 'conta@despacho.com', cuando: cuando(asientoAporte.fecha, '09:30') },
+  ].sort((a, b) => b.cuando.localeCompare(a.cuando));
+  return {
+    bandeja, buzon: 'demo1234', historial,
+    negocios: [{ id: 'demo', nombre: 'Panadería Demo', rol: 'dueno' }], rol: 'dueno',
+    negocio: { id: 'demo', nombre: 'Panadería Demo', dueno: 'Amet', cobra_itbms: true }, listo: true,
+    asientos: [asientoAporte], cuentas: [cuentaPrincipal, ahorros], reglas, extractos: null,
+    activos: [{ id: uuid(), nombre: 'Horno de convección', fecha: hornoGasto.fecha, costo: 2500, vida_meses: 60, valor_residual: 0, cuenta_activo: '1201', pagado_con: '1102', gasto_id: hornoGasto.id, baja_el: null, nota: 'Factura FE-0004512' }],
+    cuentasContables: [{ codigo: '5111', nombre: 'Empaques y desechables', tipo: 'gasto', activa: true }],
+    cierres: [], fijosOcultos: [], equipo: { invitaciones: [], contadores: [] }, pagos, cobranzas, notas, empleados, planillas, productos, conteos,
+    clientes: { [claveCliente({ cliente_ruc: '2345678-1-2015' })]: { nombre: 'Hotel Las Américas', ruc: '2345678-1-2015', telefono: '6123-4567', correo: 'compras@ejemplo.com', dias_credito: 30, limite_credito: 2500, nota: 'Pagan por ACH los días 8.' },
+      [claveCliente({ cliente: 'Clínica Sonrisa' })]: { nombre: 'Clínica Sonrisa', ruc: '', telefono: '6555-0101', correo: '', dias_credito: 15, limite_credito: 600, nota: '' } },
+    proveedores: { [claveFijo({ proveedor_ruc: '155612345-2-2016' })]: { nombre: 'Distribuidora La Económica', ruc: '155612345-2-2016', telefono: '6612-3456', correo: 'ventas@ejemplo.com', dias_credito: 30, nota: 'Entregan martes y viernes.' } },
+    ventas, gastos, banco, cobros: [],
+    integraciones: [{ id: uuid(), sistema: 'invu', nombre: 'Punto de venta de las sucursales', estado: 'conectada', nota: '', ultima_sincronizacion: hace(0.02), creado: hace(20) }],
+  };
+}
+export const listo = () => modo !== 'real' || !!D?.listo;
+/** Demostración: una venta nueva «llega» del punto de venta conectado, como pasaría en vivo. */
+export function ventaDemo() {
+  if (modo !== 'demo' || !D) return null;
+  const sucursal = Math.random() < 0.5 ? 'Sucursal Obarrio' : 'Sucursal Costa del Este', monto = centavos(4 + Math.random() * 38);
+  const v = { id: uuid(), fecha: hoyPanama(), cliente: 'Mostrador', concepto: 'Venta en caja', sucursal, monto, itbms: centavos(monto * 0.07 / 1.07), forma: ['tarjeta', 'yappy', 'efectivo'][Math.floor(Math.random() * 3)], origen: 'invu', referencia: `INV-${2000 + D.ventas.length}` };
+  D.ventas.push(v); guardar(); return v;
+}
