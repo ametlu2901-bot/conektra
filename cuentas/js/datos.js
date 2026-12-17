@@ -1948,6 +1948,15 @@ export const asistenteActivo = () => true;
 const NIVEL = { esencial: 'IA básica', negocio: 'IA intermedia', completo: 'IA avanzada' };
 /** Qué IA trae el plan del negocio (en la demostración, la de ejemplo). */
 export const nivelIA = () => NIVEL[plan()];
+/** Preguntas al asistente que trae cada plan: [al mes, al día] (igual que NIVELES_IA del servidor). */
+export const PREGUNTAS_PLAN = { esencial: [300, 20], negocio: [150, 30], completo: [200, 40] };
+export const preguntasDelPlan = () => PREGUNTAS_PLAN[plan()] ?? PREGUNTAS_PLAN.esencial;
+/** Cuántas preguntas lleva el negocio este mes y hoy: { mes, dia } (o null en la demostración o sin la migración 028). */
+export async function preguntasUsadas() {
+  if (modo !== 'real') return null;
+  const { data, error } = await sb.rpc('cuadre_preguntas_usadas', { p_negocio: nid() });
+  return error || !data ? null : { mes: Number(data.mes) || 0, dia: Number(data.dia) || 0 };
+}
 /** Una vuelta de la conversación con el asistente (función cuadre-asistente). En la demostración: { demo: true }. */
 export async function pedirAsistente(mensajes, contexto = '') {
   if (modo !== 'real') {

@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=52';
+import * as db from './datos.js?v=53';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -53,7 +53,7 @@ function cajaCampana() {
 }
 
 // ------------------------------------------------------------------ el asistente con IA
-let asistenteAbierto = false, charla = null, charlaDe = '', borrador = '', pendiente = null;
+let asistenteAbierto = false, charla = null, charlaDe = '', borrador = '', pendiente = null, preguntasIA = null, preguntasPedidas = false;
 const SUGERENCIAS = ['¿Cómo voy este mes?', '¿Qué me falta para cerrar el mes?', '¿Cuánto ITBMS me toca pagar?', '¿Quién me debe?'];
 function laCharla() {
   const clave = `cuadre-asistente-${db.idNegocio()}`;
@@ -64,7 +64,7 @@ function laCharla() {
   charlaDe = clave;
   charla = conversacion({
     guardado, correr,
-    pedir: async m => { const r = await db.pedirAsistente(m, ''); return r.demo ? ejemplo(m) : r; },
+    pedir: async m => { const r = await db.pedirAsistente(m, ''); if (r?.preguntas) preguntasIA = r.preguntas; return r.demo ? ejemplo(m) : r; },
     confirmar: (nombre, input) => new Promise(ok => { pendiente = { nombre, input, ok }; render(); }),
     alCambiar: () => { try { sessionStorage.setItem(clave, JSON.stringify(charla?.mensajes ?? [])); } catch (_) {} if (asistenteAbierto) render(); },
   });
@@ -90,7 +90,10 @@ function panelAsistente() {
   const P = pendiente ? propuesta(pendiente.nombre, pendiente.input) : null;
   const tarjeta = P ? `<div class="cu-asis__ok" role="group" aria-label="${esc(P.titulo)}"><b>${esc(P.titulo)}</b>${P.lineas.filter(Boolean).map(l => `<span>${esc(l)}</span>`).join('')}<div><button type="button" class="btn btn--tinta btn--mini" id="asis-si">${I.check} Sí, hazlo</button><button type="button" class="btn btn--suave btn--mini" id="asis-no">No</button></div></div>` : '';
   const bienvenida = !B.length ? `<div class="cu-asis__hola"><p><b>Hola, soy tu asistente de Enlaza Cuentas.</b> Pregúntame cómo va tu negocio, qué te falta por hacer o cómo se hace algo. También registro gastos y ventas contigo (siempre te pregunto antes).</p>${db.enModoReal() ? '' : db.asistenteLocal ? '<p class="tenue">Prueba local: responde Claude de verdad, con los datos de ejemplo.</p>' : '<p class="tenue">En la demostración responde un asistente de ejemplo que entiende pocas preguntas.</p>'}</div>` : '';
-  return boton + `<aside class="cu-asis" id="panel-asistente" aria-label="Asistente"><header><b>${I.estrella} Asistente <span class="cu-asis__nivel">${esc(db.nivelIA())}</span></b>${B.length ? '<button type="button" class="cu-enlace" id="asis-nueva">Nueva conversación</button>' : ''}<button type="button" class="icono-btn" id="cerrar-asistente" aria-label="Cerrar">${I.cerrar}</button></header>
+  if (!preguntasPedidas && db.enModoReal()) { preguntasPedidas = true; db.preguntasUsadas().then(u => { if (u) { const [tm, td] = db.preguntasDelPlan(); preguntasIA = { ...u, tope_mes: tm, tope_dia: td }; if (asistenteAbierto) render(); } }); }
+  const quedan = preguntasIA ? Math.max(0, preguntasIA.tope_mes - preguntasIA.mes) : null;
+  const cuota = quedan === null ? '' : `<span class="cu-asis__cuota${quedan <= 10 ? ' cu-asis__cuota--poco' : ''}" title="Tu plan trae ${preguntasIA.tope_mes} preguntas al mes y hasta ${preguntasIA.tope_dia} al día. El 1 de cada mes se renuevan.">${quedan === 0 ? 'Sin preguntas este mes' : `Te quedan ${quedan} preguntas este mes`}</span>`;
+  return boton + `<aside class="cu-asis" id="panel-asistente" aria-label="Asistente"><header><b>${I.estrella} Asistente <span class="cu-asis__nivel">${esc(db.nivelIA())}</span>${cuota}</b>${B.length ? '<button type="button" class="cu-enlace" id="asis-nueva">Nueva conversación</button>' : ''}<button type="button" class="icono-btn" id="cerrar-asistente" aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="cu-asis__lista" id="asis-lista" aria-live="polite">${bienvenida}${B.map(burbuja).join('')}${ch.ocupado && !pendiente ? '<div class="cu-asis__msg cu-asis__msg--asistente cu-asis__pensando"><i></i><i></i><i></i></div>' : ''}${tarjeta}</div>
     ${!B.length ? `<div class="cu-asis__sug">${SUGERENCIAS.map(t => `<button type="button" class="cu-asis__chip" data-sugerencia="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cu-asis__form" id="asis-form"><textarea id="asis-texto" rows="1" maxlength="4000" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"${ch.ocupado ? ' disabled' : ''}>${esc(borrador)}</textarea><button class="btn btn--tinta" ${ch.ocupado ? 'disabled' : ''} aria-label="Enviar">${I.arriba}</button></form></aside>`;
@@ -1678,10 +1681,10 @@ function cargarPlan() {
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
 function tarjetasPlanes(info) {
-  const P = info?.planes || { esencial: { nombre: 'Esencial', precio: 16.05, base: 15 }, negocio: { nombre: 'Negocio', precio: 31.03, base: 29 }, completo: { nombre: 'Completo', precio: 63.13, base: 59 } };
-  const que = { esencial: 'Ventas, gastos, banco e ITBMS. Asistente con IA básica.', negocio: 'Todo lo de Esencial, planilla, inventario, créditos y tu contador. IA intermedia.', completo: 'Todo, con la IA más avanzada y más mensajes al día.' };
+  const P = info?.planes || { esencial: { nombre: 'Esencial', precio: 15, base: 15 }, negocio: { nombre: 'Negocio', precio: 29, base: 29 }, completo: { nombre: 'Completo', precio: 59, base: 59 } };
+  const que = { esencial: 'Ventas, gastos, banco e ITBMS. Asistente con IA básica: 300 preguntas al mes.', negocio: 'Todo lo de Esencial, planilla, inventario, créditos y tu contador. IA intermedia: 150 preguntas al mes.', completo: 'Todo, con la IA más avanzada: 200 preguntas al mes.' };
   return `<div class="cu-planes">${Object.entries(P).map(([k, x]) => `<button type="button" class="cu-plan${planElegido === k ? ' elegido' : ''}${db.plan() === k && db.habilitado() ? ' actual' : ''}" data-elegir-plan="${k}">
-    <b>${esc(x.nombre)}</b><span class="cu-plan__precio">$${x.precio.toFixed(2)}<small>/mes</small></span><small class="tenue">$${x.base} + ITBMS</small><span class="cu-plan__que">${que[k]}</span>${db.plan() === k && db.habilitado() ? '<em>Tu plan</em>' : ''}</button>`).join('')}</div>`;
+    <b>${esc(x.nombre)}</b><span class="cu-plan__precio">$${Number.isInteger(x.precio) ? x.precio : x.precio.toFixed(2)}<small>/mes</small></span><span class="cu-plan__que">${que[k]}</span>${db.plan() === k && db.habilitado() ? '<em>Tu plan</em>' : ''}</button>`).join('')}</div>`;
 }
 function panelPlan() {
   if (!db.enModoReal()) return `<section class="caja cu-caja"><h3>Tu plan</h3><p class="tenue">En la demostración puedes ver la app como cada plan con el selector «Plan» de arriba. Con tu cuenta, aquí eliges tu plan y lo pagas con tarjeta o Yappy.</p>${tarjetasPlanes(null)}</section>`;

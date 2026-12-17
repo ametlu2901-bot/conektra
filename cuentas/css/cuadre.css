@@ -925,3 +925,7 @@ html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-lo
 .cu-por-mes table { width: 100%; }
 .cu-por-mes .enlace-btn, .cu-caja .cu-estado .enlace-btn { font-weight: 600; }
 .cu-mas-banco { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 12px 0 4px; }
+
+/* «Te quedan N preguntas este mes» en el panel del asistente */
+.cu-asis__cuota { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: var(--tenue, #64748b); }
+.cu-asis__cuota--poco { color: #b45309; font-weight: 650; }
