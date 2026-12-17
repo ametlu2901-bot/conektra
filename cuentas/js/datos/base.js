@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1';
 import { claveFijo } from '../fijos.js?v=3';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=3';
 import { revisar } from '../revision.js?v=2';
-import { integraciones, mes } from './ajustes.js?v=2';
-import { banco } from './banco.js?v=2';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=2';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=2';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=2';
-import { clientes, cobranzas } from './clientes.js?v=2';
-import { extractosDemo, reglas } from './conciliacion.js?v=2';
-import { activos, cuentasContables } from './impuestos.js?v=2';
-import { categorias } from './inicio.js?v=2';
-import { contar, conteos, productos } from './inventario.js?v=2';
-import { equipo } from './libros.js?v=2';
-import { llegadasDemo } from './llego.js?v=2';
-import { cierres, gastos, ventas } from './movimientos.js?v=2';
-import { notas } from './notas.js?v=2';
-import { empleados, planillas } from './planilla.js?v=2';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=2';
+import { integraciones, mes } from './ajustes.js?v=3';
+import { banco } from './banco.js?v=3';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=3';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=3';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=3';
+import { clientes, cobranzas } from './clientes.js?v=3';
+import { extractosDemo, reglas } from './conciliacion.js?v=3';
+import { activos, cuentasContables } from './impuestos.js?v=3';
+import { categorias } from './inicio.js?v=3';
+import { contar, conteos, productos } from './inventario.js?v=3';
+import { equipo } from './libros.js?v=3';
+import { llegadasDemo } from './llego.js?v=3';
+import { cierres, gastos, ventas } from './movimientos.js?v=3';
+import { notas } from './notas.js?v=3';
+import { empleados, planillas } from './planilla.js?v=3';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=3';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -343,7 +343,7 @@ async function cargarReal() {
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno').eq('id', n).maybeSingle();
   const perfil = await sb.from('cuadre_perfiles').select('negocio_id').eq('negocio_id', n).maybeSingle();
   const perfilCargado = perfil.error ? undefined : (perfil.data ?? null);
-  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil, fac] = await Promise.all([
+  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil, fac, est] = await Promise.all([
     traerTodo((a, b) => sb.from('ventas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('gastos').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('movimientos_banco').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
@@ -375,6 +375,7 @@ async function cargarReal() {
     sb.from('conteos').select('*').eq('negocio_id', n).order('fecha'),
     traerTodo((a, b) => sb.from('banco_filtros').select('patron, sentido, categoria, nombre, palabra, origen').eq('negocio_id', n).order('patron').order('sentido').range(a, b)),
     sb.from('facturas_electronicas').select('id, venta_id, punto, numero, estado, cufe, proveedor, total, itbms, receptor, error, creado').eq('negocio_id', n).order('creado'),
+    sb.from('estados_plataforma').select('*').eq('negocio_id', n).order('desde'),   // migración 033; sin ella, ninguno
   ]);
   // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
   const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
@@ -390,6 +391,7 @@ async function cargarReal() {
     extractos: Object.fromEntries((ext.error ? [] : ext.data ?? []).map(e => [`${e.cuenta_contable}|${e.mes}`, { saldo_inicial: e.saldo_inicial === null ? null : num(e.saldo_inicial), saldo_final: e.saldo_final === null ? null : num(e.saldo_final) }])),
     reglas: reg.error ? [] : reg.data ?? [],
     filtros: fil.error ? [] : fil.data ?? [],
+    estados: est.error ? [] : (est.data ?? []).map(({ negocio_id: _n, creado: _c, ...e }) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, ['ventas', 'en_app', 'fuera_app', 'servicios', 'cargos', 'publicidad', 'reintegros', 'ajustes', 'impuestos', 'total'].includes(k) && v !== null ? num(v) : v]))),
     facturas: fac.error ? [] : (fac.data ?? []).map(f => ({ ...f, total: num(f.total), itbms: num(f.itbms) })),
     cobranzas: (cbz.data ?? []).map(c => ({ ...c, monto: num(c.monto), itbms_retenido: num(c.itbms_retenido) })),
     cuentasContables: ccc.error ? [] : ccc.data ?? [],
@@ -484,7 +486,7 @@ async function cargarLocal(ruta) {
     const base = semilla();
     for (const k of Object.keys(base)) if (Array.isArray(base[k])) base[k] = [];
     D = { ...base, negocio: { ...base.negocio, id: 'local', nombre: j.negocio || 'Datos locales' }, rol: 'dueno', listo: true,
-      ventas: j.ventas ?? [], banco: j.banco ?? [], cuentas: j.cuentas ?? [], extractos: j.extractos ?? {}, __local: true };
+      ventas: j.ventas ?? [], banco: j.banco ?? [], cuentas: j.cuentas ?? [], extractos: j.extractos ?? {}, estados: j.estados ?? [], __local: true };
     modo = 'demo'; cambio(); return true;
   } catch (e) { console.error('[cuadre] datos locales', e); return false; }
 }

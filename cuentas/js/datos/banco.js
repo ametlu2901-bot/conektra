@@ -1,14 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { cuadreSemana, depositoPedidosYa, ventaPedidosYa } from '../plataformas.js?v=1';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia } from '../banco.js?v=10';
-import { cobraItbms } from './ajustes.js?v=2';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=2';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=2';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=2';
-import { aplicarReglas } from './conciliacion.js?v=2';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=2';
-import { facturaDe, notas } from './notas.js?v=2';
-import { cobro } from './plan.js?v=2';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=2';
+import { cobraItbms } from './ajustes.js?v=3';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=3';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=3';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=3';
+import { aplicarReglas } from './conciliacion.js?v=3';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=3';
+import { facturaDe, notas } from './notas.js?v=3';
+import { cobro } from './plan.js?v=3';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=3';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -135,6 +136,7 @@ export function cuadrarSolos() {
       if (k && suc && (canal === 'tarjeta' || canal === 'clave')) { const ya = visto.get(k); visto.set(k, ya === undefined || ya === suc ? suc : null); ctx.comercios = Object.fromEntries([...visto].filter(([, x]) => x)); }
     }
   }
+  n += cuadrarPlataformas().cuadradas;
   n += tarjetasPorDia();
   return n + aplicarReglas();   // lo que queda, por las reglas del negocio
 }
@@ -159,6 +161,37 @@ function tarjetasPorDia() {
     n++;
   }
   return n;
+}
+// ------------------------------------------------------------------ estados de las plataformas (PedidosYa)
+export const estadosPlataforma = () => D?.estados ?? [];
+/** Guarda (o reemplaza) estados semanales leídos de los PDF. */
+export function guardarEstados(lista) {
+  D.estados ??= [];
+  for (const e of lista) { const i = D.estados.findIndex(x => x.plataforma === e.plataforma && x.desde === e.desde); if (i >= 0) D.estados[i] = e; else D.estados.push(e); }
+  D.estados.sort((a, b) => a.desde.localeCompare(b.desde));
+  anotar('estados_plataforma', '', 'crear', null, { estados: lista.length });
+  if (lista.length) enSupabase(sb?.from('estados_plataforma').upsert(lista.map(e => ({ ...e, negocio_id: nid() })), { onConflict: 'negocio_id,plataforma,desde' }));
+  guardar();
+}
+/** Cada estado semanal con su depósito: ventas de la caja de esa semana + comisión e ITBMS exactos del estado.
+    Devuelve { cuadradas, semanas: [{ estado, motivo?, caja, reporta, sobra, deposito }] } (las que no se pudieron, con su motivo). */
+export function cuadrarPlataformas() {
+  const usadas = new Set(), depUsados = new Set();
+  for (const m of banco()) { if (m.cuadra_tipo === 'venta' && m.cuadra_id) usadas.add(m.cuadra_id); for (const p of m.partes ?? []) if (p.id) usadas.add(p.id); }
+  let deps = banco().filter(m => !m.cuadra_tipo && depositoPedidosYa(m) && !mesCerrado(m.fecha));
+  let vs = ventas().filter(v => !usadas.has(v.id) && !v.anulado_el && v.monto > 0 && ventaPedidosYa(v));
+  const semanas = []; let cuadradas = 0;
+  for (const e of estadosPlataforma().filter(x => x.plataforma === 'PedidosYa')) {
+    const ya = banco().find(m => m.cuadra_tipo === 'varios' && (m.partes ?? []).some(p => p.estado === e.desde));
+    if (ya) { semanas.push({ estado: e, deposito: ya, hecha: true }); continue; }
+    const r = cuadreSemana(e, deps.filter(m => !depUsados.has(m.id)), vs);
+    semanas.push({ estado: e, ...r });
+    if (!r.partes) continue;
+    r.partes[0].estado = e.desde;   // de qué semana es (para no volver a cuadrarla)
+    ponerPartes(r.deposito, r.partes); depUsados.add(r.deposito.id); cuadradas++;
+    const tomadas = new Set(r.partes.filter(p => p.tipo === 'venta').map(p => p.id)); vs = vs.filter(v => !tomadas.has(v.id));
+  }
+  return { cuadradas, semanas };
 }
 /** Un depósito formado por varias ventas (o pedazos de ventas), sin pasar por la ventana de «Dividir». */
 function ponerPartes(m, partes) {
