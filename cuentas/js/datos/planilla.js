@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=3';
-import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=6';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=6';
-import { activos } from './impuestos.js?v=6';
-import { mesCerrado } from './movimientos.js?v=6';
+import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=8';
+import { activos } from './impuestos.js?v=8';
+import { mesCerrado } from './movimientos.js?v=8';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});

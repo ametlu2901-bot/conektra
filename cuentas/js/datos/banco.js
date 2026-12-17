@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=4';
-import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias } from '../banco.js?v=12';
-import { cobraItbms } from './ajustes.js?v=6';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=6';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=6';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6';
-import { aplicarReglas } from './conciliacion.js?v=6';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=6';
-import { facturaDe, notas } from './notas.js?v=6';
-import { cobro } from './plan.js?v=6';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=6';
+import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=6';
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias } from '../banco.js?v=14';
+import { cobraItbms } from './ajustes.js?v=8';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=8';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=8';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=8';
+import { aplicarReglas } from './conciliacion.js?v=8';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=8';
+import { facturaDe, notas } from './notas.js?v=8';
+import { cobro } from './plan.js?v=8';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=8';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {

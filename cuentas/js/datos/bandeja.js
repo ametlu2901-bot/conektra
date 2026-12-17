@@ -1,13 +1,32 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { decidir, textoAviso } from '../destino.js?v=5';
 import { candidatoBanco, revisar } from '../revision.js?v=2';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=6';
-import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=6';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6';
-import { cuentasBancarias } from './conciliacion.js?v=6';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=6';
-import { notas, registrarNota } from './notas.js?v=6';
-import { porPagar } from './proveedores.js?v=6';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=8';
+import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=8';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=8';
+import { cuentasBancarias } from './conciliacion.js?v=8';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=8';
+import { notas, registrarNota } from './notas.js?v=8';
+import { porPagar } from './proveedores.js?v=8';
+// ------------------------------------------------------------------ quién manda facturas (migración 034)
+// Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
+export const remitentes = () => D?.remitentes ?? [];
+const CORREO_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export function agregarRemitente(correo, nombre = '') {
+  correo = String(correo ?? '').trim().toLowerCase(); nombre = String(nombre ?? '').trim().slice(0, 80);
+  if (!CORREO_RE.test(correo) || correo.length > 120) return { error: 'Escribe un correo válido.' };
+  if (remitentes().some(r => r.correo === correo)) return { ya: true };
+  (D.remitentes ??= []).push({ correo, nombre }); D.remitentes.sort((a, b) => a.correo.localeCompare(b.correo));
+  enSupabase(sb?.from('cuadre_remitentes').upsert({ negocio_id: nid(), correo, nombre }, { onConflict: 'negocio_id,correo' })); guardar(); return { ok: true };
+}
+export function quitarRemitente(correo) {
+  D.remitentes = remitentes().filter(r => r.correo !== correo);
+  enSupabase(sb?.from('cuadre_remitentes').delete().eq('negocio_id', nid()).eq('correo', correo)); guardar();
+}
+/** Al aprobar algo que llegó de un correo nuevo, ese correo pasa a la lista: las siguientes se leen solas. */
+function aprenderRemitente(f, nombre = '') {
+  if (f?.origen === 'correo' && f.remitente && (f.avisos ?? []).some(a => a.tipo === 'remitente')) agregarRemitente(f.remitente, nombre);
+}
 // ------------------------------------------------------------------ bandeja automática de facturas
 // Lo que llega (por correo o subido) se revisa contra lo que ya hay: lo claro se registra solo; lo dudoso queda aquí.
 export const bandeja = () => D?.bandeja ?? [];
@@ -88,7 +107,7 @@ export function archivarDoc(archivo, doc, { ruta = null, visto = true, origen = 
 /** La persona decide lo que la IA no pudo: elige cuenta, factura o forma (elecciones) y se registra; o lo guarda. */
 export function aprobarDoc(id, elecciones = {}) {
   const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'para_revisar') return { error: 'Ya no está por revisar.' };
-  if (elecciones.guardar) { f.estado = 'archivado'; guardarFila(f); return { ok: true }; }
+  if (elecciones.guardar) { f.estado = 'archivado'; guardarFila(f); aprenderRemitente(f); return { ok: true }; }
   const d = { ...(f.datos ?? {}), ...elecciones };
   const r = ejecutar(f.tipo, d); if (r.error) return r;
   Object.assign(f, { estado: 'registrado', automatico: false, datos: d, registro_id: r.registro_id }); guardarFila(f);
@@ -108,7 +127,7 @@ export function aprobar(id, cambios = {}) {
   const g = { ...(f.gasto ?? {}), ...cambios };
   if (mesCerrado(g.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const nuevo = registrar(g); if (!nuevo) return { error: 'Revisa la fecha y el monto.' };
-  Object.assign(f, { estado: 'registrado', automatico: false, gasto: { ...g, ...nuevo }, gasto_id: nuevo.id }); guardarFila(f);
+  Object.assign(f, { estado: 'registrado', automatico: false, gasto: { ...g, ...nuevo }, gasto_id: nuevo.id }); guardarFila(f); aprenderRemitente(f, nuevo.proveedor);
   return { gasto: nuevo };
 }
 export function descartar(id) {

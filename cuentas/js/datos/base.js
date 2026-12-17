@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1';
 import { claveFijo } from '../fijos.js?v=3';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=3';
 import { revisar } from '../revision.js?v=2';
-import { integraciones, mes } from './ajustes.js?v=6';
-import { banco } from './banco.js?v=6';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=6';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=6';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=6';
-import { clientes, cobranzas } from './clientes.js?v=6';
-import { extractosDemo, reglas } from './conciliacion.js?v=6';
-import { activos, cuentasContables } from './impuestos.js?v=6';
-import { categorias } from './inicio.js?v=6';
-import { contar, conteos, productos } from './inventario.js?v=6';
-import { equipo } from './libros.js?v=6';
-import { llegadasDemo } from './llego.js?v=6';
-import { cierres, gastos, ventas } from './movimientos.js?v=6';
-import { notas } from './notas.js?v=6';
-import { empleados, planillas } from './planilla.js?v=6';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=6';
+import { integraciones, mes } from './ajustes.js?v=8';
+import { banco } from './banco.js?v=8';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=8';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=8';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=8';
+import { clientes, cobranzas } from './clientes.js?v=8';
+import { extractosDemo, reglas } from './conciliacion.js?v=8';
+import { activos, cuentasContables } from './impuestos.js?v=8';
+import { categorias } from './inicio.js?v=8';
+import { contar, conteos, productos } from './inventario.js?v=8';
+import { equipo } from './libros.js?v=8';
+import { llegadasDemo } from './llego.js?v=8';
+import { cierres, gastos, ventas } from './movimientos.js?v=8';
+import { notas } from './notas.js?v=8';
+import { empleados, planillas } from './planilla.js?v=8';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=8';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -61,10 +61,15 @@ let fallidos = 0, alGuardar = () => {};
 /** Cómo va el guardado: { guardando, fallidos }. La pantalla lo muestra y ofrece recargar si algo no se guardó. */
 export const estadoGuardado = () => ({ guardando: pendientes.size, fallidos });
 export function cuandoGuarde(fn) { alGuardar = fn; }
+// qué se estaba guardando (por la tabla) y por qué falló, para que el aviso lo diga en vez de «el último cambio»
+const NOMBRE_TABLA = { ventas: 'la venta', gastos: 'el gasto', movimientos_banco: 'el movimiento del banco', asientos: 'el asiento', planillas: 'la planilla', empleados: 'el empleado', productos: 'el producto', conteos: 'el conteo', pagos_proveedor: 'el pago', cobranzas: 'el cobro', notas_credito: 'la nota de crédito', activos_fijos: 'el activo', cierres: 'el cierre del mes', cuentas_bancarias: 'la cuenta bancaria', reglas_banco: 'la regla', extractos_banco: 'los saldos del extracto', negocios: 'los ajustes', bandeja: 'el documento', cuadre_remitentes: 'el remitente', banco_filtros: 'el tipo del movimiento', estados_plataforma: 'la liquidación', clientes: 'el cliente', proveedores: 'el proveedor', categorias_gasto: 'la categoría', cuentas_contables: 'la cuenta contable', asientos_recurrentes: 'el asiento que se repite', recordatorios: 'el recordatorio', contadores: 'el acceso del equipo', invitaciones_contador: 'la invitación' };
+const tablaDe = p => { try { return p?.tabla || String(new URL(p.url).pathname).split('/').pop() || ''; } catch (_) { return ''; } };   // supabase-js guarda la URL; el cliente de pruebas, la tabla
+const motivoDe = e => { const m = String(e?.message ?? e ?? ''); return /row-level security/i.test(m) ? 'tu rol no puede hacer este cambio' : /duplicate key/i.test(m) ? 'ya existe uno igual' : /failed to fetch|network/i.test(m) ? 'no hubo conexión' : m.replace(/\s+/g, ' ').replace(/\.+$/, '').slice(0, 160); };
 export function enSupabase(p) {
   cambio();
   if (!p || modo !== 'real') return;
-  const fallo = e => { console.error('[cuadre]', e); fallidos++; alFallar(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin internet: el último cambio no se guardó.' : 'No se pudo guardar el último cambio.'); };
+  const que = NOMBRE_TABLA[tablaDe(p)];
+  const fallo = e => { console.error('[cuadre]', e); fallidos++; const por = motivoDe(e); alFallar(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin internet: el último cambio no se guardó.' : `No se guardó ${que ?? 'el último cambio'}${por ? `: ${por}` : ''}. Recarga la página para ver lo que quedó.`); };
   const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error); }).catch(fallo).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
   pendientes.add(t); alGuardar(estadoGuardado());
 }
@@ -343,7 +348,7 @@ async function cargarReal() {
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno').eq('id', n).maybeSingle();
   const perfil = await sb.from('cuadre_perfiles').select('negocio_id').eq('negocio_id', n).maybeSingle();
   const perfilCargado = perfil.error ? undefined : (perfil.data ?? null);
-  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil, fac, est] = await Promise.all([
+  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil, fac, est, rem] = await Promise.all([
     traerTodo((a, b) => sb.from('ventas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('gastos').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('movimientos_banco').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
@@ -376,6 +381,7 @@ async function cargarReal() {
     traerTodo((a, b) => sb.from('banco_filtros').select('patron, sentido, categoria, nombre, palabra, origen').eq('negocio_id', n).order('patron').order('sentido').range(a, b)),
     sb.from('facturas_electronicas').select('id, venta_id, punto, numero, estado, cufe, proveedor, total, itbms, receptor, error, creado').eq('negocio_id', n).order('creado'),
     sb.from('estados_plataforma').select('*').eq('negocio_id', n).order('desde'),   // migración 033; sin ella, ninguno
+    sb.from('cuadre_remitentes').select('correo, nombre').eq('negocio_id', n).order('correo'),   // migración 034; sin ella, ninguno
   ]);
   // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
   const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
@@ -391,6 +397,7 @@ async function cargarReal() {
     extractos: Object.fromEntries((ext.error ? [] : ext.data ?? []).map(e => [`${e.cuenta_contable}|${e.mes}`, { saldo_inicial: e.saldo_inicial === null ? null : num(e.saldo_inicial), saldo_final: e.saldo_final === null ? null : num(e.saldo_final) }])),
     reglas: reg.error ? [] : reg.data ?? [],
     filtros: fil.error ? [] : fil.data ?? [],
+    remitentes: rem.error ? [] : rem.data ?? [],
     estados: est.error ? [] : (est.data ?? []).map(({ negocio_id: _n, creado: _c, ...e }) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, ['ventas', 'en_app', 'fuera_app', 'servicios', 'cargos', 'publicidad', 'reintegros', 'ajustes', 'impuestos', 'total'].includes(k) && v !== null ? num(v) : v]))),
     facturas: fac.error ? [] : (fac.data ?? []).map(f => ({ ...f, total: num(f.total), itbms: num(f.itbms) })),
     cobranzas: (cbz.data ?? []).map(c => ({ ...c, monto: num(c.monto), itbms_retenido: num(c.itbms_retenido) })),

@@ -5,14 +5,14 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=62';
+import * as db from './datos.js?v=64';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
 import { proximoItbms, dineroLibre, comoVa } from './resumen.js?v=2';
-import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=12';
+import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=14';
 import { antiguedad, recordatorio } from './clientes.js?v=3';
-import { leerEstados, PLATAFORMAS_CON_LECTOR } from './plataformas.js?v=4';
+import { leerEstados, PLATAFORMAS_CON_LECTOR } from './plataformas.js?v=6';
 import { leerLista } from './inventario.js?v=1';
 
 const $ = (s, c = document) => c.querySelector(s);
@@ -526,6 +526,16 @@ function opcionesClasificar(m, actual = '') {
     ${otrasCtas.length ? `<optgroup label="Entre tus cuentas">${sale ? otrasCtas.map(c => op(c.cuenta_contable, `Traspaso a ${c.nombre}`)).join('') : op('traspaso', 'Traspaso recibido de otra cuenta')}</optgroup>` : ''}
     <optgroup label="Otra cuenta del catálogo">${db.catalogo().filter(([c]) => c !== propia && !rapidas.some(r => r.contra === c)).map(([c, n]) => op(c, `${c} · ${n}`)).join('')}</optgroup>`;
 }
+/** Lo que se ofrece para un movimiento sin cuadrar y sin candidato, según su tipo: un aporte de socio, la planilla, la CSS o
+    un impuesto no son una venta ni un gasto suelto, y los depósitos de tarjeta, Yappy o efectivo cuadran con ventas que ya existen. */
+function accionRapida(m) {
+  const t = db.tipoDe(m)?.categoria, sale = m.monto < 0, cta = db.TIPOS_BANCO[t]?.cuenta?.[sale ? 'sale' : 'entra'];
+  if (t === 'salario') return `<button type="button" class="enlace-btn" data-ir-planilla="${esc(m.fecha.slice(0, 7))}" title="Los pagos de planilla se cuadran desde Planilla, no como gasto suelto">Es un pago de planilla</button>`;
+  const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', impuesto: 'Es un pago de impuestos', css: 'Es el pago de la CSS' };
+  if (cta && TXT[t]) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${esc(cta)}" title="Se registra en ${esc(nombreCuenta(cta, m.monto))}, no como ${sale ? 'gasto' : 'venta'}">${TXT[t]}</button>`;
+  if (['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'traspaso', 'devolucion'].includes(t)) return '';   // cuadran con ventas o con otra cuenta, no son ventas nuevas
+  return `<button type="button" class="enlace-btn" data-${sale ? 'gasto' : 'venta'}-mov="${esc(m.id)}">Registrar como ${sale ? 'gasto' : 'venta'}</button>`;
+}
 function filaMovimiento(m, saldo) {
   const c = db.candidatos(m), actual = m.cuadra_tipo === 'otro' ? (m.contra_cuenta ? `cuenta:${m.contra_cuenta}` : 'otro') : m.cuadra_tipo === 'varios' ? 'varios' : m.cuadra_tipo ? `${m.cuadra_tipo}:${m.cuadra_id}` : '';
   const ya = m.cuadra_tipo && !['otro', 'varios'].includes(m.cuadra_tipo) && !c.some(x => `${x.tipo}:${x.id}` === actual) ? `<option value="${esc(actual)}" selected>${esc(db.textoCuadre(m))}</option>` : '';
@@ -538,7 +548,7 @@ function filaMovimiento(m, saldo) {
     <td class="num cu-monto"><b class="${m.monto > 0 ? 'verde' : ''}">${m.monto > 0 ? '+' : ''}${dinero(m.monto)}</b></td>${saldo !== undefined ? `<td class="num tenue">${dinero(saldo)}</td>` : ''}
     <td><select class="cu-cuadra" data-cuadrar="${esc(m.id)}" aria-label="Con qué cuadra">${opciones}</select>
       ${(() => { const sg = !m.cuadra_tipo && db.sugerencia(m); return sg ? `<div class="cu-sug">${I.rayo}<span>${esc(sg.texto)}</span><span class="cu-ayuda" tabindex="0" role="note" aria-label="${esc(queHaraSug(sg))}" data-ayuda="${esc(queHaraSug(sg))}">?</span><button type="button" class="btn btn--mini btn--tinta" data-aplicar-sug="${esc(m.id)}">Aplicar</button></div>`
-        : !m.cuadra_tipo && !c.length ? `<button type="button" class="enlace-btn" data-${m.monto < 0 ? 'gasto' : 'venta'}-mov="${esc(m.id)}">Registrar como ${m.monto < 0 ? 'gasto' : 'venta'}</button>` : ''; })()}</td>
+        : !m.cuadra_tipo && !c.length ? accionRapida(m) : ''; })()}</td>
     <td class="acciones"><button type="button" class="icono-btn" data-borrar-mov="${esc(m.id)}" aria-label="Quitar">${I.basura}</button></td></tr>`;
 }
 V.banco = () => {
@@ -603,6 +613,9 @@ V.banco = () => {
     cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreP}`) + `<section class="caja cu-caja"><h3>Conciliación mes por mes · ${esc(nombreP === 'todo' ? 'todo' : `año ${nombreP}`)}</h3>
       <p class="tenue">Cada mes, el saldo del banco contra el de tus libros. Toca un mes para ver su conciliación completa.</p>
       <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>` + porFormaDePago(mesesP);
+  } else if (bancoTab === 'conciliacion' && !db.movimientosDe(cuentaSel).some(m => m.fecha.startsWith(mes))) {
+    // sin movimientos del mes no hay nada que conciliar: pedir el extracto en vez de mostrar números que confunden
+    cuerpo = `<div class="caja cu-cerrado">${I.info}<span><b>Todavía no subiste los movimientos de ${esc(nombreMes(mes))}</b> de ${esc(cta.nombre)}. Sube el extracto del banco y la conciliación se arma sola. ${irAlMesConDatos(db.movimientosDe(cuentaSel), 'movimiento', 'movimientos')} <button type="button" class="btn btn--mini btn--tinta" data-banco-tab="movimientos">Subir el extracto</button></span></div>`;
   } else if (bancoTab === 'conciliacion') {
     const K = db.conciliacionDe(cuentaSel, mes), ini = `${mes}-01`;
     const sum = l => l.reduce((s, x) => s + x.monto, 0);
@@ -1201,6 +1214,14 @@ function guiaCorreo(tab = 'gmail') {
     if (b.dataset.copiarCodigo) navigator.clipboard.writeText(b.dataset.copiarCodigo).then(() => aviso('Código copiado'), () => {});
   });
 }
+/** Quiénes le mandan facturas al negocio: solo lo que viene de ellos (o del dueño y su contador) lo lee la IA. */
+function seccionRemitentes() {
+  const R = db.remitentes();
+  return `<section class="caja cu-remitentes"><h3>Quién te manda facturas</h3>
+    <p class="tenue">La IA lee sola lo que llega de estos correos (y de tu correo y el de tu contador). Lo que mande otro queda en «Para revisar» sin leerse, para que nadie gaste tu IA. Cuando apruebas una factura que llegó de un correo nuevo, se agrega solo.</p>
+    <div class="cu-chips">${R.map(r => `<span class="cu-chip-r"><b>${esc(r.correo)}</b>${r.nombre ? `<small>${esc(r.nombre)}</small>` : ''}<button type="button" class="icono-btn" data-quitar-remitente="${esc(r.correo)}" aria-label="Quitar ${esc(r.correo)}">${I.cerrar}</button></span>`).join('') || '<span class="tenue">Todavía ninguno: agrega los correos de tus proveedores.</span>'}</div>
+    <form id="form-remitente" class="cu-form-remitente">${campo('Correo', '<input name="correo" type="email" required maxlength="120" placeholder="facturas@proveedor.com">')}${campo('Quién es (opcional)', '<input name="nombre" maxlength="80" placeholder="Ej.: Distribuidora Digital">')}<button class="btn btn--suave">${I.mas} Agregar</button></form></section>`;
+}
 V.bandeja = () => {
   const B = db.bandeja(), pend = db.porRevisar(), dir = db.direccionFacturas();
   const solos = B.filter(b => ['registrado', 'archivado', 'descartado'].includes(b.estado) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 12);
@@ -1215,7 +1236,7 @@ V.bandeja = () => {
     ? `<li><span><b>${esc(b.gasto?.proveedor || '')}</b> ${dinero(b.gasto?.monto)} <small>${esc(b.gasto?.categoria || '')} · ${haceCuanto(b.recibido)}${b.avisos.some(a => a.tipo === 'banco') ? ' · cuadró con el banco' : ''}</small></span><span class="cu-acc-min"><a class="btn btn--mini btn--suave" href="#/gastos" data-visto="${b.id}">Ver en Gastos</a><button type="button" class="btn btn--mini btn--suave" data-deshacer="${b.id}">${I.deshacer} Deshacer</button></span></li>`
     : `<li><span>${esc(db.avisoDe(b))} <small>${haceCuanto(b.recibido)}</small></span><a class="btn btn--mini btn--suave" href="${rutaDe(b)}" data-visto="${b.id}">Ver en ${esc(NOMBRE_SECCION[b.destino] || 'Enlaza Cuentas')}</a></li>`).join('');
   const filasFallos = fallos.map(b => `<li><span><b>${esc(b.archivo || b.asunto || 'Documento')}</b> <small>${esc(b.nota)} · ${haceCuanto(b.recibido)}</small></span><span class="cu-acc-min">${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver</button>` : ''}<button type="button" class="btn btn--mini btn--suave" data-descartar="${b.id}">Quitar</button></span></li>`).join('');
-  return cabecera('Bandeja', 'Lo que te llega por correo o subes aquí: Enlaza Cuentas ve qué es, lo pone en su sección y te avisa. Aquí queda lo que necesita tu ojo.') + correo + como + zona('bandeja')
+  return cabecera('Bandeja', 'Lo que te llega por correo o subes aquí: Enlaza Cuentas ve qué es, lo pone en su sección y te avisa. Aquí queda lo que necesita tu ojo.') + correo + (dir && db.enModoReal() ? seccionRemitentes() : '') + como + zona('bandeja')
     + `<h2 class="cu-h2">Para revisar ${pend.length ? `<span class="pill pill--aviso">${pend.length}</span>` : ''}</h2>${lista}` + seccionFijas()
     + (filasSolos ? `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3><ul class="cu-solos">${filasSolos}</ul></section>` : '')
     + (filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '');
@@ -1782,8 +1803,8 @@ function guardarImportados(tipo, filas, notas = []) {
     const nuevas = db.agregarVentas(sin, 'archivo'), cuadrados = db.cuadrarSolos();
     render(); return aviso(`${plural(nuevas.length, 'venta importada', 'ventas importadas')}${repetidas ? ` (${repetidas} ya estaban)` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
   }
-  const nuevos = db.agregarGastos(filas), cuadrados = db.cuadrarSolos();
-  render(); aviso(`${plural(nuevos.length, 'gasto agregado', 'gastos agregados')}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
+  const nuevos = db.agregarGastos(filas, { evitarRepetidos: true }), cuadrados = db.cuadrarSolos();
+  render(); aviso(`${plural(nuevos.length, 'gasto agregado', 'gastos agregados')}${nuevos.repetidos ? ` (${nuevos.repetidos} ya ${nuevos.repetidos === 1 ? 'estaba' : 'estaban'})` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
 }
 async function procesar(tipo, lista) {
   let archivos = [...lista]; const notas = [], filas = [], tablas = [];
@@ -1976,6 +1997,7 @@ function enlazar() {
   $('#exportar')?.addEventListener('click', exportar);
   $('#exportar-libros')?.addEventListener('click', exportarLibros);
   $('#conectar-correo')?.addEventListener('click', () => guiaCorreo());
+  $('#form-remitente')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target, r = db.agregarRemitente(f.correo.value, f.nombre.value); if (r.error) return aviso(r.error, true); render(); aviso(r.ya ? 'Ese correo ya estaba en la lista.' : 'Listo: lo que mande ese correo se leerá solo.'); });
   $('#copiar-dir')?.addEventListener('click', () => navigator.clipboard.writeText(db.direccionFacturas()).then(() => aviso('Correo copiado'), () => aviso('No se pudo copiar. Selecciónalo y cópialo.', true)));
   $('#nuevo-asiento')?.addEventListener('click', dialogoAsiento);
   $('#cuenta-mayor')?.addEventListener('change', e => { cuentaMayor = e.target.value; render(); });
@@ -2153,6 +2175,9 @@ function enlazar() {
     if (d.borrarMov) return dialogo('Quitar el movimiento', '<p>Se quita del extracto cargado. No cambia nada en tu banco.</p>', () => { db.borrarMovimiento(d.borrarMov); render(); }, 'Quitar');
     if (d.gastoMov) { const g = db.gastoDesdeMovimiento(d.gastoMov); render(); return g && aviso(`Registrado como gasto (${g.categoria}). Puedes editarlo en Gastos.`); }
     if (d.ventaMov) { const x = db.ventaDesdeMovimiento(d.ventaMov); render(); return x && aviso('Registrado como venta. Puedes editarla en Ventas.'); }
+    if (d.clasificarMov) { const ok = db.clasificar(d.clasificarMov, d.contra); render(); return aviso(ok ? `Listo: ${nombreCuenta(d.contra)}.` : 'No se pudo (¿el mes está cerrado?).', !ok); }
+    if (d.irPlanilla) { mes = d.irPlanilla; location.hash = '#/planilla'; return; }
+    if (d.quitarRemitente) { db.quitarRemitente(d.quitarRemitente); render(); return aviso('Quitado. Lo que mande ese correo quedará para revisar a mano.'); }
   });
   v.addEventListener('change', e => {
     const t = e.target;

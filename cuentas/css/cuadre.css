@@ -356,6 +356,12 @@
 .cu-conc__antes summary b { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--tinta); } .cu-conc__mas summary { cursor: pointer; color: var(--esmeralda); }
 .cu-conc-aviso { align-items: flex-start; }
 @media (max-width: 760px) { .cu-conc-tres { grid-template-columns: 1fr; } }
+.cu-remitentes h3 { margin: 0 0 4px; }
+.cu-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+.cu-chip-r { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--borde); border-radius: 999px; background: var(--papel); font-size: .86rem; }
+.cu-chip-r small { color: var(--gris); } .cu-chip-r .icono-btn { width: 24px; height: 24px; }
+.cu-form-remitente { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: end; }
+@media (max-width: 760px) { .cu-form-remitente { grid-template-columns: 1fr; } }
 .cu-conc-final { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .cu-conc-final p { margin: 0; flex: 1; min-width: 260px; }
 .cu-reglas td, .cu-reglas th { text-align: left; }
 .cu-form-regla { display: grid; grid-template-columns: 1.3fr 1fr 1.6fr auto; gap: 10px; align-items: end; margin: 14px 0; }

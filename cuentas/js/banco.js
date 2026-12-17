@@ -260,10 +260,16 @@ export const TIPOS_BANCO = {
 /** El patrón de una descripción: sin números, signos ni espacios de más (así «DEPOSITO T/C 001 908033843» y el del día siguiente son el mismo). */
 export const patronDe = d => simple(d).replace(/\d+/g, '#').replace(/[^A-Z#Ñ& ]+/g, ' ').replace(/(# ?)+/g, '# ').replace(/\s+/g, ' ').trim().slice(0, 70);
 const COMISION_RE = /COMISION|COBRO T\/C|COBRO TRANSACCION|COBRO AFILIAC|ITBMS T\/C|ITBMS COMISION|CARGO POR|CARGO MENSUAL|MANEJO DE CUENTA/;
+// lo que no es una venta ni un gasto, por lo que dice el banco: un aporte o retiro de socio, la planilla, la CSS, un impuesto
+const SOCIO_RE = /\bAPORTE\b|\bSOCIOS?\b|RETIRO DE CAPITAL|APORTE DE CAPITAL/;
+const SALARIO_RE = /PLANILLA|SALARIO|QUINCENA|\bNOMINA\b|\bSUELDO/;
+const CSS_RE = /\bCSS\b|SEGURO SOCIAL|CAJA DE SEGURO/;
+const IMPUESTO_RE = /\bDGI\b|\bIMPUESTO|PAGO.*\bITBMS\b|\bISR\b|RENTA/;
 /** El tipo que se sabe sin IA (por cómo lo escribe el banco), o null. */
 export function tipoFijo(m) {
-  const d = String(m.descripcion ?? '').toUpperCase();
-  if (m.monto < 0) return COMISION_RE.test(d) ? 'comision' : null;
+  const d = simple(m.descripcion);
+  if (m.monto < 0) return COMISION_RE.test(d) ? 'comision' : CSS_RE.test(d) ? 'css' : IMPUESTO_RE.test(d) ? 'impuesto' : SALARIO_RE.test(d) ? 'salario' : SOCIO_RE.test(d) ? 'socio' : null;
+  if (SOCIO_RE.test(d)) return 'socio';
   const c = canalDe(m.descripcion);
   return ['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'efectivo'].includes(c) ? c : null;
 }
@@ -380,10 +386,26 @@ export function conciliacionPorForma(ventas, movimientos, { hayClave = true } = 
   const R = {}, de = (m, f) => ((R[m] ??= {})[f] ??= { vendido: 0, llego: 0 });
   // solo cuenta lo vendido cuyo dinero ya debía estar en el extracto (hasta su último movimiento)
   const hasta = movimientos.reduce((a, m) => m.fecha > a ? m.fecha : a, '');
-  for (const v of ventas) { const f = formaConciliar(v, hayClave); if (f && v.monto > 0 && (!hasta || llegaria(v.fecha, f) <= hasta)) de(v.fecha.slice(0, 7), f).vendido += v.monto; }
-  Object.defineProperty(R, 'hasta', { value: hasta, enumerable: false });
+  // lo que ya se cuadró: cada depósito va al mes y a la forma de sus ventas reales (no hace falta estimar); si llegó con
+  // comisión descontada (plataformas), cada venta se lleva su parte de lo que de verdad entró
+  const porId = new Map(ventas.map(v => [v.id, v])), llegoDe = new Map();
   for (const m of movimientos) {
     if (!(m.monto > 0)) continue;
+    const ps = m.cuadra_tipo === 'venta' && porId.has(m.cuadra_id) ? [{ id: m.cuadra_id, monto: m.monto }]
+      : (m.partes ?? []).map(p => ({ id: p.tipo === 'venta' ? p.id : p.venta, monto: Math.abs(p.monto) })).filter(p => porId.has(p.id));
+    const total = ps.reduce((a, p) => a + p.monto, 0);
+    for (const p of ps) llegoDe.set(p.id, (llegoDe.get(p.id) ?? 0) + p.monto * (total ? m.monto / total : 0));
+  }
+  for (const v of ventas) {
+    const f = formaConciliar(v, hayClave); if (!f || !(v.monto > 0)) continue;
+    const llego = llegoDe.get(v.id);
+    if (llego !== undefined || !hasta || llegaria(v.fecha, f) <= hasta) de(v.fecha.slice(0, 7), f).vendido += v.monto;
+    if (llego !== undefined) de(v.fecha.slice(0, 7), f).llego += llego;
+  }
+  Object.defineProperty(R, 'hasta', { value: hasta, enumerable: false });
+  // lo que no se cuadró: al día de venta que le toca por los días de espera de su canal (una estimación)
+  for (const m of movimientos) {
+    if (!(m.monto > 0) || m.cuadra_tipo === 'venta' && porId.has(m.cuadra_id) || (m.partes ?? []).some(p => porId.has(p.tipo === 'venta' ? p.id : p.venta))) continue;
     const c = canalDe(m.descripcion);
     if (!['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'efectivo'].includes(c)) continue;
     de(diaDeVenta(m.fecha, c).slice(0, 7), c).llego += m.monto;

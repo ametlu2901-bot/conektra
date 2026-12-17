@@ -2,14 +2,14 @@
 import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=3';
 import { tasaDe } from '../impuestos.js?v=3';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=4';
-import { banco, cuadrar } from './banco.js?v=6';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=6';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=6';
-import { cobranzas } from './clientes.js?v=6';
-import { activos } from './impuestos.js?v=6';
-import { categorias } from './inicio.js?v=6';
-import { notas } from './notas.js?v=6';
-import { detalleProveedor, pagos } from './proveedores.js?v=6';
+import { banco, cuadrar } from './banco.js?v=8';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=8';
+import { cobranzas } from './clientes.js?v=8';
+import { activos } from './impuestos.js?v=8';
+import { categorias } from './inicio.js?v=8';
+import { notas } from './notas.js?v=8';
+import { detalleProveedor, pagos } from './proveedores.js?v=8';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -64,9 +64,18 @@ export function limpiarGasto(g) {
   if (x.forma === 'credito') x.vence = FECHA.test(g?.vence ?? '') && g.vence >= x.fecha ? g.vence : venceSugerido(x.fecha, detalleProveedor(x)?.dias_credito);
   return x;
 }
-export function agregarGastos(lista) {
-  const nuevos = lista.map(g => ({ id: uuid(), ...limpiarGasto(g) })).filter(g => g.monto > 0 && !mesCerrado(g.fecha));
-  if (!nuevos.length) return [];
+/** La «huella» de un gasto para saber si ya está: proveedor + número de factura; sin número, proveedor + fecha + monto. */
+const claveGasto = g => { const p = String(g.proveedor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), n = String(g.numero_factura ?? '').trim().toUpperCase(); return n ? `${p}|f:${n}` : `${p}|${g.fecha}|${centavos(g.monto)}`; };
+/** Agrega gastos. Con evitarRepetidos (al importar un archivo) deja fuera los que ya están, y lo dice en nuevos.repetidos. */
+export function agregarGastos(lista, { evitarRepetidos = false } = {}) {
+  let nuevos = lista.map(g => ({ id: uuid(), ...limpiarGasto(g) })).filter(g => g.monto > 0 && !mesCerrado(g.fecha));
+  let repetidos = 0;
+  if (evitarRepetidos) {
+    const ya = new Set(gastos().filter(g => !g.anulado_el).map(claveGasto));
+    nuevos = nuevos.filter(g => { const k = claveGasto(g); if (ya.has(k)) { repetidos++; return false; } ya.add(k); return true; });
+  }
+  nuevos.repetidos = repetidos;
+  if (!nuevos.length) return nuevos;
   D.gastos.push(...nuevos);
   enSupabase(sb?.from('gastos').insert(nuevos.map(g => ({ ...g, negocio_id: nid() }))));
   for (const g of nuevos) anotar('gastos', g.id, 'crear', null, g);
