@@ -2,17 +2,17 @@
    Los colores fijos de cada componente están en oscuro.css (generado). Se activa con <html data-tema="oscuro"> (js/tema.js). */
 html[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo: #111714; --fondo-2: #19211d; --papel: #171e1a; --salvia: #111714; --salvia-2: #1f2823;
-  --tinta: #e6ede8; --tinta-2: #cdd7d1; --gris: #9eaea5; --gris-2: #8d9c94;
-  --borde: #26302b; --borde-2: #33403a; --linea: rgba(255, 255, 255, .08); --linea-2: rgba(255, 255, 255, .14);
+  --fondo: #101318; --fondo-2: #171c23; --papel: #151920; --salvia: #101318; --salvia-2: #1d222a;
+  --tinta: #e5e9ee; --tinta-2: #cad0da; --gris: #99a3b3; --gris-2: #8792a2;
+  --borde: #242a32; --borde-2: #303843; --linea: rgba(255, 255, 255, .08); --linea-2: rgba(255, 255, 255, .14);
   --bosque: #0b2a20; --esmeralda: #3fbf86; --esmeralda-2: #57cf98; --verde: #36c98a; --verde-2: #49d79a; --menta: #a8e6c3;
-  --activo: #1c3328; --menta-s: #1c3328; --menta-t: #8fe0b6;
-  --ok-s: #173126; --ok-t: #8fe0b6;
+  --activo: #1b2534; --menta-s: #1b2534; --menta-t: #8fe0b6;
+  --ok-s: #182230; --ok-t: #8fe0b6;
   --aviso-s: #33280f; --aviso-t: #f2c36b; --ambar: #e8a33a;
   --error-s: #3a1c1a; --error-t: #f3958c; --rojo: #f07a70;
   --info-s: #182740; --info-t: #9dbff5;
-  --neutro-s: #222b26; --neutro-t: #b9c5be;
-  --agua-s: #15302e; --agua-t: #8ad6d1; --arena-s: #33290f; --arena-t: #e9bf73; --lavanda-s: #262041; --lavanda-t: #c4b8f3;
+  --neutro-s: #20252d; --neutro-t: #b5bdc9;
+  --agua-s: #17202e; --agua-t: #8ad6d1; --arena-s: #33290f; --arena-t: #e9bf73; --lavanda-s: #262041; --lavanda-t: #c4b8f3;
   --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px -8px rgba(0, 0, 0, .5);
   --sombra-flota: 0 2px 6px rgba(0, 0, 0, .35), 0 16px 40px -16px rgba(0, 0, 0, .7);
   --sombra-suave: 0 10px 26px -18px rgba(0, 0, 0, .7), 0 0 0 1px var(--linea);
@@ -22,39 +22,43 @@ html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }
 html[data-tema="oscuro"] ::selection { background: #245a41; color: #fff; }
 /* campos */
 html[data-tema="oscuro"] input:not([type=checkbox]):not([type=radio]):not([type=range]), html[data-tema="oscuro"] select, html[data-tema="oscuro"] textarea {
-  background: #121916; color: var(--tinta); border-color: var(--borde-2); }
-html[data-tema="oscuro"] input::placeholder, html[data-tema="oscuro"] textarea::placeholder { color: #6f7f77; }
+  background: #11151a; color: var(--tinta); border-color: var(--borde-2); }
+html[data-tema="oscuro"] input::placeholder, html[data-tema="oscuro"] textarea::placeholder { color: #697485; }
 /* el botón principal sigue verde con texto blanco; el de tinta, claro sobre oscuro */
-html[data-tema="oscuro"] .btn--tinta, html[data-tema="oscuro"] .btn.btn--tinta { background: #e6ede8 !important; color: #0f1512 !important; }
-html[data-tema="oscuro"] .btn--tinta svg { color: #0f1512; }
+html[data-tema="oscuro"] .btn--tinta, html[data-tema="oscuro"] .btn.btn--tinta { background: #e5e9ee !important; color: #0e1116 !important; }
+html[data-tema="oscuro"] .btn--tinta svg { color: #0e1116; }
 html[data-tema="oscuro"] .btn--tinta:hover, html[data-tema="oscuro"] .btn.btn--tinta:hover { background: #ffffff !important; }
-html[data-tema="oscuro"] .btn--tinta:disabled { background: #3a4540 !important; color: #8d9c94 !important; }
-html[data-tema="oscuro"] .btn--suave { background: #1c2520; color: var(--tinta); }
-/* el logo conserva su fondo verde bosque */
+html[data-tema="oscuro"] .btn--tinta:disabled { background: #373e48 !important; color: #8792a2 !important; }
+html[data-tema="oscuro"] .btn--suave { background: #1a1f27; color: var(--tinta); }
+/* el logo conserva su propio fondo */
 html[data-tema="oscuro"] .lado a.lado__marca svg { background: #0e3a2b; }
 /* diálogos, avisos y tablas */
 html[data-tema="oscuro"] .dialogo { background: var(--papel); color: var(--tinta); }
 html[data-tema="oscuro"] .dialogo::backdrop { background: rgba(0, 0, 0, .6); }
-html[data-tema="oscuro"] .aviso { background: #e6ede8; color: #0f1512; }
+html[data-tema="oscuro"] .aviso { background: #e5e9ee; color: #0e1116; }
 html[data-tema="oscuro"] .tabla tbody tr:hover { background: rgba(255, 255, 255, .03); }
 /* el asistente y la campana */
-html[data-tema="oscuro"] .cu-asis { background: #151c18; border-color: var(--borde); }
-html[data-tema="oscuro"] .cu-asis__msg--asistente { background: #1e2723; color: var(--tinta); }
-html[data-tema="oscuro"] .cu-asis__msg--persona { background: #2f6b4f; color: #fff; }
+html[data-tema="oscuro"] .cu-asis { background: #13171e; border-color: var(--borde); }
+html[data-tema="oscuro"] .cu-asis__msg--asistente { background: #1c2129; color: var(--tinta); }
+html[data-tema="oscuro"] .cu-asis__msg--persona { background: #344866; color: #fff; }
 html[data-tema="oscuro"] .cu-asis__ok { background: #2c2412; border-color: #5a4720; }
-html[data-tema="oscuro"] .cu-asis__chip { background: #1b2420; color: var(--tinta); border-color: var(--borde-2); }
+html[data-tema="oscuro"] .cu-asis__chip { background: #191e26; color: var(--tinta); border-color: var(--borde-2); }
 html[data-tema="oscuro"] .cu-asis__chip:hover { background: #242a3d; border-color: #4a4f80; }
 html[data-tema="oscuro"] .cu-asis__ir { background: #2a2346; color: #cbbdfb !important; }
 html[data-tema="oscuro"] .cu-asis__msg--asistente li::marker { color: #a78bfa; }
-html[data-tema="oscuro"] .cu-asis-burbuja { background: #1e2723; color: var(--tinta); border-color: #3a3560; }
-html[data-tema="oscuro"] .cu-campana__caja { background: #171e1a; border-color: var(--borde); }
+html[data-tema="oscuro"] .cu-asis-burbuja { background: #1c2129; color: var(--tinta); border-color: #3a3560; }
+html[data-tema="oscuro"] .cu-campana__caja { background: #151920; border-color: var(--borde); }
 html[data-tema="oscuro"] .cu-campana__caja li.cu-av2:hover { background: rgba(255, 255, 255, .04); }
 html[data-tema="oscuro"] .cu-campana__caja li.cu-av2.nuevo { background: #1d2236; }
 html[data-tema="oscuro"] .cu-av2__nuevos { background: #2a2346; color: #c4b8f3; }
 html[data-tema="oscuro"] .cu-enlace { color: #b4a3f7; }
 /* gráficas: barras un poco más claras para que se vean sobre el fondo */
-html[data-tema="oscuro"] .barras i { background: #222b26; }
+html[data-tema="oscuro"] .barras i { background: #20252d; }
 /* la vista de impresión siempre en claro */
 @media print { html[data-tema="oscuro"] { color-scheme: light; } }
 /* pasar de un modo a otro sin parpadeo de transiciones */
 html.cu-cambiando-tema *, html.cu-cambiando-tema *::before, html.cu-cambiando-tema *::after { transition: none !important; }
+/* el menú activo en azul, igual que en modo claro */
+html[data-tema="oscuro"] .lado a.activo { color: #9cc3ff !important; background: rgba(59, 130, 246, .14) !important; }
+html[data-tema="oscuro"] .lado a.activo svg { color: #9cc3ff !important; }
+html[data-tema="oscuro"] .lado a.activo::before { background: #6aa6ff !important; }
