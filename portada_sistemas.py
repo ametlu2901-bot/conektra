@@ -132,14 +132,14 @@ def _wa_plan(plan):
 
 PLANES_CUENTAS = f"""
     <div class="planes">
-      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$16.05<small>/mes</small></div><p class="plan__itbms">$15 + ITBMS</p>
-        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica</li><li class="no">Planilla</li></ul>
+      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$15<small>/mes</small></div><p class="plan__itbms">300 preguntas al asistente al mes</p>
+        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica (300 preguntas al mes)</li><li class="no">Planilla</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Esencial')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$31.03<small>/mes</small></div><p class="plan__itbms">$29 + ITBMS</p>
-        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia</li></ul>
+      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$29<small>/mes</small></div><p class="plan__itbms">150 preguntas al asistente al mes</p></p>
+        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia (150 preguntas al mes)</li></ul>
         <a class="btn btn--cuentas" href="{_wa_plan('Negocio')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$63.13<small>/mes</small></div><p class="plan__itbms">$59 + ITBMS</p>
-        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada y más mensajes al día</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
+      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$59<small>/mes</small></div><p class="plan__itbms">200 preguntas al asistente al mes</p>
+        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada (200 preguntas al mes)</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Completo')}" target="_blank" rel="noopener">Quiero este plan</a></div>
     </div>
     <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""

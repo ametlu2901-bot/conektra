@@ -185,7 +185,7 @@ def _cuentas(portada):
       <h1 class="hero__title hero__title--dos hero__title--cuentas" id="portada-titulo">Tu contabilidad al día, <br><em>sin pelearte con el Excel.</em></h1>
       <p class="hero__sub">Ventas, gastos, banco, ITBMS y planilla en un solo lugar. La IA lee tus facturas y cuadra tu banco; tú solo revisas lo dudoso, y tu contador entra con su propio acceso.</p>
       <div class="hero__btns hero__btns--dos"><a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha}</a><a class="btn btn--o" href="/cuentas/#demo">Ver la demostración</a></div>
-      <p class="hero__nota hero__nota--dos"><span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>Excel listo para tu contador</span><span><i>✓</i>Planes desde $16.05 al mes</span></p>
+      <p class="hero__nota hero__nota--dos"><span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>Excel listo para tu contador</span><span><i>✓</i>Planes desde $15 al mes</span></p>
     </div>
     <div class="hero__visual">
       {visual}
