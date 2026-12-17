@@ -77,6 +77,7 @@ def cabecera(wa, tema=""):
     can = "".join(_item(p["menu"], p["desc"], "/" + p["ruta"], p["ico"], _estado(p)) for p in T.CANALES.values())
     neg = "".join(_item(p["menu"], p["desc"], "/" + p["ruta"], p["ico"]) for p in T.NEGOCIOS.values())
     rec = "".join(_item(t, d, h, i) for t, d, h, i in T.RECURSOS)
+    pre = "".join(_item(t, d, h, i) for t, d, h, i in T.MENU_PRECIOS)
     def grupo(n, nombre, cuerpo, ancho="", pie=""):
         return (f'<div class="mn__g"><button class="mn__b" type="button" aria-expanded="false" aria-controls="mn-{n}">{nombre}{CHEV}</button>'
                 f'<div class="mn__p{ancho}" id="mn-{n}"><div class="mn__cols">{cuerpo}</div>{pie}</div></div>')
@@ -89,7 +90,7 @@ def cabecera(wa, tema=""):
       {grupo(2, "Canales", can)}
       {grupo(3, "Negocios", neg, " mn__p--2", pie_neg)}
       {grupo(4, "Recursos", rec)}
-      <a class="mn__a" href="/precios/">Precios</a>
+      {grupo(5, "Precios", pre)}
       <div class="mn__movil"><a class="btn btn--o" href="{wa}" target="_blank" rel="noopener">Hablar con nosotros</a><a class="btn btn--o" href="/app/">Entrar</a></div>
     </nav>
     <div class="barra__der">{tema}<a class="barra__entrar" href="/app/">Entrar</a><a class="btn btn--o" href="{wa}" target="_blank" rel="noopener">Hablar con nosotros</a><a class="btn btn--v" href="/app/#registro">Probar gratis</a><button class="mn-boton" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="mn"><span></span><span></span></button></div>
@@ -444,6 +445,36 @@ def _pagina(clave, cfg, wa_link, css_v):
     return _head(p["titulo"], p["meta"], p["ruta"], css_v, ld), cuerpo
 
 
+def _css_pestanas_precios():
+    """Las reglas de css/portada.css que dibujan las pestañas y los planes de los dos sistemas, para /precios/
+    (portada.css entera cambiaría el resto de la página)."""
+    css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "css", "portada.css"), encoding="utf-8").read()
+    clave = re.compile(r"hero-tabs|precios-tabs|precios-panel|#precios-|plan--cuentas|plan--combo|btn--combo|solo-pc")
+    fuera, i = [], 0
+    while i < len(css):
+        a = css.find("{", i)
+        if a < 0:
+            break
+        sel = css[i:a].strip()
+        if sel.startswith("@media"):
+            # el bloque de la media query: sus reglas internas
+            prof, j = 1, a + 1
+            while prof:
+                prof += {"{": 1, "}": -1}.get(css[j], 0)
+                j += 1
+            dentro = re.findall(r"([^{}]+)\{([^{}]*)\}", css[a + 1:j - 1])
+            reglas = "".join(f"{x.strip()}{{{y.strip()}}}" for x, y in dentro if clave.search(x))
+            if reglas:
+                fuera.append(f"{sel}{{{reglas}}}")
+            i = j
+        else:
+            f = css.index("}", a)
+            if clave.search(sel):
+                fuera.append(f"{re.sub(r'/[*].*?[*]/', '', sel, flags=re.S).strip()}{{{css[a + 1:f].strip()}}}")
+            i = f + 1
+    return "<style>" + "".join(fuera) + "</style>"
+
+
 def _precios(portada_html, wa_link, css_v):
     P = T.PRECIOS
     a, b = _bloque(portada_html, '<section class="w sec" id="precios">', '</section>')
@@ -461,6 +492,8 @@ def _precios(portada_html, wa_link, css_v):
     <p class="hero__sub">{H.escape(P["sub"])}</p>
   </section>
   {re.sub(r'<div class="sec__cab">.*?</div>', '', planes.replace('id="precios"', 'id="planes"', 1), count=1, flags=re.S)}
+  {_css_pestanas_precios()}
+  <script src="/js/portada-sistemas.js?v=7" defer></script>
   <section class="w sec">
     <div class="sec__cab"><h2>Preguntas sobre los planes</h2></div>
     {_faq(P["faq"])}

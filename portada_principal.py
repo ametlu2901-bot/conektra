@@ -280,8 +280,8 @@ def aplicar(html):
     html = html[:match.start()] + main + html[match.end():]
     # En la portada, el acceso a los servicios debe estar a un clic desde el menú.
     html = html.replace(
-        '<a class="mn__a" href="/precios/">Precios</a>',
-        '<a class="mn__a" href="#servicios">Servicios</a><a class="mn__a" href="/precios/">Precios</a>',
+        '<div class="mn__g"><button class="mn__b" type="button" aria-expanded="false" aria-controls="mn-5">',
+        '<a class="mn__a" href="#servicios">Servicios</a><div class="mn__g"><button class="mn__b" type="button" aria-expanded="false" aria-controls="mn-5">',
         1,
     )
     html = _actualizar_metadata(html)

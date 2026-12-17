@@ -512,6 +512,13 @@ RECURSOS = [
     ("Contacto", "Escríbenos o agenda una llamada", "/contacto/", "chat"),
 ]
 
+# el menú «Precios»: cada opción abre su pestaña en /precios/ (js/portada-sistemas.js lee el #)
+MENU_PRECIOS = [
+    ("Enlaza canales", "Chats, bot con IA y automatizaciones", "/precios/#precios-canales", "chat"),
+    ("Enlaza Cuentas", "Contabilidad con IA: $15, $29 o $59 al mes", "/precios/#precios-cuentas", "grafica"),
+    ("Los dos sistemas", "Paquete con los dos juntos, pagas menos", "/precios/#precios-combo", "rayo"),
+]
+
 PRECIOS = dict(
     ruta="precios/",
     titulo="Precios de Enlaza: planes desde $26.75 al mes con ITBMS | Enlaza Studio",

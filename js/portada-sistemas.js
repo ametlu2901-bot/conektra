@@ -24,6 +24,15 @@
     a.addEventListener('click', function () { elegirPrecios(a.getAttribute('data-abrir-precios')); });
   });
   if (location.hash === '#cuentas') elegirInicio('cuentas');
+  function porHash(e) {
+    var m = /^#precios-(canales|cuentas|combo)$/.exec(location.hash);
+    if (!m || !precios) return;
+    elegirPrecios(m[1]);
+    var b = document.querySelector('.barra'), y = precios.getBoundingClientRect().top + scrollY - (b ? b.offsetHeight : 0) - 24;
+    scrollTo({ top: Math.max(0, y), behavior: e && e.type === 'hashchange' ? 'smooth' : 'instant' });
+    document.documentElement.classList.remove('menu-abierto'); if (b) b.classList.remove('barra--menu');
+  }
+  porHash(); addEventListener('load', function () { setTimeout(porHash, 0); }); addEventListener('hashchange', porHash);
   // el menú «Entrar» se cierra al tocar fuera o con Esc
   var entrar = document.querySelector('.entrar-menu');
   if (entrar) {
