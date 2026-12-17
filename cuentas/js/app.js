@@ -1681,7 +1681,7 @@ function cargarPlan() {
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
 function tarjetasPlanes(info) {
-  const P = info?.planes || { esencial: { nombre: 'Esencial', precio: 15, base: 15 }, negocio: { nombre: 'Negocio', precio: 29, base: 29 }, completo: { nombre: 'Completo', precio: 59, base: 59 } };
+  const P = info?.planes || { esencial: { nombre: 'Esencial', precio: 19, base: 19 }, negocio: { nombre: 'Negocio', precio: 39, base: 39 }, completo: { nombre: 'Completo', precio: 79, base: 79 } };
   const que = { esencial: 'Ventas, gastos, banco e ITBMS. Asistente con IA básica: 300 preguntas al mes.', negocio: 'Todo lo de Esencial, planilla, inventario, créditos y tu contador. IA intermedia: 150 preguntas al mes.', completo: 'Todo, con la IA más avanzada: 200 preguntas al mes.' };
   return `<div class="cu-planes">${Object.entries(P).map(([k, x]) => `<button type="button" class="cu-plan${planElegido === k ? ' elegido' : ''}${db.plan() === k && db.habilitado() ? ' actual' : ''}" data-elegir-plan="${k}">
     <b>${esc(x.nombre)}</b><span class="cu-plan__precio">$${Number.isInteger(x.precio) ? x.precio : x.precio.toFixed(2)}<small>/mes</small></span><span class="cu-plan__que">${que[k]}</span>${db.plan() === k && db.habilitado() ? '<em>Tu plan</em>' : ''}</button>`).join('')}</div>`;
