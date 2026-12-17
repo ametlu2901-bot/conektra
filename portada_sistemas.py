@@ -135,7 +135,7 @@ PLANES_CUENTAS = f"""
       <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$15<small>/mes</small></div><p class="plan__itbms">300 preguntas al asistente al mes</p>
         <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica (300 preguntas al mes)</li><li class="no">Planilla</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Esencial')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$29<small>/mes</small></div><p class="plan__itbms">150 preguntas al asistente al mes</p></p>
+      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$29<small>/mes</small></div><p class="plan__itbms">150 preguntas al asistente al mes</p>
         <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia (150 preguntas al mes)</li></ul>
         <a class="btn btn--cuentas" href="{_wa_plan('Negocio')}" target="_blank" rel="noopener">Quiero este plan</a></div>
       <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$59<small>/mes</small></div><p class="plan__itbms">200 preguntas al asistente al mes</p>
