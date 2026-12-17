@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=60';
+import * as db from './datos.js?v=61';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -588,23 +588,47 @@ V.banco = () => {
       <p class="tenue">Cada mes, el saldo del banco contra el de tus libros. Toca un mes para ver su conciliación completa.</p>
       <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>` + porFormaDePago(mesesP);
   } else if (bancoTab === 'conciliacion') {
-    const K = db.conciliacionDe(cuentaSel, mes);
-    const lista = (l, vacio) => l.length ? `<ul class="cu-conc__lista">${l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(x.texto)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>` : `<p class="tenue cu-conc__vacio">${vacio}</p>`;
+    const K = db.conciliacionDe(cuentaSel, mes), ini = `${mes}-01`;
     const sum = l => l.reduce((s, x) => s + x.monto, 0);
-    cuerpo = impreso(`Conciliación bancaria · ${cta.nombre}`) + (K.saldoBanco === null ? `<div class="caja cu-cerrado">${I.info}<span>Para conciliar, escribe el saldo del extracto del banco. <button type="button" class="btn btn--mini btn--tinta" data-saldos>Escribir saldos</button></span></div>` : '') + `
-      <div class="cu-fila"><section class="caja cu-caja cu-conc"><h3>Según el banco</h3>
-        <dl class="cu-dl"><div><dt>Saldo del extracto al ${fechaCorta(K.fin)}</dt><dd>${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</dd></div></dl>
-        <span class="cu-mini-t">+ Depósitos en tránsito (en libros, no en el banco todavía)</span>${lista(K.depTransito, 'Ninguno.')}
-        <span class="cu-mini-t">− Pagos en tránsito (cheques o transferencias que el banco no muestra)</span>${lista(K.pagTransito, 'Ninguno.')}
-        <dl class="cu-dl"><div class="cu-dl__total"><dt>Saldo del banco ajustado</dt><dd>${K.bancoAjustado === null ? '—' : dinero(K.bancoAjustado)}</dd></div></dl></section>
-      <section class="caja cu-caja cu-conc"><h3>Según los libros (cuenta ${esc(cuentaSel)})</h3>
-        <dl class="cu-dl"><div><dt>Saldo en libros al ${fechaCorta(K.fin)}</dt><dd>${dinero(K.saldoLibros)}</dd></div></dl>
-        <span class="cu-mini-t">+ Entradas del banco sin registrar</span>${lista(K.entSin, 'Ninguna.')}
-        <span class="cu-mini-t">− Salidas del banco sin registrar (comisiones, cargos…)</span>${lista(K.salSin, 'Ninguna.')}
-        <dl class="cu-dl"><div class="cu-dl__total"><dt>Saldo en libros ajustado</dt><dd>${dinero(K.librosAjustado)}</dd></div></dl></section></div>
-      <section class="caja cu-caja cu-conc-final">${K.diferencia === null ? '<p class="tenue">Falta el saldo del extracto.</p>' : K.cuadra ? `<p class="cu-al-dia">${I.check}<span><b>La conciliación cuadra.</b> El banco ajustado y los libros ajustados dan ${dinero(K.librosAjustado)}.${K.entSin.length + K.salSin.length ? ` Registra ${K.entSin.length + K.salSin.length === 1 ? 'la partida' : `las ${K.entSin.length + K.salSin.length} partidas`} sin registrar para que los libros queden al día.` : ''}</span></p>`
-        : `<p><span class="pill pill--vencido">Diferencia de ${dinero(Math.abs(K.diferencia))}</span> Revisa: un movimiento que falta en el extracto, un saldo mal escrito o algo registrado dos veces.</p>`}
-        ${K.salSin.length + K.entSin.length ? `<button type="button" class="btn btn--suave" data-banco-tab="movimientos" data-filtro-ir="sin">Ver lo que falta registrar (${dinero(sum(K.entSin) + sum(K.salSin))})</button>` : ''} ${botonImprimir}</section>` + porFormaDePago([mes]);
+    // cada lista: lo del mes a la vista (hasta 12, el resto se abre) y lo de meses anteriores en una sola línea que se abre
+    const filasLista = l => l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(x.texto)}</span><b>${dinero(x.monto)}</b></li>`).join('');
+    const lista = (l, vacio) => {
+      const del = l.filter(x => x.fecha >= ini), antes = l.filter(x => x.fecha < ini);
+      if (!l.length) return `<p class="tenue cu-conc__vacio">${vacio}</p>`;
+      return (del.length ? `<ul class="cu-conc__lista">${filasLista(del.slice(0, 12))}</ul>${del.length > 12 ? `<details class="cu-conc__mas"><summary>Ver las otras ${del.length - 12} de ${esc(mesSolo(mes))}</summary><ul class="cu-conc__lista">${filasLista(del.slice(12))}</ul></details>` : ''}` : `<p class="tenue cu-conc__vacio">Ninguna de ${esc(mesSolo(mes))}.</p>`)
+        + (antes.length ? `<details class="cu-conc__antes"><summary><span>De meses anteriores: ${plural(antes.length, 'partida', 'partidas')}</span><b>${dinero(sum(antes))}</b></summary><ul class="cu-conc__lista">${filasLista(antes.slice(-200))}</ul>${antes.length > 200 ? `<p class="nota">Se ven las últimas 200.</p>` : ''}</details>` : '');
+    };
+    const cuantas = (l) => { const d = l.filter(x => x.fecha >= ini).length; return d === l.length ? plural(l.length, 'partida', 'partidas') : `${l.length} (${d} de ${mesSolo(mes)})`; };
+    // ¿la diferencia es justo el saldo con que empezó la cuenta? Entonces faltan los saldos iniciales
+    const primerMes = db.movimientosDe(cuentaSel).map(x => x.fecha.slice(0, 7)).sort()[0];
+    const saldoInicio = primerMes ? db.extracto(cuentaSel, primerMes).saldo_inicial : null;
+    const faltaApertura = !db.apertura() && saldoInicio && K.diferencia !== null && Math.abs(Math.abs(K.diferencia) - Math.abs(saldoInicio)) < 0.01;
+    const filaExp = (txt, l, signo = 1) => l.length ? `<tr><td>${txt} <span class="tenue">· ${cuantas(l)}</span></td><td class="num">${dinero(signo * sum(l))}</td></tr>` : '';
+    cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreMes(mes)}`) + (K.saldoBanco === null ? `<div class="caja cu-cerrado">${I.info}<span>Para conciliar, escribe el saldo del extracto del banco. <button type="button" class="btn btn--mini btn--tinta" data-saldos>Escribir saldos</button></span></div>` : '')
+      + (faltaApertura ? `<div class="caja cu-cerrado cu-conc-aviso">${I.info}<span><b>La diferencia es justo el saldo con que empezó la cuenta</b> (${dinero(saldoInicio)} al empezar ${esc(nombreMes(primerMes))}). Falta cargar los saldos iniciales: con eso la conciliación cuadra. <button type="button" class="btn btn--mini btn--tinta" data-apertura-banco="${esc(primerMes)}" data-apertura-monto="${saldoInicio}">Cargar saldo inicial</button></span></div>` : '') + `
+      <section class="caja cu-caja cu-conc-resumen"><h3>Conciliación de ${esc(nombreMes(mes))}</h3>
+        <div class="cu-conc-tres">
+          <div><small>El banco dice</small><b>${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</b><span>saldo del extracto al ${fechaCorta(K.fin)}</span></div>
+          <div><small>Tus libros dicen</small><b>${dinero(K.saldoLibros)}</b><span>cuenta ${esc(cuentaSel)} al ${fechaCorta(K.fin)}</span></div>
+          <div class="${K.diferencia === null ? '' : K.cuadra ? 'cu-conc-ok' : 'cu-conc-mal'}"><small>${K.cuadra ? 'Cuadra' : 'Queda sin explicar'}</small><b>${K.diferencia === null ? '—' : K.cuadra ? I.check : dinero(Math.abs(K.diferencia))}</b><span>${K.diferencia === null ? 'falta el saldo del extracto' : K.cuadra ? 'todo lo que falta está explicado abajo' : 'después de lo de abajo'}</span></div>
+        </div>
+        ${K.saldoBanco === null ? '' : `<p class="tenue cu-conc-por">Entre el banco y tus libros hay ${dinero(Math.abs(K.saldoBanco - K.saldoLibros))} de diferencia. De dónde sale:</p>
+        <table class="cu-estado cu-conc-tabla"><tbody>
+          ${filaExp('Ventas y cobros anotados que el banco todavía no muestra', K.depTransito, -1)}
+          ${filaExp('Pagos anotados que el banco todavía no muestra', K.pagTransito, -1)}
+          ${filaExp('Entradas del banco que falta registrar', K.entSin)}
+          ${filaExp('Salidas del banco que falta registrar (comisiones, cargos…)', K.salSin)}
+          <tr class="cu-dl__total"><td>${K.cuadra ? 'Con eso, banco y libros dan lo mismo' : 'Queda sin explicar'}</td><td class="num">${K.cuadra ? dinero(0) : dinero(K.diferencia)}</td></tr>
+        </tbody></table>`}</section>
+      <div class="cu-fila"><section class="caja cu-caja cu-conc"><h3>Anotado, pero el banco todavía no lo muestra</h3>
+        <span class="cu-mini-t">Ventas y cobros (depósitos en tránsito)</span>${lista(K.depTransito, 'Ninguno.')}
+        <span class="cu-mini-t">Pagos (cheques o transferencias en tránsito)</span>${lista(K.pagTransito, 'Ninguno.')}</section>
+      <section class="caja cu-caja cu-conc"><h3>En el banco, pero falta registrarlo</h3>
+        <span class="cu-mini-t">Entradas</span>${lista(K.entSin, 'Ninguna.')}
+        <span class="cu-mini-t">Salidas (comisiones, cargos…)</span>${lista(K.salSin, 'Ninguna.')}</section></div>
+      <section class="caja cu-caja cu-conc-final">${K.diferencia === null ? '<p class="tenue">Falta el saldo del extracto.</p>' : K.cuadra ? `<p class="cu-al-dia">${I.check}<span><b>La conciliación cuadra.</b>${K.entSin.length + K.salSin.length ? ` Registra ${K.entSin.length + K.salSin.length === 1 ? 'la partida' : `las ${K.entSin.length + K.salSin.length} partidas`} del banco que faltan para que los libros queden al día.` : ''}</span></p>`
+        : `<p><span class="pill pill--vencido">Quedan ${dinero(Math.abs(K.diferencia))} sin explicar</span> ${faltaApertura ? 'Son los saldos iniciales (ver arriba).' : 'Revisa: un movimiento que falta en el extracto, un saldo mal escrito o algo registrado dos veces.'}</p>`}
+        ${K.salSin.length + K.entSin.length ? `<button type="button" class="btn btn--suave" data-banco-tab="movimientos" data-filtro-ir="sin">Ver lo que falta registrar</button>` : ''} ${botonImprimir}</section>` + porFormaDePago([mes]);
   } else {
     const R = db.reglas();
     cuerpo = `<section class="caja cu-caja"><h3>Reglas del banco</h3><p class="tenue">Cuando un movimiento dice ciertas palabras, Enlaza Cuentas lo clasifica solo al importar el extracto (después de cuadrar lo que tiene factura).</p>
@@ -1322,10 +1346,11 @@ V.cierre = () => {
     ${cerrados ? `<section class="caja cu-caja"><h3>Meses cerrados</h3><ul class="cu-cerrados">${cerrados}</ul></section>` : ''}`;
 };
 // ------------------------------------------------------------------ saldos iniciales (apertura)
-function dialogoApertura() {
+/** sugerido: { mes: 'AAAA-MM' del primer extracto, bancos: { cuenta: saldo } } (desde la conciliación). */
+function dialogoApertura(sugerido = null) {
   if (db.apertura()) return aviso('Los saldos iniciales ya se cargaron. Para cambiarlos, anula el asiento «Saldos iniciales» en Libros.', true);
-  const [a, m] = hoy().slice(0, 7).split('-').map(Number), finAnt = new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
-  const bancos = db.cuentasBancarias().map(c => `<div class="cu-ap-fila"><span>${esc(c.nombre)}</span><input name="banco:${c.cuenta_contable}" type="number" step="0.01" placeholder="0.00" aria-label="Saldo de ${esc(c.nombre)}"></div>`).join('');
+  const [a, m] = (sugerido?.mes ?? hoy().slice(0, 7)).split('-').map(Number), finAnt = new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
+  const bancos = db.cuentasBancarias().map(c => `<div class="cu-ap-fila"><span>${esc(c.nombre)}</span><input name="banco:${c.cuenta_contable}" type="number" step="0.01" placeholder="0.00" aria-label="Saldo de ${esc(c.nombre)}"${sugerido?.bancos?.[c.cuenta_contable] !== undefined ? ` value="${sugerido.bancos[c.cuenta_contable]}"` : ''}></div>`).join('');
   const filaDeuda = (tipo) => `<div class="cu-ap-deuda" data-fila="${tipo}"><input name="${tipo}-nombre" placeholder="${tipo === 'cli' ? 'Cliente' : 'Proveedor'}" aria-label="Nombre"><input name="${tipo}-monto" type="number" step="0.01" min="0" placeholder="Monto" aria-label="Monto"><input name="${tipo}-vence" type="date" aria-label="Vence"><button type="button" class="icono-btn" data-quitar-linea aria-label="Quitar">${I.cerrar}</button></div>`;
   const filaActivo = () => `<div class="cu-ap-activo" data-fila="act"><input name="act-nombre" placeholder="Activo (ej.: horno)" aria-label="Activo"><input name="act-fecha" type="date" aria-label="Fecha de compra"><input name="act-costo" type="number" step="0.01" min="0" placeholder="Costo" aria-label="Costo"><input name="act-vida" type="number" min="1" placeholder="Vida (meses)" aria-label="Vida útil en meses"><input name="act-dep" type="number" step="0.01" min="0" placeholder="Ya depreciado" aria-label="Depreciación acumulada"><button type="button" class="icono-btn" data-quitar-linea aria-label="Quitar">${I.cerrar}</button></div>`;
   const d = dialogo('Saldos iniciales', `<p class="tenue">Lo que el negocio tenía el día antes de empezar con Enlaza Cuentas. Cópialo del último balance o pídeselo a tu contador. Lo que falte para cuadrar va a «Utilidades retenidas».</p>
@@ -2057,6 +2082,7 @@ function enlazar() {
     if (d.facturaVenta) return dialogoFactura(d.facturaVenta);
     if (d.notaGasto) return dialogoNota('compra', d.notaGasto);
     if (d.guiaAccion === 'apertura') return dialogoApertura();
+    if (d.aperturaBanco) return dialogoApertura({ mes: d.aperturaBanco, bancos: { [cuentaSel]: Number(d.aperturaMonto) } });
     if (d.cierreTab) { cierreTab = d.cierreTab; return render(); }
     if (d.estadosTab) { estadosTab = d.estadosTab; return render(); }
     if (d.irBanco) { cuentaSel = d.irBanco; bancoTab = 'conciliacion'; location.hash = '#/banco'; return; }

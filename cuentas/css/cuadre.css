@@ -339,6 +339,17 @@
 .cu-conc__lista li { display: flex; justify-content: space-between; gap: 10px; } .cu-conc__lista b { font-variant-numeric: tabular-nums; font-weight: 600; }
 .cu-conc__vacio { margin: 2px 0 6px; font-size: .85rem; }
 .cu-conc .cu-dl { margin-top: 8px; }
+.cu-conc-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.cu-conc-tres > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 12px; background: var(--papel); }
+.cu-conc-tres small { color: var(--gris); font-size: .78rem; } .cu-conc-tres b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .cu-conc-tres span { color: var(--gris); font-size: .78rem; }
+.cu-conc-tres .cu-conc-ok { border-color: var(--esmeralda); } .cu-conc-tres .cu-conc-ok b { color: var(--esmeralda); } .cu-conc-tres .cu-conc-ok b svg { width: 26px; height: 26px; }
+.cu-conc-tres .cu-conc-mal { border-color: #e7b3b3; } .cu-conc-tres .cu-conc-mal b { color: #b42318; }
+.cu-conc-por { margin: 4px 0 6px; } .cu-conc-tabla td:first-child { width: 100%; }
+.cu-conc__antes, .cu-conc__mas { margin: 4px 0 8px; font-size: .86rem; }
+.cu-conc__antes summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; color: var(--gris); padding: 6px 8px; border-radius: 8px; background: var(--fondo-suave, rgba(0,0,0,.03)); }
+.cu-conc__antes summary b { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--tinta); } .cu-conc__mas summary { cursor: pointer; color: var(--esmeralda); }
+.cu-conc-aviso { align-items: flex-start; }
+@media (max-width: 760px) { .cu-conc-tres { grid-template-columns: 1fr; } }
 .cu-conc-final { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .cu-conc-final p { margin: 0; flex: 1; min-width: 260px; }
 .cu-reglas td, .cu-reglas th { text-align: left; }
 .cu-form-regla { display: grid; grid-template-columns: 1.3fr 1fr 1.6fr auto; gap: 10px; align-items: end; margin: 14px 0; }

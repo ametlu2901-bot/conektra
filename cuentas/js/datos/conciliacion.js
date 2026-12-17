@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=11';
 import { mayor as mayorDe } from '../contabilidad.js?v=10';
-import { mes } from './ajustes.js?v=4';
-import { banco } from './banco.js?v=4';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=4';
-import { anotar, diferencia } from './catalogo.js?v=4';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=4';
-import { activos } from './impuestos.js?v=4';
-import { asientosManuales, libro } from './libros.js?v=4';
-import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=4';
-import { facturaDe, notas } from './notas.js?v=4';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=4';
+import { mes } from './ajustes.js?v=5';
+import { banco } from './banco.js?v=5';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=5';
+import { anotar, diferencia } from './catalogo.js?v=5';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5';
+import { activos } from './impuestos.js?v=5';
+import { asientosManuales, libro } from './libros.js?v=5';
+import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=5';
+import { facturaDe, notas } from './notas.js?v=5';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=5';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -114,6 +114,18 @@ export function cuadradosConBanco() {
   }
   return M;
 }
+/** Cuánto de cada venta ya llegó al banco: id → monto (Infinity si un depósito la cuadra entera). Una venta puede llegar
+    en pedazos (repartida entre depósitos) o solo en parte (lo que la caja anotó de más de una plataforma). */
+export function cubiertoConBanco() {
+  return memo('cubierto', () => {
+    const M = new Map();
+    for (const m of banco()) {
+      if (m.cuadra_id && m.cuadra_tipo === 'venta') M.set(m.cuadra_id, Infinity);
+      for (const p of m.partes ?? []) if (p.id && p.tipo === 'venta' && M.get(p.id) !== Infinity) M.set(p.id, (M.get(p.id) ?? 0) + Math.abs(p.monto));
+    }
+    return M;
+  });
+}
 /** La conciliación bancaria de una cuenta al cierre del mes m. */
 export function conciliacionDe(codigo, m) { return memo(`conc:${codigo}:${m}`, () => conciliacionSinMemo(codigo, m)); }
 function conciliacionSinMemo(codigo, m) {
@@ -126,7 +138,12 @@ function conciliacionSinMemo(codigo, m) {
   const hechos = cuadradosConBanco(), enTransito = [];
   if (codigo === '1102') {   // lo que no está cuadrado se asentó en la cuenta principal
     const en = f => f >= desde && f <= fin;
-    for (const v of ventas()) if (v.forma !== 'efectivo' && v.forma !== 'credito' && en(v.fecha) && !hechos.has(v.id)) enTransito.push({ fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}`, monto: v.monto });
+    const cubierto = cubiertoConBanco();
+    for (const v of ventas()) {
+      if (v.forma === 'efectivo' || v.forma === 'credito' || !en(v.fecha)) continue;
+      const llego = cubierto.get(v.id) ?? (hechos.has(v.id) ? Infinity : 0), falta = centavos(v.monto - llego);
+      if (falta > 0.005) enTransito.push({ fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}${llego ? ' (lo que no llegó)' : ''}`, monto: falta });
+    }
     for (const c of cobrosCanales()) { const f = c.pagado_el.slice(0, 10); if (en(f) && !hechos.has(c.id)) enTransito.push({ fecha: f, texto: `Cobro · ${c.cliente}`, monto: c.monto }); }
     for (const g of gastos()) if (g.forma !== 'efectivo' && g.forma !== 'credito' && en(g.fecha) && !hechos.has(g.id)) enTransito.push({ fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}`, monto: -g.monto });
     for (const n of notas()) if (!['credito', 'efectivo'].includes(n.forma) && en(n.fecha) && !hechos.has(n.id)) enTransito.push({ fecha: n.fecha, texto: `Nota de crédito · ${(n.tipo === 'venta' ? facturaDe(n)?.cliente : facturaDe(n)?.proveedor) || ''}`, monto: n.tipo === 'venta' ? -n.monto : n.monto });
