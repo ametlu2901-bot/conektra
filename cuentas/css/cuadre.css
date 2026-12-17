@@ -891,7 +891,25 @@ html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-lo
 .cu-filtro b { font-weight: 650; color: var(--tenue, #64748b); font-size: .74rem; }
 .cu-filtro[aria-pressed="true"] { background: #0C2D57; border-color: #0C2D57; color: #fff; }
 .cu-filtro[aria-pressed="true"] b { color: #B5D4F4; }
-.cu-ordenando { display: inline-flex; gap: 6px; align-items: center; font-size: .82rem; color: var(--acento, #2563eb); }
+.cu-ordenando { display: inline-grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 6px 12px; border-radius: 12px; min-width: 260px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, .12), rgba(139, 92, 246, .12)); border: 1px solid rgba(99, 102, 241, .25); }
+.cu-ord__txt { display: grid; line-height: 1.25; }
+.cu-ord__txt b { font-size: .8rem; font-weight: 650; }
+.cu-ord__txt small { font-size: .72rem; color: var(--tenue, #64748b); }
+/* cinco barras que suben, bajan y se acomodan: «está ordenando» */
+.cu-ord { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; width: 30px; }
+.cu-ord > i { flex: 1; display: block; min-width: 0; border-radius: 2px; background: linear-gradient(180deg, #8b5cf6, #3b82f6); animation: cu-ordenar 1.6s ease-in-out infinite; }
+.cu-ord > i:nth-child(1) { animation-delay: 0s; } .cu-ord > i:nth-child(2) { animation-delay: -.3s; } .cu-ord > i:nth-child(3) { animation-delay: -.6s; }
+.cu-ord > i:nth-child(4) { animation-delay: -.9s; } .cu-ord > i:nth-child(5) { animation-delay: -1.2s; }
+@keyframes cu-ordenar { 0%, 100% { height: 30%; } 25% { height: 95%; } 50% { height: 55%; } 75% { height: 75%; } }
+/* la barra de avance: crece con cada bloque y brilla mientras la IA lee el que va */
+.cu-ord__barra { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: rgba(100, 116, 139, .18); overflow: hidden; position: relative; }
+.cu-ord__barra b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width .5s ease; position: relative; overflow: hidden; }
+.cu-ord__barra b::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: cu-brillo 1.2s linear infinite; transform: translateX(-100%); }
+@keyframes cu-brillo { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .cu-ord > i, .cu-ord__barra b::after { animation: none; } }
+/* en el menú, junto a «Banco», mientras la IA ordena */
+.cu-ord--mini { height: 14px; width: 20px; gap: 2px; margin-left: auto; flex: none; }
 .cu-tipo { display: inline-block; margin-top: 2px; font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(59, 130, 246, .1); color: #1d4ed8; width: fit-content; }
 .cu-tipo--comision, .cu-tipo--impuesto, .cu-tipo--css { background: rgba(234, 88, 12, .1); color: #c2410c; }
 .cu-tipo--tarjeta, .cu-tipo--yappy, .cu-tipo--plataforma, .cu-tipo--vales, .cu-tipo--efectivo, .cu-tipo--cobro_cliente { background: rgba(16, 185, 129, .12); color: #047857; }

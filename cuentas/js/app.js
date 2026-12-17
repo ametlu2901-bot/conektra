@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=51';
+import * as db from './datos.js?v=52';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -165,10 +165,16 @@ function revisarSugerencias() {
 }
 
 // ------------------------------------------------------------------ ordenar el banco con IA y crear reglas de los filtros
+/** «Ordenando»: barras que se acomodan solas y el avance (con brillo mientras la IA lee el bloque que va). */
+function animacionOrdenando() {
+  const { hecho = 0, de = 1 } = ordenando, pct = Math.round(hecho / de * 100);
+  return `<span class="cu-ordenando" role="status" aria-live="polite"><i class="cu-ord" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>
+    <span class="cu-ord__txt"><b>La IA está ordenando tu banco</b><small>${hecho} de ${plural(de, 'tipo de movimiento', 'tipos de movimiento')} · ${pct} %</small></span>
+    <i class="cu-ord__barra" aria-hidden="true"><b style="width:${Math.max(4, pct)}%"></b></i></span>`;
+}
 async function ordenarBanco() {
-  const total = db.patronesSinOrdenar().length;
-  ordenando = `Leyendo ${plural(total, 'tipo de movimiento', 'tipos de movimiento')}…`; render();
-  const r = await db.ordenarConIA((hechos, de) => { ordenando = `Ordenando… ${Math.round(hechos / de * 100)} %`; render(); });
+  ordenando = { hecho: 0, de: db.patronesSinOrdenar().length }; render();
+  const r = await db.ordenarConIA((hecho, de) => { ordenando = { hecho, de }; render(); });
   ordenando = ''; render();
   if (r.error) return aviso(r.error, true);
   aviso(r.nuevos ? `Listo: ${plural(r.nuevos, 'tipo nuevo', 'tipos nuevos')}. Filtra arriba por proveedor, socio, impuestos…` : 'No había nada nuevo que ordenar.');
@@ -226,7 +232,8 @@ let ajustesTab = '';
 function marco(ruta, cuerpo) {
   const N = db.negocio(), R = db.mes(mes);
   const pend = db.porRevisar().length;
-  const contador = r => r === 'bandeja' && pend ? `<b title="${plural(pend, 'factura por revisar', 'facturas por revisar')}">${pend}</b>` : r === 'banco' && R.sinCuadrar ? `<b title="${plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar')}">${R.sinCuadrar}</b>` : '';
+  const contador = r => r === 'banco' && ordenando ? '<i class="cu-ord cu-ord--mini" role="img" aria-label="La IA está ordenando el banco" title="La IA está ordenando el banco"><i></i><i></i><i></i><i></i><i></i></i>'
+    : r === 'bandeja' && pend ? `<b title="${plural(pend, 'factura por revisar', 'facturas por revisar')}">${pend}</b>` : r === 'banco' && R.sinCuadrar ? `<b title="${plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar')}">${R.sinCuadrar}</b>` : '';
   const candado = r => (r === 'planilla' || r === 'proveedores') && !db.permite(r) ? `<i class="cu-plan-tag" title="Viene en el plan ${PLAN_TXT[db.FUNCION_PLAN[r]]}">${PLAN_TXT[db.FUNCION_PLAN[r]]}</i>` : '';
   const enlace = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''}>${I[ic]}<span>${t}</span>${contador(r)}${candado(r)}</a>`; };
   const menu = GRUPOS().map(([g, rs]) => `<span class="lado__grupo">${g}</span>${rs.map(enlace).join('')}`).join('');
@@ -476,7 +483,7 @@ V.banco = () => {
     const sinOrdenar = db.enModoReal() ? db.patronesSinOrdenar().length : 0, reglasIA = db.reglasDeFiltros().length;
     const chip = (id, t, n) => `<button type="button" class="cu-filtro" data-tipo-banco="${id}" aria-pressed="${tipoBanco === id}">${esc(t)}${n !== undefined ? ` <b>${n}</b>` : ''}</button>`;
     const tiposBar = T.tipos.length || sinOrdenar ? `<div class="cu-tipos" role="group" aria-label="Filtrar por tipo de movimiento"><span class="tenue">Tipo:</span>${chip('', 'Todos')}${T.tipos.map(t => chip(t.categoria, t.nombre, t.n)).join('')}${T.sinTipo ? chip('_sin', 'Sin tipo', T.sinTipo) : ''}
-      ${ordenando ? `<span class="cu-ordenando">${I.estrella} ${esc(ordenando)}</span>` : sinOrdenar ? `<button type="button" class="btn btn--mini btn--tinta" id="ordenar-ia" title="La IA básica lee los movimientos que no se reconocen solos y les pone tipo (proveedores, socios, impuestos…). Cuesta centavos.">${I.estrella} Ordenar con IA</button>` : ''}
+      ${ordenando ? animacionOrdenando() : sinOrdenar ? `<button type="button" class="btn btn--mini btn--tinta" id="ordenar-ia" title="La IA básica lee los movimientos que no se reconocen solos y les pone tipo (proveedores, socios, impuestos…). Cuesta centavos.">${I.estrella} Ordenar con IA</button>` : ''}
       ${reglasIA && !ordenando ? `<button type="button" class="btn btn--mini btn--suave" id="reglas-ia" title="Reglas para clasificar solos los que se repiten (comisiones, impuestos, servicios…)">Crear ${plural(reglasIA, 'regla', 'reglas')}</button>` : ''}</div>` : '';
     for (const id of [...seleccion]) if (!todos.some(m => m.id === id)) seleccion.delete(id);
     const filtros = [['todos', 'Todos'], ['sin', `Sin cuadrar${sinCuadrar ? ` (${sinCuadrar})` : ''}`], ['entra', 'Entradas'], ['sale', 'Salidas']].map(([id, t]) => `<button type="button" data-filtro-banco="${id}" aria-pressed="${filtroBanco === id}">${t}</button>`).join('');

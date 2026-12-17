@@ -853,6 +853,7 @@ export async function ordenarConIA(alAvanzar = () => {}) {
     const ya = mapaFiltros();
     for (const f of filas) { const k = `${f.sentido}|${f.patron}`; if (ya.has(k)) Object.assign(ya.get(k), f); else (D.filtros ??= []).push(f); }
     nuevos += filas.length; guardar();
+    alAvanzar(Math.min(i + 200, P.length), P.length);
   }
   return { nuevos };
 }
