@@ -199,6 +199,13 @@ function animacionOrdenando() {
     <span class="cu-ord__txt"><b>La IA está ordenando tu banco</b><small>${hecho} de ${plural(de, 'tipo de movimiento', 'tipos de movimiento')} · ${pct} %</small></span>
     <i class="cu-ord__barra" aria-hidden="true"><b style="width:${Math.max(4, pct)}%"></b></i></span>`;
 }
+/** Un texto del banco más corto: sin números de cuenta largos ni separadores («BANCA EN LINEA TRANSFERENCIA A 0301… ASAMBLEA… -| Gastos…» → «Transferencia a ASAMBLEA… · Gastos…»). */
+const textoBanco = t => {
+  if (!/^(BANCA EN L[IÍ]NEA|TRANSFERENCIA|ACH)\b/i.test(String(t ?? ''))) return String(t ?? '');   // depósitos y comisiones: tal cual (el número de comercio dice la sucursal)
+  let x = String(t ?? '').replace(/^BANCA EN L[IÍ]NEA\s+/i, '').replace(/^TRANSFERENCIA A\s+/i, 'Transferencia a ').replace(/^([A-Z][A-Z ]{1,20}?) - BANK\s+/i, 'A ');
+  x = x.replace(/\b\d{7,}\b/g, '').split(/\s*-\|\s*/).map(p => p.trim()).filter(p => p && !/^[\d\s]+$/.test(p));
+  return [...new Set(x)].join(' · ').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+·/g, ' ·').trim() || String(t ?? '');
+};
 const aBase64 = bytes => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.readAsDataURL(new Blob([bytes])); });
 /** Las liquidaciones de las plataformas: se leen aquí mismo (zip o PDF), se reconoce de qué plataforma es cada una, se
     guardan y cada depósito se cuadra con su período. */
@@ -590,13 +597,23 @@ V.banco = () => {
   } else if (bancoTab === 'conciliacion') {
     const K = db.conciliacionDe(cuentaSel, mes), ini = `${mes}-01`;
     const sum = l => l.reduce((s, x) => s + x.monto, 0);
-    // cada lista: lo del mes a la vista (hasta 12, el resto se abre) y lo de meses anteriores en una sola línea que se abre
-    const filasLista = l => l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(x.texto)}</span><b>${dinero(x.monto)}</b></li>`).join('');
+    // cada lista, agrupada (por tipo de movimiento del banco, o por sucursal en lo que está en tránsito) con su total;
+    // cada grupo se abre para ver el detalle. Lo de meses anteriores va aparte, también agrupado.
+    const porId = new Map(db.banco().map(m => [m.id, m]));
+    const grupoDe = x => {
+      const m = x.id && porId.get(x.id);
+      if (m) { const t = db.tipoDe(m); if (t) return t.nombre; const d = String(m.descripcion).toUpperCase();
+        return /TRANSFERENCIA A|BANCA EN L.NEA/.test(d) ? (m.monto < 0 ? 'Transferencias enviadas' : 'Transferencias recibidas') : /^DEPOSITO\b/.test(d) ? 'Depósitos' : m.monto < 0 ? 'Otras salidas' : 'Otras entradas'; }
+      return String(x.texto).split(' (')[0];   // «Venta · Costa del Este»
+    };
+    const agrupar = l => { const g = new Map(); for (const x of l) { const k = grupoDe(x); (g.get(k) ?? g.set(k, []).get(k)).push(x); } return [...g].map(([nombre, xs]) => ({ nombre, xs, total: sum(xs) })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total)); };
+    const filasLista = l => l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(textoBanco(x.texto))}</span><b>${dinero(x.monto)}</b></li>`).join('');
+    const grupos = (l, max = 40) => agrupar(l).map(g => `<details class="cu-conc__grupo"><summary><span>${esc(g.nombre)} <span class="tenue">· ${g.xs.length}</span></span><b>${dinero(g.total)}</b></summary><ul class="cu-conc__lista">${filasLista(g.xs.slice(0, max))}</ul>${g.xs.length > max ? `<p class="nota">Y ${g.xs.length - max} más: míralos en Movimientos.</p>` : ''}</details>`).join('');
     const lista = (l, vacio) => {
       const del = l.filter(x => x.fecha >= ini), antes = l.filter(x => x.fecha < ini);
       if (!l.length) return `<p class="tenue cu-conc__vacio">${vacio}</p>`;
-      return (del.length ? `<ul class="cu-conc__lista">${filasLista(del.slice(0, 12))}</ul>${del.length > 12 ? `<details class="cu-conc__mas"><summary>Ver las otras ${del.length - 12} de ${esc(mesSolo(mes))}</summary><ul class="cu-conc__lista">${filasLista(del.slice(12))}</ul></details>` : ''}` : `<p class="tenue cu-conc__vacio">Ninguna de ${esc(mesSolo(mes))}.</p>`)
-        + (antes.length ? `<details class="cu-conc__antes"><summary><span>De meses anteriores: ${plural(antes.length, 'partida', 'partidas')}</span><b>${dinero(sum(antes))}</b></summary><ul class="cu-conc__lista">${filasLista(antes.slice(-200))}</ul>${antes.length > 200 ? `<p class="nota">Se ven las últimas 200.</p>` : ''}</details>` : '');
+      return (del.length ? grupos(del) : `<p class="tenue cu-conc__vacio">Ninguna de ${esc(mesSolo(mes))}.</p>`)
+        + (antes.length ? `<details class="cu-conc__antes"><summary><span>De meses anteriores: ${plural(antes.length, 'partida', 'partidas')}</span><b>${dinero(sum(antes))}</b></summary>${grupos(antes, 30)}</details>` : '');
     };
     const cuantas = (l) => { const d = l.filter(x => x.fecha >= ini).length; return d === l.length ? plural(l.length, 'partida', 'partidas') : `${l.length} (${d} de ${mesSolo(mes)})`; };
     // ¿la diferencia es justo el saldo con que empezó la cuenta? Entonces faltan los saldos iniciales
