@@ -1,15 +1,16 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=10';
-import { banco } from './banco.js?v=8';
-import { bandeja } from './bandeja.js?v=8';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=8';
-import { CATEGORIAS, FECHA, anotar, historial } from './catalogo.js?v=8';
-import { clientes } from './clientes.js?v=8';
-import { extracto, guardarExtracto } from './conciliacion.js?v=8';
-import { activos } from './impuestos.js?v=8';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=8';
-import { limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=8';
-import { proveedores } from './proveedores.js?v=8';
+import { banco } from './banco.js?v=9';
+import { bandeja } from './bandeja.js?v=9';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=9';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=9';
+import { clientes, cobranzas } from './clientes.js?v=9';
+import { extracto, guardarExtracto } from './conciliacion.js?v=9';
+import { activos, anularActivo } from './impuestos.js?v=9';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=9';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=9';
+import { notas } from './notas.js?v=9';
+import { pagos, proveedores } from './proveedores.js?v=9';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
@@ -89,6 +90,22 @@ export function cargarApertura(datos) {
     for (const [cuenta, saldo] of Object.entries(datos.bancos ?? {})) if (String(saldo ?? '').trim() !== '') guardarExtracto(cuenta, sig, { saldo_inicial: +saldo, saldo_final: extracto(cuenta, sig).saldo_final ?? null });
   }
   guardar(); return { asiento: r.asiento, clientes: vs.length, proveedores: gs.length, activos: as.length };
+}
+
+/** Anula los saldos iniciales completos: el asiento y las facturas pendientes y los activos que nacieron con él. Así se
+    pueden volver a cargar sin que nada quede duplicado. Si una de esas facturas ya tiene cobros o pagos, primero hay que anularlos. */
+export function anularApertura(motivo) {
+  const a = apertura(); if (!a) return { error: 'No hay saldos iniciales cargados.' };
+  motivo = String(motivo ?? '').trim(); if (motivo.length < 3) return { error: 'Escribe por qué se anulan.' };
+  if (mesCerrado(a.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
+  const vs = (D.ventas ?? []).filter(v => v.apertura && !v.anulado_el), gs = (D.gastos ?? []).filter(g => g.apertura && !g.anulado_el), as = (D.activos ?? []).filter(x => x.apertura && !x.anulado_el);
+  for (const v of vs) if (cobranzas().some(c => c.venta_id === v.id) || notas().some(n => n.ref_id === v.id)) return { error: `La factura de ${v.cliente} ya tiene cobros o notas de crédito: anúlalos primero.` };
+  for (const g of gs) if (pagos().some(p => p.gasto_id === g.id) || notas().some(n => n.ref_id === g.id)) return { error: `La factura de ${g.proveedor} ya tiene pagos o notas de crédito: anúlalos primero.` };
+  for (const v of vs) { const r = anularVenta(v.id, motivo); if (r.error) return r; }
+  for (const g of gs) { const r = anularGasto(g.id, motivo); if (r.error) return r; }
+  for (const x of as) { const r = anularActivo(x.id, motivo); if (r.error) return r; }
+  const r = marcarAnulado(D.asientos ?? [], 'asientos', a.id, motivo); if (r.error) return r;
+  guardar(); return { ok: true, ventas: vs.length, gastos: gs.length, activos: as.length };
 }
 
 // ------------------------------------------------------------------ guía de inicio

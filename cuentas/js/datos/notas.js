@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=8';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8';
-import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=8';
-import { porCobrar } from './clientes.js?v=8';
-import { mesCerrado } from './movimientos.js?v=8';
-import { porPagar } from './proveedores.js?v=8';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=9';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=9';
+import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=9';
+import { porCobrar } from './clientes.js?v=9';
+import { mesCerrado } from './movimientos.js?v=9';
+import { porPagar } from './proveedores.js?v=9';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -28,7 +28,9 @@ export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero
     if (monto > deuda + 0.004) return { error: `Pasa lo que falta por ${tipo === 'venta' ? 'cobrar' : 'pagar'} (${dineroTexto(deuda)}). Registra lo demás como devolución de dinero.` };
   }
   const iv = itbms === '' || itbms === undefined || itbms === null ? centavos(f.monto ? monto * (f.itbms || 0) / f.monto : 0) : Math.min(Math.abs(centavos(itbms)), monto);
-  if (!FECHA.test(fecha ?? '') || fecha < f.fecha) fecha = hoyPanama() < f.fecha ? f.fecha : hoyPanama();
+  if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama() < f.fecha ? f.fecha : hoyPanama();
+  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (fecha < f.fecha) return { error: `La nota no puede ser antes de la factura (${f.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const n = { id: uuid(), tipo, ref_id, fecha, monto, itbms: iv, forma, numero: String(numero).trim().slice(0, 40), motivo: String(motivo).trim().slice(0, 300) };
   (D.notas ??= []).push(n);

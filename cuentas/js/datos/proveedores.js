@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { claveFijo, fijosDelMes } from '../fijos.js?v=3';
 import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=4';
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=8';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=8';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=8';
-import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=8';
-import { notas } from './notas.js?v=8';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=9';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=9';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=9';
+import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=9';
+import { notas } from './notas.js?v=9';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
@@ -52,7 +52,10 @@ export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia',
   const ret = Math.abs(centavos(itbms_retenido || 0));
   if (!(monto > 0)) return { error: 'Escribe cuánto pagaste.' };
   if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por pagar (${dineroTexto(deuda.saldo)}).` };
-  if (!FECHA.test(fecha ?? '')) fecha = hoyPanama();
+  if (ret > (g.itbms || 0) + 0.004) return { error: 'La retención no puede pasar el ITBMS de la factura.' };
+  if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
+  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (fecha < g.fecha) return { error: `El pago no puede ser antes de la factura (${g.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const p = { id: uuid(), gasto_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };
   (D.pagos ??= []).push(p);

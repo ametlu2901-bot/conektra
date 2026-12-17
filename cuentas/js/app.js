@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=64';
+import * as db from './datos.js?v=65';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -1480,7 +1480,7 @@ function panelItbms() {
       ${I.devolucionesVentas ? fila('− ITBMS de notas de crédito a clientes', dinero(I.devolucionesVentas)) : ''}${fila('ITBMS de tus ventas', `<b>${dinero(I.debito)}</b>`, 'cu-dl__total')}</dl></section>
     <section class="caja cu-caja"><h3>Crédito fiscal (lo que pagaste)</h3><dl class="cu-dl">
       ${fila('Compras gravadas con RUC (sin ITBMS)', dinero(I.comprasGravadas))}${I.devolucionesCompras ? fila('− ITBMS de notas de crédito de proveedores', dinero(I.devolucionesCompras)) : ''}${fila('ITBMS de tus compras', `<b>${dinero(I.credito)}</b>`, 'cu-dl__total')}</dl>
-      ${I.facturasSinRuc.length ? `<p class="cu-aviso-mini">${I.alerta || ''}<span>${plural(I.facturasSinRuc.length, 'factura con ITBMS no tiene', 'facturas con ITBMS no tienen')} RUC del proveedor (${dinero(I.creditoSinRuc)} de ITBMS): no cuentan como crédito. <a href="#/gastos">Agrega el RUC</a>.</span></p>` : ''}</section></div>
+      ${I.facturasSinRuc.length ? `<p class="cu-aviso-mini">${I.alerta || ''}<span>${plural(I.facturasSinRuc.length, 'factura con ITBMS no tiene', 'facturas con ITBMS no tienen')} RUC del proveedor (${dinero(I.creditoSinRuc)} de ITBMS): no cuentan como crédito. <a href="#/gastos">Agrega el RUC</a>.</span></p><p class="nota">En tus libros, el crédito fiscal del mes (cuenta 1104) es ${dinero(I.credito + I.creditoSinRuc)} y en esta declaración ${dinero(I.credito)}: la diferencia, ${dinero(I.creditoSinRuc)}, es el ITBMS de esas facturas sin RUC, que los libros llevan a crédito fiscal hasta que agregues el RUC o tu contador lo pase a gasto.</p>` : ''}</section></div>
     <section class="caja cu-caja cu-itbms-final"><dl class="cu-dl">${fila('ITBMS de ventas', dinero(I.debito))}${fila('− ITBMS de compras', dinero(I.credito))}${fila('− Saldo a favor del mes anterior', dinero(I.saldoAnterior))}${I.retenciones ? fila('− ITBMS que te retuvieron tus clientes', dinero(I.retenciones)) : ''}
       ${I.aPagar ? fila(`Por pagar a la DGI (vence el ${fechaCorta(vence)})`, `<b>${dinero(I.aPagar)}</b>`, 'cu-dl__total') : fila('Saldo a favor para el mes siguiente', `<b class="verde">${dinero(I.saldoSiguiente)}</b>`, 'cu-dl__total')}</dl>
       <p class="nota">Base para el formulario 430 con lo registrado en Enlaza Cuentas. Tu contador lo revisa y lo presenta en la DGI (e-Tax).${(() => { const r = db.pagos().filter(p => p.fecha.startsWith(mes)).reduce((s, p) => s + (p.itbms_retenido || 0), 0); return r ? ` Además, retuviste ${dinero(r)} de ITBMS a proveedores: eso se declara y paga aparte.` : ''; })()}</p>${botonImprimir}</section>`;
@@ -2002,7 +2002,7 @@ function enlazar() {
   $('#nuevo-asiento')?.addEventListener('click', dialogoAsiento);
   $('#cuenta-mayor')?.addEventListener('change', e => { cuentaMayor = e.target.value; render(); });
   $('#cambiar-negocio')?.addEventListener('change', async e => { if (await db.cambiarNegocio(e.target.value)) { render(); aviso(`Ahora ves ${db.negocio().nombre}`); } else aviso('No se pudo abrir ese negocio.', true); });
-  $('#cerrar-mes')?.addEventListener('click', e => dialogo(`Cerrar ${nombreMes(mes)}`, `${e.currentTarget.dataset.incompleto ? '<p class="dialogo__error">Todavía hay cosas pendientes en la lista. Puedes cerrar igual si tu contador lo revisó.</p>' : ''}<p>Después de cerrar, nadie puede agregar ni cambiar ventas, gastos, banco o asientos de este mes, hasta que se reabra.</p>`, () => { db.cerrarMes(mes); render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'));
+  $('#cerrar-mes')?.addEventListener('click', () => { const P = db.listaDeCierre(mes).filter(x => !x.ok); dialogo(`Cerrar ${nombreMes(mes)}`, `${P.length ? `<p class="dialogo__error">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul><p class="tenue">Puedes cerrar igual si tu contador lo revisó.</p>` : ''}<p>Después de cerrar, nadie puede agregar ni cambiar ventas, gastos, banco o asientos de este mes, hasta que se reabra.</p>`, () => { const r = db.cerrarMes(mes); if (r?.error) return r.error; render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'); });
   $('#form-contador')?.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), c = f.get('correo'); db.invitarContador(c, f.get('rol') || 'contador').then(r => { if (r.error) return aviso(r.error, true); render(); aviso('Invitación lista. Dile a tu contador que entre con ese correo.'); }); });
   if (rutaActual() === 'ajustes' && db.enModoReal() && !enlazar.cargoEquipo) { enlazar.cargoEquipo = true; db.cargarEquipo().then(() => { if (rutaActual() === 'ajustes') render(); }); }
   $('#liquidaciones')?.addEventListener('click', subirLiquidaciones);

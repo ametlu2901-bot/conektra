@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=3';
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=8';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=8';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=8';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=8';
-import { notas } from './notas.js?v=8';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=9';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=9';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=9';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=9';
+import { notas } from './notas.js?v=9';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
@@ -34,7 +34,9 @@ export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia'
   if (!(monto > 0)) return { error: 'Escribe cuánto te pagaron.' };
   if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por cobrar (${dineroTexto(deuda.saldo)}).` };
   if (ret > (v.itbms || 0) + 0.004) return { error: 'La retención no puede pasar el ITBMS de la venta.' };
-  if (!FECHA.test(fecha ?? '')) fecha = hoyPanama();
+  if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
+  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (fecha < v.fecha) return { error: `El cobro no puede ser antes de la venta (${v.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const c = { id: uuid(), venta_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };
   (D.cobranzas ??= []).push(c);

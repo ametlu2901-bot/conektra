@@ -1,18 +1,21 @@
 // Enlaza Cuentas — datos: parte «cierre» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=10';
 import { calendario, impuestoRenta } from '../impuestos.js?v=3';
-import { mes } from './ajustes.js?v=8';
-import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8';
-import { anotar } from './catalogo.js?v=8';
-import { libro } from './libros.js?v=8';
-import { cierres, mesCerrado } from './movimientos.js?v=8';
+import { mes } from './ajustes.js?v=9';
+import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=9';
+import { anotar } from './catalogo.js?v=9';
+import { libro, mesesConDatos } from './libros.js?v=9';
+import { cierres, mesCerrado } from './movimientos.js?v=9';
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR
 export const ejercicios = () => D?.ejercicios ?? [];
 /** Cerrar el año: la utilidad o pérdida pasa a Utilidades retenidas (lo calcula el libro). Pide diciembre cerrado. */
 export function cerrarAnio(anio) {
   anio = +anio;
   if (ejercicios().includes(anio)) return { error: 'Ese año ya está cerrado.' };
-  if (!mesCerrado(`${anio}-12-01`)) return { error: `Primero cierra diciembre de ${anio}.` };
+  // todos los meses del año, desde el primero que tenga algo registrado hasta diciembre, tienen que estar cerrados
+  const primero = mesesConDatos().find(x => x.startsWith(`${anio}-`)), desde = primero ? +primero.slice(5, 7) : 12, faltan = [];
+  for (let k = desde; k <= 12; k++) { const mm = `${anio}-${String(k).padStart(2, '0')}`; if (!mesCerrado(mm)) faltan.push(mm); }
+  if (faltan.length) return { error: `Primero cierra ${faltan.length === 1 ? 'el mes' : 'los meses'} ${faltan.join(', ')} de ${anio}.` };
   D.ejercicios = [...ejercicios(), anio]; anotar('ejercicios', String(anio), 'crear', null, { anio });
   enSupabase(sb?.from('ejercicios').insert({ negocio_id: nid(), anio })); guardar(); return { ok: true };
 }
