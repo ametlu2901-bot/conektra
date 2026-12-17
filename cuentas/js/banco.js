@@ -167,7 +167,8 @@ export function diasHabiles(a, b) {
 }
 /** Días hábiles que tarda en llegar cada canal (BG: tarjeta 2, Clave y Yappy 1). */
 export const LAG_CANAL = { tarjeta: 2, clave: 1, yappy: 1 };
-const nombrePlataforma = d => [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(simple(d)))?.[0] ?? '';
+/** De qué plataforma (de delivery o de vales) es un depósito, por cómo lo escribe el banco: 'PedidosYa', 'Pluxee'… o ''. */
+export const nombrePlataforma = d => [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(simple(d)))?.[0] ?? '';
 /** ¿Puede esta venta estar dentro de este depósito? */
 const canalCache = new Map();
 const canalDe = d => { if (!canalCache.has(d)) { if (canalCache.size > 5000) canalCache.clear(); canalCache.set(d, canalDelMovimiento(d)); } return canalCache.get(d); };

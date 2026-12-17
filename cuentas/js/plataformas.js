@@ -1,11 +1,14 @@
-/* Estados de cuenta semanales de PedidosYa: se leen en el navegador (el zip que baja el portal, o los PDF sueltos) y se
-   cuadra cada depósito con su semana. Sin librerías: el zip se abre con su directorio central y los PDF de PedidosYa
-   guardan el texto comprimido (Flate) y entre paréntesis, en pares «nombre → valor».
-   El cuadre: el depósito = las ventas netas que reporta PedidosYa − lo que PedidosYa retuvo. Las ventas netas se cubren
-   con las ventas de Invu de esa semana (Pedidos Ya + Pago Online); lo retenido va a comisiones (5107) y el impuesto en
-   comisiones al crédito fiscal (1104), con los montos exactos del estado. Si en la caja hay menos ventas que las que
-   reporta PedidosYa, la semana no se cuadra: se avisa. Lo que la caja tiene de más (pedidos rechazados) queda sin cuadrar. */
-import { plataformaDe } from './banco.js?v=10';
+/* Liquidaciones de las plataformas (delivery, vales…): los estados de cuenta que manda cada plataforma se leen en el
+   navegador (el zip que baja su portal, o los PDF sueltos) y cada depósito se cuadra con su período. Sin librerías: el zip
+   se abre con su directorio central y los PDF guardan el texto comprimido (Flate) y entre paréntesis.
+   Cada plataforma tiene su lector (LECTORES): hoy PedidosYa. Para sumar otra basta escribir su lector, que devuelva el
+   mismo resumen ({ plataforma, desde, hasta, ventas, servicios, cargos, publicidad, reintegros, ajustes, impuestos, total, pago });
+   el cuadre y la pantalla son los mismos para todas.
+   El cuadre: el depósito = las ventas que reporta la plataforma − lo que retuvo. Esas ventas se cubren con las ventas de la
+   caja de ese período; lo retenido va a comisiones (5107) y el impuesto en comisiones al crédito fiscal (1104), con los
+   montos exactos del estado. Si en la caja hay menos ventas que las que reporta la plataforma, el período no se cuadra:
+   se avisa. Lo que la caja tiene de más (pedidos rechazados) queda sin cuadrar. */
+import { nombrePlataforma, plataformaDe } from './banco.js?v=11';
 
 // ------------------------------------------------------------------ zip y PDF
 async function inflar(bytes, formato) {
@@ -49,7 +52,7 @@ export async function textosPdf(bytes) {
 // ------------------------------------------------------------------ el estado semanal
 const numero = s => { const x = /\$\s*(-?[\d.]+,\d\d)/.exec(s ?? ''); return x ? Number(x[1].replace(/\./g, '').replace(',', '.')) : null; };
 const iso = (d, m, a) => `${a}-${m}-${d}`;
-/** De los textos de un PDF, el estado semanal de PedidosYa (o null si no lo es). */
+/** PedidosYa: de los textos de un PDF, su estado de cuenta semanal (o null si no lo es). */
 export function estadoPedidosYa(textos) {
   const per = textos.map(t => /Per.odo del (\d\d)\/(\d\d)\/(\d{4}) al (\d\d)\/(\d\d)\/(\d{4})/.exec(t)).find(Boolean);
   if (!per || !textos.some(t => /PedidosYa/i.test(t))) return null;
@@ -69,9 +72,26 @@ export function estadoPedidosYa(textos) {
   if (!(e.ventas > 0) || Math.abs(suma - e.total) > 0.011) return null;   // si no suma, no se adivina
   return e;
 }
-/** Lee lo que suba el negocio (zip del portal o PDF sueltos) y devuelve { estados, ignorados }. */
-export async function leerEstados(archivos) {
-  const estados = [], ignorados = [];
+/** Los lectores de estados de cuenta, uno por plataforma. */
+export const LECTORES = [estadoPedidosYa];
+export const PLATAFORMAS_CON_LECTOR = ['PedidosYa'];
+const RETENIDO = ['servicios', 'cargos', 'publicidad', 'reintegros', 'ajustes', 'impuestos'];
+/** Un resumen que viene de la IA: se vuelve a revisar aquí (fechas, signos y que sume); si no, null. */
+export function revisarEstado(e) {
+  if (!e) return null;
+  const n = x => Math.round((Number(x) || 0) * 100) / 100, f = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x ?? '')) ? String(x) : '';
+  const r = { plataforma: nombrePlataforma(String(e.plataforma ?? '')) || String(e.plataforma ?? '').trim().slice(0, 30), desde: f(e.desde), hasta: f(e.hasta), pago: f(e.pago) || null, ventas: n(e.ventas), total: n(e.total), en_app: null, fuera_app: null };
+  for (const k of RETENIDO) r[k] = n(e[k]);
+  const suma = r.ventas + RETENIDO.reduce((a, k) => a + r[k], 0);
+  return r.plataforma.length >= 2 && r.desde && r.hasta >= r.desde && r.ventas > 0 && r.total > 0 && Math.abs(suma - r.total) <= 0.015 ? r : null;
+}
+const MAX_IA = 20;
+/**
+ * Lee lo que suba el negocio (zip del portal o PDF sueltos) y devuelve { estados, ignorados, conIA, sinLeer }.
+ * conIA(pdf): para los PDF que ningún lector reconoce, la IA del servidor (hasta MAX_IA por vez); devuelve un resumen o null.
+ */
+export async function leerEstados(archivos, { conIA = null } = {}) {
+  const estados = [], ignorados = []; let leidosIA = 0, sinLeer = 0;
   const pdfs = [];
   for (const a of archivos) {
     const bytes = new Uint8Array(await a.arrayBuffer()), nombre = a.name ?? '';
@@ -80,22 +100,33 @@ export async function leerEstados(archivos) {
     else ignorados.push(nombre);
   }
   for (const p of pdfs) {
-    if (!/statement|estado/i.test(p.nombre) && /invoice|factura/i.test(p.nombre)) continue;   // las facturas de comisión van aparte
-    const e = estadoPedidosYa(await textosPdf(p.bytes).catch(() => []));
+    if (!/statement|estado|liquidaci/i.test(p.nombre) && /invoice|factura/i.test(p.nombre)) continue;   // las facturas de comisión van aparte
+    const textos = await textosPdf(p.bytes).catch(() => []);
+    let e = null; for (const leer of LECTORES) { e = leer(textos); if (e) break; }
+    if (!e && conIA) {
+      if (leidosIA >= MAX_IA) { sinLeer++; continue; }
+      leidosIA++; e = revisarEstado(await conIA({ nombre: p.nombre.split('/').pop(), textos, bytes: p.bytes }).catch(() => null));
+      if (e) e.ia = true;
+    }
     if (e) estados.push({ ...e, archivo: p.nombre.split('/').pop() }); else ignorados.push(p.nombre);
   }
   const unicos = new Map(estados.map(e => [`${e.plataforma}|${e.desde}`, e]));
-  return { estados: [...unicos.values()].sort((a, b) => a.desde.localeCompare(b.desde)), ignorados };
+  return { estados: [...unicos.values()].sort((a, b) => a.desde.localeCompare(b.desde)), ignorados, conIA: leidosIA, sinLeer };
 }
 
 // ------------------------------------------------------------------ el cuadre de una semana
 const ct = n => Math.round(n * 100);
 const masDias = (f, n) => new Date(Date.parse(f + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
-/** ¿Es una venta de PedidosYa en la caja? (Invu: «Pedidos Ya» = pagado fuera de la app; «Pago Online» = pagado en la app.) */
-export const ventaPedidosYa = v => plataformaDe(v) === 'PedidosYa' || /PAGO ONLINE/i.test(String(v.concepto ?? ''));
-export const depositoPedidosYa = m => m.monto > 0 && /PEDIDOS ?YA|DELIVERY HERO/i.test(m.descripcion ?? '');
+// Cómo anota cada caja las ventas de una plataforma, además de su nombre: en Invu, lo de PedidosYa pagado en la app sale
+// como «Pago Online» (y lo pagado fuera de la app, como «Pedidos Ya»).
+const OTRAS_VENTAS = { PedidosYa: /PAGO ONLINE/i };
+/** ¿Es una venta de esa plataforma en la caja? */
+const simple = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const ventaDePlataforma = (v, p) => plataformaDe(v) === p || !!OTRAS_VENTAS[p]?.test(String(v.concepto ?? ''))
+  || (!plataformaDe(v) && simple(p).length >= 4 && simple(`${v.cliente ?? ''} ${v.concepto ?? ''}`).includes(simple(p)));   // una plataforma que la app no conoce: por su nombre
+export const depositoDePlataforma = (m, p) => m.monto > 0 && (nombrePlataforma(m.descripcion ?? '') === p || (!nombrePlataforma(m.descripcion ?? '') && simple(p).length >= 4 && simple(m.descripcion).includes(simple(p))));
 /**
- * El cuadre de una semana. depositos: los de PedidosYa sin cuadrar · ventas: las de PedidosYa sin cuadrar.
+ * El cuadre de un período. depositos: los de la plataforma sin cuadrar · ventas: las de la plataforma sin cuadrar.
  * Devuelve { deposito, partes } o { motivo, ... } si no se puede (sin depósito, la caja tiene menos, o mucho más).
  */
 export function cuadreSemana(e, depositos, ventas, { cuentaComision = '5107', cuentaItbms = '1104', margen = 0.06 } = {}) {
@@ -109,7 +140,7 @@ export function cuadreSemana(e, depositos, ventas, { cuentaComision = '5107', cu
   if (caja > reporta * (1 + margen)) return { motivo: 'sobran-ventas', deposito, caja: caja / 100, reporta: e.ventas };
   const partes = []; let falta = reporta;
   for (const v of semana) { if (falta <= 0) break; const x = Math.min(falta, ct(v.monto)); partes.push({ tipo: 'venta', id: v.id, monto: x / 100 }); falta -= x; }
-  const itbms = ct(e.impuestos), comision = ct(deposito.monto) - reporta - itbms;   // lo que retuvo PedidosYa (incluye centavos que el banco movió)
+  const itbms = ct(e.impuestos), comision = ct(deposito.monto) - reporta - itbms;   // lo que retuvo la plataforma (incluye centavos que el banco movió)
   if (comision) partes.push({ tipo: 'cuenta', contra: cuentaComision, monto: comision / 100 });
   if (itbms) partes.push({ tipo: 'cuenta', contra: cuentaItbms, monto: itbms / 100 });
   return { deposito, partes, caja: caja / 100, reporta: e.ventas, sobra: (caja - reporta) / 100 };

@@ -5,14 +5,14 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=59';
+import * as db from './datos.js?v=60';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
 import { proximoItbms, dineroLibre, comoVa } from './resumen.js?v=2';
-import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=10';
+import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=11';
 import { antiguedad, recordatorio } from './clientes.js?v=3';
-import { leerEstados } from './plataformas.js?v=1';
+import { leerEstados, PLATAFORMAS_CON_LECTOR } from './plataformas.js?v=3';
 import { leerLista } from './inventario.js?v=1';
 
 const $ = (s, c = document) => c.querySelector(s);
@@ -127,12 +127,12 @@ let numDialogo = 0;
 // ------------------------------------------------------------------ conciliación por forma de pago
 /** Por mes: lo vendido en cada forma de pago contra lo que llegó al banco por su canal (en el mes de la venta). */
 function porFormaDePago(meses) {
-  const R = db.conciliacionFormas(), F = [['tarjeta', 'Tarjeta (crédito)'], ['clave', 'Clave (débito)'], ['yappy', 'Yappy'], ['plataforma', 'PedidosYa y plataformas'], ['vales', 'Vales (Pluxee)'], ['efectivo', 'Efectivo']];
+  const R = db.conciliacionFormas(), F = [['tarjeta', 'Tarjeta (crédito)'], ['clave', 'Clave (débito)'], ['yappy', 'Yappy'], ['plataforma', 'Plataformas de delivery'], ['vales', 'Vales (Pluxee)'], ['efectivo', 'Efectivo']];
   const sumar = (f, campo) => meses.reduce((a, m) => a + (R[m]?.[f]?.[campo] ?? 0), 0);
   const fila = (nombre, v, l, nota = '') => { const pct = v ? l / v * 100 : null, d = l - v;
     return `<tr><td>${esc(nombre)}${nota ? `<small class="tenue">${esc(nota)}</small>` : ''}</td><td class="num">${dinero(v)}</td><td class="num">${dinero(l)}</td><td class="num ${Math.abs(d) > Math.max(1, v * 0.02) ? 'rojo' : ''}">${d >= 0 ? '+' : ''}${dinero(d)}</td><td class="num"><b>${pct === null ? '—' : pct.toFixed(1) + ' %'}</b></td></tr>`; };
   const filas = F.filter(([f]) => sumar(f, 'vendido') || sumar(f, 'llego')).map(([f, n]) => fila(n, sumar(f, 'vendido'), sumar(f, 'llego'),
-    f === 'plataforma' ? 'Llega con su comisión descontada (~21 % en PedidosYa)' : f === 'efectivo' ? 'Depósitos de caja; llegan con desfase' : ''));
+    f === 'plataforma' ? 'Llega con la comisión de la plataforma descontada' : f === 'efectivo' ? 'Depósitos de caja; llegan con desfase' : ''));
   const tv = sumar('tarjeta', 'vendido') + sumar('clave', 'vendido'), tl = sumar('tarjeta', 'llego') + sumar('clave', 'llego') + sumar('enlinea', 'llego');
   if (!filas.length) return '';
   const presentes = F.filter(([f]) => sumar(f, 'vendido'));
@@ -199,29 +199,39 @@ function animacionOrdenando() {
     <span class="cu-ord__txt"><b>La IA está ordenando tu banco</b><small>${hecho} de ${plural(de, 'tipo de movimiento', 'tipos de movimiento')} · ${pct} %</small></span>
     <i class="cu-ord__barra" aria-hidden="true"><b style="width:${Math.max(4, pct)}%"></b></i></span>`;
 }
-/** Los estados semanales de PedidosYa: se leen aquí mismo (zip o PDF), se guardan y cada depósito se cuadra con su semana. */
-function subirEstadosPedidosYa() {
+const aBase64 = bytes => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.readAsDataURL(new Blob([bytes])); });
+/** Las liquidaciones de las plataformas: se leen aquí mismo (zip o PDF), se reconoce de qué plataforma es cada una, se
+    guardan y cada depósito se cuadra con su período. */
+function subirLiquidaciones() {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.zip,.pdf', multiple: true });
   input.addEventListener('change', async () => {
     if (!input.files?.length) return;
-    aviso('Leyendo los estados de PedidosYa…');
+    aviso('Leyendo las liquidaciones…');
     let r;
-    try { r = await leerEstados([...input.files]); } catch (e) { console.error('[cuadre]', e); return aviso('No se pudieron leer esos archivos. Sube el zip tal como lo baja el portal de PedidosYa, o los PDF de cada semana.', true); }
-    if (!r.estados.length) return aviso('No encontré estados semanales de PedidosYa en esos archivos.', true);
+    // lo que la app no sabe leer sola (otra plataforma), lo lee la IA; en la demostración, no
+    const conIA = db.enModoReal() ? async ({ nombre, textos, bytes }) => {
+      const r = await db.leerConIA('liquidacion', textos.length ? { nombre, texto: textos.join('\n').slice(0, 30000) } : { nombre, pdf: await aBase64(bytes) });
+      return r?.liquidacion ?? null;
+    } : null;
+    try { r = await leerEstados([...input.files], { conIA }); } catch (e) { console.error('[cuadre]', e); return aviso('No se pudieron leer esos archivos. Sube el zip tal como lo baja el portal de la plataforma, o los PDF de cada período.', true); }
+    if (!r.estados.length) return aviso(conIA ? 'No encontré liquidaciones de plataformas en esos archivos.' : `No reconocí liquidaciones en esos archivos. En la demostración Enlaza Cuentas lee solo las de ${PLATAFORMAS_CON_LECTOR.join(', ')}.`, true);
     db.guardarEstados(r.estados);
     const { cuadradas, semanas } = db.cuadrarPlataformas();
     render();
     const ok = semanas.filter(x => x.partes), no = semanas.filter(x => x.motivo), suma = (l, f) => l.reduce((a, x) => a + f(x), 0);
     const comision = suma(ok, x => x.partes.filter(p => p.tipo === 'cuenta').reduce((a, p) => a + p.monto, 0));
     const porque = x => x.motivo === 'sin-deposito' ? `todavía no está en el extracto el depósito de ${dinero(x.estado.total)}`
-      : x.motivo === 'faltan-ventas' ? `PedidosYa reporta ${dinero(x.reporta)} en ventas y en la caja hay ${dinero(x.caja)}: faltan ${dinero(x.reporta - x.caja)} por anotar`
-      : `PedidosYa reporta ${dinero(x.reporta)} y en la caja hay ${dinero(x.caja)}: revisa esa semana`;
-    const semana = e => `${fechaCorta(e.desde)} al ${fechaCorta(e.hasta)}`;
-    dialogo('Estados de PedidosYa', `<p>Leí <b>${plural(r.estados.length, 'semana', 'semanas')}</b> (del ${fechaCorta(r.estados[0].desde)} al ${fechaCorta(r.estados.at(-1).hasta)}).</p>
-      <p>${cuadradas ? `<b>${plural(cuadradas, 'depósito cuadrado', 'depósitos cuadrados')}</b> con su semana: ventas ${dinero(suma(ok, x => x.reporta))} y lo que retuvo PedidosYa ${dinero(-comision)} (comisión y cargos como gasto; el ITBMS de la comisión, como crédito fiscal).` : 'No había depósitos nuevos para cuadrar.'}
-      ${suma(ok, x => x.sobra) > 0.005 ? ` En la caja hay ${dinero(suma(ok, x => x.sobra))} más que lo que reporta PedidosYa en esas semanas (pedidos rechazados o cancelados): quedan sin cuadrar para que los revises.` : ''}</p>
-      ${no.length ? `<p class="cu-mini-t">Semanas sin cuadrar</p><ul class="cu-conc__lista">${no.map(x => `<li><span>${semana(x.estado)}: ${porque(x)}</span></li>`).join('')}</ul>` : ''}
-      ${r.ignorados.length ? `<p class="nota">No eran estados de PedidosYa: ${esc(r.ignorados.slice(0, 5).join(', '))}${r.ignorados.length > 5 ? '…' : ''}</p>` : ''}`, () => {}, 'Listo');
+      : x.motivo === 'faltan-ventas' ? `${esc(x.estado.plataforma)} reporta ${dinero(x.reporta)} en ventas y en la caja hay ${dinero(x.caja)}: faltan ${dinero(x.reporta - x.caja)} por anotar`
+      : `${esc(x.estado.plataforma)} reporta ${dinero(x.reporta)} y en la caja hay ${dinero(x.caja)}: revisa ese período`;
+    const plataformas = [...new Set(r.estados.map(e => e.plataforma))];
+    const semana = e => `${plataformas.length > 1 ? `${esc(e.plataforma)}, ` : ''}${fechaCorta(e.desde)} al ${fechaCorta(e.hasta)}`;
+    dialogo('Liquidaciones de plataformas', `<p>Leí <b>${plural(r.estados.length, 'liquidación', 'liquidaciones')}</b> de ${esc(plataformas.join(', '))} (del ${fechaCorta(r.estados[0].desde)} al ${fechaCorta(r.estados.at(-1).hasta)}).</p>
+      <p>${cuadradas ? `<b>${plural(cuadradas, 'depósito cuadrado', 'depósitos cuadrados')}</b> con su período: ventas ${dinero(suma(ok, x => x.reporta))} y lo que retuvo la plataforma ${dinero(-comision)} (comisión y cargos como gasto; el ITBMS de la comisión, como crédito fiscal).` : 'No había depósitos nuevos para cuadrar.'}
+      ${suma(ok, x => x.sobra) > 0.005 ? ` En la caja hay ${dinero(suma(ok, x => x.sobra))} más que lo que reporta la plataforma en esos períodos (pedidos rechazados o cancelados): quedan sin cuadrar para que los revises.` : ''}</p>
+      ${no.length ? `<p class="cu-mini-t">Sin cuadrar</p><ul class="cu-conc__lista">${no.map(x => `<li><span>${semana(x.estado)}: ${porque(x)}</span></li>`).join('')}</ul>` : ''}
+      ${r.conIA ? `<p class="nota">${plural(r.conIA, 'archivo lo leyó', 'archivos los leyó')} la IA (no son de una plataforma que Enlaza Cuentas lea sola); revisé que cada resumen sume.</p>` : ''}
+      ${r.sinLeer ? `<p class="nota">${plural(r.sinLeer, 'archivo quedó', 'archivos quedaron')} sin leer: la IA lee hasta 20 por vez. Súbelos de nuevo.</p>` : ''}
+      ${r.ignorados.length ? `<p class="nota">No reconocí como liquidación: ${esc(r.ignorados.slice(0, 5).join(', '))}${r.ignorados.length > 5 ? '…' : ''}</p>` : ''}`, () => {}, 'Listo');
   });
   input.click();
 }
@@ -563,7 +573,7 @@ V.banco = () => {
     // en un mes se cuentan; en año o todo (miles de movimientos) se calculan al abrir la ventana
     const conSug = periodoBanco === 'mes' ? todos.filter(m => !m.cuadra_tipo && db.sugerencia(m)).length : todos.some(m => !m.cuadra_tipo) ? -1 : 0;
     cuerpo = saldos + porMes + (db.mesCerrado(mes) ? '' : zona('banco')) + `
-      <div class="cu-acc cu-acc--banco"><button type="button" class="btn btn--suave" id="cuadrar-solos"${sinCuadrar ? '' : ' disabled'}>${I.check} Cuadrar solos</button><button type="button" class="btn btn--suave" id="estados-pya" title="Sube el zip de liquidaciones que bajas del portal de PedidosYa (o los PDF de cada semana): cada depósito se cuadra con sus ventas y la comisión exacta">${I.subir} Estados de PedidosYa</button>${conSug ? `<button type="button" class="btn btn--tinta" id="aplicar-sugerencias" title="Abre una ventana para ver qué hará cada sugerencia antes de aplicarla">${I.rayo} Revisar ${conSug > 0 ? plural(conSug, 'sugerencia', 'sugerencias') : 'sugerencias'}</button>` : ''}<div class="seg cu-periodo" role="group" aria-label="Ver">${filtros}</div>
+      <div class="cu-acc cu-acc--banco"><button type="button" class="btn btn--suave" id="cuadrar-solos"${sinCuadrar ? '' : ' disabled'}>${I.check} Cuadrar solos</button>${db.hayPlataformas() ? `<button type="button" class="btn btn--suave" id="liquidaciones" title="Sube los estados de cuenta que te manda tu plataforma de delivery o de vales (el zip de su portal o los PDF): cada depósito se cuadra con sus ventas y la comisión exacta">${I.subir} Liquidaciones de plataformas</button>` : ''}${conSug ? `<button type="button" class="btn btn--tinta" id="aplicar-sugerencias" title="Abre una ventana para ver qué hará cada sugerencia antes de aplicarla">${I.rayo} Revisar ${conSug > 0 ? plural(conSug, 'sugerencia', 'sugerencias') : 'sugerencias'}</button>` : ''}<div class="seg cu-periodo" role="group" aria-label="Ver">${filtros}</div>
         <input type="search" id="buscar-banco" placeholder="Buscar en el extracto" value="${esc(buscarBanco)}" aria-label="Buscar movimiento"><span class="tenue">${sinCuadrar ? `${sinCuadrar} sin cuadrar de ${todos.length}${periodoBanco === 'mes' ? '' : ` en ${nombreP}`}` : todos.length ? 'Todo cuadra.' : ''}</span></div>
       ${tiposBar}${propuesta}${masiva}
       <div class="caja caja--tabla"><table class="tabla cu-tabla cu-banco"><thead><tr><th class="cu-chk"><input type="checkbox" id="sel-todos" aria-label="Elegir todos"${lista.length && lista.every(m => seleccion.has(m.id)) ? ' checked' : ''}></th><th>Fecha</th><th>Movimiento</th><th class="num">Monto</th>${corrido.size ? '<th class="num">Saldo</th>' : ''}<th>Cuadra con</th><th></th></tr></thead>
@@ -1922,7 +1932,7 @@ function enlazar() {
   $('#cerrar-mes')?.addEventListener('click', e => dialogo(`Cerrar ${nombreMes(mes)}`, `${e.currentTarget.dataset.incompleto ? '<p class="dialogo__error">Todavía hay cosas pendientes en la lista. Puedes cerrar igual si tu contador lo revisó.</p>' : ''}<p>Después de cerrar, nadie puede agregar ni cambiar ventas, gastos, banco o asientos de este mes, hasta que se reabra.</p>`, () => { db.cerrarMes(mes); render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'));
   $('#form-contador')?.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), c = f.get('correo'); db.invitarContador(c, f.get('rol') || 'contador').then(r => { if (r.error) return aviso(r.error, true); render(); aviso('Invitación lista. Dile a tu contador que entre con ese correo.'); }); });
   if (rutaActual() === 'ajustes' && db.enModoReal() && !enlazar.cargoEquipo) { enlazar.cargoEquipo = true; db.cargarEquipo().then(() => { if (rutaActual() === 'ajustes') render(); }); }
-  $('#estados-pya')?.addEventListener('click', subirEstadosPedidosYa);
+  $('#liquidaciones')?.addEventListener('click', subirLiquidaciones);
   $('#cuadrar-solos')?.addEventListener('click', () => { const n = db.cuadrarSolos(); render(); aviso(n ? `${plural(n, 'movimiento cuadró', 'movimientos cuadraron')}` : 'No hay más cuadres seguros. Elige a mano los que quedan.', !n); });
   $('#nueva-venta')?.addEventListener('click', () => dialogo('Nueva venta', camposVenta(), d => { const e = validar(d); if (e) return e; const [v] = db.agregarVentas([conItbms(d)]); db.cuadrarSolos(); mes = v.fecha.slice(0, 7); render(); avisoLimite(v.cliente); aviso('Venta agregada'); }, 'Agregar'));
   $('#nuevo-gasto')?.addEventListener('click', () => dialogo('Nuevo gasto', camposGasto(), d => { const e = validar(d); if (e) return e; const [g] = db.agregarGastos([d]); db.cuadrarSolos(); mes = g.fecha.slice(0, 7); render(); aviso('Gasto agregado'); }, 'Agregar'));
