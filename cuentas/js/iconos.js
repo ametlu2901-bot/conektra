@@ -56,25 +56,11 @@ export const I = {
 };
 export const LOGO = "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><g transform=\"rotate(-30 16 16)\" fill=\"none\" stroke-width=\"3.5\"><path d=\"M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" stroke=\"#f1f0e7\"/><path d=\"M18.53 9.07A7 7 0 1 1 14.10 11.55\" stroke=\"#36c98a\"/></g></svg>";
 
-/* logotipo de Enlaza Cuentas: cuadro azul con brillo, renglones de libro contable al fondo, el enlace de Enlaza
-   con degradado y la marca de «cuadrado» en verde. `id` hace únicos los degradados cuando hay varios en la página. */
-export const LOGO_CUENTAS = (id = 'cu') => `<svg class="cu-logo__svg" viewBox="0 0 56 56" aria-hidden="true">
-<defs>
-<linearGradient id="${id}-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1f3d"/><stop offset=".55" stop-color="#1a4fa3"/><stop offset="1" stop-color="#3b8cff"/></linearGradient>
-<radialGradient id="${id}-luz" cx=".28" cy=".18" r=".75"><stop offset="0" stop-color="#7fb4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fb4ff" stop-opacity="0"/></radialGradient>
-<linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="${id}-v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5c6"/><stop offset="1" stop-color="#22c97a"/></linearGradient>
-<linearGradient id="${id}-ok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee08f"/><stop offset="1" stop-color="#119a59"/></linearGradient>
-<clipPath id="${id}-c"><rect x="2" y="2" width="48" height="48" rx="14"/></clipPath>
-</defs>
-<rect x="2" y="2" width="48" height="48" rx="14" fill="url(#${id}-f)"/>
-<g clip-path="url(#${id}-c)">
-<rect x="2" y="2" width="48" height="48" fill="url(#${id}-luz)"/>
-<g stroke="#cfe0ff" stroke-opacity=".13" stroke-width="1"><path d="M8 34.5h36M8 39.5h36M8 44.5h36"/><path d="M15 31v18" stroke-opacity=".1"/></g>
-<rect x="3" y="3" width="46" height="20" rx="13" fill="url(#${id}-b)"/>
-</g>
-<rect x="2.5" y="2.5" width="47" height="47" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
-<g transform="translate(10 8.5)"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.6" stroke-linecap="round"><path class="cu-l-b" d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path class="cu-l-v" d="M18.53 9.07A7 7 0 1 1 14.10 11.55" style="stroke:url(#${id}-v)"/></g></g>
-<circle cx="45" cy="45" r="9.5" fill="#0b1f3d" fill-opacity=".35"/>
-<circle cx="45" cy="44.5" r="9" fill="url(#${id}-ok)" stroke="#fff" stroke-width="2.6"/>
-<path class="cu-l-b" d="M40.9 44.7l2.8 2.8 5.2-5.6" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* logotipo de Enlaza Cuentas (A2, elegido por el dueño el 16-dic): cuadro azul noche con los dos anillos de Enlaza
+   entrelazados, blanco y verde (el verde pasa por encima arriba y por debajo abajo). `id` queda por compatibilidad. */
+export const LOGO_CUENTAS = (id = 'cu') => `<svg class="cu-logo__svg" viewBox="0 0 48 48" aria-hidden="true" data-logo="${id}">
+<rect width="48" height="48" rx="14" fill="#0C2D57"/><path d="M14 0h20a14 14 0 0 1 14 14v4H0v-4A14 14 0 0 1 14 0z" fill="#123A6C"/>
+<g transform="rotate(-30 24 24)" fill="none"><circle class="cu-l-b" cx="19" cy="24" r="7.6" stroke="#fff" stroke-width="4"/>
+<circle class="cu-l-v" cx="29" cy="24" r="7.6" stroke="#5DCAA5" stroke-width="4"/>
+<path class="cu-l-t" d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#0C2D57" stroke-width="7"/>
+<path class="cu-l-b" d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>`;

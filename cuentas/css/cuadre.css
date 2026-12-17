@@ -841,3 +841,12 @@ html[data-tema="oscuro"] .rc__texto { color: #c3cbd8; }
 .cu-prueba > svg { width: 20px; height: 20px; flex: none; color: #6d5ce7; }
 .cu-prueba > span { flex: 1; }
 @media (max-width: 860px) { .cu-prueba { margin: 12px 16px 0; flex-wrap: wrap; } }
+
+/* logotipo A2: colores fijos (otras reglas pintan los trazos con currentColor) y la palabra en azul noche */
+.cu-logo__svg .cu-l-b, .cu-arte__logo .cu-l-b { stroke: #fff !important; }
+.cu-logo__svg .cu-l-v, .cu-arte__logo .cu-l-v { stroke: #5DCAA5 !important; }
+.cu-logo__svg .cu-l-t, .cu-arte__logo .cu-l-t { stroke: #0C2D57 !important; }
+.cu-logo__svg { filter: drop-shadow(0 6px 12px rgba(12, 45, 87, .28)); }
+.cu-logo__txt b, .lado a.cu-logo .cu-logo__txt b { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: #0C447C !important; }
+html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #B5D4F4 !important; }
+.cu-arte__logo svg { filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .35)); }
