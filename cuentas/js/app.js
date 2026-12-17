@@ -171,7 +171,9 @@ setInterval(() => {
 window.addEventListener('hashchange', () => { V.historial.listo = false; if (document.querySelector('.portal')) render(); });
 
 // ------------------------------------------------------------------ entrar con la cuenta de Enlaza
-const pantalla = cuerpo => `<main class="entrar cu-entrar"><div class="entrar__caja"><a class="cu-logo" href="#" aria-label="Enlaza Cuentas">${LOGO_CUENTAS('cu-e')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cuerpo}
+// la página de presentación de Enlaza Cuentas (en local, la publicada)
+const PORTADA = /(^|\.)enlazastudio\.com$/.test(location.hostname) ? '/enlaza-cuentas/' : 'https://enlazastudio.com/enlaza-cuentas/';
+const pantalla = cuerpo => `<main class="entrar cu-entrar"><div class="entrar__caja"><a class="cu-volver-portada" href="${PORTADA}">${I.flecha}<span>Volver a la página de Enlaza Cuentas</span></a><a class="cu-logo" href="${PORTADA}" aria-label="Enlaza Cuentas: ir a su página">${LOGO_CUENTAS('cu-e')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cuerpo}
     <p class="entrar__seguro">${I.escudo}<span>Usa tu cuenta de Enlaza Studio. Cada negocio ve solo lo suyo.</span></p></div>
     <div class="entrar__arte cu-arte" aria-hidden="true"><i class="cu-orbe cu-orbe--1"></i><i class="cu-orbe cu-orbe--2"></i><i class="cu-orbe cu-orbe--3"></i>
       <span class="cu-chip cu-chip--1"><i class="cu-chip__pt cu-chip__pt--v"></i>+$85.00 · Yappy</span>
