@@ -349,20 +349,26 @@ export function gruposPorDia(deps, ventas, { maxDias = 5 } = {}) {
  * deps: [{ id, monto, fecha }] · ventas: [{ id, monto, suc, fecha }]. Devuelve [{ dep, ventas: [ids] }].
  */
 export function efectivoPorDias(deps, ventas, { maxDias = 14 } = {}) {
-  const ct = n => Math.round(n * 100), usadas = new Set(), salida = [];
-  const porSuc = new Map();
-  for (const v of [...ventas].sort((a, b) => a.fecha.localeCompare(b.fecha))) (porSuc.get(v.suc) ?? porSuc.set(v.suc, []).get(v.suc)).push(v);
+  const usadas = new Set(), salida = [];
   for (const d of [...deps].sort((a, b) => a.fecha.localeCompare(b.fecha) || b.monto - a.monto)) {
-    const desde = new Date(Date.parse(d.fecha + 'T12:00Z') - maxDias * 864e5).toISOString().slice(0, 10), meta = ct(d.monto), corridas = [];
-    for (const [suc, L] of porSuc) {
-      const ok = L.filter(v => !usadas.has(v.id) && v.fecha <= d.fecha && v.fecha >= desde);
-      for (let i = 0; i < ok.length; i++) { let s = 0; for (let j = i; j < ok.length; j++) { s += ct(ok[j].monto); if (s === meta) corridas.push({ suc, vs: ok.slice(i, j + 1) }); if (s >= meta) break; } }
-    }
-    if (corridas.length !== 1) continue;   // ninguna o más de una: lo decide la persona
+    const corridas = combinacionesEfectivo(d, ventas.filter(v => !usadas.has(v.id)), { maxDias });
+    if (corridas.length !== 1) continue;   // ninguna o más de una: lo decide la persona (combinacionesEfectivo le muestra las opciones)
     for (const v of corridas[0].vs) usadas.add(v.id);
     salida.push({ dep: d, ventas: corridas[0].vs });
   }
   return salida;
+}
+/** Las formas de armar un depósito de efectivo con días seguidos de ventas en efectivo de una sucursal (exactas al centavo),
+ *  en los maxDias anteriores: [{ suc, vs }]. Si hay una sola, se cuadra sola; si hay varias, la persona elige (hasta max). */
+export function combinacionesEfectivo(d, ventas, { maxDias = 14, max = 6 } = {}) {
+  const ct = n => Math.round(n * 100), meta = ct(d.monto), corridas = [];
+  const desde = new Date(Date.parse(d.fecha + 'T12:00Z') - maxDias * 864e5).toISOString().slice(0, 10);
+  const porSuc = new Map();
+  for (const v of [...ventas].sort((a, b) => a.fecha.localeCompare(b.fecha))) if (v.fecha <= d.fecha && v.fecha >= desde) (porSuc.get(v.suc) ?? porSuc.set(v.suc, []).get(v.suc)).push(v);
+  for (const [suc, ok] of porSuc) {
+    for (let i = 0; i < ok.length && corridas.length < max; i++) { let s = 0; for (let j = i; j < ok.length; j++) { s += ct(ok[j].monto); if (s === meta) corridas.push({ suc, vs: ok.slice(i, j + 1) }); if (s >= meta) break; } }
+  }
+  return corridas;
 }
 /** Reparte ventas entre depósitos que suman lo mismo: cada depósito primero con las ventas de su mismo tipo (crédito, Clave). */
 function repartir(D, V) {

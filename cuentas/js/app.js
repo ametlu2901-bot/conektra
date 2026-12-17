@@ -1,24 +1,24 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=3569398c';
+import * as db from './datos.js?v=515d704a';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=036090d7';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=79f1deef';
-import { enlazarBanco } from './vistas/banco.js?v=036090d7';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=5da443e4';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=5da443e4';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=036090d7';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=036090d7';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual } from './vistas/comun.js?v=a1c4c3e6';
-import { enlazarConexiones } from './vistas/conexiones.js?v=3edf3068';
-import { enlazarDespacho } from './vistas/despacho.js?v=42690a07';
-import { enlazarEstados } from './vistas/estados.js?v=33c1cfe4';
-import { enlazarInventario } from './vistas/inventario.js?v=036090d7';
-import { enlazarLibros } from './vistas/libros.js?v=036090d7';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=036090d7';
-import { enlazarPlanilla } from './vistas/planilla.js?v=b0602aa8';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=036090d7';
-import { enlazarResumen } from './vistas/resumen.js?v=814f7992';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=bdf7d68b';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=8b7ce6a6';
+import { enlazarBanco } from './vistas/banco.js?v=bdf7d68b';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=ad78cb3f';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=ad78cb3f';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=bdf7d68b';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=bdf7d68b';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual } from './vistas/comun.js?v=0aef1e4b';
+import { enlazarConexiones } from './vistas/conexiones.js?v=47a6f427';
+import { enlazarDespacho } from './vistas/despacho.js?v=f4d9a9a5';
+import { enlazarEstados } from './vistas/estados.js?v=fb670bc2';
+import { enlazarInventario } from './vistas/inventario.js?v=bdf7d68b';
+import { enlazarLibros } from './vistas/libros.js?v=bdf7d68b';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=bdf7d68b';
+import { enlazarPlanilla } from './vistas/planilla.js?v=910e7ad6';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=bdf7d68b';
+import { enlazarResumen } from './vistas/resumen.js?v=755a88ba';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -257,8 +257,8 @@ function bienvenida() {
       ${campo('¿Cómo nos conociste?', `<select name="como_nos_conocio">${opciones(['Facebook o Instagram', 'Google', 'Me lo recomendaron', 'WhatsApp', 'Uso Enlaza canales', 'Otro'])}</select>`)}
       <label class="cu-bien__si"><input type="checkbox" name="acepta_contacto" checked> Quiero que Enlaza me escriba por WhatsApp o correo para ayudarme a empezar.</label>
       <p class="dialogo__error" role="alert" id="error-bienvenida"></p>
-      <button class="btn btn--tinta btn--ancho">Empezar mi prueba gratis</button>
-      <p class="tenue cu-bien__nota">Sin tarjeta. Tus datos son tuyos: solo los usamos para tu cuenta.</p>
+      <button class="btn btn--tinta btn--ancho">Empezar mi prueba gratis de 7 días</button>
+      <p class="tenue cu-bien__nota">7 días con el plan Negocio, sin tarjeta. Tus datos son tuyos: solo los usamos para tu cuenta.</p>
     </form>
     <button type="button" class="btn btn--suave btn--ancho" id="otro-correo">Usar otro correo</button>`);
   document.title = 'Bienvenido · Enlaza Cuentas';

@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «plan» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { mes } from './ajustes.js?v=e5a8b20a';
-import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=e5a8b20a';
-import { equipo } from './libros.js?v=e5a8b20a';
-import { proveedores } from './proveedores.js?v=e5a8b20a';
+import { mes } from './ajustes.js?v=9266b6e0';
+import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=9266b6e0';
+import { equipo } from './libros.js?v=9266b6e0';
+import { proveedores } from './proveedores.js?v=9266b6e0';
 // ------------------------------------------------------------------ el asistente con IA (todos los planes: básica, intermedia o avanzada)
 // prueba local con Claude de verdad: se pide con ?asistente=local y se recuerda en la pestaña (la demo limpia la dirección)
 export const asistenteLocal = (() => { try { if (new URLSearchParams(location.search).get('asistente') === 'local') sessionStorage.setItem('cuadre-asistente-local', '1'); return sessionStorage.getItem('cuadre-asistente-local') === '1'; } catch (_) { return false; } })();
 // ------------------------------------------------------------------ el plan del negocio y lo que trae
-import { ORDEN_PLAN, PLANES } from '../planes.js?v=be71ca86';   // precios, IA y preguntas de cada plan: un solo sitio (la misma copia que usa el servidor)
+import { ORDEN_PLAN, PLANES } from '../planes.js?v=c8e43229';   // precios, IA y preguntas de cada plan: un solo sitio (la misma copia que usa el servidor)
 /** Qué plan hace falta para cada cosa (lo demás viene en todos). */
 export const FUNCION_PLAN = { planilla: 'negocio', inventario: 'negocio', proveedores: 'negocio', credito: 'negocio', equipo: 'negocio' };
 let planDemo = (() => { try { return sessionStorage.getItem('cuadre-plan-demo') || 'completo'; } catch (_) { return 'completo'; } })();

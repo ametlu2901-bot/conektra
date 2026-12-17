@@ -953,3 +953,11 @@ html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-lo
 /* «Te quedan N preguntas este mes» en el panel del asistente */
 .cu-asis__cuota { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: var(--tenue, #64748b); }
 .cu-asis__cuota--poco { color: #b45309; font-weight: 650; }
+
+/* Auditoría, decisiones X4 y X7 (2026-12-17): el efectivo que se puede armar de varias formas y la factura en demostración */
+.cu-sug.cu-efectivo { flex-wrap: wrap; max-width: 520px; background: var(--aviso-s); }
+.cu-sug.cu-efectivo svg { color: var(--aviso-t); }
+.cu-efectivo__ops { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.cu-fe-aviso { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--aviso-s); color: var(--aviso-t); font-size: .86rem; box-shadow: none; }
+.cu-fe-aviso svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.cu-fe-demo { margin-left: 2px; padding: 1px 5px; border-radius: 6px; background: var(--error-s); color: var(--error-t); font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; vertical-align: middle; }

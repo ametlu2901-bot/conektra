@@ -1,7 +1,7 @@
 // Conexiones: sistemas de cobro y factura electrónica.
-import * as db from '../datos.js?v=3569398c';
+import * as db from '../datos.js?v=515d704a';
 import { I } from '../iconos.js?v=9978ac99';
-import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, plural, render } from './comun.js?v=a1c4c3e6';
+import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, plural, render } from './comun.js?v=0aef1e4b';
 
 V.conexiones = () => {
   const estado = { pedida: ['pill--aviso', 'Pedida: te escribimos pronto'], conectada: ['pill--pagado', 'Conectada'], pausada: ['pill--neutro', 'Pausada'] };
@@ -19,6 +19,7 @@ V.conexiones = () => {
 function seccionFacturaElectronica() {
   const e = db.emisorFE(), n = (db.facturasDe ? (db.ventas().flatMap(v => db.facturasDe(v.id))) : []).length;
   return `<section class="caja cu-caja" id="factura-electronica"><h3>${I.factura} Factura electrónica (DGI)</h3>
+    <div class="caja cu-fe-aviso" role="note">${I.alerta}<span><b>En demostración:</b> las facturas que emitas aquí no van a la DGI y no tienen validez fiscal. ${n ? `Llevas ${n === 1 ? '1 factura' : `${n} facturas`} de demostración. ` : ''}Te avisamos cuando se puedan emitir de verdad.</span></div>
     <p class="tenue">Desde cada venta emites su factura electrónica: Enlaza Cuentas la arma con los datos de la DGI y un proveedor autorizado (PAC) la firma y la manda. <b>Por ahora está en modo demostración:</b> la factura se arma, se valida y se guarda, pero no se manda a la DGI hasta que Enlaza active el proveedor.${n ? ` Llevas ${plural(n, 'factura', 'facturas')} de prueba.` : ''}</p>
     <form id="form-fe" class="cu-tasas">
       ${campo('RUC del negocio', `<input name="ruc" required maxlength="30" value="${esc(e.ruc ?? '')}" placeholder="155704428-2-2021">`)}

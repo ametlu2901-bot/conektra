@@ -1,13 +1,13 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=3569398c';
+import * as db from '../datos.js?v=515d704a';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=79f1deef';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=a1c4c3e6';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=036090d7';
-import { hoy } from './movimientos.js?v=036090d7';
-import { filaDeuda } from './proveedores.js?v=036090d7';
+import { SUGERENCIAS } from './asistente.js?v=8b7ce6a6';
+import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=0aef1e4b';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=bdf7d68b';
+import { hoy } from './movimientos.js?v=bdf7d68b';
+import { filaDeuda } from './proveedores.js?v=bdf7d68b';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -64,6 +64,7 @@ export function dialogoApertura(sugerido = null) {
     const util = Math.round((activos - pasivos - v('capital')) * 100) / 100;
     $('#ap-total', d).innerHTML = `Activos <b>${dinero(activos)}</b> · Pasivos <b>${dinero(pasivos)}</b> · Capital <b>${dinero(v('capital'))}</b> · Utilidades retenidas <b class="${util < 0 ? 'rojo' : ''}">${dinero(util)}</b>`;
   };
+  if (sugerido?.cobro) { const i = $('[name=cli-monto]', d); if (i) { i.value = Number(sugerido.cobro).toFixed(2); $('[name=cli-nombre]', d)?.focus(); } }
   d.addEventListener('input', total); total();
   d.addEventListener('click', e => {
     const mas = e.target.closest('[data-mas]'); if (mas) { const t = mas.dataset.mas; $(`[data-lista="${t}"]`, d).insertAdjacentHTML('beforeend', t === 'act' ? filaActivo() : filaDeuda(t)); }

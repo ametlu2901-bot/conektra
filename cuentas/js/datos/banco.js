@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=ddf60dd0';
-import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias } from '../banco.js?v=cc2c634b';
-import { cobraItbms } from './ajustes.js?v=e5a8b20a';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=e5a8b20a';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=e5a8b20a';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=e5a8b20a';
-import { aplicarReglas } from './conciliacion.js?v=e5a8b20a';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=e5a8b20a';
-import { facturaDe, notas } from './notas.js?v=e5a8b20a';
-import { cobro } from './plan.js?v=e5a8b20a';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=e5a8b20a';
+import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=88325711';
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=b91b5f23';
+import { cobraItbms } from './ajustes.js?v=9266b6e0';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=9266b6e0';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=9266b6e0';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=9266b6e0';
+import { aplicarReglas } from './conciliacion.js?v=9266b6e0';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=9266b6e0';
+import { facturaDe, notas } from './notas.js?v=9266b6e0';
+import { cobro } from './plan.js?v=9266b6e0';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=9266b6e0';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -233,6 +233,26 @@ function efectivoDepositado() {
     n++;
   }
   return n;
+}
+// X4: un depósito de efectivo que se puede armar de más de una forma no se cuadra solo; la persona ve las opciones y elige
+const ventasEfectivoLibres = () => memo('efectivo-libres', () => {
+  const usadas = ventasUsadas();
+  return ventas().filter(v => !usadas.has(v.id) && v.forma === 'efectivo' && !v.anulado_el && v.monto > 0).map(v => ({ id: v.id, monto: v.monto, suc: v.sucursal || '', fecha: v.fecha }));
+});
+/** Las formas de armar este depósito de efectivo (solo si hay dos o más; con una, «Cuadrar solos» ya lo hace). */
+export function opcionesEfectivo(mid) {
+  const m = banco().find(x => x.id === mid);
+  if (!m || m.cuadra_tipo || !(m.monto > 0) || canalDelMovimiento(m.descripcion) !== 'efectivo') return [];
+  const o = combinacionesEfectivo({ monto: m.monto, fecha: m.fecha }, ventasEfectivoLibres());
+  return o.length >= 2 ? o.map(({ suc, vs }) => ({ suc, desde: vs[0].fecha, hasta: vs[vs.length - 1].fecha, ventas: vs.length })) : [];
+}
+/** Cuadra el depósito de efectivo con la opción que eligió la persona (el número de opcionesEfectivo). */
+export function cuadrarEfectivo(mid, k) {
+  const m = banco().find(x => x.id === mid); if (!m || m.cuadra_tipo || mesCerrado(m.fecha)) return { error: 'Ese movimiento ya no se puede cuadrar.' };
+  const o = combinacionesEfectivo({ monto: m.monto, fecha: m.fecha }, ventasEfectivoLibres())[k];
+  if (!o) return { error: 'Esa opción ya no está: vuelve a mirar el movimiento.' };
+  ponerPartes(m, o.vs.map(v => ({ tipo: 'cuenta', contra: '1101', monto: v.monto, venta: v.id, fecha: v.fecha, sucursal: v.suc })));
+  return { ok: true };
 }
 /** Un depósito formado por varias ventas (o pedazos de ventas), sin pasar por la ventana de «Dividir». */
 function ponerPartes(m, partes) {

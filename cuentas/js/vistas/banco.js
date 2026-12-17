@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=3569398c';
+import * as db from '../datos.js?v=515d704a';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
-import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=cc2c634b';
-import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=ddf60dd0';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=b91b5f23';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=88325711';
 import { propuesta } from '../asistente.js?v=88e19fe1';
-import { contextoAsistente, laCharla } from './asistente.js?v=79f1deef';
-import { dialogoApertura } from './cierre.js?v=036090d7';
-import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=a1c4c3e6';
-import { botonImprimir, impreso } from './libros.js?v=036090d7';
-import { zona } from './movimientos.js?v=036090d7';
+import { contextoAsistente, laCharla } from './asistente.js?v=8b7ce6a6';
+import { dialogoApertura } from './cierre.js?v=bdf7d68b';
+import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=0aef1e4b';
+import { botonImprimir, impreso } from './libros.js?v=bdf7d68b';
+import { zona } from './movimientos.js?v=bdf7d68b';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -176,7 +176,34 @@ function accionRapida(m) {
   const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', impuesto: 'Es un pago de impuestos', css: 'Es el pago de la CSS' };
   if (cta && TXT[t]) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${esc(cta)}" title="Se registra en ${esc(nombreCuenta(cta, m.monto))}, no como ${sale ? 'gasto' : 'venta'}">${TXT[t]}</button>`;
   if (['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'traspaso', 'devolucion'].includes(t)) return '';   // cuadran con ventas o con otra cuenta, no son ventas nuevas
-  return `<button type="button" class="enlace-btn" data-${sale ? 'gasto' : 'venta'}-mov="${esc(m.id)}">Registrar como ${sale ? 'gasto' : 'venta'}</button>`;
+  const viejo = !sale && primerosMeses(m.fecha) ? ` <button type="button" class="enlace-btn" data-cobro-viejo="${esc(m.id)}" title="Una factura de antes de empezar no es una venta de este mes">Es el cobro de una factura de antes de empezar</button>` : '';
+  return `<button type="button" class="enlace-btn" data-${sale ? 'gasto' : 'venta'}-mov="${esc(m.id)}">Registrar como ${sale ? 'gasto' : 'venta'}</button>${viejo}`;
+}
+/** X5: ¿el depósito es de los primeros meses (hasta 4 después de los saldos iniciales, o los 2 primeros con datos)? Ahí un
+    depósito sin venta puede ser el cobro de una factura de antes de empezar, que no debe contar como venta nueva. */
+function primerosMeses(f) {
+  const ap = db.apertura();
+  if (ap) return f <= new Date(Date.parse(ap.fecha + 'T12:00Z') + 122 * 864e5).toISOString().slice(0, 10);
+  return db.mesesConDatos().slice(0, 2).includes(f.slice(0, 7));
+}
+function dialogoCobroViejo(mid) {
+  const m = db.banco().find(x => x.id === mid); if (!m) return;
+  const ap = db.apertura();
+  if (ap) return dialogo('Cobro de una factura de antes de empezar', `<p>Los <b>${dinero(m.monto)}</b> del ${fechaCorta(m.fecha)} se registran contra tus saldos iniciales (Utilidades retenidas), no como venta: esa venta se hizo antes del ${fechaCorta(ap.fecha)}, así que no infla las ventas del mes.</p>
+    <p class="tenue">Si quieres que aparezca en el estado de cuenta del cliente, anula los saldos iniciales en Libros y vuelve a cargarlos con esa factura en «Clientes que te deben».</p>`, () => {
+    if (!db.clasificar(mid, '3102')) return 'No se pudo: ¿el mes está cerrado?';
+    render(); aviso('Listo: cobro de una factura de antes de empezar, fuera de las ventas del mes');
+  }, 'Registrarlo así');
+  return dialogo('Cobro de una factura de antes de empezar', `<p>Para que los <b>${dinero(m.monto)}</b> no cuenten como venta nueva, carga tus saldos iniciales con esa factura en «Clientes que te deben». Después este depósito se cuadra con ella.</p>`, () => {
+    setTimeout(() => dialogoApertura({ mes: db.mesesConDatos()[0] || m.fecha.slice(0, 7), cobro: m.monto }), 0);
+  }, 'Cargar saldos iniciales');
+}
+/** X4: un depósito de efectivo que se puede armar de varias formas con tus días de efectivo: las opciones, para elegir. */
+function opcionesDeEfectivo(m) {
+  const o = !m.cuadra_tipo ? db.opcionesEfectivo(m.id) : []; if (!o.length) return '';
+  const dias = x => x.desde === x.hasta ? fechaCorta(x.desde) : `${fechaCorta(x.desde)} al ${fechaCorta(x.hasta)}`;
+  return `<div class="cu-sug cu-efectivo">${I.rayo}<span>Este depósito se puede armar de ${o.length} formas con tus ventas en efectivo, por eso no se cuadró solo. ¿Cuál es?</span>
+    <span class="cu-efectivo__ops">${o.map((x, k) => `<button type="button" class="btn btn--mini btn--suave" data-efectivo-op="${esc(m.id)}" data-op-k="${k}">${esc(x.suc || 'Sin sucursal')} · ${dias(x)} (${x.ventas} ${x.ventas === 1 ? 'venta' : 'ventas'})</button>`).join('')}</span></div>`;
 }
 function filaMovimiento(m, saldo) {
   const c = db.candidatos(m), actual = m.cuadra_tipo === 'otro' ? (m.contra_cuenta ? `cuenta:${m.contra_cuenta}` : 'otro') : m.cuadra_tipo === 'varios' ? 'varios' : m.cuadra_tipo ? `${m.cuadra_tipo}:${m.cuadra_id}` : '';
@@ -189,8 +216,9 @@ function filaMovimiento(m, saldo) {
     <td><b>${esc(m.descripcion || 'Movimiento')}</b>${(() => { const t = db.tipoDe(m); return t ? `<small class="cu-tipo cu-tipo--${esc(t.categoria)}">${esc(t.nombre)}</small>` : ''; })()}${m.referencia ? `<small>Ref. ${esc(m.referencia)}</small>` : ''}${m.regla_id ? '<small class="cu-auto">Por una regla</small>' : ''}${m.nota ? `<small>${esc(m.nota)}</small>` : ''}</td>
     <td class="num cu-monto"><b class="${m.monto > 0 ? 'verde' : ''}">${m.monto > 0 ? '+' : ''}${dinero(m.monto)}</b></td>${saldo !== undefined ? `<td class="num tenue">${dinero(saldo)}</td>` : ''}
     <td><select class="cu-cuadra" data-cuadrar="${esc(m.id)}" aria-label="Con qué cuadra">${opciones}</select>
-      ${(() => { const sg = !m.cuadra_tipo && db.sugerencia(m); return sg ? `<div class="cu-sug">${I.rayo}<span>${esc(sg.texto)}</span><span class="cu-ayuda" tabindex="0" role="note" aria-label="${esc(queHaraSug(sg))}" data-ayuda="${esc(queHaraSug(sg))}">?</span><button type="button" class="btn btn--mini btn--tinta" data-aplicar-sug="${esc(m.id)}">Aplicar</button></div>`
-        : !m.cuadra_tipo && !c.length ? accionRapida(m) : ''; })()}</td>
+      ${(() => { if (!m.cuadra_tipo && db.opcionesEfectivo(m.id).length) return '';   // X4: las opciones de abajo ya dicen qué hacer
+        const sg = !m.cuadra_tipo && db.sugerencia(m); return sg ? `<div class="cu-sug">${I.rayo}<span>${esc(sg.texto)}</span><span class="cu-ayuda" tabindex="0" role="note" aria-label="${esc(queHaraSug(sg))}" data-ayuda="${esc(queHaraSug(sg))}">?</span><button type="button" class="btn btn--mini btn--tinta" data-aplicar-sug="${esc(m.id)}">Aplicar</button></div>`
+        : !m.cuadra_tipo && !c.length ? accionRapida(m) : ''; })()}${opcionesDeEfectivo(m)}</td>
     <td class="acciones"><button type="button" class="icono-btn" data-borrar-mov="${esc(m.id)}" aria-label="Quitar">${I.basura}</button></td></tr>`;
 }
 V.banco = () => {
@@ -394,6 +422,8 @@ export function enlazarBanco(v) {
   $('#aplicar-reglas')?.addEventListener('click', () => { const n = db.aplicarReglas(); render(); aviso(n ? `${plural(n, 'movimiento clasificado', 'movimientos clasificados')} por las reglas` : 'Ninguna regla aplica a lo que está sin cuadrar.', !n); });
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.efectivoOp) { const r = db.cuadrarEfectivo(d.efectivoOp, +d.opK); render(); return aviso(r.error || 'Listo: el depósito de efectivo quedó cuadrado con esas ventas', !!r.error); }
+    if (d.cobroViejo) return dialogoCobroViejo(d.cobroViejo);
     if (d.aplicarSug) { const r = db.aplicarSugerencia(d.aplicarSug); render(); return aviso(r.error || HECHO_SUG[r.grupo] || 'Listo: cuadrado', !!r.error); }
     if (d.aperturaBanco) return dialogoApertura({ mes: d.aperturaBanco, bancos: { [cuentaSel]: Number(d.aperturaMonto) } });
     if (d.bancoTab) { fijar.bancoTab(d.bancoTab); if (d.filtroIr) filtroBanco = d.filtroIr; return render(); }
