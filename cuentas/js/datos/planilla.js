@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=4';
-import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=10';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=10';
-import { activos } from './impuestos.js?v=10';
-import { mesCerrado } from './movimientos.js?v=10';
+import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
+import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=e5a8b20a';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=e5a8b20a';
+import { activos } from './impuestos.js?v=e5a8b20a';
+import { mesCerrado } from './movimientos.js?v=e5a8b20a';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});

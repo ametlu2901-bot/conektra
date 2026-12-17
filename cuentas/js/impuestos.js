@@ -5,7 +5,7 @@
        fecha, si es bien o servicio, monto e ITBMS.
    Es la base para el contador: él revisa y presenta en la DGI. */
 
-import { TASAS_PANAMA, isrAnual } from './planilla.js?v=4';
+import { TASAS_PANAMA, isrAnual } from './planilla.js?v=b902c7b9';
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const suma = (l, f) => c2(l.reduce((s, x) => s + f(x), 0));
 // lo que no es compra de bienes o servicios a un proveedor

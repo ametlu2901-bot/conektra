@@ -1,0 +1,149 @@
+// Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
+import * as db from '../datos.js?v=3569398c';
+import { I } from '../iconos.js?v=9978ac99';
+
+let numCampo = 0;
+let numDialogo = 0;
+
+export const $ = (s, c = document) => c.querySelector(s);
+export const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+export const dinero = n => db.dineroTexto(n);
+export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+export const fechaCorta = f => new Date(f.length === 10 ? f + 'T00:00' : f).toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
+export const hoyMes = () => db.hoyPanama().slice(0, 7);
+export const nombreMes = m => { const t = new Date(m + '-01T00:00').toLocaleDateString('es-PA', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+export const mesSolo = m => nombreMes(m).split(' ')[0].toLowerCase();   // «noviembre», para usar dentro de una frase
+export const moverMes = (m, d) => { const f = new Date(m + '-01T00:00'); f.setMonth(f.getMonth() + d); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}`; };
+export const FORMA = Object.fromEntries(db.FORMAS);
+export const SISTEMA = Object.fromEntries(db.SISTEMAS);
+
+
+// ------------------------------------------------------------------ el estado de la pantalla que comparten las vistas
+// Se lee por su nombre (son enlaces vivos) y se cambia con fijar.nombre(valor): un módulo no puede asignar lo que importa.
+export let campanaAbierta = false;
+export let menuAbierto = false;
+export let asistenteAbierto = false;
+export let mes = hoyMes();
+export let leyendo = '';
+export let ajustesTab = '';
+export let ventasTab = 'ventas';
+export let conteoAbierto = null;
+export let bancoTab = 'movimientos';
+export let cuentaSel = '1102';
+export let ordenando = '';
+export let periodoBanco = 'mes';
+export let limiteBanco = 100;
+export let planillaAbierta = null;
+export let libroTab = 'diario';
+export let cuentaMayor = '1102';
+export const fijar = {
+  campanaAbierta: v => (campanaAbierta = v),
+  menuAbierto: v => (menuAbierto = v),
+  asistenteAbierto: v => (asistenteAbierto = v),
+  mes: v => (mes = v),
+  leyendo: v => (leyendo = v),
+  ajustesTab: v => (ajustesTab = v),
+  ventasTab: v => (ventasTab = v),
+  conteoAbierto: v => (conteoAbierto = v),
+  bancoTab: v => (bancoTab = v),
+  cuentaSel: v => (cuentaSel = v),
+  ordenando: v => (ordenando = v),
+  periodoBanco: v => (periodoBanco = v),
+  limiteBanco: v => (limiteBanco = v),
+  planillaAbierta: v => (planillaAbierta = v),
+  libroTab: v => (libroTab = v),
+  cuentaMayor: v => (cuentaMayor = v),
+};
+/** Dibujar la pantalla: lo define app.js al arrancar (las vistas lo llaman desde sus eventos). */
+export let render = () => {};
+export function definirRender(f) { render = f; }
+
+// ------------------------------------------------------------------ avisos, diálogos y campos
+export function aviso(texto, error = false) {
+  $$('.aviso').forEach(v => v.remove());
+  const t = document.createElement('div'); t.className = `aviso${error ? ' aviso--error' : ''}`; t.setAttribute('role', error ? 'alert' : 'status');
+  t.innerHTML = `${error ? '<i class="aviso__error">!</i>' : I.check}<span>${esc(texto)}</span>`;
+  document.body.append(t); requestAnimationFrame(() => t.classList.add('visible'));
+  setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); }, error ? 7000 : 4000);
+}
+db.cuandoFalle(t => aviso(t, true));
+export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
+  const d = document.createElement('dialog'); d.className = 'dialogo';
+  const tid = `dlg-${++numDialogo}`; d.setAttribute('aria-labelledby', tid);
+  d.innerHTML = `<form method="dialog"><header><h3 id="${tid}">${esc(titulo)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
+    <div class="dialogo__campos">${campos}</div><p class="dialogo__error" role="alert"></p>
+    <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok">${esc(boton)}</button></footer></form>`;
+  document.body.append(d); d.showModal();
+  $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
+  d.addEventListener('close', () => d.remove());
+  $('form', d).addEventListener('submit', e => { const error = enviar(Object.fromEntries(new FormData(e.target))); if (error) { e.preventDefault(); $('.dialogo__error', d).textContent = error; } });
+  $('input:not([type=hidden]):not([type=checkbox]), select, textarea', d)?.focus();
+  return d;
+}
+export const campo = (etq, html) => { const id = `c-${++numCampo}`; return `<label class="campo" for="${id}"><span>${etq}</span>${html.replace(/<(input|select|textarea)\b/, `<$1 id="${id}"`)}</label>`; };
+
+// ------------------------------------------------------------------ estado de la pantalla
+// Menú corto: el historial de cambios va dentro de Libros; tu contador, conexiones y seguridad, dentro de Ajustes.
+export const RUTAS = [['resumen', 'Resumen', 'grafica'], ['bandeja', 'Bandeja', 'correo'], ['ventas', 'Ventas', 'pago'], ['gastos', 'Gastos', 'recibo'], ['proveedores', 'Proveedores', 'tienda'], ['planilla', 'Planilla', 'usuario'], ['banco', 'Banco', 'banco'],
+  ['libros', 'Libros', 'hoja'], ['estados', 'Estados financieros', 'factura'], ['cierre', 'Cierre del mes', 'check'], ['ajustes', 'Ajustes', 'ajustes'], ['despacho', 'Mis clientes', 'usuario']];
+// el panel del contador aparece si lleva más de un negocio (en la demostración, siempre)
+const conDespacho = () => !db.enModoReal() || db.negocios().filter(x => x.rol === 'dueno' || x.rol === 'contador').length > 1;
+export const GRUPOS = () => db.rol() === 'registra' ? [['Tu trabajo', ['bandeja', 'ventas', 'gastos']], ['Cuenta', ['ajustes']]]
+  : [...(conDespacho() && db.rol() !== 'mira' ? [['Despacho', ['despacho']]] : []), ['Tu negocio', ['resumen', 'bandeja', 'ventas', 'gastos', 'proveedores', 'planilla', 'banco']], ['Contabilidad', ['libros', 'estados', 'cierre']], ['Cuenta', ['ajustes']]];
+const rutasPermitidas = () => GRUPOS().flatMap(([, rs]) => rs);
+export const ROL_TXT = { registra: ['Registras ventas, gastos y facturas.', 'El banco, los libros y la planilla los ve el dueño o el contador.'], mira: ['Puedes mirar todo.', 'No puedes cambiar nada: es acceso de solo lectura.'] };
+// las direcciones de antes siguen sirviendo (#/historial, #/contador, #/conexiones, #/seguridad)
+const ALIAS = { clientes: ['ventas', () => { ventasTab = 'clientes'; }], historial: ['libros', () => { libroTab = 'historial'; }], contador: ['ajustes', () => { ajustesTab = 'contador'; }], conexiones: ['ajustes', () => { ajustesTab = 'conexiones'; }], seguridad: ['ajustes', () => { ajustesTab = 'seguridad'; }] };
+
+export const cerrado = () => db.mesCerrado(mes) ? `<div class="caja cu-cerrado">${I.check}<span><b>${esc(nombreMes(mes))} está cerrado.</b> No se puede agregar ni cambiar nada de este mes. ${db.rol() === 'contador' || db.rol() === 'dueno' ? '<a href="#/cierre">Reabrirlo</a>' : ''}</span></div>` : '';
+export const cabecera = (titulo, ayuda, extra = '') => `<div class="cab-vista"><div><h1>${titulo}</h1><p>${ayuda}</p></div><div class="cu-cab">${extra}
+    <div class="cu-mes" aria-label="Mes"><button type="button" class="icono-btn" data-mes="-1" aria-label="Mes anterior">‹</button><b>${esc(nombreMes(mes))}</b><button type="button" class="icono-btn" data-mes="1" aria-label="Mes siguiente"${mes >= hoyMes() ? ' disabled' : ''}>›</button></div></div></div>`;
+
+// ------------------------------------------------------------------ vistas
+export const V = {};
+export function irAlMesConDatos(lista, uno, varios) {
+  const por = new Map(); for (const x of lista) { const m = String(x.fecha ?? '').slice(0, 7); if (m) por.set(m, (por.get(m) ?? 0) + 1); }
+  if (!por.size || por.has(mes)) return '';
+  const meses = [...por.keys()].sort(), ir = meses.filter(m => m < mes).pop() ?? meses[0];
+  const nom = nombreMes(ir).toLowerCase();
+  return `<span class="cu-ir-mes">Tienes ${plural(por.get(ir), uno, varios)} en ${esc(nom)}. <button type="button" class="btn btn--mini btn--tinta" data-ir-mes="${ir}">Ver ${esc(nom)}</button></span>`;
+}
+export const aBase64 = bytes => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.readAsDataURL(new Blob([bytes])); });
+/** Las liquidaciones de las plataformas: se leen aquí mismo (zip o PDF), se reconoce de qué plataforma es cada una, se
+    guardan y cada depósito se cuadra con su período. */
+// ------------------------------------------------------------------ anular, historial de cambios y seguridad
+/** Anular (no se borra): pide el motivo; queda en el historial con quién y cuándo. */
+export function anular(tipo, id) {
+  const T = { venta: ['la venta', db.anularVenta, 'Venta anulada'], gasto: ['el gasto', db.anularGasto, 'Gasto anulado'], asiento: ['el asiento', db.anularAsiento, 'Asiento anulado'] }[tipo];
+  const d = dialogo(`Anular ${T[0]}`, `<p class="tenue">No se borra: queda en el historial, con tu motivo, quién lo anuló y cuándo. Deja de contar en los libros y en el resumen.${tipo !== 'asiento' ? ' Si cuadraba con el banco, ese movimiento queda sin cuadrar.' : ''}</p>
+    ${campo('Por qué se anula', '<input name="motivo" required minlength="3" maxlength="300" placeholder="Ej.: Factura repetida, se registró dos veces">')}`, x => {
+    const r = T[1](id, x.motivo); if (r.error) return r.error; render(); aviso(T[2]);
+  }, 'Anular');
+  return d;
+}
+export const rutaActual = () => {
+  let r = location.hash.split('/')[1] || 'resumen';
+  if (ALIAS[r]) { const [a, poner] = ALIAS[r]; poner(); history.replaceState(null, '', `#/${a}`); r = a; }
+  const ok = rutasPermitidas();
+  return RUTAS.some(x => x[0] === r) && ok.includes(r) ? r : ok.includes('resumen') ? 'resumen' : ok[0];
+};
+// ------------------------------------------------------------------ lo que viene en otro plan
+export const PLAN_TXT = { esencial: 'Esencial', negocio: 'Negocio', completo: 'Completo' };
+export const WA_ENLAZA = '50765523134';
+const MEJORA = {
+  planilla: ['La planilla', 'Salarios, quincenas, Seguro Social, seguro educativo, décimo y vacaciones, con el asiento contable hecho solo y el pago cuadrado con el banco.'],
+  proveedores: ['Proveedores y compras a crédito', 'Lo que le debes a cada proveedor, cuándo vence y sus pagos, cuadrados con el banco.'],
+  credito: ['Clientes a crédito', 'Lo que te debe cada cliente, cuándo vence, sus cobros y el estado de cuenta para mandárselo.'],
+  inventario: ['El inventario', 'Tus productos, el conteo al cierre del mes y el costo de ventas calculado solo.'],
+  equipo: ['Tu contador y tu equipo', 'Invita a tu contador y a tu equipo con su rol: quien registra, quien solo mira y quien lleva la contabilidad.'],
+};
+export function bloqueado(f) {
+  const [nombre, que] = MEJORA[f], p = PLAN_TXT[db.FUNCION_PLAN[f]];
+  const texto = `Hola, quiero pasar Enlaza Cuentas al plan ${p}${db.negocio().nombre ? ` (${db.negocio().nombre})` : ''}.`;
+  return `<section class="caja cu-bloqueo"><span class="cu-bloqueo__ico">${I.escudo}</span><h2>${esc(nombre)} viene en el plan ${p}</h2><p>${esc(que)}</p>
+    <p class="tenue">Tu plan ahora: <b>${PLAN_TXT[db.plan()]}</b>. Al cambiar, todo lo que ya registraste sigue igual.</p>
+    <a class="btn btn--tinta" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Quiero el plan ${p}</a></section>`;
+}
+export const opciones = (lista, elegida = '') => ['<option value="">Elige…</option>', ...lista.map(x => `<option${x === elegida ? ' selected' : ''}>${esc(x)}</option>`)].join('');
+/** Bienvenida: un formulario corto para conocer a la persona y su negocio. Sin negocio lo crea; al terminar empieza la prueba y entra a trabajar. */

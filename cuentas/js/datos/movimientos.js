@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=3';
-import { tasaDe } from '../impuestos.js?v=4';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=4';
-import { banco, cuadrar } from './banco.js?v=10';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=10';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=10';
-import { cobranzas } from './clientes.js?v=10';
-import { activos } from './impuestos.js?v=10';
-import { categorias } from './inicio.js?v=10';
-import { notas } from './notas.js?v=10';
-import { detalleProveedor, pagos } from './proveedores.js?v=10';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=5b09d555';
+import { tasaDe } from '../impuestos.js?v=dc862411';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=39b02953';
+import { banco, cuadrar } from './banco.js?v=e5a8b20a';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=e5a8b20a';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=e5a8b20a';
+import { cobranzas } from './clientes.js?v=e5a8b20a';
+import { activos } from './impuestos.js?v=e5a8b20a';
+import { categorias } from './inicio.js?v=e5a8b20a';
+import { notas } from './notas.js?v=e5a8b20a';
+import { detalleProveedor, pagos } from './proveedores.js?v=e5a8b20a';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */

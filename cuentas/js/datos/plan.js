@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «plan» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { mes } from './ajustes.js?v=10';
-import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=10';
-import { equipo } from './libros.js?v=10';
-import { proveedores } from './proveedores.js?v=10';
+import { mes } from './ajustes.js?v=e5a8b20a';
+import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=e5a8b20a';
+import { equipo } from './libros.js?v=e5a8b20a';
+import { proveedores } from './proveedores.js?v=e5a8b20a';
 // ------------------------------------------------------------------ el asistente con IA (todos los planes: básica, intermedia o avanzada)
 // prueba local con Claude de verdad: se pide con ?asistente=local y se recuerda en la pestaña (la demo limpia la dirección)
 export const asistenteLocal = (() => { try { if (new URLSearchParams(location.search).get('asistente') === 'local') sessionStorage.setItem('cuadre-asistente-local', '1'); return sessionStorage.getItem('cuadre-asistente-local') === '1'; } catch (_) { return false; } })();
 // ------------------------------------------------------------------ el plan del negocio y lo que trae
-const ORDEN_PLAN = { esencial: 0, negocio: 1, completo: 2 };
+import { ORDEN_PLAN, PLANES } from '../planes.js?v=be71ca86';   // precios, IA y preguntas de cada plan: un solo sitio (la misma copia que usa el servidor)
 /** Qué plan hace falta para cada cosa (lo demás viene en todos). */
 export const FUNCION_PLAN = { planilla: 'negocio', inventario: 'negocio', proveedores: 'negocio', credito: 'negocio', equipo: 'negocio' };
 let planDemo = (() => { try { return sessionStorage.getItem('cuadre-plan-demo') || 'completo'; } catch (_) { return 'completo'; } })();
@@ -58,11 +58,10 @@ export const permite = f => ORDEN_PLAN[plan()] >= ORDEN_PLAN[FUNCION_PLAN[f] || 
 
 /** El asistente viene en todos los planes. */
 export const asistenteActivo = () => true;
-const NIVEL = { esencial: 'IA básica', negocio: 'IA intermedia', completo: 'IA avanzada' };
 /** Qué IA trae el plan del negocio (en la demostración, la de ejemplo). */
-export const nivelIA = () => NIVEL[plan()];
-/** Preguntas al asistente que trae cada plan: [al mes, al día] (igual que NIVELES_IA del servidor). */
-export const PREGUNTAS_PLAN = { esencial: [300, 20], negocio: [150, 30], completo: [200, 40] };
+export const nivelIA = () => PLANES[plan()].ia.nombre;
+/** Preguntas al asistente que trae cada plan: [al mes, al día] (los mismos números que usa el servidor). */
+export const PREGUNTAS_PLAN = Object.fromEntries(Object.entries(PLANES).map(([k, p]) => [k, [p.ia.preguntasMes, p.ia.preguntasDia]]));
 export const preguntasDelPlan = () => PREGUNTAS_PLAN[plan()] ?? PREGUNTAS_PLAN.esencial;
 /** Cuántas preguntas lleva el negocio este mes y hoy: { mes, dia } (o null en la demostración o sin la migración 028). */
 export async function preguntasUsadas() {

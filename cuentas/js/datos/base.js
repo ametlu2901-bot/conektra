@@ -1,25 +1,25 @@
 // Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente } from '../clientes.js?v=3';
-import { SUPABASE } from '../config.js?v=1';
-import { claveFijo } from '../fijos.js?v=3';
-import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=4';
-import { revisar } from '../revision.js?v=2';
-import { integraciones, mes } from './ajustes.js?v=10';
-import { banco } from './banco.js?v=10';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=10';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=10';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=10';
-import { clientes, cobranzas } from './clientes.js?v=10';
-import { extractosDemo, reglas } from './conciliacion.js?v=10';
-import { activos, cuentasContables } from './impuestos.js?v=10';
-import { categorias } from './inicio.js?v=10';
-import { contar, conteos, productos } from './inventario.js?v=10';
-import { equipo } from './libros.js?v=10';
-import { llegadasDemo } from './llego.js?v=10';
-import { cierres, gastos, ventas } from './movimientos.js?v=10';
-import { notas } from './notas.js?v=10';
-import { empleados, planillas } from './planilla.js?v=10';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=10';
+import { claveCliente } from '../clientes.js?v=5b09d555';
+import { SUPABASE } from '../config.js?v=1a6f00d3';
+import { claveFijo } from '../fijos.js?v=111f8e9a';
+import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
+import { revisar } from '../revision.js?v=8d537c59';
+import { integraciones, mes } from './ajustes.js?v=e5a8b20a';
+import { banco } from './banco.js?v=e5a8b20a';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=e5a8b20a';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=e5a8b20a';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=e5a8b20a';
+import { clientes, cobranzas } from './clientes.js?v=e5a8b20a';
+import { extractosDemo, reglas } from './conciliacion.js?v=e5a8b20a';
+import { activos, cuentasContables } from './impuestos.js?v=e5a8b20a';
+import { categorias } from './inicio.js?v=e5a8b20a';
+import { contar, conteos, productos } from './inventario.js?v=e5a8b20a';
+import { equipo } from './libros.js?v=e5a8b20a';
+import { llegadasDemo } from './llego.js?v=e5a8b20a';
+import { cierres, gastos, ventas } from './movimientos.js?v=e5a8b20a';
+import { notas } from './notas.js?v=e5a8b20a';
+import { empleados, planillas } from './planilla.js?v=e5a8b20a';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=e5a8b20a';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -73,6 +73,21 @@ export function enSupabase(p) {
   const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error); }).catch(fallo).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
   pendientes.add(t); alGuardar(estadoGuardado());
 }
+// ------------------------------------------------------------------ errores del navegador (migración 037)
+// Un error de JavaScript se reporta para que Enlaza lo vea (ruta, mensaje, versión de la app y navegador; nada del negocio).
+// Solo con la cuenta real; como mucho 5 por sesión y sin repetir el mismo mensaje; si no se puede, no pasa nada.
+const VERSION_APP = (() => { try { return new URL(import.meta.url).searchParams.get('v') || 'local'; } catch (_) { return ''; } })();
+let reportados = 0; const yaReportados = new Set();
+export function reportarError({ ruta = '', mensaje = '', detalle = '' } = {}) {
+  mensaje = String(mensaje || '').slice(0, 500);
+  if (modo !== 'real' || !sb || !usuario || !mensaje || reportados >= 5 || yaReportados.has(mensaje)) return;
+  reportados++; yaReportados.add(mensaje);
+  try {
+    sb.from('cuadre_errores').insert({ negocio_id: D?.negocio?.id ?? null, ruta: String(ruta || '').slice(0, 80), mensaje, detalle: String(detalle || '').slice(0, 2000), version: VERSION_APP.slice(0, 40), navegador: String(navigator.userAgent || '').slice(0, 200) })
+      .then(() => {}, () => {});
+  } catch (_) { /* reportar nunca rompe nada */ }
+}
+
 // ------------------------------------------------------------------ cuadres del banco, en lotes
 // «Cuadrar solos», las reglas o aplicar sugerencias cambian cientos o miles de movimientos de una vez. Un update por
 // movimiento, todos en paralelo, hacía que Supabase cortara una parte (se perdían ~440 de 1,940). Ahora cada cambio solo

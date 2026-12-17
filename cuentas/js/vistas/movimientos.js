@@ -1,0 +1,165 @@
+// Ventas y gastos: listas, formularios, importar archivos y exportar.
+import * as db from '../datos.js?v=3569398c';
+import { I } from '../iconos.js?v=9978ac99';
+import { libroEnlaza } from '../excel.js?v=862ae90a';
+import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
+import { abrirImportador } from '../importador.js?v=1ff2a91b';
+import { cuentaActual } from './banco.js?v=036090d7';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=036090d7';
+import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=a1c4c3e6';
+import { dialogoFactura } from './conexiones.js?v=3edf3068';
+import { panelInventario } from './inventario.js?v=036090d7';
+
+let gastosTab = 'gastos';
+/** Cómo va una venta a crédito: por cobrar (con su vencimiento), vencida o cobrada. */
+export function estadoCobro(v, deuda = new Map(db.porCobrar().map(x => [x.venta.id, x]))) {
+  const x = deuda.get(v.id);
+  if (!x) return '<span class="pill pill--pagado">A crédito · cobrada</span>';
+  return `<span class="pill ${x.estado === 'vencida' ? 'pill--vencido' : 'pill--aviso'}">${x.estado === 'vencida' ? `Vencida hace ${plural(-x.dias, 'día', 'días')}` : `Por cobrar · vence ${fechaCorta(x.vence)}`}</span>`;
+}
+/** Si con esta venta el cliente pasa su límite de crédito, avisarlo (no se bloquea). */
+function avisoLimite(nombre) {
+  const c = nombre && db.clientes().find(x => x.nombre === nombre || x.compras.some(v => v.cliente === nombre));
+  if (c?.sobreLimite) setTimeout(() => aviso(`${c.nombre} pasó su límite de crédito: debe ${dinero(c.porCobrar)} de ${dinero(c.limite_credito)}.`, true), 600);
+}
+V.ventas = () => {
+  if (db.rol() === 'registra') fijar.ventasTab('ventas');   // lo por cobrar depende de los cobros, que ve el dueño o el contador
+  const tabs = db.rol() === 'registra' ? '' : `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['ventas', 'Ventas del mes'], ['clientes', `Clientes y por cobrar${db.porCobrar().length ? ` (${db.porCobrar().length})` : ''}`]].map(([id, t]) => `<button type="button" role="tab" data-ventas-tab="${id}" aria-selected="${ventasTab === id}">${t}</button>`).join('')}</div></div>`;
+  if (ventasTab === 'clientes' && !db.permite('credito')) return `<div class="cab-vista"><div><h1>Ventas</h1><p>Tus ventas del mes y, con el plan Negocio, tus clientes a crédito.</p></div></div>${tabs}${bloqueado('credito')}`;
+  if (ventasTab === 'clientes') return `<div class="cab-vista"><div><h1>Ventas</h1><p>Tus clientes, lo que te deben y cuándo vence. Se arma solo con tus ventas a crédito.</p></div><div class="cu-cab">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="venta-credito">${I.mas} Venta a crédito</button>`}</div></div>` + tabs + panelClientes();
+  const R = db.mes(mes), deuda = new Map(db.porCobrar().map(x => [x.venta.id, x]));
+  const origen = v => v.origen === 'manual' ? '<span class="pill pill--neutro">A mano</span>' : v.origen === 'canales' ? '<span class="pill pill--info">Enlaza canales</span>' : v.origen === 'archivo' ? '<span class="pill pill--neutro">De archivo</span>' : `<span class="pill pill--pagado">${esc(SISTEMA[v.origen] || v.origen)}</span>`;
+  const filas = [...R.ventas].reverse().map(v => `<tr><td class="tenue">${fechaCorta(v.fecha)}</td><td><b>${esc(v.cliente || v.concepto || 'Venta')}</b>${v.cliente && v.concepto ? `<small>${esc(v.concepto)}</small>` : ''}${v.referencia ? `<small class="mono">${esc(v.referencia)}</small>` : ''}</td>
+      <td>${esc(v.sucursal) || '<span class="tenue">—</span>'}</td><td>${origen(v)}</td><td class="tenue">${v.forma === 'credito' ? estadoCobro(v, deuda) : esc(FORMA[v.forma] || 'Otro')}</td><td class="num"><b>${dinero(v.monto)}</b>${notaTxt(v.id)}</td>
+      <td class="acciones">${v.origen === 'manual' ? `<button type="button" class="icono-btn" data-editar-venta="${esc(v.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-venta="${esc(v.id)}" aria-label="Anular" title="Anular">${I.basura}</button>` : ''}${v.origen === 'canales' ? '' : `<button type="button" class="icono-btn" data-nota-venta="${esc(v.id)}" aria-label="Nota de crédito" title="Nota de crédito (devolución o descuento)">${I.deshacer}</button>`}${v.origen === 'canales' ? '' : (() => { const f = db.facturasDe(v.id).at(-1); return `<button type="button" class="icono-btn${f ? ' cu-fe-hecha' : ''}" data-factura-venta="${esc(v.id)}" aria-label="Factura electrónica" title="${f ? `Factura electrónica ${esc(f.punto)}-${String(f.numero).padStart(10, '0')}${f.estado === 'demo' ? ' (demostración)' : ''}` : 'Emitir factura electrónica (DGI)'}">${I.factura}</button>`; })()}</td></tr>`).join('');
+  return cabecera('Ventas', 'Todo lo que entra: lo que registras aquí, lo que llega de tus sistemas conectados y los cobros de Enlaza canales.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nueva-venta">${I.mas} Agregar venta</button>`) + tabs + cerrado() + (db.mesCerrado(mes) ? '' : zona('ventas')) + `
+    <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Venta</th><th>Sucursal</th><th>De dónde</th><th>Forma</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay ventas en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.ventas().filter(v => !v.anulado_el), 'venta', 'ventas') || 'Agrégalas a mano o conecta tu sistema de cobros en Conexiones.'}</td></tr>`}</tbody>
+      ${R.ventas.length ? `<tfoot><tr><td colspan="5">Total del mes</td><td class="num"><b>${dinero(R.entro)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
+};
+export const zona = tipo => `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
+    <label class="subir4__zona" for="archivo">${I.subir}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : tipo === 'bandeja' ? 'O sube documentos aquí' : tipo === 'gastos' ? 'Sube tus facturas y recibos' : tipo === 'ventas' ? 'Importa ventas de otro sistema' : 'Sube el extracto del banco'}</b>
+      <small>${leyendo ? 'Puede tardar unos segundos.' : tipo === 'bandeja' ? `PDF, fotos, Word o Excel, hasta ${MAX_ARCHIVOS} a la vez: facturas, extractos, comprobantes de pago, notas de crédito. La IA ve qué es cada uno y lo pone en su sección.` : tipo === 'ventas' ? 'Excel, CSV o JSON exportado de tu punto de venta o tienda. Antes de importar ves cómo quedará cada fila.' : tipo === 'gastos' ? `Fotos, PDF, Word, Excel o JSON; hasta ${MAX_ARCHIVOS} a la vez. La IA saca proveedor, fecha, total e ITBMS, y tú eliges qué guardar.` : 'Excel, CSV, JSON o PDF del estado de cuenta. Cada movimiento se cuadra con tus ventas y gastos.'}</small></span>
+      ${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
+    <input type="file" id="archivo" accept="${tipo === 'banco' ? '.xlsx,.xls,.csv,.json,.pdf,.txt' : tipo === 'ventas' ? '.xlsx,.xls,.csv,.json' : ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>`;
+/** Cómo va una compra a crédito: por pagar (con su vencimiento), vencida o pagada. */
+export function estadoCredito(g, deuda = new Map(db.porPagar().map(x => [x.gasto.id, x]))) {
+  const x = deuda.get(g.id);
+  if (!x) return '<span class="pill pill--pagado">A crédito · pagada</span>';
+  return `<span class="pill ${x.estado === 'vencida' ? 'pill--vencido' : 'pill--aviso'}">${x.estado === 'vencida' ? `Vencida hace ${plural(-x.dias, 'día', 'días')}` : `Por pagar · vence ${fechaCorta(x.vence)}`}</span>`;
+}
+V.gastos = () => {
+  const tabsG = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['gastos', 'Gastos del mes'], ['inventario', 'Inventario']].map(([id, t]) => `<button type="button" role="tab" data-gastos-tab="${id}" aria-selected="${gastosTab === id}">${t}</button>`).join('')}</div></div>`;
+  if (gastosTab === 'inventario' && !db.permite('inventario')) return `<div class="cab-vista"><div><h1>Gastos</h1><p>Tus gastos del mes y, con el plan Negocio, el inventario.</p></div></div>${tabsG}${bloqueado('inventario')}`;
+  if (gastosTab === 'inventario') return `<div class="cab-vista"><div><h1>Gastos</h1><p>El inventario se cuenta al cierre del mes: Enlaza Cuentas ajusta solo el costo de ventas (inventario inicial + compras − inventario final).</p></div></div>` + tabsG + panelInventario();
+  const R = db.mes(mes), deuda = new Map(db.porPagar().map(x => [x.gasto.id, x]));
+  const filas = [...R.gastos].reverse().map(g => `<tr><td class="tenue">${fechaCorta(g.fecha)}</td><td><b>${esc(g.proveedor || g.concepto)}</b>${g.proveedor && g.concepto ? `<small>${esc(g.concepto)}</small>` : ''}</td>
+      <td>${esc(g.categoria)}</td><td class="tenue">${g.forma === 'credito' ? estadoCredito(g, deuda) : esc(FORMA[g.forma] || 'Otro')}</td><td class="num tenue">${g.itbms ? dinero(g.itbms) : '—'}</td><td class="num"><b>${dinero(g.monto)}</b>${notaTxt(g.id)}</td>
+      <td class="acciones"><button type="button" class="icono-btn" data-editar-gasto="${esc(g.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-gasto="${esc(g.id)}" aria-label="Anular" title="Anular">${I.basura}</button><button type="button" class="icono-btn" data-nota-gasto="${esc(g.id)}" aria-label="Nota de crédito" title="Nota de crédito del proveedor (devolución o descuento)">${I.deshacer}</button></td></tr>`).join('');
+  return cabecera('Gastos', 'Lo que sale: facturas y recibos con su ITBMS y su categoría.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" id="nuevo-gasto">${I.mas} Agregar a mano</button>`) + tabsG + cerrado() + (db.mesCerrado(mes) ? '' : zona('gastos')) + `
+    <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Categoría</th><th>Forma</th><th class="num">ITBMS</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay gastos en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.gastos().filter(g => !g.anulado_el), 'gasto', 'gastos') || 'Sube tus facturas o agrega uno a mano.'}</td></tr>`}</tbody>
+      ${R.gastos.length ? `<tfoot><tr><td colspan="4">Total del mes</td><td class="num">${dinero(R.itbmsPagado)}</td><td class="num"><b>${dinero(R.salio)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
+};
+// ------------------------------------------------------------------ formularios
+export const hoy = () => db.hoyPanama();
+const camposVenta = (v = {}) => campo('Fecha', `<input name="fecha" type="date" required value="${esc(v.fecha || hoy())}">`)
+  + campo('Cliente (opcional)', `<input name="cliente" maxlength="80" value="${esc(v.cliente || '')}">`)
+  + `<div class="cu-dos">${campo('RUC del cliente (opcional)', `<input name="cliente_ruc" maxlength="40" value="${esc(v.cliente_ruc || '')}" placeholder="Ej.: 8-123-4567">`)}${campo('N.º de factura (opcional)', `<input name="numero_factura" maxlength="40" value="${esc(v.numero_factura || '')}">`)}</div>`
+  + campo('Qué se vendió', `<input name="concepto" maxlength="160" value="${esc(v.concepto || '')}" placeholder="Ej.: Venta del día">`)
+  + campo('Sucursal (opcional)', `<input name="sucursal" maxlength="60" value="${esc(v.sucursal || '')}">`)
+  + campo('Total cobrado (con ITBMS)', `<input name="monto" type="number" step="0.01" min="0.01" required value="${v.monto ?? ''}">`)
+  + `<div class="cu-dos">${campo('Tasa de ITBMS', `<select name="tasa_itbms" aria-label="Tasa de ITBMS">${[[7, '7 %'], [10, '10 % (licores, hospedaje)'], [15, '15 % (tabaco)'], [0, 'Exento']].map(([t, n]) => `<option value="${t}"${t === (v.tasa_itbms ?? 7) ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}${campo('ITBMS', `<input name="itbms" type="number" step="0.01" min="0" value="${v.itbms ?? ''}" placeholder="${db.cobraItbms() ? 'Se calcula solo si lo dejas vacío' : '0.00'}">`)}</div>`
+  + campo('Cómo te pagaron', `<select name="forma">${db.FORMAS_VENTA.map(([f, t]) => `<option value="${f}"${f === (v.forma || 'efectivo') ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
+  + `<div data-vence${v.forma === 'credito' ? '' : ' hidden'}>${campo('Vence (fecha en que te paga)', `<input name="vence" type="date" value="${esc(v.vence || '')}">`)}<small class="tenue">Si lo dejas vacío, se usan los días de crédito del cliente (o 30).</small></div>`;
+export const camposGasto = (g = {}) => campo('Fecha', `<input name="fecha" type="date" required value="${esc(g.fecha || hoy())}">`)
+  + campo('Proveedor', `<input name="proveedor" maxlength="80" value="${esc(g.proveedor || '')}" placeholder="Ej.: Super 99">`)
+  + `<div class="cu-dos">${campo('RUC del proveedor (con DV)', `<input name="proveedor_ruc" maxlength="40" value="${esc(g.proveedor_ruc || '')}" placeholder="Ej.: 155612345-2-2016 DV 12">`)}${campo('N.º de factura', `<input name="numero_factura" maxlength="40" value="${esc(g.numero_factura || '')}" placeholder="Lo pide el informe de compras">`)}</div>`
+  + campo('Qué se compró', `<input name="concepto" maxlength="160" value="${esc(g.concepto || '')}">`)
+  + campo('Categoría', `<select name="categoria">${db.categorias().map(c => `<option${c === (g.categoria || 'Otros') ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`)
+  + campo('Total pagado (con ITBMS)', `<input name="monto" type="number" step="0.01" min="0.01" required value="${g.monto ?? ''}">`)
+  + `<div class="cu-dos">${campo('Tasa de ITBMS', `<select name="tasa_itbms" aria-label="Tasa de ITBMS">${[[7, '7 %'], [10, '10 % (licores, hospedaje)'], [15, '15 % (tabaco)'], [0, 'Exento']].map(([t, n]) => `<option value="${t}"${t === (g.tasa_itbms ?? 7) ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}${campo('ITBMS de la factura', `<input name="itbms" type="number" step="0.01" min="0" value="${g.itbms ?? ''}">`)}</div>`
+  + campo('Cómo se pagó', `<select name="forma">${db.FORMAS_GASTO.map(([f, t]) => `<option value="${f}"${f === (g.forma || 'transferencia') ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
+  + `<div data-vence${g.forma === 'credito' ? '' : ' hidden'}>${campo('Vence (fecha para pagarla)', `<input name="vence" type="date" value="${esc(g.vence || '')}">`)}<small class="tenue">Si lo dejas vacío, se usan los días de crédito del proveedor (o 30).</small></div>`;
+export const validar = d => !(+d.monto > 0) ? 'Escribe el total.' : +d.itbms > +d.monto ? 'El ITBMS no puede ser mayor que el total.' : null;
+export const conItbms = d => { const t = d.tasa_itbms === undefined ? 7 : +d.tasa_itbms; return { ...d, itbms: d.itbms === '' && db.cobraItbms() ? +d.monto * t / (100 + t) : t === 0 ? 0 : d.itbms }; };
+
+// ------------------------------------------------------------------ leer archivos
+// Tablas (Excel, CSV, JSON): vista previa con columnas, como el asistente de Excel; nada entra sin verlo.
+// Fotos, PDF y Word de gastos o del banco: los lee la IA y se muestran para marcar antes de agregar.
+function guardarImportados(tipo, filas, notas = []) {
+  const ultimo = filas.map(f => f.fecha).filter(Boolean).sort().pop(); if (ultimo) fijar.mes(ultimo.slice(0, 7));
+  const cola = notas.length ? ' ' + notas.join(' ') : '';
+  if (tipo === 'banco') {
+    const { nuevos, repetidos } = db.agregarMovimientos(filas, cuentaActual().id ?? null), cuadrados = db.cuadrarSolos();
+    render(); return aviso(`${plural(nuevos, 'movimiento agregado', 'movimientos agregados')}${repetidos ? ` (${repetidos} ya estaban)` : ''} · ${cuadrados} cuadraron solos.${cola}`);
+  }
+  if (tipo === 'ventas') {
+    const ya = new Set(db.ventas().filter(v => v.origen === 'archivo' && v.referencia).map(v => v.referencia));
+    const sin = filas.filter(v => !v.referencia || !ya.has(v.referencia)), repetidas = filas.length - sin.length;
+    const nuevas = db.agregarVentas(sin, 'archivo'), cuadrados = db.cuadrarSolos();
+    render(); return aviso(`${plural(nuevas.length, 'venta importada', 'ventas importadas')}${repetidas ? ` (${repetidas} ya estaban)` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
+  }
+  const nuevos = db.agregarGastos(filas, { evitarRepetidos: true }), cuadrados = db.cuadrarSolos();
+  render(); aviso(`${plural(nuevos.length, 'gasto agregado', 'gastos agregados')}${nuevos.repetidos ? ` (${nuevos.repetidos} ya ${nuevos.repetidos === 1 ? 'estaba' : 'estaban'})` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
+}
+export async function procesar(tipo, lista) {
+  let archivos = [...lista]; const notas = [], filas = [], tablas = [];
+  if (archivos.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos.`); archivos = archivos.slice(0, MAX_ARCHIVOS); }
+  try {
+    for (const [k, archivo] of archivos.entries()) {
+      fijar.leyendo(`«${archivo.name.slice(0, 34)}»${archivos.length > 1 ? ` (${k + 1} de ${archivos.length})` : ''}`); render();
+      let leido; try { leido = await leerArchivoBot(archivo); } catch (e) { notas.push(e.message); continue; }
+      if (leido.tipo === 'tabla') { tablas.push(leido); continue; }
+      if (tipo === 'ventas') { notas.push(`«${leido.nombre}»: para importar ventas sube un Excel, CSV o JSON.`); continue; }
+      try {
+        const r = await db.leerConIA(tipo, leido);
+        if (r.demo) notas.push(`«${leido.nombre}»: en la demostración solo se leen tablas (Excel, CSV, JSON); con tu cuenta la IA lee fotos, PDF y Word.`);
+        else if (r.error) notas.push(`«${leido.nombre}»: ${r.error}`);
+        else filas.push(...(tipo === 'gastos' ? r.gastos : r.movimientos));
+      } catch (e) { console.error('[cuadre]', e); notas.push(`«${leido.nombre}»: no se pudo leer.`); }
+    }
+  } finally { fijar.leyendo(''); render(); }
+  // cada tabla, con su vista previa; lo aceptado entra directo (ya se revisó fila por fila)
+  const deTablas = [];
+  for (const t of tablas) { const r = await abrirImportador(tipo, t, { esc, dinero, categorias: db.categorias() }); if (r?.length) deTablas.push(...r); }
+  if (deTablas.length && !filas.length) return guardarImportados(tipo, deTablas, notas);
+  if (deTablas.length) guardarImportados(tipo, deTablas);
+  if (!filas.length) return tablas.length ? (notas.length && aviso(notas.join(' '), true)) : aviso(notas.join(' ') || 'No encontramos nada que agregar.', true);
+  if (tipo === 'banco') return guardarImportados('banco', filas, notas);
+  const items = filas.map((g, n) => `<label class="lectura4__item"><input type="checkbox" name="g${n}" value="1" checked><span><b>${esc(g.proveedor || g.concepto)}</b> <em>${dinero(g.monto)}</em><small>${g.fecha ? esc(g.fecha) : '<b class="ambar">Sin fecha: se pone hoy</b>'} · ${esc(g.categoria || 'Otros')}${g.itbms ? ` · ITBMS ${dinero(g.itbms)}` : ''}</small></span></label>`).join('');
+  dialogo(`Encontramos ${plural(filas.length, 'gasto', 'gastos')}`, `${notas.length ? `<p class="nota">${esc(notas.join(' '))}</p>` : ''}<p class="tenue">Desmarca lo que no quieras. Después puedes editar cada uno.</p><div class="lectura4">${items}</div>`, datos => {
+    const elegidos = filas.filter((_, n) => datos[`g${n}`]); if (!elegidos.length) return 'Marca al menos uno.';
+    guardarImportados('gastos', elegidos);
+  }, 'Agregar gastos');
+}
+export async function exportar() {
+  const R = db.mes(mes), libro = libroEnlaza({ negocio: db.negocio().nombre || '', periodo: nombreMes(mes) });
+  const hoja = (filas, nombre, op) => libro.hoja(nombre, filas, op);
+  hoja([['Entró', R.entro], ['Salió', R.salio], ['Queda', R.queda], ['ITBMS cobrado', R.itbmsCobrado], ['ITBMS pagado', R.itbmsPagado], ['ITBMS neto (aprox.)', R.itbmsNeto], ...R.porCategoria.map(x => [`Gastos · ${x.nombre}`, x.monto])].map(([Concepto, Monto]) => ({ Concepto, Monto })), 'Resumen', { total: false });
+  hoja(R.ventas.map(v => ({ Fecha: v.fecha, Cliente: v.cliente, Concepto: v.concepto, Sucursal: v.sucursal, 'De dónde': v.origen, Referencia: v.referencia, 'Forma de pago': FORMA[v.forma] || 'Otro', ITBMS: v.itbms, Total: v.monto })), 'Ventas');
+  hoja(R.gastos.map(g => ({ Fecha: g.fecha, Proveedor: g.proveedor, Concepto: g.concepto, Categoría: g.categoria, 'Forma de pago': FORMA[g.forma] || 'Otro', ITBMS: g.itbms, Total: g.monto })), 'Gastos');
+  hoja(R.banco.map(m => ({ Fecha: m.fecha, Movimiento: m.descripcion, Referencia: m.referencia, Monto: m.monto, 'Cuadra con': db.textoCuadre(m) })), 'Banco');
+  libro.descargar(`enlaza-cuentas-${mes}.xlsx`); aviso('Excel listo');
+}
+
+
+/** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
+export function enlazarMovimientos(v) {
+  $('#nueva-venta')?.addEventListener('click', () => dialogo('Nueva venta', camposVenta(), d => { const e = validar(d); if (e) return e; const [v] = db.agregarVentas([conItbms(d)]); db.cuadrarSolos(); fijar.mes(v.fecha.slice(0, 7)); render(); avisoLimite(v.cliente); aviso('Venta agregada'); }, 'Agregar'));
+  $('#nuevo-gasto')?.addEventListener('click', () => dialogo('Nuevo gasto', camposGasto(), d => { const e = validar(d); if (e) return e; const [g] = db.agregarGastos([d]); db.cuadrarSolos(); fijar.mes(g.fecha.slice(0, 7)); render(); aviso('Gasto agregado'); }, 'Agregar'));
+  if (!v) return;
+  $('#venta-credito')?.addEventListener('click', () => dialogo('Venta a crédito', camposVenta({ forma: 'credito' }), d => { const e = validar(d); if (e) return e; if (!String(d.cliente || '').trim()) return 'Escribe a quién le vendiste a crédito.'; const [v] = db.agregarVentas([conItbms(d)]); render(); aviso(`Venta registrada: vence el ${fechaCorta(v.vence)}`); avisoLimite(v.cliente); }, 'Registrar'));
+  v.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.gastosTab) { gastosTab = d.gastosTab; fijar.conteoAbierto(null); return render(); }
+    if (d.notaVenta) return dialogoNota('venta', d.notaVenta);
+    if (d.facturaVenta) return dialogoFactura(d.facturaVenta);
+    if (d.notaGasto) return dialogoNota('compra', d.notaGasto);
+    if (d.ventasTab) { fijar.ventasTab(d.ventasTab); return render(); }
+    if (d.editarGasto) { const g = db.gastos().find(x => x.id === d.editarGasto); return g && dialogo('Editar gasto', camposGasto(g), x => { const er = validar(x); if (er) return er; const r = db.editarGasto(g.id, x); if (r?.error) return r.error; render(); }, 'Guardar'); }
+    if (d.anularGasto) return anular('gasto', d.anularGasto);
+    if (d.editarVenta) { const x = db.ventas().find(y => y.id === d.editarVenta); return x && dialogo('Editar venta', camposVenta(x), y => { const er = validar(y); if (er) return er; const r = db.editarVenta(x.id, conItbms(y)); if (r?.error) return r.error; render(); avisoLimite(r?.cliente); }, 'Guardar'); }
+    if (d.anularVenta) return anular('venta', d.anularVenta);
+  });
+}

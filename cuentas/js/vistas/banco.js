@@ -1,0 +1,424 @@
+// Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
+import * as db from '../datos.js?v=3569398c';
+import * as C from '../contabilidad.js?v=dc2f2383';
+import { I } from '../iconos.js?v=9978ac99';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=cc2c634b';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=ddf60dd0';
+import { propuesta } from '../asistente.js?v=88e19fe1';
+import { contextoAsistente, laCharla } from './asistente.js?v=79f1deef';
+import { dialogoApertura } from './cierre.js?v=036090d7';
+import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=a1c4c3e6';
+import { botonImprimir, impreso } from './libros.js?v=036090d7';
+import { zona } from './movimientos.js?v=036090d7';
+
+let tipoBanco = '';
+let reglaPropuesta = null;
+let buscarBanco = '';
+let filtroBanco = 'todos';
+let tBuscar;
+// ------------------------------------------------------------------ conciliación por forma de pago
+/** Por mes: lo vendido en cada forma de pago contra lo que llegó al banco por su canal (en el mes de la venta). */
+function porFormaDePago(meses) {
+  const R = db.conciliacionFormas(), F = [['tarjeta', 'Tarjeta (crédito)'], ['clave', 'Clave (débito)'], ['yappy', 'Yappy'], ['plataforma', 'Plataformas de delivery'], ['vales', 'Vales (Pluxee)'], ['efectivo', 'Efectivo']];
+  const sumar = (f, campo) => meses.reduce((a, m) => a + (R[m]?.[f]?.[campo] ?? 0), 0);
+  const fila = (nombre, v, l, nota = '') => { const pct = v ? l / v * 100 : null, d = l - v;
+    return `<tr><td>${esc(nombre)}${nota ? `<small class="tenue">${esc(nota)}</small>` : ''}</td><td class="num">${dinero(v)}</td><td class="num">${dinero(l)}</td><td class="num ${Math.abs(d) > Math.max(1, v * 0.02) ? 'rojo' : ''}">${d >= 0 ? '+' : ''}${dinero(d)}</td><td class="num"><b>${pct === null ? '—' : pct.toFixed(1) + ' %'}</b></td></tr>`; };
+  const filas = F.filter(([f]) => sumar(f, 'vendido') || sumar(f, 'llego')).map(([f, n]) => fila(n, sumar(f, 'vendido'), sumar(f, 'llego'),
+    f === 'plataforma' ? 'Llega con la comisión de la plataforma descontada' : f === 'efectivo' ? 'Depósitos de caja; llegan con desfase' : ''));
+  const tv = sumar('tarjeta', 'vendido') + sumar('clave', 'vendido'), tl = sumar('tarjeta', 'llego') + sumar('clave', 'llego') + sumar('enlinea', 'llego');
+  if (!filas.length) return '';
+  const presentes = F.filter(([f]) => sumar(f, 'vendido'));
+  const pctDe = (m, f) => { const x = R[m]?.[f]; return x?.vendido ? `${(x.llego / x.vendido * 100).toFixed(1)} %` : '—'; };
+  const pctTarj = m => { const v = (R[m]?.tarjeta?.vendido ?? 0) + (R[m]?.clave?.vendido ?? 0), l = (R[m]?.tarjeta?.llego ?? 0) + (R[m]?.clave?.llego ?? 0) + (R[m]?.enlinea?.llego ?? 0); return v ? `${(l / v * 100).toFixed(1)} %` : '—'; };
+  const porMes = meses.length > 1 ? `<h4 class="cu-mini-t">Mes por mes (llegó ÷ vendido)</h4><div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th>${presentes.map(([, n]) => `<th class="num">${esc(n.split(' (')[0])}</th>`).join('')}<th class="num">Tarjetas en total</th></tr></thead>
+    <tbody>${meses.filter(m => R[m]).map(m => `<tr><td>${esc(nombreMes(m))}</td>${presentes.map(([f]) => `<td class="num">${pctDe(m, f)}</td>`).join('')}<td class="num"><b>${pctTarj(m)}</b></td></tr>`).join('')}</tbody></table></div>` : '';
+  return `<section class="caja cu-caja cu-por-forma"><h3>Por forma de pago${meses.length > 1 ? ' · todo el período' : ''}</h3>${R.hasta ? `<p class="nota">Con el extracto hasta el ${fechaCorta(R.hasta)}: lo vendido después todavía no tenía por qué llegar.</p>` : ''}
+    <p class="tenue">Lo vendido en cada forma de pago contra lo que llegó al banco por ese canal, contando cada depósito en el día de su venta (tarjeta 2 días hábiles antes, Clave y Yappy 1). Lo que no cuadra depósito por depósito (el banco corta el lote a otra hora) se compensa en el mes.</p>
+    <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Forma de pago</th><th class="num">Vendido</th><th class="num">Llegó al banco</th><th class="num">Diferencia</th><th class="num">%</th></tr></thead><tbody>${filas.join('')}
+      ${tv ? `<tr class="cu-dl__total">${fila('Tarjetas en total', tv, tl, 'Crédito, Clave y pagos en línea juntos (en la caja a veces se anota una por otra)').slice(4)}` : ''}</tbody></table></div>${porMes}</section>`;
+}
+
+// ------------------------------------------------------------------ sugerencias del banco: qué hace cada una y revisarlas antes
+const HECHO_SUG = { comision: 'Listo: registrado como comisión del banco', efectivo: 'Listo: depósito de efectivo (de la caja al banco)', lote: 'Listo: cuadrado con sus ventas', plataforma: 'Listo: cuadrado con sus ventas y la comisión separada', planilla: 'Listo: pago de planilla registrado', agrupado: 'Listo: facturas pagadas' };
+/** Lo que hará una sugerencia, en una frase, para la ayuda al pasar el mouse. */
+function queHaraSug(sg) { return `${db.GRUPOS_SUGERENCIA[sg.grupo]?.que ?? 'Cuadra el movimiento.'} Si te equivocas, lo deshaces eligiendo «Sin cuadrar».`; }
+function revisarSugerencias() {
+  const anio = mes.slice(0, 4), enPeriodo = f => periodoBanco === 'mes' ? f.startsWith(mes) : periodoBanco === 'anio' ? f.startsWith(anio) : true;
+  const grupos = db.sugerenciasPorGrupo(db.movimientosDe(cuentaSel).filter(m => enPeriodo(m.fecha)));
+  if (!grupos.length) return aviso(periodoBanco === 'mes' ? 'No hay sugerencias este mes.' : 'No hay sugerencias en este periodo.');
+  const gastos = db.catalogo().filter(([, , t]) => t === 'gasto');
+  const d = document.createElement('dialog'); d.className = 'dialogo dialogo--ancho cu-rs';
+  d.setAttribute('aria-labelledby', 'rs-titulo');
+  const ejemplo = ({ m, s }) => `<li><span class="tenue">${fechaCorta(m.fecha)}</span><span>${esc(m.descripcion)}</span><b class="${m.monto < 0 ? 'rojo' : ''}">${dinero(m.monto)}</b><small>${esc(s.texto)}</small></li>`;
+  d.innerHTML = `<form method="dialog"><header><h3 id="rs-titulo">Revisar sugerencias de ${periodoBanco === 'mes' ? mesSolo(mes) : periodoBanco === 'anio' ? mes.slice(0, 4) : 'todo'}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
+    <div class="dialogo__campos"><p class="tenue">Esto es lo que Enlaza Cuentas propone hacer con lo que está sin cuadrar. Quita lo que no quieras y elige la cuenta donde va cada cosa.</p>
+    ${grupos.map(g => `<section class="cu-rs__grupo"><label class="cu-rs__cab"><input type="checkbox" name="g-${g.grupo}" checked><span><b>${esc(g.titulo)}</b><small>${plural(g.movimientos.length, 'movimiento', 'movimientos')} · ${dinero(g.total)}</small></span></label>
+      <p class="cu-rs__que">${esc(g.que)}</p>
+      ${g.cuenta ? `<label class="cu-rs__cuenta">Registrar en <select name="c-${g.grupo}">${gastos.map(([c, n]) => `<option value="${c}"${c === g.contra ? ' selected' : ''}>${esc(n)} (${c})</option>`).join('')}</select></label>` : ''}
+      <details><summary>Ver ${g.movimientos.length > 5 ? 'ejemplos' : 'cuáles'}</summary><ul class="cu-rs__lista">${g.movimientos.slice(0, 5).map(ejemplo).join('')}</ul>${g.movimientos.length > 5 ? `<p class="tenue">…y ${g.movimientos.length - 5} más.</p>` : ''}</details></section>`).join('')}
+    ${db.asistenteActivo() ? `<section class="cu-rs__asis"><label for="rs-instruccion"><b>¿Quieres que lo haga distinto?</b> Díselo al asistente con tus palabras.</label>
+      <textarea id="rs-instruccion" rows="2" maxlength="600" placeholder="Por ejemplo: aplica todo menos las comisiones de Yappy, o explícame por qué este depósito va con PedidosYa"></textarea>
+      <button type="button" class="btn btn--suave" id="rs-asistente">${I.estrella} Pedírselo al asistente</button></section>` : ''}
+    </div><p class="dialogo__error" role="alert"></p>
+    <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok" id="rs-aplicar">Aplicar las elegidas</button></footer></form>`;
+  document.body.append(d); d.showModal();
+  const elegidas = () => grupos.filter(g => $(`[name="g-${g.grupo}"]`, d)?.checked);
+  const contar = () => { const n = elegidas().reduce((x, g) => x + g.movimientos.length, 0); const b = $('#rs-aplicar', d); b.textContent = n ? `Aplicar ${plural(n, 'sugerencia', 'sugerencias')}` : 'Elige al menos una'; b.disabled = !n; };
+  $$('input[type=checkbox]', d).forEach(c => c.addEventListener('change', contar)); contar();
+  $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
+  d.addEventListener('close', () => d.remove());
+  $('#rs-asistente', d)?.addEventListener('click', () => {
+    const texto = ($('#rs-instruccion', d)?.value ?? '').trim();
+    if (!texto) { $('.dialogo__error', d).textContent = 'Escribe qué quieres que haga o qué quieres saber.'; return; }
+    d.close(); fijar.asistenteAbierto(true); render();
+    laCharla().enviar(`Sobre las sugerencias del banco de ${mes}: ${texto}`, contextoAsistente()).then(() => $('#asis-texto')?.focus());
+  });
+  $('form', d).addEventListener('submit', () => {
+    let n = 0, fallas = 0;
+    for (const g of elegidas()) {
+      const contra = g.cuenta ? $(`[name="c-${g.grupo}"]`, d)?.value : undefined;
+      for (const { m } of g.movimientos) db.aplicarSugerencia(m.id, { contra }).error ? fallas++ : n++;
+    }
+    render(); aviso(`${plural(n, 'movimiento cuadrado', 'movimientos cuadrados')}${fallas ? ` · ${fallas} ya no tenían sugerencia (cambió algo al aplicar las otras)` : ''}`);
+  });
+}
+
+// ------------------------------------------------------------------ ordenar el banco con IA y crear reglas de los filtros
+/** «Ordenando»: barras que se acomodan solas y el avance (con brillo mientras la IA lee el bloque que va). */
+function animacionOrdenando() {
+  const { hecho = 0, de = 1 } = ordenando, pct = Math.round(hecho / de * 100);
+  return `<span class="cu-ordenando" role="status" aria-live="polite"><i class="cu-ord" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>
+    <span class="cu-ord__txt"><b>La IA está ordenando tu banco</b><small>${hecho} de ${plural(de, 'tipo de movimiento', 'tipos de movimiento')} · ${pct} %</small></span>
+    <i class="cu-ord__barra" aria-hidden="true"><b style="width:${Math.max(4, pct)}%"></b></i></span>`;
+}
+/** Un texto del banco más corto: sin números de cuenta largos ni separadores («BANCA EN LINEA TRANSFERENCIA A 0301… ASAMBLEA… -| Gastos…» → «Transferencia a ASAMBLEA… · Gastos…»). */
+const textoBanco = t => {
+  if (!/^(BANCA EN L[IÍ]NEA|TRANSFERENCIA|ACH)\b/i.test(String(t ?? ''))) return String(t ?? '');   // depósitos y comisiones: tal cual (el número de comercio dice la sucursal)
+  let x = String(t ?? '').replace(/^BANCA EN L[IÍ]NEA\s+/i, '').replace(/^TRANSFERENCIA A\s+/i, 'Transferencia a ').replace(/^([A-Z][A-Z ]{1,20}?) - BANK\s+/i, 'A ');
+  x = x.replace(/\b\d{7,}\b/g, '').split(/\s*-\|\s*/).map(p => p.trim()).filter(p => p && !/^[\d\s]+$/.test(p));
+  return [...new Set(x)].join(' · ').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+·/g, ' ·').trim() || String(t ?? '');
+};
+/** Si el mes que se mira está vacío pero hay datos en otros meses: un botón para ir al más cercano (el último antes de
+    este, o si no el primero después). Así nadie cree que se perdió lo que subió por estar mirando otro mes. */
+function subirLiquidaciones() {
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.zip,.pdf', multiple: true });
+  input.addEventListener('change', async () => {
+    if (!input.files?.length) return;
+    aviso('Leyendo las liquidaciones…');
+    let r;
+    // lo que la app no sabe leer sola (otra plataforma), lo lee la IA; en la demostración, no
+    const conIA = db.enModoReal() ? async ({ nombre, textos, bytes }) => {
+      const r = await db.leerConIA('liquidacion', textos.length ? { nombre, texto: textos.join('\n').slice(0, 30000) } : { nombre, pdf: await aBase64(bytes) });
+      return r?.liquidacion ?? null;
+    } : null;
+    try { r = await leerEstados([...input.files], { conIA }); } catch (e) { console.error('[cuadre]', e); return aviso('No se pudieron leer esos archivos. Sube el zip tal como lo baja el portal de la plataforma, o los PDF de cada período.', true); }
+    if (!r.estados.length) return aviso(conIA ? 'No encontré liquidaciones de plataformas en esos archivos.' : `No reconocí liquidaciones en esos archivos. En la demostración Enlaza Cuentas lee solo las de ${PLATAFORMAS_CON_LECTOR.join(', ')}.`, true);
+    db.guardarEstados(r.estados);
+    const { cuadradas, semanas } = db.cuadrarPlataformas();
+    render();
+    const ok = semanas.filter(x => x.partes), no = semanas.filter(x => x.motivo), suma = (l, f) => l.reduce((a, x) => a + f(x), 0);
+    const comision = suma(ok, x => x.partes.filter(p => p.tipo === 'cuenta').reduce((a, p) => a + p.monto, 0));
+    const porque = x => x.motivo === 'sin-deposito' ? `todavía no está en el extracto el depósito de ${dinero(x.estado.total)}`
+      : x.motivo === 'faltan-ventas' ? `${esc(x.estado.plataforma)} reporta ${dinero(x.reporta)} en ventas y en la caja hay ${dinero(x.caja)}: faltan ${dinero(x.reporta - x.caja)} por anotar`
+      : `${esc(x.estado.plataforma)} reporta ${dinero(x.reporta)} y en la caja hay ${dinero(x.caja)}: revisa ese período`;
+    const plataformas = [...new Set(r.estados.map(e => e.plataforma))];
+    const semana = e => `${plataformas.length > 1 ? `${esc(e.plataforma)}, ` : ''}${fechaCorta(e.desde)} al ${fechaCorta(e.hasta)}`;
+    dialogo('Liquidaciones de plataformas', `<p>Leí <b>${plural(r.estados.length, 'liquidación', 'liquidaciones')}</b> de ${esc(plataformas.join(', '))} (del ${fechaCorta(r.estados[0].desde)} al ${fechaCorta(r.estados.at(-1).hasta)}).</p>
+      <p>${cuadradas ? `<b>${plural(cuadradas, 'depósito cuadrado', 'depósitos cuadrados')}</b> con su período: ventas ${dinero(suma(ok, x => x.reporta))} y lo que retuvo la plataforma ${dinero(-comision)} (comisión y cargos como gasto; el ITBMS de la comisión, como crédito fiscal).` : 'No había depósitos nuevos para cuadrar.'}
+      ${suma(ok, x => x.sobra) > 0.005 ? ` En la caja hay ${dinero(suma(ok, x => x.sobra))} más que lo que reporta la plataforma en esos períodos (pedidos rechazados o cancelados): quedan sin cuadrar para que los revises.` : ''}</p>
+      ${no.length ? `<p class="cu-mini-t">Sin cuadrar</p><ul class="cu-conc__lista">${no.map(x => `<li><span>${semana(x.estado)}: ${porque(x)}</span></li>`).join('')}</ul>` : ''}
+      ${r.conIA ? `<p class="nota">${plural(r.conIA, 'archivo lo leyó', 'archivos los leyó')} la IA (no son de una plataforma que Enlaza Cuentas lea sola); revisé que cada resumen sume.</p>` : ''}
+      ${r.sinLeer ? `<p class="nota">${plural(r.sinLeer, 'archivo quedó', 'archivos quedaron')} sin leer: la IA lee hasta 20 por vez. Súbelos de nuevo.</p>` : ''}
+      ${r.ignorados.length ? `<p class="nota">No reconocí como liquidación: ${esc(r.ignorados.slice(0, 5).join(', '))}${r.ignorados.length > 5 ? '…' : ''}</p>` : ''}`, () => {}, 'Listo');
+  });
+  input.click();
+}
+async function ordenarBanco() {
+  fijar.ordenando({ hecho: 0, de: db.patronesSinOrdenar().length }); render();
+  const r = await db.ordenarConIA((hecho, de) => { fijar.ordenando({ hecho, de }); render(); });
+  fijar.ordenando(''); render();
+  if (r.error) return aviso(r.error, true);
+  aviso(r.nuevos ? `Listo: ${plural(r.nuevos, 'tipo nuevo', 'tipos nuevos')}. Filtra arriba por proveedor, socio, impuestos…` : 'No había nada nuevo que ordenar.');
+  if (db.reglasDeFiltros().length) crearReglasIA();
+}
+function crearReglasIA() {
+  const L = db.reglasDeFiltros(); if (!L.length) return aviso('No hay reglas nuevas que crear.');
+  const nombreCta = c => db.catalogo().find(([x]) => x === c)?.[1] ?? c;
+  dialogo('Reglas para que el banco se clasifique solo', `<p class="tenue">Con lo que ordenó la IA, estas reglas clasifican solos los movimientos que se repiten, ahora y cuando subas el próximo extracto. Quita las que no quieras; puedes borrarlas después en Banco › Reglas.</p>
+    <ul class="cu-rs__lista cu-reglas-ia">${L.map((r, i) => `<li><label><input type="checkbox" name="r${i}" checked> Si dice <b>«${esc(r.contiene)}»</b> y ${r.sentido === 'entra' ? 'entra' : 'sale'} dinero → <b>${esc(nombreCta(r.contra_cuenta))}</b></label><small>${esc(r.tipo)}${r.nombre && r.nombre !== r.tipo ? ` · ${esc(r.nombre)}` : ''} · ${plural(r.n, 'movimiento', 'movimientos')}</small></li>`).join('')}</ul>`,
+    x => {
+      let n = 0; L.forEach((r, i) => { if (x[`r${i}`]) { const g = db.guardarRegla(r); if (!g?.error) n++; } });
+      if (!n) return 'Elige al menos una regla.';
+      const c = db.aplicarReglas(); render(); aviso(`${plural(n, 'regla creada', 'reglas creadas')} · ${plural(c, 'movimiento clasificado', 'movimientos clasificados')}`);
+    }, 'Crear las reglas');
+}
+
+// ------------------------------------------------------------------ banco: movimientos, conciliación y reglas
+const seleccion = new Set();
+export const cuentaActual = () => { const L = db.cuentasBancarias(); return L.find(c => c.cuenta_contable === cuentaSel) ?? L[0]; };
+const nombreCuenta = (c, monto = null) => c === 'traspaso' ? 'Traspaso recibido (ya contado en la otra cuenta)'
+  : (monto !== null && CLASES.find(k => k.contra === c && (k.sentido === 'ambos' || (k.sentido === 'sale') === (monto < 0)))?.nombre) || C.cuenta(c).nombre;
+/** Opciones para clasificar un movimiento en una cuenta: las de siempre, traspasos y todo el catálogo. */
+function opcionesClasificar(m, actual = '') {
+  const sale = m.monto < 0, propia = cuentaActual().cuenta_contable;
+  const rapidas = CLASES.filter(c => c.sentido === 'ambos' || (c.sentido === 'sale') === sale);
+  const otrasCtas = db.cuentasBancarias().filter(c => c.cuenta_contable !== propia);
+  const op = (v, t) => `<option value="cuenta:${v}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
+  return `<optgroup label="Clasificar como">${rapidas.map(c => op(c.contra, c.nombre)).join('')}</optgroup>
+    ${otrasCtas.length ? `<optgroup label="Entre tus cuentas">${sale ? otrasCtas.map(c => op(c.cuenta_contable, `Traspaso a ${c.nombre}`)).join('') : op('traspaso', 'Traspaso recibido de otra cuenta')}</optgroup>` : ''}
+    <optgroup label="Otra cuenta del catálogo">${db.catalogo().filter(([c]) => c !== propia && !rapidas.some(r => r.contra === c)).map(([c, n]) => op(c, `${c} · ${n}`)).join('')}</optgroup>`;
+}
+/** Lo que se ofrece para un movimiento sin cuadrar y sin candidato, según su tipo: un aporte de socio, la planilla, la CSS o
+    un impuesto no son una venta ni un gasto suelto, y los depósitos de tarjeta, Yappy o efectivo cuadran con ventas que ya existen. */
+function accionRapida(m) {
+  const t = db.tipoDe(m)?.categoria, sale = m.monto < 0, cta = db.TIPOS_BANCO[t]?.cuenta?.[sale ? 'sale' : 'entra'];
+  if (t === 'salario') return `<button type="button" class="enlace-btn" data-ir-planilla="${esc(m.fecha.slice(0, 7))}" title="Los pagos de planilla se cuadran desde Planilla, no como gasto suelto">Es un pago de planilla</button>`;
+  const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', impuesto: 'Es un pago de impuestos', css: 'Es el pago de la CSS' };
+  if (cta && TXT[t]) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${esc(cta)}" title="Se registra en ${esc(nombreCuenta(cta, m.monto))}, no como ${sale ? 'gasto' : 'venta'}">${TXT[t]}</button>`;
+  if (['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'traspaso', 'devolucion'].includes(t)) return '';   // cuadran con ventas o con otra cuenta, no son ventas nuevas
+  return `<button type="button" class="enlace-btn" data-${sale ? 'gasto' : 'venta'}-mov="${esc(m.id)}">Registrar como ${sale ? 'gasto' : 'venta'}</button>`;
+}
+function filaMovimiento(m, saldo) {
+  const c = db.candidatos(m), actual = m.cuadra_tipo === 'otro' ? (m.contra_cuenta ? `cuenta:${m.contra_cuenta}` : 'otro') : m.cuadra_tipo === 'varios' ? 'varios' : m.cuadra_tipo ? `${m.cuadra_tipo}:${m.cuadra_id}` : '';
+  const ya = m.cuadra_tipo && !['otro', 'varios'].includes(m.cuadra_tipo) && !c.some(x => `${x.tipo}:${x.id}` === actual) ? `<option value="${esc(actual)}" selected>${esc(db.textoCuadre(m))}</option>` : '';
+  const opciones = `<option value="">Sin cuadrar</option>${ya}${m.cuadra_tipo === 'otro' && !m.contra_cuenta ? '<option value="otro" selected>Otro (sin cuenta: clasifícalo)</option>' : ''}${m.cuadra_tipo === 'varios' ? `<option value="varios" selected>Dividido en ${m.partes?.length ?? 0} partes</option>` : ''}
+    ${c.length ? `<optgroup label="Cuadra con">${c.map(x => `<option value="${esc(`${x.tipo}:${x.id}`)}"${`${x.tipo}:${x.id}` === actual ? ' selected' : ''}>${esc(x.texto)}${x.dias ? ` (${Math.round(x.dias)} d)` : ''}</option>`).join('')}</optgroup>` : ''}
+    ${opcionesClasificar(m, m.contra_cuenta || '')}<optgroup label="Más"><option value="dividir">Dividir en varias partes…</option></optgroup>`;
+  const sinCuenta = m.cuadra_tipo === 'otro' && !m.contra_cuenta;
+  return `<tr class="${!m.cuadra_tipo || sinCuenta ? 'cu-sin' : ''}"><td class="cu-chk"><input type="checkbox" data-sel="${esc(m.id)}"${seleccion.has(m.id) ? ' checked' : ''} aria-label="Elegir"></td><td class="tenue">${fechaCorta(m.fecha)}</td>
+    <td><b>${esc(m.descripcion || 'Movimiento')}</b>${(() => { const t = db.tipoDe(m); return t ? `<small class="cu-tipo cu-tipo--${esc(t.categoria)}">${esc(t.nombre)}</small>` : ''; })()}${m.referencia ? `<small>Ref. ${esc(m.referencia)}</small>` : ''}${m.regla_id ? '<small class="cu-auto">Por una regla</small>' : ''}${m.nota ? `<small>${esc(m.nota)}</small>` : ''}</td>
+    <td class="num cu-monto"><b class="${m.monto > 0 ? 'verde' : ''}">${m.monto > 0 ? '+' : ''}${dinero(m.monto)}</b></td>${saldo !== undefined ? `<td class="num tenue">${dinero(saldo)}</td>` : ''}
+    <td><select class="cu-cuadra" data-cuadrar="${esc(m.id)}" aria-label="Con qué cuadra">${opciones}</select>
+      ${(() => { const sg = !m.cuadra_tipo && db.sugerencia(m); return sg ? `<div class="cu-sug">${I.rayo}<span>${esc(sg.texto)}</span><span class="cu-ayuda" tabindex="0" role="note" aria-label="${esc(queHaraSug(sg))}" data-ayuda="${esc(queHaraSug(sg))}">?</span><button type="button" class="btn btn--mini btn--tinta" data-aplicar-sug="${esc(m.id)}">Aplicar</button></div>`
+        : !m.cuadra_tipo && !c.length ? accionRapida(m) : ''; })()}</td>
+    <td class="acciones"><button type="button" class="icono-btn" data-borrar-mov="${esc(m.id)}" aria-label="Quitar">${I.basura}</button></td></tr>`;
+}
+V.banco = () => {
+  const L = db.cuentasBancarias(), cta = cuentaActual(); fijar.cuentaSel(cta.cuenta_contable);
+  // el periodo: el mes que se mira, su año entero o todo lo que hay
+  const anio = mes.slice(0, 4), enPeriodo = f => periodoBanco === 'mes' ? f.startsWith(mes) : periodoBanco === 'anio' ? f.startsWith(anio) : true;
+  const todos = db.movimientosDe(cuentaSel).filter(m => enPeriodo(m.fecha));
+  const mesesP = periodoBanco === 'mes' ? [mes] : [...new Set(todos.map(m => m.fecha.slice(0, 7)))].sort();
+  const extP = periodoBanco === 'mes' ? db.extracto(cuentaSel, mes) : { saldo_inicial: mesesP.length ? db.extracto(cuentaSel, mesesP[0]).saldo_inicial ?? null : null, saldo_final: mesesP.length ? db.extracto(cuentaSel, mesesP.at(-1)).saldo_final ?? null : null };
+  const S = saldosDelMes(todos, extP), corrido = saldoCorrido(todos, S.inicial);
+  const nombreP = periodoBanco === 'mes' ? mesSolo(mes) : periodoBanco === 'anio' ? anio : 'todo';
+  const periodoBar = `<div class="seg cu-periodo-banco" role="group" aria-label="Periodo">${[['mes', nombreMes(mes)], ['anio', `Año ${anio}`], ['todo', 'Todo']].map(([id, t]) => `<button type="button" data-periodo-banco="${id}" aria-pressed="${periodoBanco === id}">${esc(t)}</button>`).join('')}</div>`;
+  // en año o todo: un renglón por mes, para ver dónde falta y entrar a ese mes
+  const porMes = periodoBanco === 'mes' ? '' : (() => {
+    const filas = mesesP.map(m => { const L = todos.filter(x => x.fecha.startsWith(m)), e = db.extracto(cuentaSel, m);
+      const ent = L.filter(x => x.monto > 0).reduce((a, x) => a + x.monto, 0), sal = L.filter(x => x.monto < 0).reduce((a, x) => a - x.monto, 0);
+      const sin = L.filter(x => !x.cuadra_tipo || (x.cuadra_tipo === 'otro' && !x.contra_cuenta)).length;
+      return `<tr><td><button type="button" class="enlace-btn" data-ir-mes="${m}">${esc(nombreMes(m))}</button></td><td class="num">${L.length}</td><td class="num verde">+${dinero(ent)}</td><td class="num">−${dinero(sal)}</td>
+        <td class="num">${e.saldo_final !== null && e.saldo_final !== undefined ? dinero(e.saldo_final) : '<span class="tenue">—</span>'}</td><td class="num">${sin ? `<span class="pill pill--aviso">${sin}</span>` : `<span class="pill pill--pagado">${I.check}</span>`}</td></tr>`; }).join('');
+    return `<details class="caja cu-caja cu-por-mes" open><summary><b>Mes por mes</b> <span class="tenue">· toca un mes para verlo solo</span></summary>
+      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Movimientos</th><th class="num">Entró</th><th class="num">Salió</th><th class="num">Saldo final</th><th class="num">Sin cuadrar</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+  })();
+  const sinCuadrar = todos.filter(m => !m.cuadra_tipo || (m.cuadra_tipo === 'otro' && !m.contra_cuenta)).length;
+  const cuentasBar = `<div class="cu-cuentas">${L.map(c => `<button type="button" class="cu-cta${c.cuenta_contable === cuentaSel ? ' activo' : ''}" data-cuenta-sel="${c.cuenta_contable}"><b>${esc(c.nombre)}</b><small>${esc([c.banco, c.ultimos4 && `··${c.ultimos4}`].filter(Boolean).join(' ')) || C.cuenta(c.cuenta_contable).codigo}</small></button>`).join('')}
+    <button type="button" class="cu-cta cu-cta--mas cu-cta--editar" id="editar-cuenta" title="Cambiar el nombre, el banco o el tipo de ${esc(cta.nombre)}">${I.lapiz}<b>Editar cuenta</b></button>
+    <button type="button" class="cu-cta cu-cta--mas" id="nueva-cuenta">${I.mas}<b>Agregar cuenta</b></button></div>`;
+  const tabs = [['movimientos', 'Movimientos'], ['conciliacion', 'Conciliación bancaria'], ['reglas', `Reglas${db.reglas().length ? ` (${db.reglas().length})` : ''}`]].map(([id, t]) => `<button type="button" role="tab" data-banco-tab="${id}" aria-selected="${bancoTab === id}">${t}</button>`).join('');
+  let cuerpo = '';
+  if (bancoTab === 'movimientos') {
+    const estado = S.diferencia === null ? `<button type="button" class="enlace-btn" data-saldos>Escribe los saldos del extracto</button> para revisar que no falte ningún movimiento.`
+      : S.diferencia === 0 ? `<span class="pill pill--pagado">${I.check} El extracto está completo</span>` : `<span class="pill pill--vencido">Faltan movimientos por ${dinero(Math.abs(S.diferencia))}</span> El saldo final del extracto no coincide con la suma.`;
+    const saldos = `<div class="cu-saldos"><div><small>Saldo inicial</small><b>${S.inicial === null ? '—' : dinero(S.inicial)}</b></div><div><small>Entró</small><b class="verde">+${dinero(S.entradas)}</b></div><div><small>Salió</small><b>−${dinero(S.salidas)}</b></div>
+      <div><small>Saldo final${S.final === null ? ' (calculado)' : ' del extracto'}</small><b>${S.final !== null ? dinero(S.final) : S.calculado !== null ? dinero(S.calculado) : '—'}</b></div><div class="cu-saldos__estado">${estado} <button type="button" class="btn btn--mini btn--suave" data-saldos>${I.lapiz} Saldos</button></div></div>`;
+    let lista = todos.filter(m => filtroBanco === 'sin' ? !m.cuadra_tipo || (m.cuadra_tipo === 'otro' && !m.contra_cuenta) : filtroBanco === 'entra' ? m.monto > 0 : filtroBanco === 'sale' ? m.monto < 0 : true);
+    if (buscarBanco) { const q = buscarBanco.toLowerCase(); lista = lista.filter(m => `${m.descripcion} ${m.referencia} ${m.monto} ${db.tipoDe(m)?.nombre ?? ''}`.toLowerCase().includes(q)); }
+    const T = db.tiposDe(todos);
+    if (tipoBanco && tipoBanco !== '_sin' && !T.tipos.some(t => t.categoria === tipoBanco)) tipoBanco = '';
+    if (tipoBanco) lista = lista.filter(m => tipoBanco === '_sin' ? !db.tipoDe(m) : db.tipoDe(m)?.categoria === tipoBanco);
+    const sinOrdenar = db.enModoReal() ? db.patronesSinOrdenar().length : 0, reglasIA = db.reglasDeFiltros().length;
+    const chip = (id, t, n) => `<button type="button" class="cu-filtro" data-tipo-banco="${id}" aria-pressed="${tipoBanco === id}">${esc(t)}${n !== undefined ? ` <b>${n}</b>` : ''}</button>`;
+    const tiposBar = T.tipos.length || sinOrdenar ? `<div class="cu-tipos" role="group" aria-label="Filtrar por tipo de movimiento"><span class="tenue">Tipo:</span>${chip('', 'Todos')}${T.tipos.map(t => chip(t.categoria, t.nombre, t.n)).join('')}${T.sinTipo ? chip('_sin', 'Sin tipo', T.sinTipo) : ''}
+      ${ordenando ? animacionOrdenando() : sinOrdenar ? `<button type="button" class="btn btn--mini btn--tinta" id="ordenar-ia" title="La IA básica lee los movimientos que no se reconocen solos y les pone tipo (proveedores, socios, impuestos…). Cuesta centavos.">${I.estrella} Ordenar con IA</button>` : ''}
+      ${reglasIA && !ordenando ? `<button type="button" class="btn btn--mini btn--suave" id="reglas-ia" title="Reglas para clasificar solos los que se repiten (comisiones, impuestos, servicios…)">Crear ${plural(reglasIA, 'regla', 'reglas')}</button>` : ''}</div>` : '';
+    for (const id of [...seleccion]) if (!todos.some(m => m.id === id)) seleccion.delete(id);
+    const filtros = [['todos', 'Todos'], ['sin', `Sin cuadrar${sinCuadrar ? ` (${sinCuadrar})` : ''}`], ['entra', 'Entradas'], ['sale', 'Salidas']].map(([id, t]) => `<button type="button" data-filtro-banco="${id}" aria-pressed="${filtroBanco === id}">${t}</button>`).join('');
+    const masiva = seleccion.size ? `<div class="cu-masiva"><b>${plural(seleccion.size, 'movimiento elegido', 'movimientos elegidos')}</b><select id="clasificar-varios" aria-label="Clasificar los elegidos"><option value="">Clasificar como…</option>${opcionesClasificar({ monto: todos.find(m => seleccion.has(m.id))?.monto ?? -1 })}</select><button type="button" class="btn btn--mini btn--suave" id="descuadrar-varios">Dejar sin cuadrar</button><button type="button" class="btn btn--mini btn--suave" id="soltar-seleccion">Cancelar</button></div>` : '';
+    const propuesta = reglaPropuesta ? `<div class="cu-propuesta">${I.rayo}<span>¿Siempre que un movimiento diga <b>«${esc(reglaPropuesta.contiene)}»</b>, clasificarlo como <b>${esc(reglaPropuesta.nombre)}</b>?</span><button type="button" class="btn btn--mini btn--tinta" id="crear-regla-prop">Crear regla</button><button type="button" class="btn btn--mini btn--suave" id="no-regla">No</button></div>` : '';
+    // en un mes se cuentan; en año o todo (miles de movimientos) se calculan al abrir la ventana
+    const conSug = periodoBanco === 'mes' ? todos.filter(m => !m.cuadra_tipo && db.sugerencia(m)).length : todos.some(m => !m.cuadra_tipo) ? -1 : 0;
+    cuerpo = saldos + porMes + (db.mesCerrado(mes) ? '' : zona('banco')) + `
+      <div class="cu-acc cu-acc--banco"><button type="button" class="btn btn--suave" id="cuadrar-solos"${sinCuadrar ? '' : ' disabled'}>${I.check} Cuadrar solos</button>${db.hayPlataformas() ? `<button type="button" class="btn btn--suave" id="liquidaciones" title="Sube los estados de cuenta que te manda tu plataforma de delivery o de vales (el zip de su portal o los PDF): cada depósito se cuadra con sus ventas y la comisión exacta">${I.subir} Liquidaciones de plataformas</button>` : ''}${conSug ? `<button type="button" class="btn btn--tinta" id="aplicar-sugerencias" title="Abre una ventana para ver qué hará cada sugerencia antes de aplicarla">${I.rayo} Revisar ${conSug > 0 ? plural(conSug, 'sugerencia', 'sugerencias') : 'sugerencias'}</button>` : ''}<div class="seg cu-periodo" role="group" aria-label="Ver">${filtros}</div>
+        <input type="search" id="buscar-banco" placeholder="Buscar en el extracto" value="${esc(buscarBanco)}" aria-label="Buscar movimiento"><span class="tenue">${sinCuadrar ? `${sinCuadrar} sin cuadrar de ${todos.length}${periodoBanco === 'mes' ? '' : ` en ${nombreP}`}` : todos.length ? 'Todo cuadra.' : ''}</span></div>
+      ${tiposBar}${propuesta}${masiva}
+      <div class="caja caja--tabla"><table class="tabla cu-tabla cu-banco"><thead><tr><th class="cu-chk"><input type="checkbox" id="sel-todos" aria-label="Elegir todos"${lista.length && lista.every(m => seleccion.has(m.id)) ? ' checked' : ''}></th><th>Fecha</th><th>Movimiento</th><th class="num">Monto</th>${corrido.size ? '<th class="num">Saldo</th>' : ''}<th>Cuadra con</th><th></th></tr></thead>
+        <tbody>${[...lista].reverse().slice(0, limiteBanco).map(m => filaMovimiento(m, corrido.size ? corrido.get(m.id) : undefined)).join('') || `<tr><td colspan="7" class="vacio">${todos.length ? 'Nada con ese filtro.' : `No hay movimientos de ${esc(cta.nombre)} ${periodoBanco === 'mes' ? `en ${esc(mesSolo(mes))}` : 'en este periodo'}. ${(periodoBanco === 'mes' && irAlMesConDatos(db.movimientosDe(cuentaSel), 'movimiento', 'movimientos')) || 'Sube el extracto.'}`}</td></tr>`}</tbody></table></div>
+      ${lista.length > limiteBanco ? `<div class="cu-mas-banco"><span class="tenue">Viendo ${limiteBanco} de ${lista.length}, los más recientes primero.</span><button type="button" class="btn btn--suave" id="mas-banco">Ver ${Math.min(100, lista.length - limiteBanco)} más</button>${lista.length - limiteBanco > 100 ? `<button type="button" class="btn btn--suave" id="todo-banco">Ver todos (${lista.length})</button>` : ''}</div>` : ''}`;
+  } else if (bancoTab === 'conciliacion' && periodoBanco !== 'mes') {
+    const filas = mesesP.map(m => { const K = db.conciliacionDe(cuentaSel, m);
+      const estado = K.diferencia === null ? '<span class="tenue">Falta el saldo del extracto</span>' : K.cuadra ? `<span class="pill pill--pagado">${I.check} Cuadra</span>` : `<span class="pill pill--vencido">Diferencia ${dinero(Math.abs(K.diferencia))}</span>`;
+      const pend = K.entSin.length + K.salSin.length;
+      return `<tr><td><button type="button" class="enlace-btn" data-ir-mes="${m}" data-ir-conc="1">${esc(nombreMes(m))}</button></td><td class="num">${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</td><td class="num">${dinero(K.saldoLibros)}</td><td class="num">${pend ? `${pend} · ${dinero(K.entSin.concat(K.salSin).reduce((a, x) => a + x.monto, 0))}` : '—'}</td><td>${estado}</td></tr>`; }).join('');
+    cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreP}`) + `<section class="caja cu-caja"><h3>Conciliación mes por mes · ${esc(nombreP === 'todo' ? 'todo' : `año ${nombreP}`)}</h3>
+      <p class="tenue">Cada mes, el saldo del banco contra el de tus libros. Toca un mes para ver su conciliación completa.</p>
+      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>` + porFormaDePago(mesesP);
+  } else if (bancoTab === 'conciliacion' && !db.movimientosDe(cuentaSel).some(m => m.fecha.startsWith(mes))) {
+    // sin movimientos del mes no hay nada que conciliar: pedir el extracto en vez de mostrar números que confunden
+    cuerpo = `<div class="caja cu-cerrado">${I.info}<span><b>Todavía no subiste los movimientos de ${esc(nombreMes(mes))}</b> de ${esc(cta.nombre)}. Sube el extracto del banco y la conciliación se arma sola. ${irAlMesConDatos(db.movimientosDe(cuentaSel), 'movimiento', 'movimientos')} <button type="button" class="btn btn--mini btn--tinta" data-banco-tab="movimientos">Subir el extracto</button></span></div>`;
+  } else if (bancoTab === 'conciliacion') {
+    const K = db.conciliacionDe(cuentaSel, mes), ini = `${mes}-01`;
+    const sum = l => l.reduce((s, x) => s + x.monto, 0);
+    // cada lista, agrupada (por tipo de movimiento del banco, o por sucursal en lo que está en tránsito) con su total;
+    // cada grupo se abre para ver el detalle. Lo de meses anteriores va aparte, también agrupado.
+    const porId = new Map(db.banco().map(m => [m.id, m]));
+    const grupoDe = x => {
+      const m = x.id && porId.get(x.id);
+      if (m) { const t = db.tipoDe(m); if (t) return t.nombre; const d = String(m.descripcion).toUpperCase();
+        return /TRANSFERENCIA A|BANCA EN L.NEA/.test(d) ? (m.monto < 0 ? 'Transferencias enviadas' : 'Transferencias recibidas') : /^DEPOSITO\b/.test(d) ? 'Depósitos' : m.monto < 0 ? 'Otras salidas' : 'Otras entradas'; }
+      return String(x.texto).split(' (')[0];   // «Venta · Costa del Este»
+    };
+    const agrupar = l => { const g = new Map(); for (const x of l) { const k = grupoDe(x); (g.get(k) ?? g.set(k, []).get(k)).push(x); } return [...g].map(([nombre, xs]) => ({ nombre, xs, total: sum(xs) })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total)); };
+    const filasLista = l => l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(textoBanco(x.texto))}</span><b>${dinero(x.monto)}</b></li>`).join('');
+    const grupos = (l, max = 40) => agrupar(l).map(g => `<details class="cu-conc__grupo"><summary><span>${esc(g.nombre)} <span class="tenue">· ${g.xs.length}</span></span><b>${dinero(g.total)}</b></summary><ul class="cu-conc__lista">${filasLista(g.xs.slice(0, max))}</ul>${g.xs.length > max ? `<p class="nota">Y ${g.xs.length - max} más: míralos en Movimientos.</p>` : ''}</details>`).join('');
+    const lista = (l, vacio) => {
+      const del = l.filter(x => x.fecha >= ini), antes = l.filter(x => x.fecha < ini);
+      if (!l.length) return `<p class="tenue cu-conc__vacio">${vacio}</p>`;
+      return (del.length ? grupos(del) : `<p class="tenue cu-conc__vacio">Ninguna de ${esc(mesSolo(mes))}.</p>`)
+        + (antes.length ? `<details class="cu-conc__antes"><summary><span>De meses anteriores: ${plural(antes.length, 'partida', 'partidas')}</span><b>${dinero(sum(antes))}</b></summary>${grupos(antes, 30)}</details>` : '');
+    };
+    const cuantas = (l) => { const d = l.filter(x => x.fecha >= ini).length; return d === l.length ? plural(l.length, 'partida', 'partidas') : `${l.length} (${d} de ${mesSolo(mes)})`; };
+    // ¿la diferencia es justo el saldo con que empezó la cuenta? Entonces faltan los saldos iniciales
+    const primerMes = db.movimientosDe(cuentaSel).map(x => x.fecha.slice(0, 7)).sort()[0];
+    const saldoInicio = primerMes ? db.extracto(cuentaSel, primerMes).saldo_inicial : null;
+    const faltaApertura = !db.apertura() && saldoInicio && K.diferencia !== null && Math.abs(Math.abs(K.diferencia) - Math.abs(saldoInicio)) < 0.01;
+    const filaExp = (txt, l, signo = 1) => l.length ? `<tr><td>${txt} <span class="tenue">· ${cuantas(l)}</span></td><td class="num">${dinero(signo * sum(l))}</td></tr>` : '';
+    cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreMes(mes)}`) + (K.saldoBanco === null ? `<div class="caja cu-cerrado">${I.info}<span>Para conciliar, escribe el saldo del extracto del banco. <button type="button" class="btn btn--mini btn--tinta" data-saldos>Escribir saldos</button></span></div>` : '')
+      + (faltaApertura ? `<div class="caja cu-cerrado cu-conc-aviso">${I.info}<span><b>La diferencia es justo el saldo con que empezó la cuenta</b> (${dinero(saldoInicio)} al empezar ${esc(nombreMes(primerMes))}). Falta cargar los saldos iniciales: con eso la conciliación cuadra. <button type="button" class="btn btn--mini btn--tinta" data-apertura-banco="${esc(primerMes)}" data-apertura-monto="${saldoInicio}">Cargar saldo inicial</button></span></div>` : '') + `
+      <section class="caja cu-caja cu-conc-resumen"><h3>Conciliación de ${esc(nombreMes(mes))}</h3>
+        <div class="cu-conc-tres">
+          <div><small>El banco dice</small><b>${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</b><span>saldo del extracto al ${fechaCorta(K.fin)}</span></div>
+          <div><small>Tus libros dicen</small><b>${dinero(K.saldoLibros)}</b><span>cuenta ${esc(cuentaSel)} al ${fechaCorta(K.fin)}</span></div>
+          <div class="${K.diferencia === null ? '' : K.cuadra ? 'cu-conc-ok' : 'cu-conc-mal'}"><small>${K.cuadra ? 'Cuadra' : 'Queda sin explicar'}</small><b>${K.diferencia === null ? '—' : K.cuadra ? I.check : dinero(Math.abs(K.diferencia))}</b><span>${K.diferencia === null ? 'falta el saldo del extracto' : K.cuadra ? 'todo lo que falta está explicado abajo' : 'después de lo de abajo'}</span></div>
+        </div>
+        ${K.saldoBanco === null ? '' : `<p class="tenue cu-conc-por">Entre el banco y tus libros hay ${dinero(Math.abs(K.saldoBanco - K.saldoLibros))} de diferencia. De dónde sale:</p>
+        <table class="cu-estado cu-conc-tabla"><tbody>
+          ${filaExp('Ventas y cobros anotados que el banco todavía no muestra', K.depTransito, -1)}
+          ${filaExp('Pagos anotados que el banco todavía no muestra', K.pagTransito, -1)}
+          ${filaExp('Entradas del banco que falta registrar', K.entSin)}
+          ${filaExp('Salidas del banco que falta registrar (comisiones, cargos…)', K.salSin)}
+          <tr class="cu-dl__total"><td>${K.cuadra ? 'Con eso, banco y libros dan lo mismo' : 'Queda sin explicar'}</td><td class="num">${K.cuadra ? dinero(0) : dinero(K.diferencia)}</td></tr>
+        </tbody></table>`}</section>
+      <div class="cu-fila"><section class="caja cu-caja cu-conc"><h3>Anotado, pero el banco todavía no lo muestra</h3>
+        <span class="cu-mini-t">Ventas y cobros (depósitos en tránsito)</span>${lista(K.depTransito, 'Ninguno.')}
+        <span class="cu-mini-t">Pagos (cheques o transferencias en tránsito)</span>${lista(K.pagTransito, 'Ninguno.')}</section>
+      <section class="caja cu-caja cu-conc"><h3>En el banco, pero falta registrarlo</h3>
+        <span class="cu-mini-t">Entradas</span>${lista(K.entSin, 'Ninguna.')}
+        <span class="cu-mini-t">Salidas (comisiones, cargos…)</span>${lista(K.salSin, 'Ninguna.')}</section></div>
+      <section class="caja cu-caja cu-conc-final">${K.diferencia === null ? '<p class="tenue">Falta el saldo del extracto.</p>' : K.cuadra ? `<p class="cu-al-dia">${I.check}<span><b>La conciliación cuadra.</b>${K.entSin.length + K.salSin.length ? ` Registra ${K.entSin.length + K.salSin.length === 1 ? 'la partida' : `las ${K.entSin.length + K.salSin.length} partidas`} del banco que faltan para que los libros queden al día.` : ''}</span></p>`
+        : `<p><span class="pill pill--vencido">Quedan ${dinero(Math.abs(K.diferencia))} sin explicar</span> ${faltaApertura ? 'Son los saldos iniciales (ver arriba).' : 'Revisa: un movimiento que falta en el extracto, un saldo mal escrito o algo registrado dos veces.'}</p>`}
+        ${K.salSin.length + K.entSin.length ? `<button type="button" class="btn btn--suave" data-banco-tab="movimientos" data-filtro-ir="sin">Ver lo que falta registrar</button>` : ''} ${botonImprimir}</section>` + porFormaDePago([mes]);
+  } else {
+    const R = db.reglas();
+    cuerpo = `<section class="caja cu-caja"><h3>Reglas del banco</h3><p class="tenue">Cuando un movimiento dice ciertas palabras, Enlaza Cuentas lo clasifica solo al importar el extracto (después de cuadrar lo que tiene factura).</p>
+      ${R.length ? `<table class="cu-estado cu-reglas"><thead><tr><th>Si el movimiento dice</th><th>Cuando</th><th>Se clasifica como</th><th></th></tr></thead><tbody>${R.map(r => `<tr><td><b>«${esc(r.contiene)}»</b></td><td class="tenue">${r.sentido === 'entra' ? 'Entra dinero' : r.sentido === 'sale' ? 'Sale dinero' : 'Siempre'}</td><td>${esc(r.nombre || nombreCuenta(r.contra_cuenta))} <span class="mono tenue">${esc(r.contra_cuenta)}</span></td><td class="acciones"><button type="button" class="icono-btn" data-quitar-regla="${esc(r.id)}" aria-label="Quitar regla">${I.basura}</button></td></tr>`).join('')}</tbody></table>` : '<p class="tenue">Todavía no hay reglas.</p>'}
+      <form id="form-regla" class="cu-form-regla">${campo('Si el movimiento dice', '<input name="contiene" required minlength="2" maxlength="80" placeholder="Ej.: CARGO POR MANEJO">')}
+        ${campo('Cuando', '<select name="sentido"><option value="sale">Sale dinero</option><option value="entra">Entra dinero</option><option value="ambos">Siempre</option></select>')}
+        ${campo('Clasificar como', `<select name="contra_cuenta">${CLASES.map(c => `<option value="${c.contra}">${esc(c.nombre)}</option>`).join('')}${db.catalogo().filter(([c]) => !CLASES.some(k => k.contra === c)).map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select>`)}
+        <button class="btn btn--tinta">${I.mas} Agregar regla</button></form>
+      ${R.length ? `<button type="button" class="btn btn--suave" id="aplicar-reglas">${I.rayo} Aplicar a lo que está sin cuadrar</button>` : ''}</section>
+      <section class="caja cu-caja"><h3>Cómo deposita tu banco las tarjetas</h3>
+        <p class="tenue">Banco General deposita la venta completa de cada lote (de una sucursal, a los 2 días hábiles; la Clave al día siguiente) y cobra la comisión aparte, en otro movimiento. Así Enlaza Cuentas cuadra al centavo y nunca pone una comisión que no existe; lo que no cuadra exacto queda sin cuadrar para que lo revise tu contador.</p>
+        <label class="cu-check"><input type="checkbox" id="comision-en-deposito"${db.comisionEnDeposito() ? ' checked' : ''}> Mi banco deposita las tarjetas ya sin la comisión</label>
+        ${db.comisionEnDeposito() ? `<form id="form-comision" class="cu-comision">${campo('Comisión máxima (%)', `<input name="comision" type="number" step="0.1" min="0" max="20" value="${db.comisionMaxima()}">`)}<button class="btn btn--suave">Guardar</button></form>` : ''}</section>`;
+  }
+  return cabecera('Banco', 'El extracto de cada cuenta, cuadrado con tus ventas, gastos y pagos. Lo que no cuadra es lo que falta registrar.', bancoTab === 'conciliacion' ? botonImprimir : '')
+    + cerrado() + cuentasBar + `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${tabs}</div>${bancoTab !== 'reglas' ? periodoBar : ''}</div>` + cuerpo;
+};
+function dialogoSaldos() {
+  const e = db.extracto(cuentaSel, mes);
+  dialogo(`Saldos del extracto · ${nombreMes(mes)}`, `<p class="tenue">Cópialos del estado de cuenta de ${esc(cuentaActual().nombre)}. Con ellos, Enlaza Cuentas revisa que no falte ningún movimiento y hace la conciliación.</p>
+    ${campo('Saldo inicial', `<input name="saldo_inicial" type="number" step="0.01" value="${e.saldo_inicial ?? ''}">`)}${campo('Saldo final', `<input name="saldo_final" type="number" step="0.01" value="${e.saldo_final ?? ''}">`)}`, d => { db.guardarExtracto(cuentaSel, mes, d); render(); aviso('Saldos guardados'); }, 'Guardar');
+}
+function dialogoCuenta(c = null) {
+  dialogo(c ? `Editar ${c.nombre}` : 'Agregar cuenta bancaria', `${campo('Nombre', `<input name="nombre" required maxlength="80" value="${esc(c?.nombre ?? '')}" placeholder="Ej.: Ahorros BAC">`)}${campo('Banco', `<input name="banco" maxlength="80" value="${esc(c?.banco ?? '')}" placeholder="Ej.: Banco General">`)}
+    <div class="cu-dos">${campo('Últimos 4 números', `<input name="ultimos4" inputmode="numeric" maxlength="4" value="${esc(c?.ultimos4 ?? '')}">`)}${campo('Tipo', `<select name="tipo">${[['corriente', 'Corriente'], ['ahorros', 'Ahorros'], ['yappy', 'Yappy'], ['otra', 'Otra']].map(([v, t]) => `<option value="${v}"${v === (c?.tipo ?? 'corriente') ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}</div>
+    <p class="nota">Cada cuenta lleva su propia cuenta contable (${c ? esc(c.cuenta_contable) : 'la siguiente libre: 1102-02, 1102-03…'}). No pongas el número completo de la cuenta.</p>`, d => {
+    const r = db.guardarCuenta(d, c?.id ?? null); if (r.error) return r.error; fijar.cuentaSel(r.cuenta.cuenta_contable); render(); aviso(c ? 'Cuenta guardada' : `Cuenta agregada: ${r.cuenta.nombre}`);
+  }, c ? 'Guardar' : 'Agregar');
+}
+function dialogoDividir(mid) {
+  const m = db.banco().find(x => x.id === mid); if (!m) return;
+  const sale = m.monto < 0, total = Math.abs(m.monto);
+  const usados = new Set(db.banco().filter(x => x.id !== mid).flatMap(x => [...(x.cuadra_id ? [x.cuadra_id] : []), ...(x.partes ?? []).map(p => p.id).filter(Boolean)]));
+  const items = sale
+    ? [...db.porPagar().map(x => [`pagar:${x.gasto.id}`, `Pagar a ${x.gasto.proveedor} · factura del ${fechaCorta(x.gasto.fecha)}`, x.saldo]),
+       ...db.gastos().filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && !usados.has(g.id)).slice(-40).map(g => [`gasto:${g.id}`, `Gasto · ${g.proveedor || g.concepto} · ${fechaCorta(g.fecha)}`, g.monto])]
+    : [...db.porCobrar().map(x => [`cobrar:${x.venta.id}`, `Cobro a ${x.venta.cliente} · venta del ${fechaCorta(x.venta.fecha)}`, x.saldo]),
+       ...db.ventas().filter(v => v.forma !== 'efectivo' && v.forma !== 'credito' && !usados.has(v.id)).slice(-40).map(v => [`venta:${v.id}`, `Venta · ${v.sucursal || v.cliente || v.concepto} · ${fechaCorta(v.fecha)}`, v.monto])];
+  const opciones = `<option value="">Qué es…</option>${items.length ? `<optgroup label="${sale ? 'Facturas y gastos' : 'Ventas'}">${items.map(([v, t, mto]) => `<option value="${esc(v)}" data-monto="${mto}">${esc(t)} · ${dinero(mto)}</option>`).join('')}</optgroup>` : ''}${opcionesClasificar(m)}`;
+  const linea = () => `<div class="cu-linea cu-linea--div"><select name="que" aria-label="Qué es">${opciones}</select><input name="monto" type="number" step="0.01" min="0" placeholder="Monto" aria-label="Monto"><button type="button" class="icono-btn" data-quitar-linea aria-label="Quitar">${I.cerrar}</button></div>`;
+  const d = dialogo('Dividir el movimiento', `<p class="tenue"><b>${esc(m.descripcion)}</b> · ${fechaCorta(m.fecha)} · ${dinero(total)}. Reparte el monto: cada parte es una factura, un pago o una cuenta.</p>
+    <div class="cu-lineas-ed" id="partes">${linea()}${linea()}</div><button type="button" class="btn btn--mini btn--suave" id="mas-parte">${I.mas} Otra parte</button><p class="cu-sumas" id="suma-partes"></p>`, () => {
+    const partes = $$('.cu-linea--div', d).map(f => { const [tipo, id] = String($('[name=que]', f).value).split(':'); return tipo === 'cuenta' ? { tipo, contra: id, monto: +$('[name=monto]', f).value } : { tipo, id, monto: +$('[name=monto]', f).value }; }).filter(p => p.tipo && p.monto > 0);
+    const r = db.dividir(mid, partes); if (r.error) return r.error; render(); aviso('Movimiento dividido');
+  }, 'Dividir');
+  d.classList.add('dialogo--medio');
+  const suma = () => { const t = $$('.cu-linea--div [name=monto]', d).reduce((s, i) => s + (+i.value || 0), 0); const falta = Math.round((total - t) * 100) / 100; $('#suma-partes', d).innerHTML = `Partes: <b>${dinero(t)}</b> de ${dinero(total)} ${falta === 0 ? '<span class="pill pill--pagado">Cuadra</span>' : `· ${falta > 0 ? 'faltan' : 'sobran'} <b>${dinero(Math.abs(falta))}</b>`}`; };
+  d.addEventListener('input', suma); suma();
+  d.addEventListener('change', e => { const sel = e.target.closest('[name=que]'); if (!sel) return; const mto = sel.selectedOptions[0]?.dataset.monto, inp = $('[name=monto]', sel.parentElement); if (mto && !inp.value) { inp.value = mto; suma(); } });
+  $('#mas-parte', d).addEventListener('click', () => $('#partes', d).insertAdjacentHTML('beforeend', linea()));
+  d.addEventListener('click', e => { const b = e.target.closest('[data-quitar-linea]'); if (b && $$('.cu-linea--div', d).length > 2) { b.closest('.cu-linea').remove(); suma(); } });
+}
+/** Clasificar un movimiento y, si no hay regla para él, proponer una. */
+function clasificarMov(mid, contra) {
+  const m = db.banco().find(x => x.id === mid); if (!m || !db.clasificar(mid, contra)) return aviso('No se pudo (¿el mes está cerrado?).', true);
+  const palabras = palabrasClave(m.descripcion);
+  reglaPropuesta = contra !== 'traspaso' && palabras && !db.reglas().some(r => m.descripcion.toUpperCase().includes(r.contiene.toUpperCase())) ? { contiene: palabras, contra_cuenta: contra, sentido: m.monto < 0 ? 'sale' : 'entra', nombre: nombreCuenta(contra, m.monto) } : null;
+  render(); aviso(`Clasificado: ${nombreCuenta(contra, m.monto)}`);
+}
+
+
+/** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
+export function enlazarBanco(v) {
+  $('#liquidaciones')?.addEventListener('click', subirLiquidaciones);
+  $('#cuadrar-solos')?.addEventListener('click', () => { const n = db.cuadrarSolos(); render(); aviso(n ? `${plural(n, 'movimiento cuadró', 'movimientos cuadraron')}` : 'No hay más cuadres seguros. Elige a mano los que quedan.', !n); });
+  if (!v) return;
+  $('#nueva-cuenta')?.addEventListener('click', () => dialogoCuenta());
+  $('#editar-cuenta')?.addEventListener('click', () => { const c = cuentaActual(); dialogoCuenta(c?.id ? c : null); });
+  $('#aplicar-sugerencias')?.addEventListener('click', revisarSugerencias);
+  $('#ordenar-ia')?.addEventListener('click', ordenarBanco);
+  $('#mas-banco')?.addEventListener('click', () => { S.limiteBanco(limiteBanco + (100)); render(); });
+  $('#todo-banco')?.addEventListener('click', () => { fijar.limiteBanco(Infinity); render(); });
+  $('#reglas-ia')?.addEventListener('click', crearReglasIA);
+  $('#comision-en-deposito')?.addEventListener('change', e => { db.ponerComisionEnDeposito(e.target.checked); render(); aviso(e.target.checked ? 'Listo: las sugerencias separan la comisión del depósito' : 'Listo: cuadre al centavo, la comisión va aparte'); });
+  $('#form-comision')?.addEventListener('submit', e => { e.preventDefault(); const v = db.ponerComisionMaxima(new FormData(e.target).get('comision')); render(); aviso(`Comisión máxima: ${v} %`); });
+  $('#buscar-banco')?.addEventListener('input', e => { buscarBanco = e.target.value; clearTimeout(tBuscar); tBuscar = setTimeout(() => { render(); const i = $('#buscar-banco'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
+  $('#descuadrar-varios')?.addEventListener('click', () => { for (const id of seleccion) db.cuadrar(id, null); seleccion.clear(); render(); });
+  $('#soltar-seleccion')?.addEventListener('click', () => { seleccion.clear(); render(); });
+  $('#crear-regla-prop')?.addEventListener('click', () => { const r = db.guardarRegla(reglaPropuesta); reglaPropuesta = null; const n = r.error ? 0 : db.aplicarReglas(); render(); aviso(r.error || `Regla creada${n ? ` · clasificó ${plural(n, 'movimiento más', 'movimientos más')}` : ''}`, !!r.error); });
+  $('#no-regla')?.addEventListener('click', () => { reglaPropuesta = null; render(); });
+  $('#form-regla')?.addEventListener('submit', e => { e.preventDefault(); const r = db.guardarRegla(Object.fromEntries(new FormData(e.target))); if (r.error) return aviso(r.error, true); render(); aviso('Regla agregada'); });
+  $('#aplicar-reglas')?.addEventListener('click', () => { const n = db.aplicarReglas(); render(); aviso(n ? `${plural(n, 'movimiento clasificado', 'movimientos clasificados')} por las reglas` : 'Ninguna regla aplica a lo que está sin cuadrar.', !n); });
+  v.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.aplicarSug) { const r = db.aplicarSugerencia(d.aplicarSug); render(); return aviso(r.error || HECHO_SUG[r.grupo] || 'Listo: cuadrado', !!r.error); }
+    if (d.aperturaBanco) return dialogoApertura({ mes: d.aperturaBanco, bancos: { [cuentaSel]: Number(d.aperturaMonto) } });
+    if (d.bancoTab) { fijar.bancoTab(d.bancoTab); if (d.filtroIr) filtroBanco = d.filtroIr; return render(); }
+    if (d.cuentaSel) { fijar.cuentaSel(d.cuentaSel); seleccion.clear(); return render(); }
+    if (d.filtroBanco) { filtroBanco = d.filtroBanco; fijar.limiteBanco(100); return render(); }
+    if (d.tipoBanco !== undefined) { tipoBanco = d.tipoBanco; fijar.limiteBanco(100); return render(); }
+    if (d.periodoBanco) { fijar.periodoBanco(d.periodoBanco); fijar.limiteBanco(100); seleccion.clear(); return render(); }
+    if (d.saldos !== undefined) return dialogoSaldos();
+    if (d.quitarRegla) { db.quitarRegla(d.quitarRegla); render(); return aviso('Regla quitada'); }
+    if (d.borrarMov) return dialogo('Quitar el movimiento', '<p>Se quita del extracto cargado. No cambia nada en tu banco.</p>', () => { db.borrarMovimiento(d.borrarMov); render(); }, 'Quitar');
+    if (d.gastoMov) { const g = db.gastoDesdeMovimiento(d.gastoMov); render(); return g && aviso(`Registrado como gasto (${g.categoria}). Puedes editarlo en Gastos.`); }
+    if (d.ventaMov) { const x = db.ventaDesdeMovimiento(d.ventaMov); render(); return x && aviso('Registrado como venta. Puedes editarla en Ventas.'); }
+    if (d.clasificarMov) { const ok = db.clasificar(d.clasificarMov, d.contra); render(); return aviso(ok ? `Listo: ${nombreCuenta(d.contra)}.` : 'No se pudo (¿el mes está cerrado?).', !ok); }
+    if (d.irPlanilla) { fijar.mes(d.irPlanilla); location.hash = '#/planilla'; return; }
+  });
+  v.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'clasificar-varios' && t.value) { const [, contra] = t.value.split(':'); let n = 0; for (const id of seleccion) if (db.clasificar(id, contra)) n++; seleccion.clear(); render(); return aviso(`${plural(n, 'movimiento clasificado', 'movimientos clasificados')}: ${nombreCuenta(contra)}`); }
+    if (t.dataset.sel) { if (t.checked) seleccion.add(t.dataset.sel); else seleccion.delete(t.dataset.sel); return render(); }
+    if (t.id === 'sel-todos') { $$('[data-sel]').forEach(c => t.checked ? seleccion.add(c.dataset.sel) : seleccion.delete(c.dataset.sel)); return render(); }
+    if (t.dataset.cuadrar !== undefined) {
+      const mid = t.dataset.cuadrar, v = t.value;
+      if (v === 'dividir') { render(); return dialogoDividir(mid); }
+      if (v.startsWith('cuenta:')) return clasificarMov(mid, v.slice(7));
+      if (v === 'varios' || v === 'otro') return;
+      const [tipo, rid] = v ? v.split(':') : [null, null]; db.cuadrar(mid, tipo, rid); render(); }
+  });
+}
