@@ -125,13 +125,14 @@ const HECHO_SUG = { comision: 'Listo: registrado como comisión del banco', efec
 /** Lo que hará una sugerencia, en una frase, para la ayuda al pasar el mouse. */
 function queHaraSug(sg) { return `${db.GRUPOS_SUGERENCIA[sg.grupo]?.que ?? 'Cuadra el movimiento.'} Si te equivocas, lo deshaces eligiendo «Sin cuadrar».`; }
 function revisarSugerencias() {
-  const grupos = db.sugerenciasPorGrupo(db.movimientosDe(cuentaSel).filter(m => m.fecha.startsWith(mes)));
-  if (!grupos.length) return aviso('No hay sugerencias este mes.');
+  const anio = mes.slice(0, 4), enPeriodo = f => periodoBanco === 'mes' ? f.startsWith(mes) : periodoBanco === 'anio' ? f.startsWith(anio) : true;
+  const grupos = db.sugerenciasPorGrupo(db.movimientosDe(cuentaSel).filter(m => enPeriodo(m.fecha)));
+  if (!grupos.length) return aviso(periodoBanco === 'mes' ? 'No hay sugerencias este mes.' : 'No hay sugerencias en este periodo.');
   const gastos = db.catalogo().filter(([, , t]) => t === 'gasto');
   const d = document.createElement('dialog'); d.className = 'dialogo dialogo--ancho cu-rs';
   d.setAttribute('aria-labelledby', 'rs-titulo');
   const ejemplo = ({ m, s }) => `<li><span class="tenue">${fechaCorta(m.fecha)}</span><span>${esc(m.descripcion)}</span><b class="${m.monto < 0 ? 'rojo' : ''}">${dinero(m.monto)}</b><small>${esc(s.texto)}</small></li>`;
-  d.innerHTML = `<form method="dialog"><header><h3 id="rs-titulo">Revisar sugerencias de ${mesSolo(mes)}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
+  d.innerHTML = `<form method="dialog"><header><h3 id="rs-titulo">Revisar sugerencias de ${periodoBanco === 'mes' ? mesSolo(mes) : periodoBanco === 'anio' ? mes.slice(0, 4) : 'todo'}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="dialogo__campos"><p class="tenue">Esto es lo que Enlaza Cuentas propone hacer con lo que está sin cuadrar. Quita lo que no quieras y elige la cuenta donde va cada cosa.</p>
     ${grupos.map(g => `<section class="cu-rs__grupo"><label class="cu-rs__cab"><input type="checkbox" name="g-${g.grupo}" checked><span><b>${esc(g.titulo)}</b><small>${plural(g.movimientos.length, 'movimiento', 'movimientos')} · ${dinero(g.total)}</small></span></label>
       <p class="cu-rs__que">${esc(g.que)}</p>
@@ -432,7 +433,7 @@ V.gastos = () => {
       ${R.gastos.length ? `<tfoot><tr><td colspan="4">Total del mes</td><td class="num">${dinero(R.itbmsPagado)}</td><td class="num"><b>${dinero(R.salio)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
 // ------------------------------------------------------------------ banco: movimientos, conciliación y reglas
-let bancoTab = 'movimientos', cuentaSel = '1102', filtroBanco = 'todos', buscarBanco = '', reglaPropuesta = null, tipoBanco = '', ordenando = '';
+let bancoTab = 'movimientos', cuentaSel = '1102', filtroBanco = 'todos', buscarBanco = '', reglaPropuesta = null, tipoBanco = '', ordenando = '', periodoBanco = 'mes', limiteBanco = 100;
 const seleccion = new Set();
 const cuentaActual = () => { const L = db.cuentasBancarias(); return L.find(c => c.cuenta_contable === cuentaSel) ?? L[0]; };
 const nombreCuenta = (c, monto = null) => c === 'traspaso' ? 'Traspaso recibido (ya contado en la otra cuenta)'
@@ -464,7 +465,24 @@ function filaMovimiento(m, saldo) {
 }
 V.banco = () => {
   const L = db.cuentasBancarias(), cta = cuentaActual(); cuentaSel = cta.cuenta_contable;
-  const todos = db.movimientosDe(cuentaSel).filter(m => m.fecha.startsWith(mes)), S = saldosDelMes(todos, db.extracto(cuentaSel, mes)), corrido = saldoCorrido(todos, S.inicial);
+  // el periodo: el mes que se mira, su año entero o todo lo que hay
+  const anio = mes.slice(0, 4), enPeriodo = f => periodoBanco === 'mes' ? f.startsWith(mes) : periodoBanco === 'anio' ? f.startsWith(anio) : true;
+  const todos = db.movimientosDe(cuentaSel).filter(m => enPeriodo(m.fecha));
+  const mesesP = periodoBanco === 'mes' ? [mes] : [...new Set(todos.map(m => m.fecha.slice(0, 7)))].sort();
+  const extP = periodoBanco === 'mes' ? db.extracto(cuentaSel, mes) : { saldo_inicial: mesesP.length ? db.extracto(cuentaSel, mesesP[0]).saldo_inicial ?? null : null, saldo_final: mesesP.length ? db.extracto(cuentaSel, mesesP.at(-1)).saldo_final ?? null : null };
+  const S = saldosDelMes(todos, extP), corrido = saldoCorrido(todos, S.inicial);
+  const nombreP = periodoBanco === 'mes' ? mesSolo(mes) : periodoBanco === 'anio' ? anio : 'todo';
+  const periodoBar = `<div class="seg cu-periodo-banco" role="group" aria-label="Periodo">${[['mes', nombreMes(mes)], ['anio', `Año ${anio}`], ['todo', 'Todo']].map(([id, t]) => `<button type="button" data-periodo-banco="${id}" aria-pressed="${periodoBanco === id}">${esc(t)}</button>`).join('')}</div>`;
+  // en año o todo: un renglón por mes, para ver dónde falta y entrar a ese mes
+  const porMes = periodoBanco === 'mes' ? '' : (() => {
+    const filas = mesesP.map(m => { const L = todos.filter(x => x.fecha.startsWith(m)), e = db.extracto(cuentaSel, m);
+      const ent = L.filter(x => x.monto > 0).reduce((a, x) => a + x.monto, 0), sal = L.filter(x => x.monto < 0).reduce((a, x) => a - x.monto, 0);
+      const sin = L.filter(x => !x.cuadra_tipo || (x.cuadra_tipo === 'otro' && !x.contra_cuenta)).length;
+      return `<tr><td><button type="button" class="enlace-btn" data-ir-mes="${m}">${esc(nombreMes(m))}</button></td><td class="num">${L.length}</td><td class="num verde">+${dinero(ent)}</td><td class="num">−${dinero(sal)}</td>
+        <td class="num">${e.saldo_final !== null && e.saldo_final !== undefined ? dinero(e.saldo_final) : '<span class="tenue">—</span>'}</td><td class="num">${sin ? `<span class="pill pill--aviso">${sin}</span>` : `<span class="pill pill--pagado">${I.check}</span>`}</td></tr>`; }).join('');
+    return `<details class="caja cu-caja cu-por-mes" open><summary><b>Mes por mes</b> <span class="tenue">· toca un mes para verlo solo</span></summary>
+      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Movimientos</th><th class="num">Entró</th><th class="num">Salió</th><th class="num">Saldo final</th><th class="num">Sin cuadrar</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+  })();
   const sinCuadrar = todos.filter(m => !m.cuadra_tipo || (m.cuadra_tipo === 'otro' && !m.contra_cuenta)).length;
   const cuentasBar = `<div class="cu-cuentas">${L.map(c => `<button type="button" class="cu-cta${c.cuenta_contable === cuentaSel ? ' activo' : ''}" data-cuenta-sel="${c.cuenta_contable}"><b>${esc(c.nombre)}</b><small>${esc([c.banco, c.ultimos4 && `··${c.ultimos4}`].filter(Boolean).join(' ')) || C.cuenta(c.cuenta_contable).codigo}</small></button>`).join('')}
     <button type="button" class="cu-cta cu-cta--mas" id="nueva-cuenta">${I.mas}<b>Agregar cuenta</b></button></div>`;
@@ -489,13 +507,23 @@ V.banco = () => {
     const filtros = [['todos', 'Todos'], ['sin', `Sin cuadrar${sinCuadrar ? ` (${sinCuadrar})` : ''}`], ['entra', 'Entradas'], ['sale', 'Salidas']].map(([id, t]) => `<button type="button" data-filtro-banco="${id}" aria-pressed="${filtroBanco === id}">${t}</button>`).join('');
     const masiva = seleccion.size ? `<div class="cu-masiva"><b>${plural(seleccion.size, 'movimiento elegido', 'movimientos elegidos')}</b><select id="clasificar-varios" aria-label="Clasificar los elegidos"><option value="">Clasificar como…</option>${opcionesClasificar({ monto: todos.find(m => seleccion.has(m.id))?.monto ?? -1 })}</select><button type="button" class="btn btn--mini btn--suave" id="descuadrar-varios">Dejar sin cuadrar</button><button type="button" class="btn btn--mini btn--suave" id="soltar-seleccion">Cancelar</button></div>` : '';
     const propuesta = reglaPropuesta ? `<div class="cu-propuesta">${I.rayo}<span>¿Siempre que un movimiento diga <b>«${esc(reglaPropuesta.contiene)}»</b>, clasificarlo como <b>${esc(reglaPropuesta.nombre)}</b>?</span><button type="button" class="btn btn--mini btn--tinta" id="crear-regla-prop">Crear regla</button><button type="button" class="btn btn--mini btn--suave" id="no-regla">No</button></div>` : '';
-    const conSug = todos.filter(m => !m.cuadra_tipo && db.sugerencia(m)).length;
-    cuerpo = saldos + (db.mesCerrado(mes) ? '' : zona('banco')) + `
-      <div class="cu-acc cu-acc--banco"><button type="button" class="btn btn--suave" id="cuadrar-solos"${sinCuadrar ? '' : ' disabled'}>${I.check} Cuadrar solos</button>${conSug ? `<button type="button" class="btn btn--tinta" id="aplicar-sugerencias" title="Abre una ventana para ver qué hará cada sugerencia antes de aplicarla">${I.rayo} Revisar ${plural(conSug, 'sugerencia', 'sugerencias')}</button>` : ''}<div class="seg cu-periodo" role="group" aria-label="Ver">${filtros}</div>
-        <input type="search" id="buscar-banco" placeholder="Buscar en el extracto" value="${esc(buscarBanco)}" aria-label="Buscar movimiento"><span class="tenue">${sinCuadrar ? `${sinCuadrar} sin cuadrar de ${todos.length}` : todos.length ? 'Todo cuadra.' : ''}</span></div>
+    // en un mes se cuentan; en año o todo (miles de movimientos) se calculan al abrir la ventana
+    const conSug = periodoBanco === 'mes' ? todos.filter(m => !m.cuadra_tipo && db.sugerencia(m)).length : todos.some(m => !m.cuadra_tipo) ? -1 : 0;
+    cuerpo = saldos + porMes + (db.mesCerrado(mes) ? '' : zona('banco')) + `
+      <div class="cu-acc cu-acc--banco"><button type="button" class="btn btn--suave" id="cuadrar-solos"${sinCuadrar ? '' : ' disabled'}>${I.check} Cuadrar solos</button>${conSug ? `<button type="button" class="btn btn--tinta" id="aplicar-sugerencias" title="Abre una ventana para ver qué hará cada sugerencia antes de aplicarla">${I.rayo} Revisar ${conSug > 0 ? plural(conSug, 'sugerencia', 'sugerencias') : 'sugerencias'}</button>` : ''}<div class="seg cu-periodo" role="group" aria-label="Ver">${filtros}</div>
+        <input type="search" id="buscar-banco" placeholder="Buscar en el extracto" value="${esc(buscarBanco)}" aria-label="Buscar movimiento"><span class="tenue">${sinCuadrar ? `${sinCuadrar} sin cuadrar de ${todos.length}${periodoBanco === 'mes' ? '' : ` en ${nombreP}`}` : todos.length ? 'Todo cuadra.' : ''}</span></div>
       ${tiposBar}${propuesta}${masiva}
       <div class="caja caja--tabla"><table class="tabla cu-tabla cu-banco"><thead><tr><th class="cu-chk"><input type="checkbox" id="sel-todos" aria-label="Elegir todos"${lista.length && lista.every(m => seleccion.has(m.id)) ? ' checked' : ''}></th><th>Fecha</th><th>Movimiento</th><th class="num">Monto</th>${corrido.size ? '<th class="num">Saldo</th>' : ''}<th>Cuadra con</th><th></th></tr></thead>
-        <tbody>${[...lista].reverse().map(m => filaMovimiento(m, corrido.size ? corrido.get(m.id) : undefined)).join('') || `<tr><td colspan="7" class="vacio">${todos.length ? 'Nada con ese filtro.' : `No hay movimientos de ${esc(cta.nombre)} este mes. Sube el extracto.`}</td></tr>`}</tbody></table></div>`;
+        <tbody>${[...lista].reverse().slice(0, limiteBanco).map(m => filaMovimiento(m, corrido.size ? corrido.get(m.id) : undefined)).join('') || `<tr><td colspan="7" class="vacio">${todos.length ? 'Nada con ese filtro.' : `No hay movimientos de ${esc(cta.nombre)} ${periodoBanco === 'mes' ? 'este mes' : 'en este periodo'}. Sube el extracto.`}</td></tr>`}</tbody></table></div>
+      ${lista.length > limiteBanco ? `<div class="cu-mas-banco"><span class="tenue">Viendo ${limiteBanco} de ${lista.length}, los más recientes primero.</span><button type="button" class="btn btn--suave" id="mas-banco">Ver ${Math.min(100, lista.length - limiteBanco)} más</button>${lista.length - limiteBanco > 100 ? `<button type="button" class="btn btn--suave" id="todo-banco">Ver todos (${lista.length})</button>` : ''}</div>` : ''}`;
+  } else if (bancoTab === 'conciliacion' && periodoBanco !== 'mes') {
+    const filas = mesesP.map(m => { const K = db.conciliacionDe(cuentaSel, m);
+      const estado = K.diferencia === null ? '<span class="tenue">Falta el saldo del extracto</span>' : K.cuadra ? `<span class="pill pill--pagado">${I.check} Cuadra</span>` : `<span class="pill pill--vencido">Diferencia ${dinero(Math.abs(K.diferencia))}</span>`;
+      const pend = K.entSin.length + K.salSin.length;
+      return `<tr><td><button type="button" class="enlace-btn" data-ir-mes="${m}" data-ir-conc="1">${esc(nombreMes(m))}</button></td><td class="num">${K.saldoBanco === null ? '—' : dinero(K.saldoBanco)}</td><td class="num">${dinero(K.saldoLibros)}</td><td class="num">${pend ? `${pend} · ${dinero(K.entSin.concat(K.salSin).reduce((a, x) => a + x.monto, 0))}` : '—'}</td><td>${estado}</td></tr>`; }).join('');
+    cuerpo = impreso(`Conciliación bancaria · ${cta.nombre} · ${nombreP}`) + `<section class="caja cu-caja"><h3>Conciliación mes por mes · ${esc(nombreP === 'todo' ? 'todo' : `año ${nombreP}`)}</h3>
+      <p class="tenue">Cada mes, el saldo del banco contra el de tus libros. Toca un mes para ver su conciliación completa.</p>
+      <div class="cu-tabla-scroll"><table class="cu-estado"><thead><tr><th>Mes</th><th class="num">Saldo del banco</th><th class="num">Saldo en libros</th><th class="num">Sin registrar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="tenue">No hay movimientos en este periodo.</td></tr>'}</tbody></table></div></section>`;
   } else if (bancoTab === 'conciliacion') {
     const K = db.conciliacionDe(cuentaSel, mes);
     const lista = (l, vacio) => l.length ? `<ul class="cu-conc__lista">${l.map(x => `<li><span>${fechaCorta(x.fecha)} · ${esc(x.texto)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>` : `<p class="tenue cu-conc__vacio">${vacio}</p>`;
@@ -527,7 +555,7 @@ V.banco = () => {
         <form id="form-comision" class="cu-comision">${campo('Comisión máxima (%)', `<input name="comision" type="number" step="0.1" min="0" max="20" value="${db.comisionMaxima()}">`)}<button class="btn btn--suave">Guardar</button></form></section>`;
   }
   return cabecera('Banco', 'El extracto de cada cuenta, cuadrado con tus ventas, gastos y pagos. Lo que no cuadra es lo que falta registrar.', bancoTab === 'conciliacion' ? botonImprimir : '')
-    + cerrado() + cuentasBar + `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${tabs}</div></div>` + cuerpo;
+    + cerrado() + cuentasBar + `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${tabs}</div>${bancoTab !== 'reglas' ? periodoBar : ''}</div>` + cuerpo;
 };
 function dialogoSaldos() {
   const e = db.extracto(cuentaSel, mes);
@@ -1816,6 +1844,8 @@ function enlazar() {
   $('#nueva-cuenta')?.addEventListener('click', () => dialogoCuenta());
   $('#aplicar-sugerencias')?.addEventListener('click', revisarSugerencias);
   $('#ordenar-ia')?.addEventListener('click', ordenarBanco);
+  $('#mas-banco')?.addEventListener('click', () => { limiteBanco += 100; render(); });
+  $('#todo-banco')?.addEventListener('click', () => { limiteBanco = Infinity; render(); });
   $('#reglas-ia')?.addEventListener('click', crearReglasIA);
   $('#form-comision')?.addEventListener('submit', e => { e.preventDefault(); const v = db.ponerComisionMaxima(new FormData(e.target).get('comision')); render(); aviso(`Comisión máxima: ${v} %`); });
   $('#nuevo-activo')?.addEventListener('click', dialogoActivo);
@@ -1929,8 +1959,10 @@ function enlazar() {
     if (d.cobrar) return dialogoCobro(d.cobrar);
     if (d.bancoTab) { bancoTab = d.bancoTab; if (d.filtroIr) filtroBanco = d.filtroIr; return render(); }
     if (d.cuentaSel) { cuentaSel = d.cuentaSel; seleccion.clear(); return render(); }
-    if (d.filtroBanco) { filtroBanco = d.filtroBanco; return render(); }
-    if (d.tipoBanco !== undefined) { tipoBanco = d.tipoBanco; return render(); }
+    if (d.filtroBanco) { filtroBanco = d.filtroBanco; limiteBanco = 100; return render(); }
+    if (d.tipoBanco !== undefined) { tipoBanco = d.tipoBanco; limiteBanco = 100; return render(); }
+    if (d.periodoBanco) { periodoBanco = d.periodoBanco; limiteBanco = 100; seleccion.clear(); return render(); }
+    if (d.irMes) { mes = d.irMes; periodoBanco = 'mes'; limiteBanco = 100; if (d.irConc) bancoTab = 'conciliacion'; render(); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
     if (d.saldos !== undefined) return dialogoSaldos();
     if (d.quitarRegla) { db.quitarRegla(d.quitarRegla); render(); return aviso('Regla quitada'); }
     if (d.pagar) return dialogoPago(d.pagar);

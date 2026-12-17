@@ -916,3 +916,12 @@ html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-lo
 .cu-tipo--socio, .cu-tipo--prestamo, .cu-tipo--traspaso { background: rgba(139, 92, 246, .12); color: #6d28d9; }
 .cu-reglas-ia li { grid-template-columns: 1fr; }
 .cu-reglas-ia small { grid-column: 1; }
+
+/* banco por periodo: mes, año o todo */
+.cu-periodo-banco button { white-space: nowrap; }
+.cu-tabla-scroll { overflow-x: auto; }
+.cu-por-mes { margin-bottom: 14px; }
+.cu-por-mes summary { cursor: pointer; list-style: revert; margin-bottom: 8px; }
+.cu-por-mes table { width: 100%; }
+.cu-por-mes .enlace-btn, .cu-caja .cu-estado .enlace-btn { font-weight: 600; }
+.cu-mas-banco { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 12px 0 4px; }
