@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=3';
-import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia } from '../banco.js?v=11';
-import { cobraItbms } from './ajustes.js?v=5';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=5';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=5';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5';
-import { aplicarReglas } from './conciliacion.js?v=5';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=5';
-import { facturaDe, notas } from './notas.js?v=5';
-import { cobro } from './plan.js?v=5';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=5';
+import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=4';
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias } from '../banco.js?v=12';
+import { cobraItbms } from './ajustes.js?v=6';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=6';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=6';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6';
+import { aplicarReglas } from './conciliacion.js?v=6';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=6';
+import { facturaDe, notas } from './notas.js?v=6';
+import { cobro } from './plan.js?v=6';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=6';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -138,6 +138,8 @@ export function cuadrarSolos() {
   }
   n += cuadrarPlataformas().cuadradas;
   n += tarjetasPorDia();
+  n += yappyPorDia();
+  n += efectivoDepositado();
   return n + aplicarReglas();   // lo que queda, por las reglas del negocio
 }
 /** Lo que quedó de tarjetas: crédito + Clave de cada sucursal y día contra sus depósitos T/C y POS juntos, al centavo. */
@@ -194,6 +196,43 @@ export function cuadrarPlataformas() {
     const tomadas = new Set(r.partes.filter(p => p.tipo === 'venta').map(p => p.id)); vs = vs.filter(v => !tomadas.has(v.id));
   }
   return { cuadradas, semanas };
+}
+/** Ventas ya cuadradas con el banco (enteras o en pedazos, y el efectivo ya depositado). */
+function ventasUsadas() {
+  const u = new Set();
+  for (const m of banco()) { if (m.cuadra_tipo === 'venta' && m.cuadra_id) u.add(m.cuadra_id); for (const p of m.partes ?? []) { if (p.tipo === 'venta' && p.id) u.add(p.id); if (p.venta) u.add(p.venta); } }
+  return u;
+}
+/** Yappy: cada depósito junta las ventas Yappy de todas las sucursales del día hábil anterior; por día (o días seguidos), al centavo. */
+function yappyPorDia() {
+  const usadas = ventasUsadas(), deps = [], porId = new Map();
+  for (const m of banco()) {
+    if (m.cuadra_tipo || !(m.monto > 0) || mesCerrado(m.fecha) || canalDelMovimiento(m.descripcion) !== 'yappy') continue;
+    deps.push({ id: m.id, monto: m.monto, suc: '*', dia: diaDeVenta(m.fecha, 'yappy'), sub: 'yappy' }); porId.set(m.id, m);
+  }
+  const vs = ventas().filter(v => !usadas.has(v.id) && v.forma === 'yappy' && !v.anulado_el && v.monto > 0).map(v => ({ id: v.id, monto: v.monto, suc: '*', dia: v.fecha, sub: 'yappy' }));
+  let n = 0;
+  for (const { dep, partes } of gruposPorDia(deps, vs, { maxDias: 3 })) {
+    const m = porId.get(dep.id);
+    if (partes.length === 1 && vs.find(v => v.id === partes[0].id)?.monto === m.monto) cuadrar(m.id, 'venta', partes[0].id); else ponerPartes(m, partes);
+    n++;
+  }
+  return n;
+}
+/** Efectivo: el depósito pasa de Caja al banco lo vendido en días seguidos de una sucursal (cada parte dice de qué venta es). */
+function efectivoDepositado() {
+  const usadas = ventasUsadas(), deps = [], porId = new Map();
+  for (const m of banco()) {
+    if (m.cuadra_tipo || !(m.monto > 0) || mesCerrado(m.fecha) || canalDelMovimiento(m.descripcion) !== 'efectivo') continue;
+    deps.push({ id: m.id, monto: m.monto, fecha: m.fecha }); porId.set(m.id, m);
+  }
+  const vs = ventas().filter(v => !usadas.has(v.id) && v.forma === 'efectivo' && !v.anulado_el && v.monto > 0).map(v => ({ id: v.id, monto: v.monto, suc: v.sucursal || '', fecha: v.fecha }));
+  let n = 0;
+  for (const { dep, ventas: vv } of efectivoPorDias(deps, vs)) {
+    ponerPartes(porId.get(dep.id), vv.map(v => ({ tipo: 'cuenta', contra: '1101', monto: v.monto, venta: v.id, fecha: v.fecha, sucursal: v.suc })));
+    n++;
+  }
+  return n;
 }
 /** Un depósito formado por varias ventas (o pedazos de ventas), sin pasar por la ventana de «Dividir». */
 function ponerPartes(m, partes) {

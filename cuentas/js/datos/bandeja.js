@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { decidir, textoAviso } from '../destino.js?v=5';
 import { candidatoBanco, revisar } from '../revision.js?v=2';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=5';
-import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=5';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5';
-import { cuentasBancarias } from './conciliacion.js?v=5';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=5';
-import { notas, registrarNota } from './notas.js?v=5';
-import { porPagar } from './proveedores.js?v=5';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=6';
+import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=6';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6';
+import { cuentasBancarias } from './conciliacion.js?v=6';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=6';
+import { notas, registrarNota } from './notas.js?v=6';
+import { porPagar } from './proveedores.js?v=6';
 // ------------------------------------------------------------------ bandeja automática de facturas
 // Lo que llega (por correo o subido) se revisa contra lo que ya hay: lo claro se registra solo; lo dudoso queda aquí.
 export const bandeja = () => D?.bandeja ?? [];

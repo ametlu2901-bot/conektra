@@ -2,20 +2,20 @@
 import { asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=10';
 import { ajustesInventario } from '../inventario.js?v=1';
 import { asientoPlanilla } from '../planilla.js?v=3';
-import { cobraItbms, mes } from './ajustes.js?v=5';
-import { banco, cuadrar } from './banco.js?v=5';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=5';
-import { ITBMS, anotar, marcarAnulado } from './catalogo.js?v=5';
-import { ejercicios, recurrentes } from './cierre.js?v=5';
-import { cobranzas } from './clientes.js?v=5';
-import { cuadradosConBanco, cuentaContableDe, cuentasBancarias } from './conciliacion.js?v=5';
-import { activos, compras43, itbms430 } from './impuestos.js?v=5';
-import { cuentaDeCategoria } from './inicio.js?v=5';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=5';
-import { cierres, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=5';
-import { facturaDe, notas } from './notas.js?v=5';
-import { planillas } from './planilla.js?v=5';
-import { fijos, pagos } from './proveedores.js?v=5';
+import { cobraItbms, mes } from './ajustes.js?v=6';
+import { banco, cuadrar } from './banco.js?v=6';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=6';
+import { ITBMS, anotar, marcarAnulado } from './catalogo.js?v=6';
+import { ejercicios, recurrentes } from './cierre.js?v=6';
+import { cobranzas } from './clientes.js?v=6';
+import { cuadradosConBanco, cuentaContableDe, cuentasBancarias } from './conciliacion.js?v=6';
+import { activos, compras43, itbms430 } from './impuestos.js?v=6';
+import { cuentaDeCategoria } from './inicio.js?v=6';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=6';
+import { cierres, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=6';
+import { facturaDe, notas } from './notas.js?v=6';
+import { planillas } from './planilla.js?v=6';
+import { fijos, pagos } from './proveedores.js?v=6';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */

@@ -2,14 +2,14 @@
 import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=3';
 import { tasaDe } from '../impuestos.js?v=3';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=4';
-import { banco, cuadrar } from './banco.js?v=5';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=5';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=5';
-import { cobranzas } from './clientes.js?v=5';
-import { activos } from './impuestos.js?v=5';
-import { categorias } from './inicio.js?v=5';
-import { notas } from './notas.js?v=5';
-import { detalleProveedor, pagos } from './proveedores.js?v=5';
+import { banco, cuadrar } from './banco.js?v=6';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=6';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=6';
+import { cobranzas } from './clientes.js?v=6';
+import { activos } from './impuestos.js?v=6';
+import { categorias } from './inicio.js?v=6';
+import { notas } from './notas.js?v=6';
+import { detalleProveedor, pagos } from './proveedores.js?v=6';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
