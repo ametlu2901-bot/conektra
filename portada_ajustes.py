@@ -366,9 +366,11 @@ b.addEventListener('click',function(){
 });}
 document.querySelectorAll('[data-real]').forEach(function(a){a.addEventListener('click',function(e){
   if(poco||e.metaKey||e.ctrlKey)return;e.preventDefault();a.classList.add('abriendo');
-  var s=a.querySelector('span');if(s)s.textContent='Abriendo la app…';
+  var s=a.querySelector('span');if(s){if(!s.dataset.texto)s.dataset.texto=s.textContent;s.textContent='Abriendo la app…'}
   setTimeout(function(){location.href=a.href},450);
 });});
+// al volver con «atrás», el navegador muestra la página como quedó: el botón vuelve a su texto
+addEventListener('pageshow',function(){document.querySelectorAll('[data-real].abriendo').forEach(function(a){a.classList.remove('abriendo');var s=a.querySelector('span');if(s&&s.dataset.texto)s.textContent=s.dataset.texto})});
 })()</script>
 </body>"""
 
