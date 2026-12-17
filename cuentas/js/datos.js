@@ -223,13 +223,16 @@ export async function salir() {
 }
 
 // ------------------------------------------------------------------ carga
+/** Trae una tabla entera de a 1.000 filas: la primera página sola y, si hay más, de a 10 páginas a la vez (en orden). */
 async function traerTodo(consulta) {
-  const filas = [];
-  for (;;) {
-    const { data, error } = await consulta(filas.length, filas.length + 999);
-    if (error) return { error };
-    filas.push(...data);
-    if (data.length < 1000) return { data: filas };
+  const primera = await consulta(0, 999);
+  if (primera.error) return { error: primera.error };
+  const filas = [...primera.data];
+  if (primera.data.length < 1000) return { data: filas };
+  for (let desde = 1000; ; desde += 10000) {
+    const lotes = await Promise.all(Array.from({ length: 10 }, (_, k) => consulta(desde + k * 1000, desde + k * 1000 + 999)));
+    for (const r of lotes) { if (r.error) return { error: r.error }; filas.push(...r.data); }
+    if (lotes.some(r => r.data.length < 1000)) return { data: filas };
   }
 }
 const ELEGIDO = 'enlaza-cuadre-negocio';
