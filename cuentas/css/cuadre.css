@@ -322,6 +322,7 @@
 .cu-cta small { color: var(--gris); font-size: .78rem; }
 .cu-cta.activo { border-color: var(--esmeralda); box-shadow: 0 0 0 2px rgba(31, 143, 99, .15); }
 .cu-cta--mas { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--esmeralda); border-style: dashed; } .cu-cta--mas svg { width: 16px; }
+.cu-cta--editar { border-style: solid; color: var(--tinta); }
 .cu-saldos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 1.6fr; gap: 10px; align-items: stretch; margin-bottom: 14px; }
 .cu-saldos > div { padding: 12px 14px; border-radius: 14px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea); }
 .cu-saldos small { display: block; font-size: .78rem; color: var(--gris); } .cu-saldos b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }

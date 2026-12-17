@@ -510,6 +510,7 @@ V.banco = () => {
   })();
   const sinCuadrar = todos.filter(m => !m.cuadra_tipo || (m.cuadra_tipo === 'otro' && !m.contra_cuenta)).length;
   const cuentasBar = `<div class="cu-cuentas">${L.map(c => `<button type="button" class="cu-cta${c.cuenta_contable === cuentaSel ? ' activo' : ''}" data-cuenta-sel="${c.cuenta_contable}"><b>${esc(c.nombre)}</b><small>${esc([c.banco, c.ultimos4 && `··${c.ultimos4}`].filter(Boolean).join(' ')) || C.cuenta(c.cuenta_contable).codigo}</small></button>`).join('')}
+    <button type="button" class="cu-cta cu-cta--mas cu-cta--editar" id="editar-cuenta" title="Cambiar el nombre, el banco o el tipo de ${esc(cta.nombre)}">${I.lapiz}<b>Editar cuenta</b></button>
     <button type="button" class="cu-cta cu-cta--mas" id="nueva-cuenta">${I.mas}<b>Agregar cuenta</b></button></div>`;
   const tabs = [['movimientos', 'Movimientos'], ['conciliacion', 'Conciliación bancaria'], ['reglas', `Reglas${db.reglas().length ? ` (${db.reglas().length})` : ''}`]].map(([id, t]) => `<button type="button" role="tab" data-banco-tab="${id}" aria-selected="${bancoTab === id}">${t}</button>`).join('');
   let cuerpo = '';
@@ -1908,6 +1909,7 @@ function enlazar() {
   $('#compra-credito')?.addEventListener('click', () => dialogo('Compra a crédito', camposGasto({ forma: 'credito', categoria: 'Compras e insumos' }), d => { const e = validar(d); if (e) return e; const [g] = db.agregarGastos([d]); render(); aviso(`Compra registrada: vence el ${fechaCorta(g.vence)}`); }, 'Registrar'));
   $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q && !tr.dataset.buscar.includes(q); }); });
   $('#nueva-cuenta')?.addEventListener('click', () => dialogoCuenta());
+  $('#editar-cuenta')?.addEventListener('click', () => { const c = cuentaActual(); dialogoCuenta(c?.id ? c : null); });
   $('#aplicar-sugerencias')?.addEventListener('click', revisarSugerencias);
   $('#ordenar-ia')?.addEventListener('click', ordenarBanco);
   $('#mas-banco')?.addEventListener('click', () => { limiteBanco += 100; render(); });
