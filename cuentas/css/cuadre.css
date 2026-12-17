@@ -850,3 +850,11 @@ html[data-tema="oscuro"] .rc__texto { color: #c3cbd8; }
 .cu-logo__txt b, .lado a.cu-logo .cu-logo__txt b { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: #0C447C !important; }
 html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #B5D4F4 !important; }
 .cu-arte__logo svg { filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .35)); }
+
+/* embudo de Cuentas (administración) */
+.cu-embudo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.cu-embudo > div { border: 1px solid var(--borde, #e5e7eb); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.cu-embudo b { font-size: 1.6rem; line-height: 1.1; color: var(--tinta, #0C2D57); }
+.cu-embudo span { font-size: .85rem; }
+.cu-embudo small { font-size: .78rem; color: var(--tenue, #64748b); }
+@media (max-width: 560px) { .cu-embudo { grid-template-columns: 1fr; } }

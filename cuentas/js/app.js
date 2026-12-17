@@ -5,12 +5,12 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=5';
-import * as db from './datos.js?v=43';
+import * as db from './datos.js?v=46';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
 import { proximoItbms, dineroLibre, comoVa } from './resumen.js?v=2';
-import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=4';
+import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=6';
 import { antiguedad, recordatorio } from './clientes.js?v=3';
 import { leerLista } from './inventario.js?v=1';
 
@@ -1287,7 +1287,10 @@ function panelApariencia() {
 const panelDatos = () => `<div class="cab-vista"><div><h1>Tus datos</h1><p>Todo lo que Enlaza Cuentas tiene de tu negocio, para guardarlo o llevarlo a otro sistema cuando quieras.</p></div></div>
   <section class="caja cu-caja"><h3>Descargar todo</h3><p class="tenue">Ventas, gastos, banco, pagos, cobros, clientes, proveedores, asientos, activos, reglas, cierres e historial de cambios.</p>
     <div class="cu-acc-min"><button type="button" class="btn btn--tinta" id="descargar-excel">${I.hoja} Excel (una hoja por tabla)</button><button type="button" class="btn btn--suave" id="descargar-json">${I.factura} Copia completa (JSON)</button></div>
-    <p class="nota">El Excel sirve para revisar o llevarle a tu contador. La copia JSON tiene todo, tal cual, para restaurar o migrar.</p></section>`;
+    <p class="nota">El Excel sirve para revisar o llevarle a tu contador. La copia JSON tiene todo, tal cual, para restaurar o migrar.</p></section>
+  ${db.rol() === 'dueno' ? `<section class="caja cu-caja"><h3>Resumen semanal por correo</h3><p class="tenue">Cada lunes te llega cómo te fue la semana: ventas, gastos, lo que vence y lo que falta revisar.</p>
+    <label class="cu-check"><input type="checkbox" id="resumen-semanal"${db.resumenSemanal() ? ' checked' : ''}> Mandarme el resumen cada lunes</label></section>` : ''}
+  <section class="caja cu-caja"><h3>Respaldo</h3><p class="tenue">Enlaza guarda cada noche una copia de toda tu información y conserva las de los últimos 30 días.</p></section>`;
 function descargarJson() {
   const blob = new Blob([JSON.stringify(db.copiaCompleta(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `cuadre-${(db.negocio().nombre || 'negocio').replace(/[^\w-]+/g, '-')}-${hoy()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -1559,10 +1562,10 @@ async function exportar() {
 }
 
 // ------------------------------------------------------------------ tu plan y cómo pagarlo (función cuadre-plan)
-let planInfo = null, planCargando = false, planElegido = '', planMeses = 1, planAdmin = null;
+let planInfo = null, planCargando = false, planElegido = '', planMeses = 1, planAdmin = null, planEmbudo = null;
 function cargarPlan() {
   if (planCargando) return; planCargando = true;
-  db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin) db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); render(); });
+  db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); } render(); });
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
 function tarjetasPlanes(info) {
@@ -1589,7 +1592,11 @@ function panelPlan() {
          <form id="ya-pague" class="cu-ya-pague"><input name="referencia" maxlength="120" placeholder="N.º de operación o a nombre de quién salió" required><button class="btn btn--tinta">Ya pagué</button></form></div>`}`;
   const pagos = (i.pagos || []).length ? `<h4>Tus pagos</h4><ul class="cu-pagos">${i.pagos.map(x => `<li><span>${fechaCorta(x.creado.slice(0, 10))} · ${esc(P[x.plan]?.nombre ?? x.plan)}${x.meses > 1 ? ` · ${x.meses} meses` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b><em class="cu-pago cu-pago--${x.estado}">${{ por_confirmar: 'Por confirmar', confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó' }[x.estado] ?? x.estado}</em>${x.nota_admin ? `<small class="tenue">${esc(x.nota_admin)}</small>` : ''}</li>`).join('')}</ul>` : '';
   const adm = i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
-  return `<section class="caja cu-caja"><h3>Tu plan</h3>${estado}${tarjetasPlanes(i)}${pagar}${pagos}</section>${adm}`;
+  const E = i.es_admin && planEmbudo ? planEmbudo : null;
+  const emb = E ? `<section class="caja cu-caja"><h3>Quién está entrando (últimos 90 días)</h3>
+    <div class="cu-embudo">${[['Llenaron la bienvenida', E.embudo.bienvenida], ['Registraron algo', E.embudo.registraron], ['Pagaron', E.embudo.pagaron]].map(([t, v], k) => `<div><b>${v}</b><span>${t}</span>${k && E.embudo.bienvenida ? `<small>${Math.round(v / E.embudo.bienvenida * 100)} %</small>` : ''}</div>`).join('')}</div>
+    ${E.filas.length ? `<ul class="cu-pagos">${E.filas.map(f => `<li><span><b>${esc(f.negocio)}</b> · ${esc(f.nombre)} · ${esc(f.pais)}${f.tipo ? ` · ${esc(f.tipo)}` : ''}${f.como ? ` · nos conoció por ${esc(f.como)}` : ''}${f.telefono ? ` · ${esc(f.telefono)}` : ''}</span><small class="tenue">${fechaCorta(f.creado.slice(0, 10))}</small><em class="cu-pago cu-pago--${f.pago ? 'confirmado' : f.registros ? 'por_confirmar' : 'rechazado'}">${f.pago ? 'Pagó' : f.registros ? `${f.registros} registros` : 'Sin registrar nada'}</em></li>`).join('')}</ul>` : '<p class="tenue">Todavía nadie ha llenado la bienvenida.</p>'}</section>` : '';
+  return `<section class="caja cu-caja"><h3>Tu plan</h3>${estado}${tarjetasPlanes(i)}${pagar}${pagos}</section>${adm}${emb}`;
 }
 /** Sin plan activo: en vez de la app, la pantalla para elegir y pagar el plan. */
 function pantallaSinPlan() {
@@ -1685,7 +1692,7 @@ function render() {
   limitarPorRol();
 }
 // solo mira: se apagan los controles que cambian algo (la base igual no lo deja); registra: no anula, no edita, no cobra ni paga
-const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
+const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
 const NO_REGISTRA = '[data-anular-venta], [data-anular-gasto], [data-anular-cobro], [data-anular-pago], [data-anular-conteo], [data-editar-venta], [data-editar-gasto], [data-cobrar], [data-pagar], [data-aprobar-conteo], [data-borrar-conteo], [data-quitar-producto], [data-editar-producto], [data-deshacer], #nuevo-producto, #pegar-productos';
 function limitarPorRol() {
   const r = db.rol(), v = $('#vista'); if (!v || (r !== 'mira' && r !== 'registra')) return;
@@ -1696,6 +1703,7 @@ function limitarPorRol() {
 function enlazar() {
   $('#recargar-datos')?.addEventListener('click', async e => { e.currentTarget.disabled = true; const ok = await db.recargar(); render(); aviso(ok ? 'Datos recargados desde la base' : 'No se pudo recargar. Revisa tu conexión.', !ok); });
   $('#descargar-json')?.addEventListener('click', descargarJson);
+  $('#resumen-semanal')?.addEventListener('change', e => { db.ponerResumenSemanal(e.target.checked); aviso(e.target.checked ? 'Te llegará el resumen cada lunes.' : 'Listo: ya no te mandaremos el resumen.'); });
   $('#descargar-excel')?.addEventListener('click', descargarExcel);
   $('#salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#demo-salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });

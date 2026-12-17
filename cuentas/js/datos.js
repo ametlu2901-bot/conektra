@@ -9,7 +9,7 @@ import { SUPABASE } from './config.js?v=1';
 import { asientos as calcularAsientos, numerar, mayor as mayorDe, cuentasPropias, valorEnLibros, CATALOGO, catalogoCompleto, cuentaDeGasto, resultados as resultadosDe, asientoValido } from './contabilidad.js?v=10';
 import { itbmsDelMes, informeCompras, tasaDe, impuestoRenta, calendario } from './impuestos.js?v=3';
 import { valorConteo, ajustesInventario } from './inventario.js?v=1';
-import { reglaQueAplica, saldosDelMes, conciliacion as calcularConciliacion, sugerirLiquidacion, sugerirAgrupado } from './banco.js?v=4';
+import { reglaQueAplica, saldosDelMes, conciliacion as calcularConciliacion, sugerirAgrupado, sugerirDeposito, ventaDelCanal, canalDelMovimiento, comercioDe, comerciosAprendidos, tasasAprendidas, plataformaDe } from './banco.js?v=6';
 import { tasasCon, calcularLinea, calcularDecimo, totales as totalesPlanilla, asientoPlanilla, periodoDecimo, decimoAcumulado, prestaciones as calcularPrestaciones, nombrePeriodo } from './planilla.js?v=2';
 import { fijosDelMes, claveFijo } from './fijos.js?v=3';
 import { porPagar as calcularPorPagar, resumenProveedores, venceSugerido, pagadoPorFactura } from './proveedores.js?v=4';
@@ -250,7 +250,8 @@ async function cargarReal() {
   let elegido = null; try { elegido = localStorage.getItem(ELEGIDO); } catch (_) {}
   const actual = lista.find(x => x.id === elegido) ?? lista.find(x => x.rol !== 'contador') ?? lista[0];
   const n = actual.id;
-  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', n).maybeSingle();
+  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente').eq('id', n).maybeSingle();
@@ -716,22 +717,48 @@ export function cuadrar(mid, tipo, refId = null) {
   enSupabase(sb?.from('movimientos_banco').update({ cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: null, partes: null }).eq('id', mid)); guardar();
 }
 const diasEntre = (a, b) => Math.abs(new Date(a + 'T00:00') - new Date(b + 'T00:00')) / DIA;
+/** Lo que Enlaza Cuentas aprendió de lo ya cuadrado: qué sucursal es cada número de comercio y cuánto cobra cada plataforma. */
+function aprendido() {
+  return memo('aprendido', () => {
+    const porId = new Map(ventas().map(v => [v.id, v])), cuadrados = [], plataformas = [];
+    for (const m of banco()) {
+      const ids = [...(m.cuadra_tipo === 'venta' && m.cuadra_id ? [m.cuadra_id] : []), ...(m.partes ?? []).filter(p => p.tipo === 'venta' && p.id).map(p => p.id)];
+      const vs = ids.map(i => porId.get(i)).filter(Boolean);
+      if (!vs.length) continue;
+      cuadrados.push({ descripcion: m.descripcion, sucursales: vs.map(v => v.sucursal) });
+      const pl = plataformaDe(vs[0]), total = vs.reduce((x, v) => x + v.monto, 0);
+      if (pl && total > 0) plataformas.push({ plataforma: pl, pct: (total - m.monto) / total * 100 });
+    }
+    return { comercios: comerciosAprendidos(cuadrados), tasas: tasasAprendidas(plataformas) };
+  });
+}
+/** Si ya se sabe de qué sucursal es el comercio del depósito, solo ventas de esa sucursal. */
+function delComercio(m, v) { if (canalDelMovimiento(m.descripcion) !== 'tarjeta') return true; const s = aprendido().comercios[comercioDe(m.descripcion)]; return !s || v.sucursal === s; }
+/** Lo que no cambia de un movimiento a otro al buscar candidatos: lo ya usado y las listas por monto (una vez por versión). */
+function contextoCandidatos() {
+  return memo('ctx-candidatos', () => {
+    const usados = new Set(banco().flatMap(x => [...(x.cuadra_id ? [`${x.cuadra_tipo}:${x.cuadra_id}`] : []), ...(x.partes ?? []).filter(p => p.id).map(p => `${p.tipo}:${p.id}`)]));
+    const porMonto = (l, monto) => { const M = new Map(); for (const x of l) { const k = Math.round(Math.abs(monto(x)) * 100); (M.get(k) ?? M.set(k, []).get(k)).push(x); } return M; };
+    return { usados, ventas: porMonto(ventas(), v => v.monto), gastos: porMonto(gastos(), g => g.monto), cobrar: porMonto(porCobrar(), x => x.saldo), pagar: porMonto(porPagar(), x => x.saldo),
+      notas: porMonto(notas(), n => n.monto), cobranzas: porMonto(cobranzas(), c => c.monto), pagos: porMonto(pagos(), p => p.monto), cobros: porMonto(cobrosCanales(), c => c.monto) };
+  });
+}
 /** Con qué puede cuadrar: ventas y cobros (si entró) o gastos (si salió) del mismo monto; los de fecha más cercana primero. */
-export function candidatos(m) {
-  const usados = new Set(banco().filter(x => x.id !== m.id).flatMap(x => [...(x.cuadra_id ? [`${x.cuadra_tipo}:${x.cuadra_id}`] : []), ...(x.partes ?? []).filter(p => p.id).map(p => `${p.tipo}:${p.id}`)]));
-  const igual = n => Math.abs(n - Math.abs(m.monto)) < 0.005;
+export function candidatos(m, ctx = contextoCandidatos()) {
+  const { usados } = ctx, k = Math.round(Math.abs(m.monto) * 100), de = M => M.get(k) ?? [];
+  const libre = clave => !usados.has(clave) || false;
   const lista = m.monto > 0
     // lo cobrado o pagado en efectivo no pasa por el banco (un depósito de efectivo se clasifica: caja → banco)
-    ? [...porCobrar().filter(x => igual(x.saldo)).map(x => ({ tipo: 'cobrar', id: x.venta.id, desde: x.venta.fecha, fecha: x.vence, texto: `Cobro a ${x.venta.cliente} (venta del ${x.venta.fecha})` })),
-       ...notas().filter(n => n.tipo === 'compra' && !['credito', 'efectivo'].includes(n.forma) && igual(n.monto) && !usados.has(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución de ${facturaDe(n)?.proveedor || 'proveedor'} (nota de crédito)` })),
-       ...cobranzas().filter(c => c.forma !== 'efectivo' && igual(c.monto) && !usados.has(`cobranza:${c.id}`)).map(c => ({ tipo: 'cobranza', id: c.id, fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}` })),
-       ...ventas().filter(v => v.forma !== 'efectivo' && v.forma !== 'credito' && igual(v.monto) && !usados.has(`venta:${v.id}`)).map(v => ({ tipo: 'venta', id: v.id, fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}` })),
-       ...cobrosCanales().filter(c => igual(c.monto) && !usados.has(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el.slice(0, 10), texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
-    : [...gastos().filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && igual(g.monto) && !usados.has(`gasto:${g.id}`)).map(g => ({ tipo: 'gasto', id: g.id, fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}` })),
+    ? [...de(ctx.cobrar).filter(x => libre(`cobrar:${x.venta.id}`)).map(x => ({ tipo: 'cobrar', id: x.venta.id, desde: x.venta.fecha, fecha: x.vence, texto: `Cobro a ${x.venta.cliente} (venta del ${x.venta.fecha})` })),
+       ...de(ctx.notas).filter(n => n.tipo === 'compra' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución de ${facturaDe(n)?.proveedor || 'proveedor'} (nota de crédito)` })),
+       ...de(ctx.cobranzas).filter(c => c.forma !== 'efectivo' && libre(`cobranza:${c.id}`)).map(c => ({ tipo: 'cobranza', id: c.id, fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}` })),
+       ...de(ctx.ventas).filter(v => libre(`venta:${v.id}`) && ventaDelCanal(m, v) && delComercio(m, v)).map(v => ({ tipo: 'venta', id: v.id, fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}` })),
+       ...de(ctx.cobros).filter(c => libre(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el.slice(0, 10), texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
+    : [...de(ctx.gastos).filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && libre(`gasto:${g.id}`)).map(g => ({ tipo: 'gasto', id: g.id, fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}` })),
        // facturas a crédito: el movimiento es su pago (se registra al elegirlo) o un pago ya registrado sin cuadrar
-       ...porPagar().filter(x => igual(x.saldo)).map(x => ({ tipo: 'pagar', id: x.gasto.id, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),
-       ...notas().filter(n => n.tipo === 'venta' && !['credito', 'efectivo'].includes(n.forma) && igual(n.monto) && !usados.has(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución a ${facturaDe(n)?.cliente || 'cliente'} (nota de crédito)` })),
-       ...pagos().filter(p => p.forma !== 'efectivo' && igual(p.monto) && !usados.has(`pago:${p.id}`)).map(p => ({ tipo: 'pago', id: p.id, fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}` }))];
+       ...de(ctx.pagar).filter(x => libre(`pagar:${x.gasto.id}`)).map(x => ({ tipo: 'pagar', id: x.gasto.id, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),
+       ...de(ctx.notas).filter(n => n.tipo === 'venta' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución a ${facturaDe(n)?.cliente || 'cliente'} (nota de crédito)` })),
+       ...de(ctx.pagos).filter(p => p.forma !== 'efectivo' && libre(`pago:${p.id}`)).map(p => ({ tipo: 'pago', id: p.id, fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}` }))];
   // una factura a crédito se puede pagar o cobrar en cualquier día entre su fecha y su vencimiento
   return lista.map(c => ({ ...c, dias: c.desde && m.fecha >= c.desde && m.fecha <= c.fecha ? 0 : diasEntre(c.fecha, m.fecha) })).sort((a, b) => a.dias - b.dias);
 }
@@ -748,9 +775,10 @@ export function textoCuadre(m) {
 /** Cuadra solos los movimientos con un candidato claro (mismo monto, hasta 7 días). Devuelve cuántos. */
 export function cuadrarSolos() {
   let n = 0;
+  const ctx = contextoCandidatos();   // se calcula una vez; lo que se va usando se anota aquí mismo
   for (const m of banco().filter(x => !x.cuadra_tipo).sort((a, b) => a.fecha.localeCompare(b.fecha))) {
-    const c = candidatos(m).filter(x => x.dias <= 7);
-    if (c.length && (c.length === 1 || c[0].dias < c[1].dias)) { cuadrar(m.id, c[0].tipo, c[0].id); n++; }
+    const c = candidatos(m, ctx).filter(x => x.dias <= 7);
+    if (c.length && (c.length === 1 || c[0].dias < c[1].dias)) { cuadrar(m.id, c[0].tipo, c[0].id); ctx.usados.add(`${c[0].tipo}:${c[0].id}`); n++; }
   }
   return n + aplicarReglas();   // lo que queda, por las reglas del negocio
 }
@@ -773,6 +801,12 @@ export const cobraItbms = () => !!D?.negocio?.cobra_itbms;
 export function ponerCobraItbms(si) {
   D.negocio.cobra_itbms = !!si;
   enSupabase(sb?.from('negocios').update({ cobra_itbms: !!si }).eq('id', nid())); guardar();
+}
+/** El resumen semanal por correo (migración 025): prendido salvo que el dueño lo apague. */
+export const resumenSemanal = () => D?.negocio?.cuadre_resumen_semanal !== false;
+export function ponerResumenSemanal(si) {
+  D.negocio.cuadre_resumen_semanal = !!si;
+  enSupabase(sb?.from('negocios').update({ cuadre_resumen_semanal: !!si }).eq('id', nid())); guardar();
 }
 export const integraciones = () => D?.integraciones ?? [];
 /** El negocio pide conectar su sistema (Invu, su POS…): queda «pedida» y Enlaza lo conecta como servicio a medida. */
@@ -1486,13 +1520,28 @@ export function ponerComisionMaxima(v) {
   enSupabase(sb?.from('negocios').update({ comision_tarjeta_max: x }).eq('id', nid())); guardar(); return x;
 }
 /** Lo que ya está cuadrado con algún movimiento (directo o dentro de una división). */
-function usadosEnBanco() { return new Set(banco().flatMap(x => [...(x.cuadra_id ? [x.cuadra_id] : []), ...(x.partes ?? []).map(p => p.id).filter(Boolean)])); }
+function usadosEnBanco() { return memo('usados-banco', () => usadosEnBancoSinMemo()); }
+function usadosEnBancoSinMemo() { return new Set(banco().flatMap(x => [...(x.cuadra_id ? [x.cuadra_id] : []), ...(x.partes ?? []).map(p => p.id).filter(Boolean)])); }
 /**
  * Lo que Enlaza Cuentas sugiere para un movimiento sin cuadrar: una liquidación de tarjetas (varias ventas menos la comisión),
  * un pago de varias facturas del mismo proveedor o un cobro de varias ventas del mismo cliente.
  */
 const fechaCorta = f => new Date(f + 'T12:00Z').toLocaleDateString('es-PA', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+let cacheSug = { version: -1, M: new Map() };
+/** Ventas por fecha (ordenadas) para buscar solo las de los días cerca de un depósito. */
+function ventasPorFecha() { return memo('ventas-por-fecha', () => [...ventas()].sort((a, b) => a.fecha.localeCompare(b.fecha))); }
+function ventasEntre(desde, hasta) {
+  const l = ventasPorFecha(); let lo = 0, hi = l.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (l[mid].fecha < desde) lo = mid + 1; else hi = mid; }
+  const r = []; for (let i = lo; i < l.length && l[i].fecha <= hasta; i++) r.push(l[i]); return r;
+}
+const restarDias = (f, n) => new Date(Date.parse(f + 'T12:00Z') - n * DIA).toISOString().slice(0, 10);
 export function sugerencia(m) {
+  if (cacheSug.version !== version) cacheSug = { version, M: new Map() };
+  if (!cacheSug.M.has(m.id)) cacheSug.M.set(m.id, sugerenciaSinCache(m));
+  return cacheSug.M.get(m.id);
+}
+function sugerenciaSinCache(m) {
   if (m.cuadra_tipo) return null;
   if (m.monto < 0) {   // ¿es el pago de una planilla (salarios netos) o de la CSS de un mes?
     const pls = planillas().filter(p => p.estado === 'aprobada'), igual = v => Math.abs(v - -m.monto) < 0.005;
@@ -1501,10 +1550,15 @@ export function sugerencia(m) {
     const meses = [...new Set(pls.map(p => p.fecha.slice(0, 7)))].find(x => igual(totalesPlanilla(pls.filter(p => p.fecha.startsWith(x)).flatMap(p => p.lineas)).seguroSocial));
     if (meses) return { tipo: 'clasificar', contra: '2103', texto: `Pago a la CSS de las planillas de ${new Date(meses + '-15T12:00Z').toLocaleDateString('es-PA', { month: 'long', timeZone: 'UTC' })}` };
   }
-  const usados = usadosEnBanco();
+  const usados = usadosEnBanco(), canal = canalDelMovimiento(m.descripcion), dsc = String(m.descripcion ?? '').toUpperCase();
+  // lo que no es una venta: un depósito de efectivo (caja → banco) o una comisión o cargo del banco
+  if (m.monto > 0 && canal === 'efectivo') return { tipo: 'clasificar', contra: '1101', texto: 'Depósito de efectivo de la caja' };
+  if (m.monto < 0 && /COMISION|COBRO T\/C|ITBMS T\/C|ITBMS COMISION|CARGO POR|CARGO MENSUAL|MANEJO DE CUENTA/.test(dsc)) return { tipo: 'clasificar', contra: '5107', texto: 'Comisión o cargo del banco' };
   if (m.monto > 0) {
-    const libres = ventas().filter(v => ['tarjeta', 'yappy'].includes(v.forma) && !usados.has(v.id));
-    const L = sugerirLiquidacion(m, libres, comisionMaxima());
+    const libres = ventasEntre(restarDias(m.fecha, 22), m.fecha).filter(v => !usados.has(v.id));
+    const L = sugerirDeposito(m, libres, { maxComision: comisionMaxima(), ...aprendido() });
+    if (L && L.tipo === 'plataforma') return { tipo: 'liquidacion', texto: `Pago de ${L.plataforma}: ${plural2(L.ventas.length, 'venta')}${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`} por ${dineroTexto(L.total)} menos su comisión ${dineroTexto(L.comision)} (${L.pct} %)`,
+      partes: [...L.ventas.map(v => ({ tipo: 'venta', id: v.id, monto: v.monto })), ...(L.comision > 0 ? [{ tipo: 'cuenta', contra: '5107', monto: -L.comision }] : [])] };
     if (L && (L.comision > 0 || L.ventas.length >= 2)) return { tipo: 'liquidacion', texto: L.comision > 0
         ? `Liquidación de ${plural2(L.ventas.length, 'venta')} con tarjeta${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`}: ${dineroTexto(L.total)} menos comisión ${dineroTexto(L.comision)} (${L.pct} %)`
         : `Depósito de ${plural2(L.ventas.length, 'venta')}${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`}: ${dineroTexto(L.total)}`,

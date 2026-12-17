@@ -117,3 +117,100 @@ export function sugerirAgrupado(m, deudas) {
   }
   return null;
 }
+
+/* ------------------------------------------------------------------ depósitos de un negocio con varias sucursales
+   Probado con un año real de un restaurante de 5 sucursales (ventas por día × sucursal × forma y su extracto del BG):
+     • cada depósito se cuadra solo con ventas de su mismo canal (un depósito de tarjeta, con tarjetas; uno de efectivo,
+       con ninguna venta: es caja → banco);
+     • el número de comercio del depósito dice la sucursal (se aprende de lo que ya se cuadró);
+     • las plataformas (PedidosYa, Uber Eats…) pagan por semana y se quedan con ~20 %: se busca la semana cuya comisión se
+       parece más a la que esa plataforma suele cobrar. */
+const PLATAFORMAS = [['PedidosYa', /PEDIDOS ?YA|DELIVERY HERO/], ['Uber Eats', /UBER/], ['Glovo', /GLOVO/], ['Appetito', /APPETITO/], ['Rappi', /RAPPI/]];
+const VALES = [['Pluxee', /PLUXEE|SODEXO/], ['Edenred', /EDENRED|TICKET/]];
+/** El canal de un movimiento por su descripción: tarjeta, yappy, plataforma, vales, efectivo o null (no se sabe). */
+export function canalDelMovimiento(descripcion) {
+  const d = simple(descripcion);
+  if (PLATAFORMAS.some(([, r]) => r.test(d))) return 'plataforma';
+  if (VALES.some(([, r]) => r.test(d))) return 'vales';
+  if (/YAPPY/.test(d)) return 'yappy';
+  if (/T\/C|\bTC\b|\bPOS\b|POS-|VISA|MASTERCARD|CLAVE|TARJETA/.test(d)) return 'tarjeta';
+  if (/^DEPOSITO( DE)?( EN)? ?(EFECTIVO)?$|DEPOSITO EFECTIVO|DEP\.? EFECTIVO/.test(d)) return 'efectivo';
+  return null;
+}
+/** La plataforma o el vale de una venta (por su cliente o concepto), o ''. */
+const platCache = new Map();
+export function plataformaDe(v) {
+  const clave = `${v.cliente ?? ''}|${v.concepto ?? ''}`;
+  if (platCache.has(clave)) return platCache.get(clave);
+  if (platCache.size > 5000) platCache.clear();
+  const t = simple(`${v.cliente ?? ''} ${v.concepto ?? ''}`);
+  const r = [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(t) || r.test(t.replace(/\s/g, '')))?.[0] ?? '';
+  platCache.set(clave, r); return r;
+}
+const nombrePlataforma = d => [...PLATAFORMAS, ...VALES].find(([, r]) => r.test(simple(d)))?.[0] ?? '';
+/** ¿Puede esta venta estar dentro de este depósito? */
+const canalCache = new Map();
+const canalDe = d => { if (!canalCache.has(d)) { if (canalCache.size > 5000) canalCache.clear(); canalCache.set(d, canalDelMovimiento(d)); } return canalCache.get(d); };
+export function ventaDelCanal(m, v) {
+  const c = canalDe(m.descripcion);
+  if (v.forma === 'efectivo' || v.forma === 'credito') return false;
+  if (c === 'efectivo') return false;
+  if (c === 'plataforma' || c === 'vales') return plataformaDe(v) === nombrePlataforma(m.descripcion);
+  if (plataformaDe(v)) return false;   // lo de las plataformas solo llega en sus pagos
+  if (c === 'tarjeta' || c === 'yappy') return v.forma === c;
+  // una transferencia o ACH nunca trae ventas con tarjeta ni Yappy (esas llegan en sus lotes)
+  if (/TRANSFERENCIA|TRANSF\b|\bACH\b/.test(String(m.descripcion ?? '').toUpperCase())) return v.forma !== 'tarjeta' && v.forma !== 'yappy';
+  return true;   // no se sabe el canal (cada banco lo escribe distinto): cualquier venta que no sea en efectivo
+}
+/** El número de comercio o terminal de un depósito (6 dígitos o más), o ''. */
+export const comercioDe = descripcion => (String(descripcion ?? '').match(/\d{6,}/g) ?? []).sort((a, b) => b.length - a.length)[0]?.slice(-9) ?? '';
+/** Aprende de lo ya cuadrado qué sucursal es cada número de comercio: { comercio: sucursal } (solo si siempre fue la misma). */
+export function comerciosAprendidos(cuadrados) {
+  const visto = new Map();
+  for (const { descripcion, sucursales } of cuadrados) {
+    const k = comercioDe(descripcion), s = [...new Set(sucursales.filter(Boolean))];
+    if (!k || s.length !== 1 || canalDelMovimiento(descripcion) !== 'tarjeta') continue;   // solo los lotes de tarjeta traen el comercio
+    visto.set(k, visto.has(k) && visto.get(k) !== s[0] ? null : s[0]);
+  }
+  return Object.fromEntries([...visto].filter(([, s]) => s));
+}
+/**
+ * La sugerencia para un depósito: { tipo: 'liquidacion' | 'plataforma', ventas, total, comision, pct, desde, hasta } o null.
+ *   opciones.maxComision: % máximo para tarjetas y Yappy (5 si no se dice);
+ *   opciones.comercios: { comercio: sucursal } aprendido;
+ *   opciones.tasas: { plataforma: % que suele cobrar } aprendido (si no, 20 % para plataformas y 5 % para vales).
+ */
+export function sugerirDeposito(m, ventasLibres, { maxComision = 5, comercios = {}, tasas = {} } = {}) {
+  if (!(m.monto > 0)) return null;
+  const canal = canalDe(m.descripcion);
+  if (canal === 'efectivo') return null;
+  let pool = ventasLibres.filter(v => ventaDelCanal(m, v));
+  if (canal === 'plataforma' || canal === 'vales') {
+    const nombre = nombrePlataforma(m.descripcion), tasa = tasas[nombre] ?? (canal === 'plataforma' ? 20 : 5);
+    const dias = [...new Set(pool.filter(v => v.fecha <= m.fecha && diasEntre(v.fecha, m.fecha) <= 21).map(v => v.fecha))].sort();
+    let mejor = null;
+    for (let i = 0; i < dias.length; i++) for (let j = i; j < dias.length && diasEntre(dias[i], dias[j]) <= 13; j++) {
+      const ventas = pool.filter(v => v.fecha >= dias[i] && v.fecha <= dias[j]);
+      const total = c2(ventas.reduce((s, v) => s + v.monto, 0)), comision = c2(total - m.monto), pct = total ? comision / total * 100 : 0;
+      if (comision < -0.005 || pct > 40) continue;
+      const s = { tipo: 'plataforma', plataforma: nombre, ventas, total, comision: Math.max(0, comision), pct: Math.round(pct * 100) / 100, desde: dias[i], hasta: dias[j] };
+      if (!mejor || Math.abs(s.pct - tasa) < Math.abs(mejor.pct - tasa) - 1e-9) mejor = s;
+    }
+    // demasiado lejos de lo que esa plataforma suele cobrar: mejor no sugerir
+    return mejor && Math.abs(mejor.pct - tasa) <= (tasas[nombre] === undefined ? 12 : 4) ? mejor : null;
+  }
+  const k = canal === 'tarjeta' ? comercioDe(m.descripcion) : '';
+  if (k && comercios[k]) pool = pool.filter(v => v.sucursal === comercios[k]);
+  // primero cada sucursal por separado (un lote es de una sola); si ninguna, todas juntas (Yappy junta todo el negocio)
+  const grupos = [...new Set(pool.map(v => v.sucursal ?? ''))].map(s => pool.filter(v => (v.sucursal ?? '') === s));
+  const deUna = grupos.map(g => sugerirLiquidacion(m, g, maxComision)).filter(Boolean)
+    .sort((a, b) => a.pct - b.pct || b.hasta.localeCompare(a.hasta))[0];
+  const L = deUna ?? (grupos.length > 1 ? sugerirLiquidacion(m, pool, maxComision) : null);
+  return L ? { tipo: 'liquidacion', ...L } : null;
+}
+/** Lo que una plataforma suele cobrar, de sus liquidaciones ya cuadradas: { plataforma: % } (la mediana). */
+export function tasasAprendidas(liquidaciones) {
+  const por = new Map();
+  for (const { plataforma, pct } of liquidaciones) if (plataforma && pct > 0) (por.get(plataforma) ?? por.set(plataforma, []).get(plataforma)).push(pct);
+  return Object.fromEntries([...por].map(([p, l]) => { l.sort((a, b) => a - b); return [p, Math.round(l[Math.floor(l.length / 2)] * 100) / 100]; }));
+}
