@@ -966,3 +966,9 @@ html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-lo
 .cu-volver-portada { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: 0 0 4px; color: var(--gris); font-size: .86rem; font-weight: 600; text-decoration: none; }
 .cu-volver-portada:hover, .cu-volver-portada:focus-visible { color: inherit; text-decoration: underline; }
 .cu-volver-portada svg { width: 15px; height: 15px; transform: scaleX(-1); }
+
+/* Panel de «Entrar», más limpio (2026-12-17): sin etiquetas sueltas en los bordes; fichas con borde y sombra más finos */
+.cu-arte { gap: 34px; padding: 56px 48px; }
+.cu-ficha { border-color: rgba(255, 255, 255, .14); box-shadow: 0 24px 48px -28px rgba(3, 12, 32, .75); }
+.cu-ficha--2 { margin-left: 28px; }
+.cu-arte__txt > span:not(.cu-arte__logo) { color: #c9dbf7; }

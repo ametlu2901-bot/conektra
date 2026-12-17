@@ -62,3 +62,14 @@ html.cu-cambiando-tema *, html.cu-cambiando-tema *::before, html.cu-cambiando-te
 html[data-tema="oscuro"] .lado a.activo { color: #9cc3ff !important; background: rgba(59, 130, 246, .14) !important; }
 html[data-tema="oscuro"] .lado a.activo svg { color: #9cc3ff !important; }
 html[data-tema="oscuro"] .lado a.activo::before { background: #6aa6ff !important; }
+
+/* El panel de la derecha de «Entrar» ya es una ilustración oscura: en modo oscuro conserva sus colores (el generador los
+   apagaba a grises: barras, puntos y la barra de progreso se veían sin vida). */
+html[data-tema="oscuro"] .cu-ficha em { color: #063d26; background: #5ee6a8; }
+html[data-tema="oscuro"] .cu-ficha em svg { color: #063d26; }
+html[data-tema="oscuro"] .cu-ticker em { color: #5ee6a8; background: none; padding: 0; }
+html[data-tema="oscuro"] .cu-ficha__barra i { background: linear-gradient(90deg, #5ee6a8, #9cc3ff); }
+html[data-tema="oscuro"] .cu-ficha__barra i::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); }
+html[data-tema="oscuro"] .cu-ficha__barras i { background: linear-gradient(180deg, #9cc3ff, #5b8def); }
+html[data-tema="oscuro"] .cu-ficha__barras i:last-child { background: linear-gradient(180deg, #7ff0bf, #2fbf86); }
+html[data-tema="oscuro"] .cu-ficha__vivo { background: #ff6b6b; }

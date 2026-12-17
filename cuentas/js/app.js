@@ -176,11 +176,7 @@ const PORTADA = /(^|\.)enlazastudio\.com$/.test(location.hostname) ? '/enlaza-cu
 const pantalla = cuerpo => `<main class="entrar cu-entrar"><div class="entrar__caja"><a class="cu-volver-portada" href="${PORTADA}">${I.flecha}<span>Volver a la página de Enlaza Cuentas</span></a><a class="cu-logo" href="${PORTADA}" aria-label="Enlaza Cuentas: ir a su página">${LOGO_CUENTAS('cu-e')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cuerpo}
     <p class="entrar__seguro">${I.escudo}<span>Usa tu cuenta de Enlaza Studio. Cada negocio ve solo lo suyo.</span></p></div>
     <div class="entrar__arte cu-arte" aria-hidden="true"><i class="cu-orbe cu-orbe--1"></i><i class="cu-orbe cu-orbe--2"></i><i class="cu-orbe cu-orbe--3"></i>
-      <span class="cu-chip cu-chip--1"><i class="cu-chip__pt cu-chip__pt--v"></i>+$85.00 · Yappy</span>
-      <span class="cu-chip cu-chip--2">${I.check} Planilla de diciembre lista</span>
-      <span class="cu-chip cu-chip--3"><i class="cu-chip__pt cu-chip__pt--a"></i>ITBMS listo para la DGI</span>
-      <span class="cu-chip cu-chip--4">${I.factura} Factura leída · PDF</span>
-      <span class="cu-chip cu-chip--5"><i class="cu-chip__pt cu-chip__pt--v"></i>Venta en Obarrio +$12.50</span><div class="cu-arte__txt"><span class="cu-arte__logo">${LOGO_CUENTAS('cu-a')}</span><b>Tus cuentas, <em>cuadradas.</em></b><span>Ventas, gastos, banco e ITBMS en un solo lugar.</span>
+      <div class="cu-arte__txt"><span class="cu-arte__logo">${LOGO_CUENTAS('cu-a')}</span><b>Tus cuentas, <em>cuadradas.</em></b><span>Ventas, gastos, banco e ITBMS en un solo lugar.</span>
       <ul><li>${I.check} Facturas leídas con IA</li><li>${I.check} El banco se cuadra solo</li><li>${I.check} Ventas de tus sucursales en vivo</li></ul></div>
       <div class="cu-fichas">
         <div class="cu-ficha cu-ficha--1"><span class="cu-ficha__ico">${I.factura}</span><span class="cu-ficha__txt"><small>Factura de ENSA · leída con IA</small><b>$193.70</b></span><em>${I.check} Registrada</em></div>
