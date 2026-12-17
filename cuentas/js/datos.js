@@ -9,7 +9,7 @@ import { SUPABASE } from './config.js?v=1';
 import { asientos as calcularAsientos, numerar, mayor as mayorDe, cuentasPropias, valorEnLibros, CATALOGO, catalogoCompleto, cuentaDeGasto, resultados as resultadosDe, asientoValido } from './contabilidad.js?v=10';
 import { itbmsDelMes, informeCompras, tasaDe, impuestoRenta, calendario } from './impuestos.js?v=3';
 import { valorConteo, ajustesInventario } from './inventario.js?v=1';
-import { reglaQueAplica, saldosDelMes, conciliacion as calcularConciliacion, sugerirAgrupado, sugerirDeposito, ventaDelCanal, canalDelMovimiento, comercioDe, comerciosAprendidos, tasasAprendidas, plataformaDe } from './banco.js?v=6';
+import { reglaQueAplica, saldosDelMes, conciliacion as calcularConciliacion, sugerirAgrupado, sugerirDeposito, ventaDelCanal, canalDelMovimiento, comercioDe, comerciosAprendidos, tasasAprendidas, plataformaDe, TIPOS_BANCO, patronDe, tipoFijo, patronesSinTipo, reglaDeFiltro } from './banco.js?v=7';
 import { tasasCon, calcularLinea, calcularDecimo, totales as totalesPlanilla, asientoPlanilla, periodoDecimo, decimoAcumulado, prestaciones as calcularPrestaciones, nombrePeriodo } from './planilla.js?v=2';
 import { fijosDelMes, claveFijo } from './fijos.js?v=3';
 import { porPagar as calcularPorPagar, resumenProveedores, venceSugerido, pagadoPorFactura } from './proveedores.js?v=4';
@@ -266,7 +266,7 @@ async function cargarReal() {
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno').eq('id', n).maybeSingle();
   const perfil = await sb.from('cuadre_perfiles').select('negocio_id').eq('negocio_id', n).maybeSingle();
   const perfilCargado = perfil.error ? undefined : (perfil.data ?? null);
-  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt] = await Promise.all([
+  const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt, fil] = await Promise.all([
     traerTodo((a, b) => sb.from('ventas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('gastos').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('movimientos_banco').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
@@ -296,6 +296,7 @@ async function cargarReal() {
     sb.from('planillas').select('*').eq('negocio_id', n).order('fecha'),
     sb.from('productos').select('*').eq('negocio_id', n).order('nombre'),
     sb.from('conteos').select('*').eq('negocio_id', n).order('fecha'),
+    traerTodo((a, b) => sb.from('banco_filtros').select('patron, sentido, categoria, nombre, palabra, origen').eq('negocio_id', n).order('patron').order('sentido').range(a, b)),
   ]);
   // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
   const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
@@ -310,6 +311,7 @@ async function cargarReal() {
     cuentas: cta.error ? [] : cta.data ?? [],
     extractos: Object.fromEntries((ext.error ? [] : ext.data ?? []).map(e => [`${e.cuenta_contable}|${e.mes}`, { saldo_inicial: e.saldo_inicial === null ? null : num(e.saldo_inicial), saldo_final: e.saldo_final === null ? null : num(e.saldo_final) }])),
     reglas: reg.error ? [] : reg.data ?? [],
+    filtros: fil.error ? [] : fil.data ?? [],
     cobranzas: (cbz.data ?? []).map(c => ({ ...c, monto: num(c.monto), itbms_retenido: num(c.itbms_retenido) })),
     cuentasContables: ccc.error ? [] : ccc.data ?? [],
     activos: (act.error ? [] : act.data ?? []).map(a => ({ ...a, costo: num(a.costo), valor_residual: num(a.valor_residual), depreciacion_inicial: num(a.depreciacion_inicial) })),
@@ -811,6 +813,64 @@ export const resumenSemanal = () => D?.negocio?.cuadre_resumen_semanal !== false
 export function ponerResumenSemanal(si) {
   D.negocio.cuadre_resumen_semanal = !!si;
   enSupabase(sb?.from('negocios').update({ cuadre_resumen_semanal: !!si }).eq('id', nid())); guardar();
+}
+// ------------------------------------------------------------------ tipos y filtros del banco (migración 027)
+export { TIPOS_BANCO };
+export const filtrosBanco = () => D?.filtros ?? [];
+function mapaFiltros() { return memo('mapa-filtros', () => new Map(filtrosBanco().map(f => [`${f.sentido}|${f.patron}`, f]))); }
+/** El tipo de un movimiento: { categoria, nombre } (el que se sabe solo, o el guardado para su patrón), o null. */
+export function tipoDe(m) {
+  const f = tipoFijo(m); if (f) return { categoria: f, nombre: TIPOS_BANCO[f].nombre };
+  const g = mapaFiltros().get(`${m.monto > 0 ? 'entra' : 'sale'}|${patronDe(m.descripcion)}`);
+  return g ? { categoria: g.categoria, nombre: g.nombre || TIPOS_BANCO[g.categoria]?.nombre || 'Otros' } : null;
+}
+/** Cuántos movimientos hay de cada tipo en una lista: [{ categoria, nombre, n, total }], los más numerosos primero; y los sin tipo. */
+export function tiposDe(movs) {
+  const por = new Map(); let sinTipo = 0;
+  for (const m of movs) {
+    const t = tipoDe(m); if (!t) { sinTipo++; continue; }
+    const x = por.get(t.categoria) ?? por.set(t.categoria, { categoria: t.categoria, nombre: TIPOS_BANCO[t.categoria]?.nombre ?? t.nombre, n: 0, total: 0 }).get(t.categoria);
+    x.n++; x.total = centavos(x.total + m.monto);
+  }
+  return { tipos: [...por.values()].sort((a, b) => b.n - a.n), sinTipo };
+}
+/** Los patrones de todo el banco que todavía no tienen tipo. */
+export const patronesSinOrdenar = () => memo('sin-ordenar', () => patronesSinTipo(banco(), new Set(mapaFiltros().keys()), 2000));
+/** «Ordenar con IA»: la IA básica le pone tipo a lo que no se reconoce solo, de a 200 patrones; se guardan como filtros. */
+export async function ordenarConIA(alAvanzar = () => {}) {
+  if (modo !== 'real') return { error: 'En la demostración no se usa la IA. Con tu cuenta, ordena tu banco con un clic.' };
+  const P = patronesSinOrdenar(); if (!P.length) return { nuevos: 0 };
+  let nuevos = 0;
+  for (let i = 0; i < P.length; i += 200) {
+    const lote = P.slice(i, i + 200);
+    alAvanzar(i, P.length);
+    const { data, error } = await sb.functions.invoke('cuadre-ordenar', { body: { negocio_id: nid(), patrones: lote } }).catch(e => ({ error: e }));
+    if (error || data?.error) return { error: data?.error || 'No se pudo ordenar ahora. Inténtalo en un rato.', nuevos };
+    const filas = (data?.filas ?? []).map(f => ({ patron: lote[f.i].texto, sentido: lote[f.i].sentido, categoria: f.categoria, nombre: f.nombre, palabra: f.palabra, origen: 'ia' }));
+    if (!filas.length) continue;
+    const r = await sb.from('banco_filtros').upsert(filas.map(f => ({ ...f, negocio_id: nid() })), { onConflict: 'negocio_id,patron,sentido' });
+    if (r.error) return { error: 'No se pudieron guardar los filtros.', nuevos };
+    const ya = mapaFiltros();
+    for (const f of filas) { const k = `${f.sentido}|${f.patron}`; if (ya.has(k)) Object.assign(ya.get(k), f); else (D.filtros ??= []).push(f); }
+    nuevos += filas.length; guardar();
+  }
+  return { nuevos };
+}
+/** Cambiar el tipo de un patrón a mano (la persona manda sobre la IA). */
+export async function ponerTipo(m, categoria, nombre = '') {
+  if (!TIPOS_BANCO[categoria]) return { error: 'Ese tipo no existe.' };
+  const f = { patron: patronDe(m.descripcion), sentido: m.monto > 0 ? 'entra' : 'sale', categoria, nombre: String(nombre).slice(0, 40), palabra: '', origen: 'persona' };
+  const k = `${f.sentido}|${f.patron}`, ya = mapaFiltros().get(k);
+  if (ya) Object.assign(ya, f); else (D.filtros ??= []).push(f);
+  enSupabase(sb?.from('banco_filtros').upsert({ ...f, negocio_id: nid() }, { onConflict: 'negocio_id,patron,sentido' })); guardar();
+  return { ok: true };
+}
+/** Las reglas que se pueden crear de los filtros (tipos que van a una cuenta fija), sin repetir las que ya existen. */
+export function reglasDeFiltros() {
+  const ya = new Set(reglas().map(r => `${r.sentido}|${String(r.contiene).toUpperCase()}`)), vistas = new Set();
+  const cuantos = new Map(); for (const m of banco()) { const k = `${m.monto > 0 ? 'entra' : 'sale'}|${patronDe(m.descripcion)}`; cuantos.set(k, (cuantos.get(k) ?? 0) + 1); }
+  return filtrosBanco().map(f => ({ f, r: reglaDeFiltro(f) })).filter(({ r }) => r && !ya.has(`${r.sentido}|${r.contiene}`) && !vistas.has(`${r.sentido}|${r.contiene}`) && vistas.add(`${r.sentido}|${r.contiene}`))
+    .map(({ f, r }) => ({ ...r, n: cuantos.get(`${f.sentido}|${f.patron}`) ?? 0, tipo: TIPOS_BANCO[f.categoria].nombre })).sort((a, b) => b.n - a.n);
 }
 export const integraciones = () => D?.integraciones ?? [];
 /** El negocio pide conectar su sistema (Invu, su POS…): queda «pedida» y Enlaza lo conecta como servicio a medida. */
@@ -1550,36 +1610,68 @@ function sugerenciaSinCache(m) {
   if (m.monto < 0) {   // ¿es el pago de una planilla (salarios netos) o de la CSS de un mes?
     const pls = planillas().filter(p => p.estado === 'aprobada'), igual = v => Math.abs(v - -m.monto) < 0.005;
     const pl = pls.find(p => igual(totalesPlanilla(p.lineas).neto) || p.lineas.some(l => igual(l.neto)));
-    if (pl) return { tipo: 'clasificar', contra: '2109', texto: `Pago de salarios de la planilla ${nombrePlanilla(pl)}` };
+    if (pl) return { tipo: 'clasificar', grupo: 'planilla', contra: '2109', texto: `Pago de salarios de la planilla ${nombrePlanilla(pl)}` };
     const meses = [...new Set(pls.map(p => p.fecha.slice(0, 7)))].find(x => igual(totalesPlanilla(pls.filter(p => p.fecha.startsWith(x)).flatMap(p => p.lineas)).seguroSocial));
-    if (meses) return { tipo: 'clasificar', contra: '2103', texto: `Pago a la CSS de las planillas de ${new Date(meses + '-15T12:00Z').toLocaleDateString('es-PA', { month: 'long', timeZone: 'UTC' })}` };
+    if (meses) return { tipo: 'clasificar', grupo: 'planilla', contra: '2103', texto: `Pago a la CSS de las planillas de ${new Date(meses + '-15T12:00Z').toLocaleDateString('es-PA', { month: 'long', timeZone: 'UTC' })}` };
   }
   const usados = usadosEnBanco(), canal = canalDelMovimiento(m.descripcion), dsc = String(m.descripcion ?? '').toUpperCase();
   // lo que no es una venta: un depósito de efectivo (caja → banco) o una comisión o cargo del banco
-  if (m.monto > 0 && canal === 'efectivo') return { tipo: 'clasificar', contra: '1101', texto: 'Depósito de efectivo de la caja' };
-  if (m.monto < 0 && /COMISION|COBRO T\/C|ITBMS T\/C|ITBMS COMISION|CARGO POR|CARGO MENSUAL|MANEJO DE CUENTA/.test(dsc)) return { tipo: 'clasificar', contra: '5107', texto: 'Comisión o cargo del banco' };
+  if (m.monto > 0 && canal === 'efectivo') return { tipo: 'clasificar', grupo: 'efectivo', contra: '1101', texto: 'Depósito de efectivo de la caja' };
+  if (m.monto < 0 && tipoFijo(m) === 'comision') return { tipo: 'clasificar', grupo: 'comision', contra: '5107', texto: 'Comisión o cargo del banco' };
   if (m.monto > 0) {
     const libres = ventasEntre(restarDias(m.fecha, 22), m.fecha).filter(v => !usados.has(v.id));
     const L = sugerirDeposito(m, libres, { maxComision: comisionMaxima(), ...aprendido() });
-    if (L && L.tipo === 'plataforma') return { tipo: 'liquidacion', texto: `Pago de ${L.plataforma}: ${plural2(L.ventas.length, 'venta')}${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`} por ${dineroTexto(L.total)} menos su comisión ${dineroTexto(L.comision)} (${L.pct} %)`,
+    if (L && L.tipo === 'plataforma') return { tipo: 'liquidacion', grupo: 'plataforma', plataforma: L.plataforma, texto: `Pago de ${L.plataforma}: ${plural2(L.ventas.length, 'venta')}${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`} por ${dineroTexto(L.total)} menos su comisión ${dineroTexto(L.comision)} (${L.pct} %)`,
       partes: [...L.ventas.map(v => ({ tipo: 'venta', id: v.id, monto: v.monto })), ...(L.comision > 0 ? [{ tipo: 'cuenta', contra: '5107', monto: -L.comision }] : [])] };
-    if (L && (L.comision > 0 || L.ventas.length >= 2)) return { tipo: 'liquidacion', texto: L.comision > 0
+    if (L && (L.comision > 0 || L.ventas.length >= 2)) return { tipo: 'liquidacion', grupo: 'lote', texto: L.comision > 0
         ? `Liquidación de ${plural2(L.ventas.length, 'venta')} con tarjeta${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`}: ${dineroTexto(L.total)} menos comisión ${dineroTexto(L.comision)} (${L.pct} %)`
         : `Depósito de ${plural2(L.ventas.length, 'venta')}${L.desde === L.hasta ? ` del ${fechaCorta(L.desde)}` : ` del ${fechaCorta(L.desde)} al ${fechaCorta(L.hasta)}`}: ${dineroTexto(L.total)}`,
       partes: [...L.ventas.map(v => ({ tipo: 'venta', id: v.id, monto: v.monto })), ...(L.comision > 0 ? [{ tipo: 'cuenta', contra: '5107', monto: -L.comision }] : [])] };
     const C = sugerirAgrupado(m, porCobrar().map(x => ({ id: x.venta.id, nombre: x.venta.cliente, saldo: x.saldo })));
-    if (C) return { tipo: 'agrupado', texto: `Cobro de ${plural2(C.facturas.length, 'venta')} de ${C.nombre}`, partes: C.facturas.map(f => ({ tipo: 'cobrar', id: f.id, monto: f.saldo })) };
+    if (C) return { tipo: 'agrupado', grupo: 'agrupado', texto: `Cobro de ${plural2(C.facturas.length, 'venta')} de ${C.nombre}`, partes: C.facturas.map(f => ({ tipo: 'cobrar', id: f.id, monto: f.saldo })) };
   } else {
     const P = sugerirAgrupado(m, porPagar().map(x => ({ id: x.gasto.id, nombre: x.gasto.proveedor, saldo: x.saldo })));
-    if (P) return { tipo: 'agrupado', texto: `Pago de ${plural2(P.facturas.length, 'factura')} de ${P.nombre}`, partes: P.facturas.map(f => ({ tipo: 'pagar', id: f.id, monto: f.saldo })) };
+    if (P) return { tipo: 'agrupado', grupo: 'agrupado', texto: `Pago de ${plural2(P.facturas.length, 'factura')} de ${P.nombre}`, partes: P.facturas.map(f => ({ tipo: 'pagar', id: f.id, monto: f.saldo })) };
   }
   return null;
 }
-export function aplicarSugerencia(mid) {
+/** Qué hace cada tipo de sugerencia, en palabras de la persona (para la ventana de revisar y para el asistente). */
+export const GRUPOS_SUGERENCIA = {
+  comision: { titulo: 'Comisiones y cargos del banco', cuenta: true,
+    que: 'Cada cargo del banco (comisión de tarjeta o de Yappy, su ITBMS, manejo de cuenta) se registra como gasto en la cuenta que elijas. No toca tus ventas.' },
+  efectivo: { titulo: 'Depósitos de efectivo', cuenta: false,
+    que: 'Es el efectivo que llevaste al banco: pasa de la caja al banco. No es una venta nueva; la venta ya quedó registrada como efectivo.' },
+  lote: { titulo: 'Lotes de tarjeta y Yappy', cuenta: false,
+    que: 'El banco depositó juntas varias ventas (de uno o varios días de una sucursal). El depósito queda cuadrado con esas ventas; si llegó menos, la diferencia se registra como comisión.' },
+  plataforma: { titulo: 'Pagos de PedidosYa y otras plataformas', cuenta: false,
+    que: 'La plataforma pagó las ventas de una semana menos su comisión. El depósito se cuadra con esas ventas y la comisión queda como gasto. Se elige la semana cuya comisión se parece a la que esa plataforma suele cobrar.' },
+  planilla: { titulo: 'Pagos de planilla y CSS', cuenta: false,
+    que: 'El pago coincide con una planilla aprobada: baja lo que se les debía a los empleados o a la CSS.' },
+  agrupado: { titulo: 'Un pago o cobro de varias facturas', cuenta: false,
+    que: 'Un solo movimiento cubre varias facturas del mismo proveedor (o varias ventas del mismo cliente): cada una queda pagada o cobrada.' },
+};
+/** Las sugerencias de una lista de movimientos, juntas por tipo: [{ grupo, titulo, que, cuenta, movimientos: [{ m, s }], total }]. */
+export function sugerenciasPorGrupo(movimientos) {
+  const por = new Map();
+  for (const m of movimientos) {
+    if (m.cuadra_tipo) continue;
+    const s = sugerencia(m); if (!s) continue;
+    const g = s.grupo ?? 'lote';
+    if (!por.has(g)) por.set(g, { grupo: g, ...(GRUPOS_SUGERENCIA[g] ?? GRUPOS_SUGERENCIA.lote), contra: s.contra ?? null, movimientos: [], total: 0 });
+    const x = por.get(g); x.movimientos.push({ m, s }); x.total = centavos(x.total + m.monto);
+  }
+  const orden = Object.keys(GRUPOS_SUGERENCIA);
+  return [...por.values()].sort((a, b) => orden.indexOf(a.grupo) - orden.indexOf(b.grupo));
+}
+/** Aplica la sugerencia de un movimiento. opciones.contra: otra cuenta para las que se clasifican (p. ej. comisiones). */
+export function aplicarSugerencia(mid, opciones = {}) {
   const m = banco().find(x => x.id === mid), s = m && sugerencia(m);
   if (!s) return { error: 'Ya no hay sugerencia para este movimiento.' };
-  if (s.tipo === 'clasificar') return clasificar(mid, s.contra) ? { ok: true } : { error: 'No se pudo.' };
-  return dividir(mid, s.partes);
+  if (s.tipo === 'clasificar') {
+    const contra = opciones.contra && catalogo().some(([c]) => c === opciones.contra) ? opciones.contra : s.contra;
+    return clasificar(mid, contra) ? { ok: true, grupo: s.grupo } : { error: 'No se pudo.' };
+  }
+  const r = dividir(mid, s.partes); return r?.error ? r : { ...(r ?? {}), ok: true, grupo: s.grupo };
 }
 
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR

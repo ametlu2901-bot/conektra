@@ -214,3 +214,47 @@ export function tasasAprendidas(liquidaciones) {
   for (const { plataforma, pct } of liquidaciones) if (plataforma && pct > 0) (por.get(plataforma) ?? por.set(plataforma, []).get(plataforma)).push(pct);
   return Object.fromEntries([...por].map(([p, l]) => { l.sort((a, b) => a - b); return [p, Math.round(l[Math.floor(l.length / 2)] * 100) / 100]; }));
 }
+
+/* ------------------------------------------------------------------ tipos de movimiento y filtros del banco
+   Cada movimiento tiene un tipo (depósito de tarjeta, comisión, pago a proveedor, socio…). Los que se reconocen por cómo
+   los escribe el banco salen solos (tipoFijo); el resto lo nombra la IA una vez por «patrón» (la descripción con los
+   números cambiados por #) y queda guardado como filtro del negocio (tabla banco_filtros, migración 027). */
+export const TIPOS_BANCO = {
+  tarjeta: { nombre: 'Depósitos de tarjeta' }, yappy: { nombre: 'Depósitos de Yappy' }, plataforma: { nombre: 'Pagos de plataformas' },
+  vales: { nombre: 'Vales (Pluxee y otros)' }, efectivo: { nombre: 'Depósitos de efectivo', cuenta: { entra: '1101' } },
+  cobro_cliente: { nombre: 'Cobros de clientes' }, comision: { nombre: 'Comisiones y cargos del banco', cuenta: { sale: '5107' } },
+  impuesto: { nombre: 'Impuestos', cuenta: { sale: '5108' } }, css: { nombre: 'CSS', cuenta: { sale: '2103' } }, salario: { nombre: 'Salarios' },
+  proveedor: { nombre: 'Pagos a proveedores' }, servicio: { nombre: 'Luz, agua, teléfono e internet', cuenta: { sale: '5104' } },
+  alquiler: { nombre: 'Alquiler', cuenta: { sale: '5102' } }, prestamo: { nombre: 'Préstamos', cuenta: { entra: '2104', sale: '2104' } },
+  socio: { nombre: 'Aportes y retiros de socios', cuenta: { entra: '3101', sale: '3103' } }, tarjeta_empresa: { nombre: 'Tarjetas de crédito de la empresa' },
+  traspaso: { nombre: 'Traspasos entre cuentas' }, devolucion: { nombre: 'Devoluciones y reversos' }, otro: { nombre: 'Otros' },
+};
+/** El patrón de una descripción: sin números, signos ni espacios de más (así «DEPOSITO T/C 001 908033843» y el del día siguiente son el mismo). */
+export const patronDe = d => simple(d).replace(/\d+/g, '#').replace(/[^A-Z#Ñ& ]+/g, ' ').replace(/(# ?)+/g, '# ').replace(/\s+/g, ' ').trim().slice(0, 70);
+const COMISION_RE = /COMISION|COBRO T\/C|COBRO TRANSACCION|COBRO AFILIAC|ITBMS T\/C|ITBMS COMISION|CARGO POR|CARGO MENSUAL|MANEJO DE CUENTA/;
+/** El tipo que se sabe sin IA (por cómo lo escribe el banco), o null. */
+export function tipoFijo(m) {
+  const d = String(m.descripcion ?? '').toUpperCase();
+  if (m.monto < 0) return COMISION_RE.test(d) ? 'comision' : null;
+  const c = canalDe(m.descripcion);
+  return c === 'tarjeta' || c === 'yappy' || c === 'plataforma' || c === 'vales' || c === 'efectivo' ? c : null;
+}
+/** Los patrones que todavía no tienen tipo (ni fijo ni guardado), con cuántos son y un ejemplo: los más repetidos primero. */
+export function patronesSinTipo(movs, guardados, max = 400) {
+  const por = new Map();
+  for (const m of movs) {
+    if (!m.monto || tipoFijo(m)) continue;
+    const p = patronDe(m.descripcion), s = m.monto > 0 ? 'entra' : 'sale', k = `${s}|${p}`;
+    if (!p || guardados.has(k)) continue;
+    const x = por.get(k) ?? por.set(k, { texto: p, sentido: s, n: 0, total: 0, ejemplo: String(m.descripcion).slice(0, 80) }).get(k);
+    x.n++; x.total = c2(x.total + m.monto);
+  }
+  return [...por.values()].sort((a, b) => b.n - a.n || Math.abs(b.total) - Math.abs(a.total)).slice(0, max);
+}
+/** Una regla que se puede crear de un filtro: { contiene, sentido, contra_cuenta, nombre } o null (si su tipo no va a una cuenta fija). */
+export function reglaDeFiltro(f) {
+  const cuenta = TIPOS_BANCO[f.categoria]?.cuenta?.[f.sentido];
+  const palabra = simple(f.palabra || '').replace(/#/g, '').trim();
+  if (!cuenta || palabra.length < 3 || !simple(f.patron).includes(palabra)) return null;
+  return { contiene: palabra, sentido: f.sentido, contra_cuenta: cuenta, nombre: f.nombre || TIPOS_BANCO[f.categoria].nombre };
+}

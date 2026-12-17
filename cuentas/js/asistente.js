@@ -5,7 +5,7 @@
    asistente de ejemplo con las mismas herramientas.
    Probado en pruebas/asistente.test.js (con un db de mentira). */
 
-export const CAMBIAN = new Set(['registrar_gasto', 'registrar_venta', 'registrar_cobro', 'pagar_factura']);
+export const CAMBIAN = new Set(['registrar_gasto', 'registrar_venta', 'registrar_cobro', 'pagar_factura', 'aplicar_sugerencias']);
 const c2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const usd = n => `$${c2(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,12 +24,22 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
     [/impuesto|dgi|municip|tasa/, 'Impuestos'], [/manten|repar|ferret/, 'Mantenimiento'], [/planilla|salario|sueldo/, 'Planilla']];
   const categoria = c => { const cats = db.categorias?.() ?? []; const n = normal(c); const exacta = cats.find(x => normal(x) === n); if (exacta) return exacta;
     const pista = PISTAS.find(([re]) => re.test(n))?.[1]; return cats.includes(pista) ? pista : cats.find(x => n && normal(x).includes(n)) ?? 'Otros'; };
+  /** Las sugerencias del banco de un mes que cumplen lo pedido: grupos, texto que debe tener (o no) el movimiento. */
+  const elegirSugerencias = ({ mes, grupos, contiene = '', excepto = '' } = {}) => {
+    const m0 = mesDe(mes), si = normal(contiene).trim(), no = normal(excepto).trim();
+    return db.sugerenciasPorGrupo(db.banco().filter(m => m.fecha.startsWith(m0)))
+      .filter(g => !Array.isArray(grupos) || !grupos.length || grupos.includes(g.grupo))
+      .flatMap(g => g.movimientos)
+      .filter(({ m, s }) => { const t = normal(`${m.descripcion} ${s.texto}`); return (!si || t.includes(si)) && (!no || !t.includes(no)); });
+  };
   return {
     /** Antes de mostrar la tarjeta: el pedido tal como se va a guardar. */
     preparar: (nombre, x = {}) => {
       const fecha = FECHA.test(x.fecha ?? '') ? x.fecha : new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
       if (nombre === 'registrar_gasto') return { ...x, fecha, categoria: categoria(x.categoria || x.concepto), forma: FORMAS.includes(x.forma) ? x.forma : 'otro', monto: c2(x.monto), itbms: c2(x.itbms) };
       if (nombre === 'registrar_venta') return { ...x, fecha, forma: FORMAS.includes(x.forma) ? x.forma : 'otro', monto: c2(x.monto), itbms: c2(x.itbms) };
+      if (nombre === 'aplicar_sugerencias') { const L = elegirSugerencias(x); return { ...x, mes: mesDe(x.mes), cantidad: L.length, total: c2(L.reduce((s, { m }) => s + m.monto, 0)),
+        grupos_elegidos: [...new Set(L.map(({ s }) => db.GRUPOS_SUGERENCIA[s.grupo]?.titulo ?? s.grupo))] }; }
       return { ...x, fecha, monto: c2(x.monto) };
     },
     resumen_del_mes: ({ mes } = {}) => { const m = mesDe(mes), R = db.mes(m);
@@ -70,12 +80,25 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
       ultimas_planillas: db.planillas().slice(-4).map(x => { const T = db.totalesDe(x); return { periodo: db.nombrePlanilla(x), estado: x.estado, bruto: c2(T.bruto), neto: c2(T.neto), costo_total: c2(T.costo) }; }),
       prestaciones: db.prestacionesActuales().slice(0, 30) }),
     ir_a: ({ seccion } = {}) => { ir?.(seccion); return { ok: true, seccion }; },
+    sugerencias_del_banco: ({ mes } = {}) => {
+      if (!p.ver) return { error: 'Tu rol no ve el banco.' };
+      const m0 = mesDe(mes);
+      return { mes: m0, grupos: db.sugerenciasPorGrupo(db.banco().filter(m => m.fecha.startsWith(m0))).map(g => ({ grupo: g.grupo, que_es: g.titulo, que_hace: g.que,
+        cuenta_propuesta: g.contra ?? undefined, cantidad: g.movimientos.length, total: c2(g.total),
+        ejemplos: g.movimientos.slice(0, 6).map(({ m, s }) => ({ id: m.id, fecha: m.fecha, descripcion: corto(m.descripcion), monto: c2(m.monto), sugerencia: s.texto })) })) };
+    },
     // las que cambian algo (la app las corre solo después del «sí» de la persona)
     registrar_gasto: x => { const g = { fecha: FECHA.test(x.fecha ?? '') ? x.fecha : undefined, proveedor: x.proveedor, concepto: x.concepto ?? '', categoria: x.categoria || 'Otros', monto: c2(x.monto), itbms: c2(x.itbms), forma: x.forma || 'otro', numero_factura: x.numero_factura ?? '' };
       const [n] = db.agregarGastos([g]); return n ? { ok: true, id: n.id, registrado: fila(n, 'gastos') } : { error: 'No se pudo registrar: revisa la fecha (¿mes cerrado?) y el monto.' }; },
     registrar_venta: x => { const [n] = db.agregarVentas([{ fecha: x.fecha, cliente: x.cliente ?? '', concepto: x.concepto ?? '', monto: c2(x.monto), itbms: c2(x.itbms), forma: x.forma || 'otro', numero_factura: x.numero_factura ?? '' }]);
       return n ? { ok: true, id: n.id, registrado: fila(n, 'ventas') } : { error: 'No se pudo registrar: revisa la fecha (¿mes cerrado?) y el monto.' }; },
     registrar_cobro: x => { const r = db.registrarCobro({ venta_id: x.venta_id, fecha: x.fecha, monto: x.monto, forma: x.forma || 'transferencia' }); return r.error ? { error: r.error } : { ok: true, saldo_que_queda: c2(r.saldo) }; },
+    aplicar_sugerencias: x => {
+      const L = elegirSugerencias(x), cuenta = /^[1-5]\d{3}(-\d{2})?$/.test(x.cuenta ?? '') ? x.cuenta : undefined;
+      let hechos = 0, fallas = 0;
+      for (const { m } of L) db.aplicarSugerencia(m.id, { contra: cuenta }).error ? fallas++ : hechos++;
+      return { ok: true, aplicadas: hechos, ya_no_tenian_sugerencia: fallas };
+    },
     pagar_factura: x => { const r = db.registrarPago({ gasto_id: x.gasto_id, fecha: x.fecha, monto: x.monto, forma: x.forma || 'transferencia' }); return r.error ? { error: r.error } : { ok: true, saldo_que_queda: c2(r.saldo) }; },
   };
 }
@@ -86,6 +109,7 @@ export function propuesta(nombre, x = {}) {
   if (nombre === 'registrar_gasto') return { titulo: '¿Registro este gasto?', lineas: [`${x.proveedor || 'Sin proveedor'} · ${usd(x.monto)}${f}`, [x.categoria, x.itbms ? `ITBMS ${usd(x.itbms)}` : '', x.forma === 'credito' ? 'a crédito' : x.forma].filter(Boolean).join(' · ')] };
   if (nombre === 'registrar_venta') return { titulo: '¿Registro esta venta?', lineas: [`${x.cliente || 'Venta'} · ${usd(x.monto)}${f}`, [x.concepto, x.itbms ? `ITBMS ${usd(x.itbms)}` : '', x.forma === 'credito' ? 'a crédito' : x.forma].filter(Boolean).join(' · ')] };
   if (nombre === 'registrar_cobro') return { titulo: '¿Registro este cobro?', lineas: [`${usd(x.monto)}${f}`, x.forma || 'transferencia'] };
+  if (nombre === 'aplicar_sugerencias') return { titulo: `¿Aplico ${x.cantidad === 1 ? '1 sugerencia' : `${x.cantidad ?? 0} sugerencias`} del banco?`, lineas: [(x.grupos_elegidos ?? []).join(' · ') || 'Sin sugerencias que cumplan eso', [x.mes, x.contiene ? `solo con «${x.contiene}»` : '', x.excepto ? `menos las que dicen «${x.excepto}»` : '', x.cuenta ? `en la cuenta ${x.cuenta}` : '', x.total !== undefined ? `total ${usd(x.total)}` : ''].filter(Boolean).join(' · ')] };
   if (nombre === 'pagar_factura') return { titulo: '¿Registro este pago al proveedor?', lineas: [`${usd(x.monto)}${f}`, x.forma || 'transferencia'] };
   return { titulo: '¿Lo hago?', lineas: [] };
 }
