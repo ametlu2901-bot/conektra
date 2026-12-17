@@ -208,10 +208,10 @@ def _cuentas(portada):
     precios = precios[:precios.index('<div class="precios-panel"')] + panel + '<p class="precios-otro">¿También atiendes clientes por WhatsApp? <a href="/enlaza-canales/">Conoce Enlaza canales</a> o <a href="/#precios">mira los paquetes con los dos sistemas</a>.</p>\n  </section>'
     secciones = [todo, _seccion(portada, "cuentas"), precios,
                  _faq(portada, ["tarjeta para probar", "reemplaza a mi contador", "llegan mis facturas", "saber de tecnología", "datos son míos"])]
-    fin = _fin(portada, "Pon tus cuentas al día esta semana.", "Prueba Enlaza Cuentas un día, sin tarjeta, o mira la demostración con una panadería de ejemplo. Si quieres, te ayudamos a cargar tus saldos.",
+    fin = _fin(portada, "Pon tus cuentas al día esta semana.", "Prueba Enlaza Cuentas 7 días, sin tarjeta, o mira la demostración con una panadería de ejemplo. Si quieres, te ayudamos a cargar tus saldos.",
                f'<a class="btn btn--real btn--real-cuentas" data-real href="/cuentas/#registro"><span>Probar Enlaza Cuentas</span> {flecha}</a>')
     return _armar(portada, "enlaza-cuentas", "Enlaza Cuentas | Contabilidad con IA para negocios en Panamá",
-                  "Ventas, gastos, banco que cuadra solo, ITBMS, planilla y estados financieros. La IA lee tus facturas. Hecho para Panamá. Prueba 1 día gratis.",
+                  "Ventas, gastos, banco que cuadra solo, ITBMS, planilla y estados financieros. La IA lee tus facturas. Hecho para Panamá. Prueba 7 días gratis.",
                   hero, secciones, fin)
 
 

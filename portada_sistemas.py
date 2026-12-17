@@ -132,14 +132,14 @@ def _wa_plan(plan):
 
 PLANES_CUENTAS = f"""
     <div class="planes">
-      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$19<small>/mes</small></div><p class="plan__itbms">300 preguntas al asistente al mes</p>
-        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica (300 preguntas al mes)</li><li class="no">Planilla</li></ul>
+      <div class="plan"><h3>Esencial</h3><p>Para llevar tus ventas, gastos y banco en orden.</p><div class="plan__precio">$19<small>/mes</small></div><p class="plan__itbms">150 preguntas al asistente al mes</p>
+        <ul><li>Ventas y gastos</li><li>Bandeja: la IA lee tus facturas</li><li>Banco que cuadra solo</li><li>ITBMS del mes</li><li>Asistente con IA básica (150 preguntas al mes)</li><li class="no">Planilla</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Esencial')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$39<small>/mes</small></div><p class="plan__itbms">150 preguntas al asistente al mes</p>
-        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia (150 preguntas al mes)</li></ul>
+      <div class="plan plan--dest plan--cuentas"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para llevar toda la contabilidad junto con tu contador.</p><div class="plan__precio">$39<small>/mes</small></div><p class="plan__itbms">250 preguntas al asistente al mes</p>
+        <ul><li>Todo lo de Esencial</li><li>Planilla de Panamá</li><li>Inventario, proveedores y clientes a crédito</li><li>Acceso para tu contador y roles</li><li>Asistente con IA intermedia (250 preguntas al mes)</li></ul>
         <a class="btn btn--cuentas" href="{_wa_plan('Negocio')}" target="_blank" rel="noopener">Quiero este plan</a></div>
-      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$79<small>/mes</small></div><p class="plan__itbms">200 preguntas al asistente al mes</p>
-        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada (200 preguntas al mes)</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
+      <div class="plan"><h3>Completo</h3><p>Con la IA más avanzada y todo armado desde el inicio.</p><div class="plan__precio">$79<small>/mes</small></div><p class="plan__itbms">280 preguntas al asistente al mes</p>
+        <ul><li>Todo lo de Negocio</li><li>Asistente con la IA más avanzada (280 preguntas al mes)</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Completo')}" target="_blank" rel="noopener">Quiero este plan</a></div>
     </div>
     <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""
@@ -261,7 +261,7 @@ def aplicar(html):
     html = html[:f] + "\n      " + PREGUNTAS + html[f:]
     # el cierre
     html = re.sub(r'(<section class="w fin">\s*<h2>).*?(</h2>\s*<p>).*?(</p>)',
-                  r'\1Empieza con un sistema o con los dos.\2Prueba cualquiera de los dos un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
+                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza Cuentas 7 días o Enlaza canales un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
                   html, count=1, flags=re.S)
     # el cierre: un botón de prueba por sistema
     m = re.search(r'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Crear mi cuenta</span> (<svg.*?</svg>)</a>', html, re.S)
