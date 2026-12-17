@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=65';
+import * as db from './datos.js?v=66';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -957,7 +957,7 @@ V.planilla = () => {
     const P = db.prestacionesActuales().filter(x => x.total || !x.empleado.salida), tot = k => P.reduce((s, x) => s + x[k], 0);
     cuerpo = `<p class="tenue cu-ayuda-tabla">Lo que se le debe a cada empleado por décimo tercer mes (desde el último pago), vacaciones y prima de antigüedad. Sale de las planillas aprobadas; en libros está en la cuenta 2108.</p>
       <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Empleado</th><th class="num">Décimo por pagar</th><th class="num">Vacaciones</th><th class="num">Prima de antigüedad</th><th class="num">Total</th></tr></thead><tbody>
-      ${P.map(x => `<tr><td><b>${esc(x.empleado.nombre)}</b>${x.empleado.salida ? '<small>De baja: liquidar</small>' : ''}</td><td class="num">${dinero(x.decimo)}</td><td class="num">${dinero(x.vacaciones)}</td><td class="num">${dinero(x.prima)}</td><td class="num"><b>${dinero(x.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="vacio">Todavía no hay planillas aprobadas.</td></tr>'}</tbody>
+      ${P.map(x => `<tr><td><b>${esc(x.empleado.nombre)}</b>${x.empleado.salida ? (() => { const liq = db.planillas().find(p => p.tipo === 'liquidacion' && p.lineas.some(l => l.empleado_id === x.empleado.id)); return liq ? `<small>De baja · <button type="button" class="enlace-btn" data-abrir-planilla="${esc(liq.id)}">${liq.estado === 'aprobada' ? 'liquidado' : 'liquidación en borrador'}</button></small>` : `<small>De baja desde ${fechaCorta(x.empleado.salida)} · <button type="button" class="enlace-btn" data-liquidar="${esc(x.empleado.id)}">Liquidar</button></small>`; })() : ''}</td><td class="num">${dinero(x.decimo)}</td><td class="num">${dinero(x.vacaciones)}</td><td class="num">${dinero(x.prima)}</td><td class="num"><b>${dinero(x.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="vacio">Todavía no hay planillas aprobadas.</td></tr>'}</tbody>
       ${P.length ? `<tfoot><tr><td>Total</td><td class="num">${dinero(tot('decimo'))}</td><td class="num">${dinero(tot('vacaciones'))}</td><td class="num">${dinero(tot('prima'))}</td><td class="num"><b>${dinero(tot('total'))}</b></td></tr></tfoot>` : ''}</table></div>`;
   } else if (planillaTab === 'tasas') {
     const T = db.tasasPlanilla();
@@ -989,9 +989,22 @@ function panelPlanillaAbierta(pid) {
       <span class="cu-acc-min" style="margin-left:auto">${borr ? `<button type="button" class="btn btn--tinta" data-aprobar-planilla="${esc(p.id)}">${I.check} Aprobar</button><button type="button" class="btn btn--suave" data-borrar-borrador="${esc(p.id)}">Borrar borrador</button>` : `<button type="button" class="btn btn--suave" data-comprobantes="${esc(p.id)}">${I.factura} Comprobantes de pago</button>${botonImprimir}<button type="button" class="btn btn--suave" data-anular-planilla="${esc(p.id)}">Anular</button>`}</span></div>
     <div class="caja caja--tabla cu-comp"><table class="tabla cu-tabla cu-pl"><thead><tr><th>Empleado</th>${regular ? '<th class="num">Salario</th><th class="num">Extras y bonos</th><th class="num">Vacaciones</th><th class="num">Ausencias</th>' : ''}<th class="num">Bruto</th><th class="num">Seguro social y educativo</th><th class="num">ISR</th>${regular ? '<th class="num">Descuentos</th>' : ''}<th class="num">Neto</th><th class="num">Patrono</th></tr></thead>
       <tbody>${filas}</tbody><tfoot><tr><td>Total</td>${regular ? `<td class="num">${dinero(T.salario)}</td><td class="num">${dinero(T.extras)}</td><td class="num">${dinero(T.vacaciones)}</td><td class="num">${dinero(T.ausencias)}</td>` : ''}<td class="num"><b>${dinero(T.bruto)}</b></td><td class="num">${dinero(T.seguroE + T.educativoE)}</td><td class="num">${dinero(T.isr)}</td>${regular ? `<td class="num">${dinero(T.descuentos)}</td>` : ''}<td class="num"><b>${dinero(T.neto)}</b></td><td class="num">${dinero(T.patrono)}</td></tr></tfoot></table></div>
+    ${p.tipo === 'liquidacion' ? `<p class="tenue cu-ayuda-tabla">Qué incluye: décimo ${dinero(p.lineas[0].decimoPagado)} · vacaciones ${dinero(p.lineas[0].vacaciones)} · prima de antigüedad ${dinero(p.lineas[0].primaPagada)} · indemnización ${dinero(p.lineas[0].indemnizacion)} · otros pagos ${dinero(p.lineas[0].extras)}. Salida el ${fechaCorta(p.fecha)}.</p>` : ''}
     <div class="cu-fila"><section class="caja cu-caja"><h3>Para pagar</h3><dl class="cu-dl"><div><dt>Salarios netos a los empleados</dt><dd>${dinero(T.neto)}</dd></div><div><dt>A la CSS (empleados y patrono${regular ? ', con riesgos' : ''})</dt><dd>${dinero(T.seguroSocial || T.seguroE + T.seguroP)}</dd></div><div><dt>ISR retenido (a la DGI)</dt><dd>${dinero(T.isr)}</dd></div></dl>
       <p class="nota">Cuando el pago salga del banco, Enlaza Cuentas lo sugiere: «Pago de salarios» o «Pago a la CSS».</p></section>
     ${regular ? `<section class="caja cu-caja"><h3>Costo para el negocio</h3><dl class="cu-dl"><div><dt>Salarios brutos</dt><dd>${dinero(T.bruto)}</dd></div><div><dt>Cuotas patronales</dt><dd>${dinero(T.patrono)}</dd></div><div><dt>Provisiones (décimo, vacaciones, prima)</dt><dd>${dinero(T.provisiones)}</dd></div><div class="cu-dl__total"><dt>Costo total</dt><dd>${dinero(T.costo)}</dd></div></dl></section>` : ''}</div>`;
+}
+/** La liquidación de un empleado que sale: lo acumulado (décimo, vacaciones, prima) más lo que se agregue; queda como planilla en borrador para revisar y aprobar. */
+function dialogoLiquidar(id) {
+  const e = db.empleados().find(x => x.id === id); if (!e) return;
+  const a = db.prestacionesActuales().find(x => x.empleado.id === id) ?? { decimo: 0, vacaciones: 0, prima: 0 };
+  dialogo(`Liquidar a ${e.nombre}`, `<p class="tenue">Según las planillas aprobadas se le debe: décimo ${dinero(a.decimo)}, vacaciones ${dinero(a.vacaciones)} y prima de antigüedad ${dinero(a.prima)}. Agrega lo que no esté en las planillas (lo que trabajó antes de Enlaza Cuentas, una indemnización, bonos pendientes). Vacaciones, décimo y otros pagos llevan seguro social; la prima y la indemnización no. El ISR de la liquidación lo revisa tu contador.</p>
+    ${campo('Fecha de salida (y de pago)', `<input name="fecha" type="date" required value="${esc(e.salida ?? hoy())}">`)}
+    <div class="cu-dos">${campo('Indemnización (si aplica)', '<input name="indemnizacion" type="number" step="0.01" min="0" placeholder="0.00">')}${campo('Otros pagos (bonos, salario pendiente)', '<input name="otros" type="number" step="0.01" min="0" placeholder="0.00">')}</div>
+    ${campo('Descuentos (adelantos, préstamos)', '<input name="descuentos" type="number" step="0.01" min="0" placeholder="0.00">')}`, d => {
+    const r = db.liquidarEmpleado(id, d); if (r.error) return r.error;
+    planillaTab = 'planillas'; planillaAbierta = r.planilla.id; render(); aviso('Liquidación calculada: revísala y apruébala');
+  }, 'Calcular');
 }
 function dialogoEmpleado(e = null) {
   dialogo(e ? `Editar: ${e.nombre}` : 'Agregar empleado', `${campo('Nombre completo', `<input name="nombre" required maxlength="100" value="${esc(e?.nombre ?? '')}">`)}
@@ -2111,11 +2124,12 @@ function enlazar() {
     if (d.gastosTab) { gastosTab = d.gastosTab; conteoAbierto = null; return render(); }
     if (d.editarProducto) { const p = db.productos().find(x => x.id === d.editarProducto); return p && dialogoProducto(p); }
     if (d.quitarProducto) { db.desactivarProducto(d.quitarProducto); render(); return aviso('Ya no se cuenta ese producto'); }
-    if (d.aprobarConteo) return dialogo('Aprobar el conteo', '<p>Se ajusta el inventario y el costo de ventas con este valor. Después no se cambia (se puede anular con un motivo).</p>', () => { const r = db.aprobarConteo(d.aprobarConteo); if (r.error) return r.error; render(); aviso('Conteo aprobado: costo de ventas ajustado'); }, 'Aprobar');
+    if (d.aprobarConteo) { const previa = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: false, soloRevisar: true }); return dialogo('Aprobar el conteo', `${previa?.sinContar?.length ? `<p class="dialogo__error">${esc(previa.error)} Si de verdad no queda nada de eso, aprueba; si faltó contarlo, cancela y escribe la cantidad.</p>` : ''}<p>Se ajusta el inventario y el costo de ventas con este valor. Después no se cambia (se puede anular con un motivo).</p>`, () => { const r = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: true }); if (r.error) return r.error; render(); aviso('Conteo aprobado: costo de ventas ajustado'); }, 'Aprobar'); }
     if (d.borrarConteo) { const r = db.borrarConteo(d.borrarConteo); conteoAbierto = null; render(); return aviso(r.error || 'Borrador borrado', !!r.error); }
     if (d.anularConteo) return dialogo('Anular el conteo', `<p class="tenue">Se quita su ajuste de los libros y queda en el historial.</p>${campo('Por qué se anula', '<input name="motivo" required minlength="3" maxlength="300">')}`, x => { const r = db.anularConteo(d.anularConteo, x.motivo); if (r.error) return r.error; conteoAbierto = null; render(); aviso('Conteo anulado'); }, 'Anular');
     if (d.planillaTab) { planillaTab = d.planillaTab; planillaAbierta = null; return render(); }
     if (d.editarEmpleado) return dialogoEmpleado(db.empleados().find(x => x.id === d.editarEmpleado));
+    if (d.liquidar) return dialogoLiquidar(d.liquidar);
     if (d.bajaEmpleado) { const e = db.empleados().find(x => x.id === d.bajaEmpleado); return e && dialogo(`Dar de baja: ${e.nombre}`, `<p class="tenue">Deja de entrar en las planillas nuevas. Sus prestaciones quedan para liquidar.</p>${campo('Fecha de salida', `<input name="fecha" type="date" required value="${hoy()}">`)}`, x => { const r = db.darDeBajaEmpleado(e.id, x.fecha); if (r.error) return r.error; render(); aviso('Empleado dado de baja'); }, 'Dar de baja'); }
     if (d.aprobarPlanilla) return dialogo('Aprobar la planilla', '<p>Su asiento va a los libros y ya no se puede cambiar (se puede anular con un motivo).</p>', () => { const r = db.aprobarPlanilla(d.aprobarPlanilla); if (r.error) return r.error; render(); aviso('Planilla aprobada'); }, 'Aprobar');
     if (d.borrarBorrador) { const r = db.borrarBorrador(d.borrarBorrador); planillaAbierta = null; render(); return aviso(r.error || 'Borrador borrado', !!r.error); }

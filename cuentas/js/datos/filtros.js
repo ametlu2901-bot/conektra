@@ -1,8 +1,8 @@
 // Enlaza Cuentas — datos: parte «filtros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { TIPOS_BANCO, patronDe, patronesSinTipo, reglaDeFiltro, tipoFijo } from '../banco.js?v=14';
-import { banco } from './banco.js?v=9';
-import { D, centavos, enSupabase, guardar, memo, modo, nid, sb } from './base.js?v=9';
-import { reglas } from './conciliacion.js?v=9';
+import { banco } from './banco.js?v=10';
+import { D, centavos, enSupabase, guardar, memo, modo, nid, sb } from './base.js?v=10';
+import { reglas } from './conciliacion.js?v=10';
 // ------------------------------------------------------------------ tipos y filtros del banco (migración 027)
 export { TIPOS_BANCO };
 export const filtrosBanco = () => D?.filtros ?? [];

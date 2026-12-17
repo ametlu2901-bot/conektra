@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=6';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias } from '../banco.js?v=14';
-import { cobraItbms } from './ajustes.js?v=9';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=9';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=9';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=9';
-import { aplicarReglas } from './conciliacion.js?v=9';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=9';
-import { facturaDe, notas } from './notas.js?v=9';
-import { cobro } from './plan.js?v=9';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=9';
+import { cobraItbms } from './ajustes.js?v=10';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=10';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=10';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=10';
+import { aplicarReglas } from './conciliacion.js?v=10';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=10';
+import { facturaDe, notas } from './notas.js?v=10';
+import { cobro } from './plan.js?v=10';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=10';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {

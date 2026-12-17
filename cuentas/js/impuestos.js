@@ -5,6 +5,7 @@
        fecha, si es bien o servicio, monto e ITBMS.
    Es la base para el contador: él revisa y presenta en la DGI. */
 
+import { TASAS_PANAMA, isrAnual } from './planilla.js?v=4';
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const suma = (l, f) => c2(l.reduce((s, x) => s + f(x), 0));
 // lo que no es compra de bienes o servicios a un proveedor
@@ -62,9 +63,10 @@ export function informeCompras(gastos, notas = []) {
  * renta gravable. Persona jurídica: 25 %. Persona natural: tabla anual (0 hasta 11 000; 15 % de 11 000 a 50 000;
  * 5 850 + 25 % sobre 50 000). Es una base para conversar con el contador (no incluye el cálculo alterno ni créditos).
  */
-export function impuestoRenta({ utilidad = 0, noDeducibles = 0, exentos = 0, tipo = 'juridica' }) {
+export function impuestoRenta({ utilidad = 0, noDeducibles = 0, exentos = 0, tipo = 'juridica', tramos = TASAS_PANAMA.isrTramos }) {
   const renta = c2(Math.max(0, utilidad + Math.abs(noDeducibles) - Math.abs(exentos)));
-  const isr = tipo === 'natural' ? (renta <= 11000 ? 0 : renta <= 50000 ? c2((renta - 11000) * 0.15) : c2(5850 + (renta - 50000) * 0.25)) : c2(renta * 0.25);
+  // persona natural: la misma tabla por tramos que la planilla (la que el contador puede ajustar); jurídica: 25 %
+  const isr = tipo === 'natural' ? isrAnual(renta, tramos) : c2(renta * 0.25);
   return { renta, isr, tasaEfectiva: renta ? Math.round(isr / renta * 10000) / 100 : 0 };
 }
 

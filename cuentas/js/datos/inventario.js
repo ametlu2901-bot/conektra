@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «inventario» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { ajustesInventario, valorConteo } from '../inventario.js?v=1';
-import { D, enSupabase, guardar, nid, sb, uuid } from './base.js?v=9';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=9';
-import { apertura } from './inicio.js?v=9';
-import { mesCerrado } from './movimientos.js?v=9';
+import { D, enSupabase, guardar, nid, sb, uuid } from './base.js?v=10';
+import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=10';
+import { apertura } from './inicio.js?v=10';
+import { mesCerrado } from './movimientos.js?v=10';
 // ------------------------------------------------------------------ inventario periódico
 export const productos = () => (D?.productos ?? []).filter(p => p.activo !== false);
 export const conteos = () => (D?.conteos ?? []).filter(c => !c.anulado_el);
@@ -47,9 +47,15 @@ export function contar(cid, productoId, { cantidad, costo }) {
   if (costo !== undefined) l.costo = Math.max(0, +costo || 0);
   enSupabase(sb?.from('conteos').update({ lineas: c.lineas }).eq('id', cid)); guardar(); return { ok: true };
 }
-export function aprobarConteo(cid) {
+export function aprobarConteo(cid, { confirmarVacios = false, soloRevisar = false } = {}) {
   const c = conteos().find(x => x.id === cid); if (!c || c.estado !== 'borrador') return { error: 'Ese conteo ya está aprobado.' };
   if (mesCerrado(c.fecha)) return { error: 'Ese mes está cerrado.' };
+  // un producto en 0 que antes tenía existencia: ¿se contó o se olvidó? Se pregunta antes de dejar el inventario en 0
+  const anterior = conteos().filter(x => x.estado === 'aprobado' && x.fecha < c.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha)).pop();
+  const tenia = new Set((anterior?.lineas ?? []).filter(l => l.cantidad > 0).map(l => l.producto_id));
+  const sinContar = c.lineas.filter(l => !(l.cantidad > 0) && (tenia.has(l.producto_id) || !anterior)).map(l => l.nombre);
+  if (sinContar.length && !confirmarVacios) return { error: `${sinContar.length === 1 ? 'Un producto quedó' : `${sinContar.length} productos quedaron`} en 0: ${sinContar.slice(0, 5).join(', ')}${sinContar.length > 5 ? '…' : ''}.`, sinContar };
+  if (soloRevisar) return { ok: true, sinContar: [] };
   c.estado = 'aprobado'; c.aprobado_el = new Date().toISOString(); anotar('conteos', cid, 'cambiar', { estado: 'borrador' }, { estado: 'aprobado', fecha: c.fecha });
   // el costo contado queda como costo del producto para el próximo conteo
   for (const l of c.lineas) { const p = productos().find(x => x.id === l.producto_id); if (p && p.costo !== l.costo) { p.costo = l.costo; enSupabase(sb?.from('productos').update({ costo: l.costo }).eq('id', p.id)); } }

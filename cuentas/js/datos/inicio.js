@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=10';
-import { banco } from './banco.js?v=9';
-import { bandeja } from './bandeja.js?v=9';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=9';
-import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=9';
-import { clientes, cobranzas } from './clientes.js?v=9';
-import { extracto, guardarExtracto } from './conciliacion.js?v=9';
-import { activos, anularActivo } from './impuestos.js?v=9';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=9';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=9';
-import { notas } from './notas.js?v=9';
-import { pagos, proveedores } from './proveedores.js?v=9';
+import { banco } from './banco.js?v=10';
+import { bandeja } from './bandeja.js?v=10';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=10';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=10';
+import { clientes, cobranzas } from './clientes.js?v=10';
+import { extracto, guardarExtracto } from './conciliacion.js?v=10';
+import { activos, anularActivo } from './impuestos.js?v=10';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=10';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=10';
+import { notas } from './notas.js?v=10';
+import { pagos, proveedores } from './proveedores.js?v=10';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {

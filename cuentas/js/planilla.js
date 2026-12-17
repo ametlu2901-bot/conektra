@@ -50,14 +50,34 @@ export function calcularLinea(emp, pago, ajustes = {}, tasas = TASAS_PANAMA) {
   const salario = c2(emp.salario / (pago === 'quincenal' ? 2 : 1)), extras = n(ajustes.extras), vacaciones = n(ajustes.vacaciones), ausencias = Math.min(n(ajustes.ausencias), salario), descuentos = n(ajustes.descuentos);
   const bruto = c2(salario + extras + vacaciones - ausencias), periodos = pago === 'quincenal' ? 24 : 12;
   const seguroE = c2(bruto * tasas.seguroEmpleado / 100), educativoE = c2(bruto * tasas.educativoEmpleado / 100);
-  // ISR: lo que ganaría en el año a este ritmo (con el décimo si aplica), repartido entre los pagos del año
-  const anual = bruto * periodos * (tasas.decimo && !tasas.decimoIsr ? 13 / 12 : 1), isr = c2(isrAnual(anual, tasas.isrTramos) / periodos);
+  // ISR: el salario fijo se proyecta al año (con el décimo si aplica) y se reparte entre los pagos; lo de una sola vez
+  // (extras, bonos, vacaciones pagadas, ausencias) no se proyecta: paga en este período el impuesto que le toca encima del salario del año
+  const factor = tasas.decimo && !tasas.decimoIsr ? 13 / 12 : 1, anualBase = salario * periodos * factor, unaVez = extras + vacaciones - ausencias;
+  const isr = c2(isrAnual(anualBase, tasas.isrTramos) / periodos + (isrAnual(Math.max(0, anualBase + unaVez), tasas.isrTramos) - isrAnual(anualBase, tasas.isrTramos)));
   const neto = c2(bruto - seguroE - educativoE - isr - descuentos);
   const tasaP = tasas.seguroPatrono === 'ley' ? cuotaPatronalLey() : Number(tasas.seguroPatrono);
   const seguroP = c2(bruto * tasaP / 100), educativoP = c2(bruto * tasas.educativoPatrono / 100), riesgos = c2(bruto * tasas.riesgos / 100);
   const decimo = tasas.decimo ? c2(bruto / 12) : 0, provVacaciones = c2((bruto - vacaciones) * tasas.vacaciones / 100), prima = c2(bruto * tasas.prima / 100);
   return { empleado_id: emp.id, nombre: emp.nombre, cedula: emp.cedula || '', salario, extras, vacaciones, ausencias, descuentos, bruto, seguroE, educativoE, isr, neto,
     seguroP, educativoP, riesgos, decimo, provVacaciones, prima };
+}
+
+/**
+ * La liquidación de un empleado que sale: lo que se le debe por décimo (desde el último pago), vacaciones no gozadas y
+ * prima de antigüedad (acumulado = lo que dicen las planillas aprobadas, ver prestaciones()), más lo que la persona agregue
+ * (indemnización, otros pagos como bonos pendientes) y sus descuentos. Vacaciones, décimo y otros pagos llevan seguro
+ * social como siempre; la prima de antigüedad y la indemnización no. El ISR de una liquidación lo revisa el contador (va en 0).
+ */
+export function calcularLiquidacion(emp, acumulado, { indemnizacion = 0, otros = 0, descuentos = 0 } = {}, tasas = TASAS_PANAMA) {
+  const n = v => Math.max(0, c2(v));
+  const decimoPagado = n(acumulado?.decimo), vacaciones = n(acumulado?.vacaciones), primaPagada = n(acumulado?.prima), indem = n(indemnizacion), otr = n(otros), desc = n(descuentos);
+  const bruto = c2(decimoPagado + vacaciones + primaPagada + indem + otr), conCuota = c2(vacaciones + otr);
+  const seguroE = c2(conCuota * tasas.seguroEmpleado / 100 + decimoPagado * tasas.decimoSeguroEmpleado / 100), educativoE = c2(conCuota * tasas.educativoEmpleado / 100);
+  const tasaP = tasas.seguroPatrono === 'ley' ? cuotaPatronalLey() : Number(tasas.seguroPatrono);
+  const seguroP = c2(conCuota * tasaP / 100 + decimoPagado * tasas.decimoSeguroPatrono / 100), educativoP = c2(conCuota * tasas.educativoPatrono / 100), riesgos = c2(conCuota * tasas.riesgos / 100);
+  const neto = c2(bruto - seguroE - educativoE - desc);
+  return { empleado_id: emp.id, nombre: emp.nombre, cedula: emp.cedula || '', salario: 0, extras: otr, vacaciones, ausencias: 0, descuentos: desc, bruto, seguroE, educativoE, isr: 0, neto,
+    seguroP, educativoP, riesgos, decimo: 0, provVacaciones: 0, prima: 0, decimoPagado, primaPagada, indemnizacion: indem };
 }
 
 /** Una línea del pago del décimo tercer mes: lo acumulado del empleado en el período. */
@@ -82,11 +102,16 @@ export function asientoPlanilla(p) {
   if (p.tipo === 'decimo') {
     debe('2108', T.bruto); debe('5113', T.seguroP);
     haber('2103', T.seguroE + T.seguroP); haber('2107', T.isr); haber('2109', T.neto);
+  } else if (p.tipo === 'liquidacion') {
+    // lo provisionado (décimo, vacaciones, prima) sale de 2108; la indemnización es gasto de prestaciones y «otros» es salario
+    const S = k => c2(p.lineas.reduce((s, l) => s + (l[k] || 0), 0));
+    debe('2108', S('decimoPagado') + S('vacaciones') + S('primaPagada')); debe('5114', S('indemnizacion')); debe('5103', S('extras')); debe('5113', T.patrono);
+    haber('2103', T.seguroSocial); haber('1106', T.descuentos); haber('2109', T.neto);
   } else {
     debe('5103', T.bruto - T.vacaciones); debe('2108', T.vacaciones); debe('5113', T.patrono); debe('5114', T.provisiones);
     haber('2103', T.seguroSocial); haber('2107', T.isr); haber('1106', T.descuentos); haber('2109', T.neto); haber('2108', T.provisiones);
   }
-  return { id: `pl-${p.id}`, fecha: p.fecha, descripcion: p.tipo === 'decimo' ? `Planilla del décimo tercer mes (${p.periodo.slice(-1)}.ª partida)` : `Planilla ${nombrePeriodo(p.periodo)}`, origen: 'planilla', ref: p.id, lineas: L };
+  return { id: `pl-${p.id}`, fecha: p.fecha, descripcion: p.tipo === 'decimo' ? `Planilla del décimo tercer mes (${p.periodo.slice(-1)}.ª partida)` : p.tipo === 'liquidacion' ? `Liquidación de ${p.lineas[0]?.nombre ?? 'empleado'}` : `Planilla ${nombrePeriodo(p.periodo)}`, origen: 'planilla', ref: p.id, lineas: L };
 }
 
 export function nombrePeriodo(periodo) {
@@ -114,6 +139,7 @@ export function prestaciones(planillas, empleados) {
   for (const p of planillas.filter(x => x.estado === 'aprobada' && !x.anulado_el).sort((a, b) => a.fecha.localeCompare(b.fecha))) for (const l of p.lineas) {
     const x = A.get(l.empleado_id); if (!x) continue;
     if (p.tipo === 'decimo') x.decimo = c2(x.decimo - l.bruto);
+    else if (p.tipo === 'liquidacion') { x.decimo = c2(x.decimo - (l.decimoPagado || 0)); x.vacaciones = c2(x.vacaciones - (l.vacaciones || 0)); x.prima = c2(x.prima - (l.primaPagada || 0)); }
     else { x.decimo = c2(x.decimo + (l.decimo || 0)); x.vacaciones = c2(x.vacaciones + (l.provVacaciones || 0) - (l.vacaciones || 0)); x.prima = c2(x.prima + (l.prima || 0)); }
   }
   return [...A.values()].map(x => ({ ...x, total: c2(x.decimo + x.vacaciones + x.prima) }));

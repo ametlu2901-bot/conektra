@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=3';
-import { tasaDe } from '../impuestos.js?v=3';
+import { tasaDe } from '../impuestos.js?v=4';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=4';
-import { banco, cuadrar } from './banco.js?v=9';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=9';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=9';
-import { cobranzas } from './clientes.js?v=9';
-import { activos } from './impuestos.js?v=9';
-import { categorias } from './inicio.js?v=9';
-import { notas } from './notas.js?v=9';
-import { detalleProveedor, pagos } from './proveedores.js?v=9';
+import { banco, cuadrar } from './banco.js?v=10';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=10';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=10';
+import { cobranzas } from './clientes.js?v=10';
+import { activos } from './impuestos.js?v=10';
+import { categorias } from './inicio.js?v=10';
+import { notas } from './notas.js?v=10';
+import { detalleProveedor, pagos } from './proveedores.js?v=10';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */

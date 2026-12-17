@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { calcularDecimo, calcularLinea, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=3';
-import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=9';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=9';
-import { activos } from './impuestos.js?v=9';
-import { mesCerrado } from './movimientos.js?v=9';
+import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=4';
+import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=10';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=10';
+import { activos } from './impuestos.js?v=10';
+import { mesCerrado } from './movimientos.js?v=10';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});
@@ -35,7 +35,22 @@ export function darDeBajaEmpleado(id, fecha) {
   enSupabase(sb?.from('empleados').update({ salida: fecha }).eq('id', id)); guardar(); return { ok: true };
 }
 export const planillas = () => (D?.planillas ?? []).filter(p => !p.anulado_el);
-export const nombrePlanilla = p => nombrePeriodo(p.periodo);
+export const nombrePlanilla = p => p.tipo === 'liquidacion' ? `Liquidación de ${p.lineas?.[0]?.nombre ?? 'empleado'}` : nombrePeriodo(p.periodo);
+/** La liquidación de un empleado que sale: una planilla en borrador con lo que se le debe (lo acumulado en las planillas
+    aprobadas) más lo que se agregue (indemnización, otros pagos, descuentos). Se revisa, se aprueba y va a los libros. */
+export function liquidarEmpleado(empleadoId, { fecha, indemnizacion = 0, otros = 0, descuentos = 0 } = {}) {
+  const e = empleados().find(x => x.id === empleadoId); if (!e) return { error: 'No se encontró el empleado.' };
+  if (!FECHA.test(fecha ?? '') || fecha < e.ingreso) return { error: 'Pon la fecha de salida.' };
+  if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
+  if (planillas().some(p => p.tipo === 'liquidacion' && p.lineas.some(l => l.empleado_id === empleadoId))) return { error: 'Ese empleado ya tiene su liquidación.' };
+  const acum = calcularPrestaciones(planillas(), [e])[0], T = tasasParaFecha(tasasPlanilla(), fecha);
+  const linea = calcularLiquidacion(e, acum, { indemnizacion, otros, descuentos }, T);
+  if (!(linea.bruto > 0)) return { error: 'No hay nada que liquidar: no tiene prestaciones acumuladas ni montos agregados.' };
+  if (e.salida !== fecha) { e.salida = fecha; anotar('empleados', e.id, 'cambiar', { salida: null }, { salida: fecha, nombre: e.nombre }); enSupabase(sb?.from('empleados').update({ salida: fecha }).eq('id', e.id)); }
+  const p = { id: uuid(), tipo: 'liquidacion', periodo: `liquidacion-${fecha}-${e.id.slice(0, 8)}`, fecha, estado: 'borrador', lineas: [linea], tasas: T };
+  (D.planillas ??= []).push(p); anotar('planillas', p.id, 'crear', null, { periodo: p.periodo, tipo: 'liquidacion', nombre: e.nombre });
+  enSupabase(sb?.from('planillas').insert({ ...p, negocio_id: nid() })); guardar(); return { planilla: p };
+}
 /** Una planilla nueva en borrador con los empleados que corresponden (quincena: los de pago quincenal; mes: los mensuales). */
 export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
   if (!FECHA.test(fecha ?? '')) return { error: 'Pon la fecha de pago.' };
@@ -65,6 +80,7 @@ export function ajustarLinea(pid, empleadoId, ajustes) {
   const p = planillas().find(x => x.id === pid); if (!p || p.estado !== 'borrador' || p.tipo !== 'regular') return { error: 'Solo se cambia una planilla en borrador.' };
   const e = empleados().find(x => x.id === empleadoId); if (!e) return { error: 'No se encontró el empleado.' };
   const pago = p.periodo.length > 7 ? 'quincenal' : 'mensual', i = p.lineas.findIndex(l => l.empleado_id === empleadoId);
+  if (i < 0) return { error: 'Ese empleado no está en esta planilla (entra en la siguiente que se calcule).' };
   const a = { extras: +ajustes.extras || 0, vacaciones: +ajustes.vacaciones || 0, ausencias: +ajustes.ausencias || 0, descuentos: +ajustes.descuentos || 0 };
   p.lineas[i] = { ...calcularLinea(e, pago, a, p.tasas), ajustes: a };
   enSupabase(sb?.from('planillas').update({ lineas: p.lineas }).eq('id', pid)); guardar(); return { linea: p.lineas[i] };
