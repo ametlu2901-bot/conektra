@@ -250,7 +250,8 @@ async function cargarReal() {
   let elegido = null; try { elegido = localStorage.getItem(ELEGIDO); } catch (_) {}
   const actual = lista.find(x => x.id === elegido) ?? lista.find(x => x.rol !== 'contador') ?? lista[0];
   const n = actual.id;
-  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta').eq('id', n).maybeSingle();
+  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', n).maybeSingle();
+  if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla').eq('id', n).maybeSingle();
@@ -258,6 +259,8 @@ async function cargarReal() {
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno').eq('id', n).maybeSingle();
+  const perfil = await sb.from('cuadre_perfiles').select('negocio_id').eq('negocio_id', n).maybeSingle();
+  const perfilCargado = perfil.error ? undefined : (perfil.data ?? null);
   const [ven, gas, mov, cob, int, asi, cie, ban, buz, ocu, pag, prv, cta, ext, reg, cbz, cli, ccc, act, cat, nts, eje, rec, rcd, emp, pla, pro, cnt] = await Promise.all([
     traerTodo((a, b) => sb.from('ventas').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
     traerTodo((a, b) => sb.from('gastos').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
@@ -292,6 +295,7 @@ async function cargarReal() {
   // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
   const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
   D = {
+    perfil: perfilCargado,
     negocios: lista, rol: actual.rol,
     negocio: { ...(neg.data ?? { id: n, nombre: actual.nombre }), nombre: neg.data?.nombre ?? actual.nombre, cobra_itbms: !!(neg.data?.cobra_itbms ?? actual.cobra_itbms) },
     listo: !ven.error && !gas.error && !mov.error,
@@ -1753,7 +1757,23 @@ export function habilitado() {
   if (modo !== 'real') return true;
   const n = D?.negocio; if (!n) return false;
   if (!n.cuadre_plan && !n.cuadre_asistente) return false;
-  return !n.cuadre_pagado_hasta || new Date(n.cuadre_pagado_hasta).getTime() + 3 * 864e5 > Date.now();
+  const ahora = Date.now();
+  if (n.cuadre_pagado_hasta) return new Date(n.cuadre_pagado_hasta).getTime() + 3 * 864e5 > ahora;
+  if (n.cuadre_prueba_hasta) return new Date(n.cuadre_prueba_hasta).getTime() > ahora;
+  return true;
+}
+/** La prueba gratis vigente (fecha) o null. */
+export const pruebaHasta = () => { const n = D?.negocio; return modo === 'real' && n?.cuadre_prueba_hasta && !n.cuadre_pagado_hasta && new Date(n.cuadre_prueba_hasta) > new Date() ? n.cuadre_prueba_hasta : null; };
+/** ¿Falta el formulario de bienvenida? Solo el dueño, sin plan y sin perfil. */
+export const faltaBienvenida = () => modo === 'real' && !!D?.negocio && rol() === 'dueno' && !D.negocio.cuadre_plan && !D.negocio.cuadre_asistente && D.perfil === null;
+/** Formulario de bienvenida: guarda el perfil y empieza la prueba (si el negocio nunca tuvo una). */
+export async function empezar(perfil) {
+  const { data, error } = await sb.rpc('cuadre_empezar', { p_negocio: D.negocio.id, p_perfil: perfil });
+  if (error) return error.message?.includes('dueño') ? error.message : 'No se pudo guardar. Inténtalo otra vez.';
+  D.perfil = perfil;
+  const { data: n } = await sb.from('negocios').select('cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', D.negocio.id).maybeSingle();
+  if (n) Object.assign(D.negocio, n);
+  return null;
 }
 export const pagadoHasta = () => D?.negocio?.cuadre_pagado_hasta ?? null;
 /** El cobro de los planes (función cuadre-plan). En la demostración no se cobra. */

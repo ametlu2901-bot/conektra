@@ -827,3 +827,17 @@ html[data-tema="oscuro"] .rc__texto { color: #c3cbd8; }
 .rc__puntos i.si { width: 16px; border-radius: 99px; background: #6d5ce7; }
 .rc__btns { display: flex; gap: 6px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .rc__luz, .rc__tip { transition: none; } }
+
+/* bienvenida */
+.cu-bien { display: grid; gap: 2px; }
+.cu-bien__dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.cu-bien__neg { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--suave, #f1f5ff); font-size: .9rem; }
+.cu-bien__si { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 8px; font-size: .84rem; color: var(--tinta-2); line-height: 1.45; }
+.cu-bien__si input { margin-top: 3px; }
+.cu-bien__nota { margin: 8px 0 0; text-align: center; font-size: .8rem; }
+@media (max-width: 520px) { .cu-bien__dos { grid-template-columns: 1fr; } }
+/* franja de la prueba gratis */
+.cu-prueba { display: flex; align-items: center; gap: 12px; margin: 14px 28px 0; padding: 10px 12px 10px 14px; border-radius: 14px; font-size: .88rem; background: linear-gradient(120deg, rgba(99, 102, 241, .1), rgba(139, 92, 246, .1)); border: 1px solid rgba(139, 92, 246, .3); }
+.cu-prueba > svg { width: 20px; height: 20px; flex: none; color: #6d5ce7; }
+.cu-prueba > span { flex: 1; }
+@media (max-width: 860px) { .cu-prueba { margin: 12px 16px 0; flex-wrap: wrap; } }

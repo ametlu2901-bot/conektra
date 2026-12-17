@@ -5,7 +5,7 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=5';
-import * as db from './datos.js?v=42';
+import * as db from './datos.js?v=43';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
@@ -185,6 +185,7 @@ function marco(ruta, cuerpo) {
       <header class="cu-movil"><button type="button" class="icono-btn" id="abrir-menu" aria-controls="lado" aria-expanded="${menuAbierto}" aria-label="Menú">${I.menu}</button><a class="cu-logo cu-logo--movil" href="#/resumen" aria-label="Enlaza Cuentas">${LOGO_CUENTAS('cu-c')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${campana()}</header>
       ${db.enModoReal() ? '' : '<div class="demo-banda">' + I.info + '<span><b>Demostración con datos de ejemplo.</b> Nada de esto es de un negocio real. Lo que cambies se guarda solo en este navegador.</span><label class="cu-ver-como">Ver como <select id="ver-como">' + [['dueno', 'Dueño'], ...db.ROLES.map(([r, t]) => [r, t])].map(([r, t]) => `<option value="${r}"${db.rol() === r ? ' selected' : ''}>${t}</option>`).join('') + '</select></label><label class="cu-ver-como">Plan <select id="ver-plan">' + ['esencial', 'negocio', 'completo'].map(p => `<option value="${p}"${db.plan() === p ? ' selected' : ''}>${PLAN_TXT[p]}</option>`).join('') + '</select></label><span class="demo-banda__botones"><button type="button" class="btn btn--suave btn--mini" id="demo-salir">' + I.salir + ' Salir</button><button type="button" class="btn btn--tinta btn--mini" id="demo-crear">Crear mi cuenta</button></span></div>'}
       ${db.listo() ? '' : '<div class="caja cu-falta">Enlaza Cuentas todavía no está activado en tu cuenta. Escríbenos y lo activamos.</div>'}
+      ${db.pruebaHasta() ? (() => { const h = Math.max(1, Math.round((new Date(db.pruebaHasta()) - Date.now()) / 36e5)); return `<div class="caja cu-prueba">${I.estrella}<span><b>Prueba gratis:</b> te ${h === 1 ? 'queda 1 hora' : h < 48 ? `quedan ${h} horas` : `quedan ${Math.round(h / 24)} días`} con el plan Negocio. Todo lo que registres se queda contigo.</span><a href="#/ajustes" class="btn btn--tinta btn--mini" data-ir-plan>Elegir mi plan</a></div>`; })() : ''}
       ${db.estadoGuardado().fallidos ? `<div class="caja cu-no-guardado" role="alert">${I.alerta}<span><b>${plural(db.estadoGuardado().fallidos, 'cambio no se guardó', 'cambios no se guardaron')}.</b> Recarga para ver lo que de verdad quedó guardado y vuelve a hacer lo que faltó.</span><button type="button" class="btn btn--tinta btn--mini" id="recargar-datos">Recargar</button></div>` : ''}
       ${ROL_TXT[db.rol()] ? `<div class="caja cu-rol">${I.info}<span><b>${ROL_TXT[db.rol()][0]}</b> ${ROL_TXT[db.rol()][1]}</span></div>` : ''}
       <main class="vista" id="vista" tabindex="-1">${cuerpo}</main>
@@ -1747,6 +1748,7 @@ function enlazar() {
     if (r?.ok) { planInfo = null; planAdmin = null; aviso(rechazar ? 'Pago rechazado.' : 'Pago confirmado: el plan quedó activo.'); render(); } else aviso(r?.error || 'No se pudo.', true);
   }));
   $('#ver-recorrido')?.addEventListener('click', abrirRecorrido);
+  $$('[data-ir-plan]').forEach(a => a.addEventListener('click', () => { ajustesTab = 'plan'; }));
   $('#ver-plan')?.addEventListener('change', e => { db.verPlanDemo(e.target.value); render(); aviso(`Ahora ves Enlaza Cuentas con el plan ${PLAN_TXT[e.target.value]}.`); });
   $('#ver-como')?.addEventListener('change', e => { const r = e.target.value; db.verComoDemo(r); render(); aviso(`Ahora ves Enlaza Cuentas como ${r === 'dueno' ? 'el dueño' : `«${(db.ROLES.find(x => x[0] === r) ?? [])[1]}»`}`); });
   $$('[data-rol-de]').forEach(sel => sel.addEventListener('change', () => db.cambiarRol(sel.dataset.rolDe, sel.value).then(ok => { render(); aviso(ok ? 'Rol cambiado' : 'No se pudo cambiar el rol.', !ok); })));
@@ -1977,13 +1979,48 @@ function pedirCodigo(correo, tipo) {
   $('#form-codigo').addEventListener('submit', e => { e.preventDefault(); const c = new FormData(e.target).get('codigo');
     enviarEntrada($('button', e.target), 'Revisando…', $('#error-codigo'), async () => { const r = await db.verificarCodigo(correo, c, tipo); if (r.error) return r.error; seguir(r.estado); }); });
 }
+const PAISES = [['Panamá', '+507'], ['Costa Rica', '+506'], ['Colombia', '+57'], ['México', '+52'], ['Guatemala', '+502'], ['Honduras', '+504'], ['El Salvador', '+503'],
+  ['Nicaragua', '+505'], ['República Dominicana', '+1'], ['Venezuela', '+58'], ['Ecuador', '+593'], ['Perú', '+51'], ['Chile', '+56'], ['Argentina', '+54'], ['Estados Unidos', '+1'], ['España', '+34'], ['Otro', '+']];
+const opciones = (lista, elegida = '') => ['<option value="">Elige…</option>', ...lista.map(x => `<option${x === elegida ? ' selected' : ''}>${esc(x)}</option>`)].join('');
+/** Bienvenida: un formulario corto para conocer a la persona y su negocio. Sin negocio lo crea; al terminar empieza la prueba y entra a trabajar. */
 function bienvenida() {
-  document.body.innerHTML = pantalla(`<h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Crea tu negocio para empezar.</p>
-    <form id="form-negocio">${campo('Nombre del negocio', '<input name="nombre" required maxlength="80">')}${campo('Tu nombre', '<input name="dueno" maxlength="80">')}<p class="dialogo__error" role="alert" id="error-negocio"></p><button class="btn btn--tinta btn--ancho">Crear mi negocio</button></form>
+  const conNegocio = !!db.negocio()?.id && db.enModoReal() && db.negocios().length > 0;
+  const nombreNeg = conNegocio ? db.negocio().nombre : '';
+  document.body.innerHTML = pantalla(`<h1>Cuéntanos de tu negocio</h1><p>Un minuto y entras a trabajar${conNegocio ? '' : ''}. Con esto preparamos Enlaza Cuentas para ti.</p>
+    <form id="form-bienvenida" class="cu-bien">
+      ${campo('Tu nombre', '<input name="nombre" required maxlength="80" autocomplete="name">')}
+      <div class="cu-bien__dos">${campo('País', `<select name="pais" required>${PAISES.map(([n, c]) => `<option value="${esc(n)}" data-codigo="${c}"${n === 'Panamá' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}
+        ${campo('Teléfono (WhatsApp)', '<input name="telefono" required inputmode="tel" autocomplete="tel" maxlength="20" value="+507 " pattern="\\+?[0-9 ()\\-]{7,20}">')}</div>
+      ${conNegocio ? `<p class="cu-bien__neg">Negocio: <b>${esc(nombreNeg)}</b></p>` : campo('Nombre del negocio', '<input name="negocio" required maxlength="80" autocomplete="organization">')}
+      <div class="cu-bien__dos">${campo('Tipo de negocio', `<select name="tipo_negocio" required>${opciones(['Restaurante o comida', 'Tienda o comercio', 'Servicios', 'Salud o clínica', 'Belleza', 'Construcción', 'Transporte', 'Profesional independiente', 'Despacho contable', 'Otro'])}</select>`)}
+        ${campo('¿Cuántos trabajan?', `<select name="empleados" required>${opciones(['Solo yo', '2 a 5', '6 a 20', '21 a 50', 'Más de 50'])}</select>`)}</div>
+      <div class="cu-bien__dos">${campo('¿Tienes contador?', `<select name="contador" required>${opciones(['Sí', 'No', 'Lo estoy buscando', 'Yo soy contador'])}</select>`)}
+        ${campo('¿Cómo llevas tus cuentas hoy?', `<select name="como_lleva" required>${opciones(['En Excel', 'En un cuaderno', 'Otro sistema', 'Las lleva mi contador', 'No las llevo'])}</select>`)}</div>
+      ${campo('¿Cómo nos conociste?', `<select name="como_nos_conocio">${opciones(['Facebook o Instagram', 'Google', 'Me lo recomendaron', 'WhatsApp', 'Uso Enlaza canales', 'Otro'])}</select>`)}
+      <label class="cu-bien__si"><input type="checkbox" name="acepta_contacto" checked> Quiero que Enlaza me escriba por WhatsApp o correo para ayudarme a empezar.</label>
+      <p class="dialogo__error" role="alert" id="error-bienvenida"></p>
+      <button class="btn btn--tinta btn--ancho">Empezar mi prueba gratis</button>
+      <p class="tenue cu-bien__nota">Sin tarjeta. Tus datos son tuyos: solo los usamos para tu cuenta.</p>
+    </form>
     <button type="button" class="btn btn--suave btn--ancho" id="otro-correo">Usar otro correo</button>`);
+  document.title = 'Bienvenido · Enlaza Cuentas';
+  $('[name=nombre]').focus();
+  const tel = $('[name=telefono]');
+  $('[name=pais]').addEventListener('change', e => {
+    const c = e.target.selectedOptions[0]?.dataset.codigo || '+';
+    if (/^\+?[0-9]{0,4}\s?$/.test(tel.value.trim() + ' ')) tel.value = c + ' ';
+  });
   $('#otro-correo').addEventListener('click', async () => { await db.salir(); entrar(); });
-  $('#form-negocio').addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-    enviarEntrada($('button', e.target), 'Creando…', $('#error-negocio'), async () => { const er = await db.crearNegocio(d.nombre, d.dueno); if (er) return er; seguir('real'); }); });
+  $('#form-bienvenida').addEventListener('submit', e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    const perfil = { nombre: d.nombre, pais: d.pais, telefono: String(d.telefono).trim(), tipo_negocio: d.tipo_negocio, empleados: d.empleados, contador: d.contador, como_lleva: d.como_lleva, como_nos_conocio: d.como_nos_conocio || '', acepta_contacto: !!d.acepta_contacto };
+    if (String(perfil.telefono).replace(/\D/g, '').length < 7) { $('#error-bienvenida').textContent = 'Escribe tu teléfono completo.'; return; }
+    enviarEntrada($('button.btn--tinta', e.target), 'Preparando tu cuenta…', $('#error-bienvenida'), async () => {
+      if (!conNegocio) { const er = await db.crearNegocio(d.negocio, d.nombre); if (er) return er; }
+      const er2 = await db.empezar(perfil); if (er2) return er2;
+      location.hash = '#/resumen'; seguir('real');
+    });
+  });
 }
 function pedirSegundoPaso() {
   document.body.innerHTML = pantalla(`<h1>Verificación en dos pasos</h1><p>Escribe el código de 6 números de tu app de códigos.</p>
@@ -1999,6 +2036,7 @@ function seguir(estado) {
   vigilarInactividad();
   if (estado === 'codigo') return pedirSegundoPaso();
   if (estado === 'sin-negocio') return bienvenida();
+  if (db.faltaBienvenida()) return bienvenida();
   if (!location.hash.startsWith('#/')) location.hash = '#/resumen';
   render();
 }
