@@ -206,6 +206,15 @@ const textoBanco = t => {
   x = x.replace(/\b\d{7,}\b/g, '').split(/\s*-\|\s*/).map(p => p.trim()).filter(p => p && !/^[\d\s]+$/.test(p));
   return [...new Set(x)].join(' · ').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+·/g, ' ·').trim() || String(t ?? '');
 };
+/** Si el mes que se mira está vacío pero hay datos en otros meses: un botón para ir al más cercano (el último antes de
+    este, o si no el primero después). Así nadie cree que se perdió lo que subió por estar mirando otro mes. */
+function irAlMesConDatos(lista, uno, varios) {
+  const por = new Map(); for (const x of lista) { const m = String(x.fecha ?? '').slice(0, 7); if (m) por.set(m, (por.get(m) ?? 0) + 1); }
+  if (!por.size || por.has(mes)) return '';
+  const meses = [...por.keys()].sort(), ir = meses.filter(m => m < mes).pop() ?? meses[0];
+  const nom = nombreMes(ir).toLowerCase();
+  return `<span class="cu-ir-mes">Tienes ${plural(por.get(ir), uno, varios)} en ${esc(nom)}. <button type="button" class="btn btn--mini btn--tinta" data-ir-mes="${ir}">Ver ${esc(nom)}</button></span>`;
+}
 const aBase64 = bytes => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.readAsDataURL(new Blob([bytes])); });
 /** Las liquidaciones de las plataformas: se leen aquí mismo (zip o PDF), se reconoce de qué plataforma es cada una, se
     guardan y cada depósito se cuadra con su período. */
@@ -473,7 +482,7 @@ V.ventas = () => {
       <td class="acciones">${v.origen === 'manual' ? `<button type="button" class="icono-btn" data-editar-venta="${esc(v.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-venta="${esc(v.id)}" aria-label="Anular" title="Anular">${I.basura}</button>` : ''}${v.origen === 'canales' ? '' : `<button type="button" class="icono-btn" data-nota-venta="${esc(v.id)}" aria-label="Nota de crédito" title="Nota de crédito (devolución o descuento)">${I.deshacer}</button>`}${v.origen === 'canales' ? '' : (() => { const f = db.facturasDe(v.id).at(-1); return `<button type="button" class="icono-btn${f ? ' cu-fe-hecha' : ''}" data-factura-venta="${esc(v.id)}" aria-label="Factura electrónica" title="${f ? `Factura electrónica ${esc(f.punto)}-${String(f.numero).padStart(10, '0')}${f.estado === 'demo' ? ' (demostración)' : ''}` : 'Emitir factura electrónica (DGI)'}">${I.factura}</button>`; })()}</td></tr>`).join('');
   return cabecera('Ventas', 'Todo lo que entra: lo que registras aquí, lo que llega de tus sistemas conectados y los cobros de Enlaza canales.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nueva-venta">${I.mas} Agregar venta</button>`) + tabs + cerrado() + (db.mesCerrado(mes) ? '' : zona('ventas')) + `
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Venta</th><th>Sucursal</th><th>De dónde</th><th>Forma</th><th class="num">Total</th><th></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="7" class="vacio">No hay ventas este mes. Agrégalas a mano o conecta tu sistema de cobros en Conexiones.</td></tr>'}</tbody>
+      <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay ventas en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.ventas().filter(v => !v.anulado_el), 'venta', 'ventas') || 'Agrégalas a mano o conecta tu sistema de cobros en Conexiones.'}</td></tr>`}</tbody>
       ${R.ventas.length ? `<tfoot><tr><td colspan="5">Total del mes</td><td class="num"><b>${dinero(R.entro)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
 const zona = tipo => `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
@@ -498,7 +507,7 @@ V.gastos = () => {
       <td class="acciones"><button type="button" class="icono-btn" data-editar-gasto="${esc(g.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-gasto="${esc(g.id)}" aria-label="Anular" title="Anular">${I.basura}</button><button type="button" class="icono-btn" data-nota-gasto="${esc(g.id)}" aria-label="Nota de crédito" title="Nota de crédito del proveedor (devolución o descuento)">${I.deshacer}</button></td></tr>`).join('');
   return cabecera('Gastos', 'Lo que sale: facturas y recibos con su ITBMS y su categoría.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" id="nuevo-gasto">${I.mas} Agregar a mano</button>`) + tabsG + cerrado() + (db.mesCerrado(mes) ? '' : zona('gastos')) + `
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Categoría</th><th>Forma</th><th class="num">ITBMS</th><th class="num">Total</th><th></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="7" class="vacio">No hay gastos este mes. Sube tus facturas o agrega uno a mano.</td></tr>'}</tbody>
+      <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay gastos en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.gastos().filter(g => !g.anulado_el), 'gasto', 'gastos') || 'Sube tus facturas o agrega uno a mano.'}</td></tr>`}</tbody>
       ${R.gastos.length ? `<tfoot><tr><td colspan="4">Total del mes</td><td class="num">${dinero(R.itbmsPagado)}</td><td class="num"><b>${dinero(R.salio)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
 // ------------------------------------------------------------------ banco: movimientos, conciliación y reglas
@@ -584,7 +593,7 @@ V.banco = () => {
         <input type="search" id="buscar-banco" placeholder="Buscar en el extracto" value="${esc(buscarBanco)}" aria-label="Buscar movimiento"><span class="tenue">${sinCuadrar ? `${sinCuadrar} sin cuadrar de ${todos.length}${periodoBanco === 'mes' ? '' : ` en ${nombreP}`}` : todos.length ? 'Todo cuadra.' : ''}</span></div>
       ${tiposBar}${propuesta}${masiva}
       <div class="caja caja--tabla"><table class="tabla cu-tabla cu-banco"><thead><tr><th class="cu-chk"><input type="checkbox" id="sel-todos" aria-label="Elegir todos"${lista.length && lista.every(m => seleccion.has(m.id)) ? ' checked' : ''}></th><th>Fecha</th><th>Movimiento</th><th class="num">Monto</th>${corrido.size ? '<th class="num">Saldo</th>' : ''}<th>Cuadra con</th><th></th></tr></thead>
-        <tbody>${[...lista].reverse().slice(0, limiteBanco).map(m => filaMovimiento(m, corrido.size ? corrido.get(m.id) : undefined)).join('') || `<tr><td colspan="7" class="vacio">${todos.length ? 'Nada con ese filtro.' : `No hay movimientos de ${esc(cta.nombre)} ${periodoBanco === 'mes' ? 'este mes' : 'en este periodo'}. Sube el extracto.`}</td></tr>`}</tbody></table></div>
+        <tbody>${[...lista].reverse().slice(0, limiteBanco).map(m => filaMovimiento(m, corrido.size ? corrido.get(m.id) : undefined)).join('') || `<tr><td colspan="7" class="vacio">${todos.length ? 'Nada con ese filtro.' : `No hay movimientos de ${esc(cta.nombre)} ${periodoBanco === 'mes' ? `en ${esc(mesSolo(mes))}` : 'en este periodo'}. ${(periodoBanco === 'mes' && irAlMesConDatos(db.movimientosDe(cuentaSel), 'movimiento', 'movimientos')) || 'Sube el extracto.'}`}</td></tr>`}</tbody></table></div>
       ${lista.length > limiteBanco ? `<div class="cu-mas-banco"><span class="tenue">Viendo ${limiteBanco} de ${lista.length}, los más recientes primero.</span><button type="button" class="btn btn--suave" id="mas-banco">Ver ${Math.min(100, lista.length - limiteBanco)} más</button>${lista.length - limiteBanco > 100 ? `<button type="button" class="btn btn--suave" id="todo-banco">Ver todos (${lista.length})</button>` : ''}</div>` : ''}`;
   } else if (bancoTab === 'conciliacion' && periodoBanco !== 'mes') {
     const filas = mesesP.map(m => { const K = db.conciliacionDe(cuentaSel, m);
