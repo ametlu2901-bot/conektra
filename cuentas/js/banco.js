@@ -159,6 +159,7 @@ export function subcanalVenta(v) {
   return v.forma;
 }
 /** Cuántos días hábiles (lunes a sábado) hay de a a b. */
+// (los feriados no se cuentan aparte: con los datos de farmhouse, el banco deposita tarjetas también en feriados)
 export function diasHabiles(a, b) {
   let n = 0, x = Date.parse(a + 'T12:00Z'); const fin = Date.parse(b + 'T12:00Z');
   while (x < fin) { x += 864e5; if (new Date(x).getUTCDay() !== 0) n++; }
@@ -305,6 +306,45 @@ export function diaDeVenta(fecha, canal) {
   let n = LAG_CANAL[canal] ?? 0, x = Date.parse(fecha + 'T12:00Z');
   while (n > 0) { x -= 864e5; if (new Date(x).getUTCDay() !== 0) n--; }
   return new Date(x).toISOString().slice(0, 10);
+}
+/**
+ * Grupos que cuadran al centavo por sucursal y día de venta: los depósitos (cada uno en el día de venta que le toca por su
+ * canal) contra las ventas de ese día; si un día solo no da, ese día con el siguiente. Sirve para las tarjetas, donde el
+ * banco separa crédito y Clave distinto de como se anotaron en la caja (un ticket de Clave cobrado como crédito): la suma
+ * del día sí da exacto. deps: [{ id, monto, suc, dia, sub }] · ventas: [{ id, monto, suc, dia, sub }].
+ * Devuelve [{ dep, partes: [{ tipo: 'venta', id, monto }] }]: cada depósito con las ventas (o pedazos) que lo forman.
+ */
+export function gruposPorDia(deps, ventas, { maxDias = 5 } = {}) {
+  const ct = n => Math.round(n * 100), porSuc = new Map();
+  const de = (suc) => porSuc.get(suc) ?? porSuc.set(suc, new Map()).get(suc);
+  for (const d of deps) { const x = de(d.suc); (x.get(d.dia) ?? x.set(d.dia, { d: [], v: [] }).get(d.dia)).d.push(d); }
+  for (const v of ventas) { const x = de(v.suc); (x.get(v.dia) ?? x.set(v.dia, { d: [], v: [] }).get(v.dia)).v.push(v); }
+  const salida = [];
+  for (const dias of porSuc.values()) {
+    const L = [...dias.keys()].sort();
+    for (let i = 0; i < L.length;) {
+      let hecho = 0;
+      for (let k = 1; k <= maxDias && i + k <= L.length && !hecho; k++) {
+        if (k > 1 && diasHabiles(L[i], L[i + k - 1]) > k) break;   // solo días seguidos (sin huecos de más)
+        const g = L.slice(i, i + k).map(f => dias.get(f)), D = g.flatMap(x => x.d), V = g.flatMap(x => x.v);
+        if (!D.length || !V.length) continue;
+        if (D.reduce((s, x) => s + ct(x.monto), 0) !== V.reduce((s, x) => s + ct(x.monto), 0)) continue;
+        salida.push(...repartir(D, V)); hecho = k;
+      }
+      i += hecho || 1;
+    }
+  }
+  return salida;
+}
+/** Reparte ventas entre depósitos que suman lo mismo: cada depósito primero con las ventas de su mismo tipo (crédito, Clave). */
+function repartir(D, V) {
+  const ct = n => Math.round(n * 100), queda = new Map(V.map(v => [v.id, ct(v.monto)])), partes = new Map(D.map(d => [d.id, []]));
+  const falta = new Map(D.map(d => [d.id, ct(d.monto)]));
+  const tomar = (d, v) => { const x = Math.min(falta.get(d.id), queda.get(v.id)); if (x <= 0) return; partes.get(d.id).push({ tipo: 'venta', id: v.id, monto: x / 100 }); falta.set(d.id, falta.get(d.id) - x); queda.set(v.id, queda.get(v.id) - x); };
+  const orden = [...D].sort((a, b) => b.monto - a.monto);
+  for (const d of orden) for (const v of V) if (v.sub === d.sub) tomar(d, v);
+  for (const d of orden) for (const v of V) tomar(d, v);
+  return D.map(d => ({ dep: d, partes: partes.get(d.id) }));
 }
 /** { mes: { forma: { vendido, llego, diferencia, pct } } } de ventas y movimientos (los depósitos en el mes de su venta). */
 /** Hasta qué día ya debió llegar al banco una venta de ese día (por los días hábiles de su canal; plataformas y vales ~2 semanas). */

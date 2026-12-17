@@ -5,12 +5,12 @@ import { libroEnlaza } from './excel.js?v=2';
 import { iniciarRecorrido, recorridoAbierto } from './recorrido.js?v=2';
 import { RUTAS as RUTA_DESTINO, NOMBRE_SECCION, DESTINOS, partesAviso } from './destino.js?v=5';
 import { herramientas as herramientasAsistente, conversacion, propuesta, aHtml, asistenteDeEjemplo } from './asistente.js?v=6';
-import * as db from './datos.js?v=56';
+import * as db from './datos.js?v=57';
 import { leerArchivoBot, ACEPTA, MAX_ARCHIVOS, SHEETJS } from './archivo.js?v=3';
 import * as C from './contabilidad.js?v=10';
 import { abrirImportador } from './importador.js?v=4';
 import { proximoItbms, dineroLibre, comoVa } from './resumen.js?v=2';
-import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=9';
+import { CLASES, saldosDelMes, saldoCorrido, palabrasClave } from './banco.js?v=10';
 import { antiguedad, recordatorio } from './clientes.js?v=3';
 import { leerLista } from './inventario.js?v=1';
 

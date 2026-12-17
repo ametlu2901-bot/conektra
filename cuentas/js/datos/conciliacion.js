@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=9';
+import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=10';
 import { mayor as mayorDe } from '../contabilidad.js?v=10';
-import { mes } from './ajustes.js?v=1';
-import { banco } from './banco.js?v=1';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1';
-import { anotar, diferencia } from './catalogo.js?v=1';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1';
-import { activos } from './impuestos.js?v=1';
-import { asientosManuales, libro } from './libros.js?v=1';
-import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1';
-import { facturaDe, notas } from './notas.js?v=1';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=1';
+import { mes } from './ajustes.js?v=2';
+import { banco } from './banco.js?v=2';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=2';
+import { anotar, diferencia } from './catalogo.js?v=2';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=2';
+import { activos } from './impuestos.js?v=2';
+import { asientosManuales, libro } from './libros.js?v=2';
+import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=2';
+import { facturaDe, notas } from './notas.js?v=2';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=2';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -63,7 +63,7 @@ export function clasificar(mid, contra, reglaId = null) {
   const antes = { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: m.contra_cuenta ?? null };
   Object.assign(m, { cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: contra, partes: null, regla_id: reglaId });
   const dif = diferencia(antes, { cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: contra }); if (dif) anotar('movimientos_banco', mid, 'cambiar', { ...dif.antes, descripcion: m.descripcion }, dif.despues);
-  enSupabase(sb?.from('movimientos_banco').update({ cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: contra, partes: null, regla_id: reglaId }).eq('id', mid));
+  guardarCuadreBanco(m);
   guardar(); return true;
 }
 /** Las reglas sobre lo que está sin cuadrar. Devuelve cuántos movimientos clasificó. */
@@ -101,7 +101,7 @@ export function dividir(mid, partes) {
   const antes = { cuadra_tipo: m.cuadra_tipo };
   Object.assign(m, { cuadra_tipo: 'varios', cuadra_id: null, contra_cuenta: null, partes: listas });
   anotar('movimientos_banco', mid, 'cambiar', { ...antes, descripcion: m.descripcion }, { cuadra_tipo: 'varios', partes: listas.length });
-  enSupabase(sb?.from('movimientos_banco').update({ cuadra_tipo: 'varios', cuadra_id: null, contra_cuenta: null, partes: listas }).eq('id', mid));
+  guardarCuadreBanco(m);
   guardar(); return { ok: true };
 }
 /** Qué ventas, cobros, gastos y pagos ya están cuadrados con el banco (por cuadra_id o dentro de una división), y a qué cuenta. */

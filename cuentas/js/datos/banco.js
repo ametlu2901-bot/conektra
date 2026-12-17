@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL } from '../banco.js?v=9';
-import { cobraItbms } from './ajustes.js?v=1';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, memo, nid, sb, uuid } from './base.js?v=1';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=1';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1';
-import { aplicarReglas } from './conciliacion.js?v=1';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1';
-import { facturaDe, notas } from './notas.js?v=1';
-import { cobro } from './plan.js?v=1';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=1';
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia } from '../banco.js?v=10';
+import { cobraItbms } from './ajustes.js?v=2';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=2';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=2';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=2';
+import { aplicarReglas } from './conciliacion.js?v=2';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=2';
+import { facturaDe, notas } from './notas.js?v=2';
+import { cobro } from './plan.js?v=2';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=2';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -49,7 +49,7 @@ export function cuadrar(mid, tipo, refId = null) {
   m.cuadra_id = m.cuadra_tipo && m.cuadra_tipo !== 'otro' ? refId : null;
   m.contra_cuenta = null; m.partes = null;
   const dif = diferencia(antes, { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id }); if (dif) anotar('movimientos_banco', mid, 'cambiar', { ...dif.antes, descripcion: m.descripcion }, dif.despues);
-  enSupabase(sb?.from('movimientos_banco').update({ cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: null, partes: null }).eq('id', mid)); guardar();
+  guardarCuadreBanco(m); guardar();
 }
 const diasEntre = (a, b) => Math.abs(new Date(a + 'T00:00') - new Date(b + 'T00:00')) / DIA;
 /** Lo que Enlaza Cuentas aprendió de lo ya cuadrado: qué sucursal es cada número de comercio y cuánto cobra cada plataforma. */
@@ -135,7 +135,37 @@ export function cuadrarSolos() {
       if (k && suc && (canal === 'tarjeta' || canal === 'clave')) { const ya = visto.get(k); visto.set(k, ya === undefined || ya === suc ? suc : null); ctx.comercios = Object.fromEntries([...visto].filter(([, x]) => x)); }
     }
   }
+  n += tarjetasPorDia();
   return n + aplicarReglas();   // lo que queda, por las reglas del negocio
+}
+/** Lo que quedó de tarjetas: crédito + Clave de cada sucursal y día contra sus depósitos T/C y POS juntos, al centavo. */
+function tarjetasPorDia() {
+  const com = aprendido().comercios, usadas = new Set();
+  for (const m of banco()) { if (m.cuadra_tipo === 'venta' && m.cuadra_id) usadas.add(m.cuadra_id); for (const p of m.partes ?? []) if (p.id) usadas.add(p.id); }
+  const deps = [], porId = new Map();
+  for (const m of banco()) {
+    if (m.cuadra_tipo || !(m.monto > 0) || mesCerrado(m.fecha)) continue;
+    const canal = canalDelMovimiento(m.descripcion), suc = com[comercioDe(m.descripcion)];
+    if ((canal !== 'tarjeta' && canal !== 'clave') || !suc) continue;
+    deps.push({ id: m.id, monto: m.monto, suc, dia: diaDeVenta(m.fecha, canal), sub: canal }); porId.set(m.id, m);
+  }
+  const vs = ventas().filter(v => !usadas.has(v.id) && v.forma === 'tarjeta' && v.sucursal && !v.anulado_el && v.monto > 0)
+    .map(v => ({ id: v.id, monto: v.monto, suc: v.sucursal, dia: v.fecha, sub: subcanalVenta(v) }));
+  let n = 0;
+  for (const { dep, partes } of gruposPorDia(deps, vs)) {
+    const m = porId.get(dep.id);
+    if (partes.length === 1 && Math.abs(partes[0].monto - m.monto) < 0.005 && vs.find(v => v.id === partes[0].id)?.monto === m.monto) cuadrar(m.id, 'venta', partes[0].id);
+    else ponerPartes(m, partes);
+    n++;
+  }
+  return n;
+}
+/** Un depósito formado por varias ventas (o pedazos de ventas), sin pasar por la ventana de «Dividir». */
+function ponerPartes(m, partes) {
+  const antes = { cuadra_tipo: m.cuadra_tipo };
+  Object.assign(m, { cuadra_tipo: 'varios', cuadra_id: null, contra_cuenta: null, partes });
+  anotar('movimientos_banco', m.id, 'cambiar', { ...antes, descripcion: m.descripcion }, { cuadra_tipo: 'varios', partes: partes.length });
+  guardarCuadreBanco(m); guardar();
 }
 /** Un movimiento que salió del banco sin factura cargada → gasto, y quedan cuadrados. */
 export function gastoDesdeMovimiento(mid) {

@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=10';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=3';
-import { mes } from './ajustes.js?v=1';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=1';
-import { cobranzas } from './clientes.js?v=1';
-import { cuentasBancarias } from './conciliacion.js?v=1';
-import { apertura } from './inicio.js?v=1';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=1';
-import { facturaDe, notas } from './notas.js?v=1';
+import { mes } from './ajustes.js?v=2';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=2';
+import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=2';
+import { cobranzas } from './clientes.js?v=2';
+import { cuentasBancarias } from './conciliacion.js?v=2';
+import { apertura } from './inicio.js?v=2';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=2';
+import { facturaDe, notas } from './notas.js?v=2';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
