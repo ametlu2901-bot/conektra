@@ -9,7 +9,8 @@ const CAMPOS = {
     ['credito', 'Entró (crédito)', /credito|deposito|abono|entrada|ingreso/], ['debito', 'Salió (débito)', /debito|retiro|cargo|salida|egreso/], ['referencia', 'Referencia', /^ref|referencia|documento|numero|recibo/]],
   gastos: [['fecha', 'Fecha', /fecha/], ['proveedor', 'Proveedor', /proveedor|comercio|empresa|tienda|emisor|razon/], ['proveedor_ruc', 'RUC del proveedor', /ruc/],
     ['concepto', 'Concepto', /concepto|descrip|detalle|producto/], ['categoria', 'Categoría', /categoria|tipo de gasto/], ['monto', 'Total', /total|monto|importe|valor/],
-    ['itbms', 'ITBMS', /itbms|impuesto|iva|tax/], ['forma', 'Forma de pago', /forma|pago|metodo/]],
+    ['itbms', 'ITBMS', /itbms|impuesto|iva|tax/], ['forma', 'Forma de pago', /forma|pago|metodo/],
+    ['vence', 'Vence (si es a crédito)', /^vence|vencimiento|due/], ['numero_factura', 'Número de factura', /factura|^num|numero|^no\.?$/]],
   ventas: [['fecha', 'Fecha', /fecha|date/], ['cliente', 'Cliente', /cliente|customer|comprador/], ['cliente_ruc', 'RUC del cliente', /ruc/], ['concepto', 'Concepto', /concepto|descrip|detalle|producto|item/],
     ['sucursal', 'Sucursal', /sucursal|tienda|local|branch|store/], ['monto', 'Total', /total|monto|importe|valor|amount/], ['itbms', 'ITBMS', /itbms|impuesto|iva|tax/],
     ['forma', 'Forma de pago', /forma|pago|metodo|payment/], ['referencia', 'Referencia', /^ref|referencia|factura|recibo|ticket|numero|orden|order|id$/]],
@@ -60,7 +61,12 @@ export function interpretar(tipo, fila, mapa, categorias = []) {
   const monto = Math.abs(numero(v.monto)); if (!(monto > 0)) return { error: v.monto ? `Monto que no se entiende: «${v.monto}»` : 'Sin monto' };
   const itbms = Math.abs(numero(v.itbms)) || 0; if (itbms > monto) return { error: 'El ITBMS es mayor que el total' };
   const cat = categorias.find(c => sinAcentos(c) === sinAcentos(v.categoria)) || categorias.find(c => v.categoria && sinAcentos(c).startsWith(sinAcentos(v.categoria).slice(0, 5))) || 'Otros';
-  if (tipo === 'gastos') return { ...out, proveedor: String(v.proveedor ?? '').trim(), proveedor_ruc: String(v.proveedor_ruc ?? '').trim(), concepto: String(v.concepto ?? '').trim(), categoria: cat, monto, itbms, forma: forma(v.forma) };
+  if (tipo === 'gastos') {
+    // a crédito: el vencimiento de la factura (si no viene, el que dé el proveedor) y su número, para no repetirla
+    const vence = fecha(v.vence); if (v.vence && !vence) return { error: `Vencimiento que no se entiende: «${v.vence}»` };
+    return { ...out, proveedor: String(v.proveedor ?? '').trim(), proveedor_ruc: String(v.proveedor_ruc ?? '').trim(), concepto: String(v.concepto ?? '').trim(), categoria: cat, monto, itbms, forma: forma(v.forma),
+      ...(vence ? { vence } : {}), ...(String(v.numero_factura ?? '').trim() ? { numero_factura: String(v.numero_factura).trim().slice(0, 40) } : {}) };
+  }
   return { ...out, cliente: String(v.cliente ?? '').trim(), cliente_ruc: String(v.cliente_ruc ?? '').trim(), concepto: String(v.concepto ?? '').trim(), sucursal: String(v.sucursal ?? '').trim(), monto, itbms, forma: forma(v.forma), referencia: String(v.referencia ?? '').trim() };
 }
 

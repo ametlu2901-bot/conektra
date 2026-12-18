@@ -2,7 +2,7 @@
 import * as db from '../datos.js?v=0eb8a908';
 import { I } from '../iconos.js?v=9978ac99';
 import { DESTINOS, RUTAS as RUTA_DESTINO, partesAviso } from '../destino.js?v=45d75b75';
-import { haceCuanto } from './bandeja.js?v=428ab809';
+import { haceCuanto } from './bandeja.js?v=a3df7d60';
 import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=93d7a6b5';
 
 // ------------------------------------------------------------------ campana: lo que llegó y dónde se puso

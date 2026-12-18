@@ -4,7 +4,7 @@ import * as db from '../datos.js?v=0eb8a908';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=93d7a6b5';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=94247519';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=0e97bd2a';
 
 let estadosTab = 'resultados';
 function panelComparativo(A) {

@@ -3,10 +3,10 @@ import * as db from '../datos.js?v=0eb8a908';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=94247519';
-import { panelActivos } from './cierre.js?v=94247519';
+import { dentro, tablaCategorias } from './ajustes.js?v=0e97bd2a';
+import { panelActivos } from './cierre.js?v=0e97bd2a';
 import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render } from './comun.js?v=93d7a6b5';
-import { hoy } from './movimientos.js?v=94247519';
+import { hoy } from './movimientos.js?v=0e97bd2a';
 
 let periodoTipo = 'mes';
 // ------------------------------------------------------------------ contabilidad (vista del contador)

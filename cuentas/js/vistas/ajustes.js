@@ -5,7 +5,7 @@ import { I } from '../iconos.js?v=9978ac99';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=93d7a6b5';
-import { hoy } from './movimientos.js?v=94247519';
+import { hoy } from './movimientos.js?v=0e97bd2a';
 
 let planEmbudo = null;
 let planAdmin = null;

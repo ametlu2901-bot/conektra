@@ -5,9 +5,9 @@ import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
 import { SUGERENCIAS } from './asistente.js?v=6dc4fffd';
 import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=93d7a6b5';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=94247519';
-import { hoy } from './movimientos.js?v=94247519';
-import { filaDeuda } from './proveedores.js?v=94247519';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=0e97bd2a';
+import { hoy } from './movimientos.js?v=0e97bd2a';
+import { filaDeuda } from './proveedores.js?v=0e97bd2a';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
