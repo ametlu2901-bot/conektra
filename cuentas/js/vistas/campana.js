@@ -1,9 +1,9 @@
 // La campana: lo que llegó y dónde se puso.
-import * as db from '../datos.js?v=0eb8a908';
+import * as db from '../datos.js?v=c5217848';
 import { I } from '../iconos.js?v=9978ac99';
-import { DESTINOS, RUTAS as RUTA_DESTINO, partesAviso } from '../destino.js?v=45d75b75';
-import { haceCuanto } from './bandeja.js?v=a3df7d60';
-import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=93d7a6b5';
+import { DESTINOS, RUTAS as RUTA_DESTINO, partesAviso } from '../destino.js?v=b03ed64b';
+import { haceCuanto } from './bandeja.js?v=7f12918c';
+import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=bdea1cae';
 
 // ------------------------------------------------------------------ campana: lo que llegó y dónde se puso
 export const rutaDe = b => RUTA_DESTINO[b.estado === 'para_revisar' || b.estado === 'error' ? 'bandeja' : b.destino || DESTINOS[b.tipo || 'factura_compra']] || '#/bandeja';
@@ -11,7 +11,7 @@ export function campana(fila = false) {
   const n = db.sinVer().length;
   return `<div class="cu-campana${fila ? ' cu-campana--fila' : ''}"><button type="button" class="${fila ? 'cu-avisos-btn' : 'icono-btn'}" data-campana aria-expanded="${campanaAbierta}" aria-controls="caja-avisos" aria-label="${n ? plural(n, 'aviso nuevo', 'avisos nuevos') : 'Avisos'}">${I.campana}${fila ? '<span>Avisos</span>' : ''}${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button></div>`;
 }
-const ICONO_DOC = { factura_compra: 'recibo', extracto_banco: 'banco', factura_venta: 'factura', pago_cliente: 'pago', nota_credito: 'recibo', planilla: 'usuario', otro: 'info' };
+const ICONO_DOC = { factura_compra: 'recibo', extracto_banco: 'banco', factura_venta: 'factura', pago_cliente: 'pago', pago_proveedor: 'pago', nota_credito: 'recibo', planilla: 'usuario', otro: 'info' };
 export function cajaCampana() {
   if (!campanaAbierta) return '';
   const n = db.sinVer().length, B = db.bandeja().slice(0, 20);

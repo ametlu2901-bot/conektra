@@ -6,8 +6,8 @@
    puede registrar solo (seguro) o si queda en la Bandeja para que una persona lo mire. Las facturas de compra
    siguen pasando por revision.js (repetidas, montos raros, banco). */
 
-export const TIPOS = ['factura_compra', 'extracto_banco', 'factura_venta', 'pago_cliente', 'nota_credito', 'planilla', 'otro'];
-export const DESTINOS = { factura_compra: 'gastos', extracto_banco: 'banco', factura_venta: 'ventas', pago_cliente: 'cobros', nota_credito: 'proveedores', planilla: 'planilla', otro: 'bandeja' };
+export const TIPOS = ['factura_compra', 'extracto_banco', 'factura_venta', 'pago_cliente', 'pago_proveedor', 'nota_credito', 'planilla', 'otro'];
+export const DESTINOS = { factura_compra: 'gastos', extracto_banco: 'banco', factura_venta: 'ventas', pago_cliente: 'cobros', pago_proveedor: 'proveedores', nota_credito: 'proveedores', planilla: 'planilla', otro: 'bandeja' };
 /** La sección de Enlaza Cuentas donde se ve cada destino (para el «Ver»). */
 export const RUTAS = { gastos: '#/gastos', banco: '#/banco', ventas: '#/ventas', cobros: '#/ventas', proveedores: '#/proveedores', planilla: '#/planilla', bandeja: '#/bandeja' };
 export const NOMBRE_SECCION = { gastos: 'Gastos', banco: 'Banco', ventas: 'Ventas', cobros: 'Ventas → Por cobrar', proveedores: 'Proveedores', planilla: 'Planilla', bandeja: 'la Bandeja' };
@@ -34,7 +34,7 @@ const claveMov = m => `${m.fecha}|${c2(m.monto)}|${nombre(m.descripcion).slice(0
  * leido: { tipo, confianza: 'alta'|'media'|'baja', resumen, cuenta, gastos, movimientos, ventas, pagos, notas }
  * ctx:   { cuentas: [{id, nombre, ultimos4}], movs: [{fecha, monto, descripcion, cuenta_id}], porCobrar: [{id, cliente, numero_factura, saldo, fecha}],
  *          cobros: [{fecha, monto, nota, cliente}], facturas: [{id, proveedor, proveedor_ruc, numero_factura, monto, saldo, forma, fecha}],
- *          notas: [{ref_id, numero}], ventas: [{numero_factura}], cierres: ['AAAA-MM'] }
+ *          notas: [{ref_id, numero}], ventas: [{numero_factura}], cierres: ['AAAA-MM'], pagosProv: [{fecha, monto, nota, proveedor}] }
  * Devuelve acciones: [{ tipo, destino, seguro, datos, avisos }]. Las facturas de compra vuelven como { tipo: 'factura_compra', gastos }.
  */
 export function decidir(leido, ctx = {}) {
@@ -93,6 +93,28 @@ export function decidir(leido, ctx = {}) {
     return { tipo, destino, seguro: !!una && !avisos.some(a => a.grave), datos: { pago: p, venta_id: una?.id ?? null, candidatas: candidatas.slice(0, 8).map(x => x.id) }, avisos };
   });
 
+  // el comprobante de un pago que el negocio le hizo a un proveedor: va a su factura por pagar (no es una compra nueva)
+  if (tipo === 'pago_proveedor') return (leido.pagos_proveedor ?? []).filter(p => c2(p.monto) > 0).map(p => {
+    const abiertas = (ctx.facturas ?? []).filter(f => f.forma === 'credito' && c2(f.saldo) > 0.004), n = numero(p.factura), avisos = [];
+    const ref = String(p.referencia ?? '').replace(/\s+/g, '').toUpperCase();
+    const repetido = (ctx.pagosProv ?? []).find(c => (ref.length >= 4 && String(c.nota ?? '').replace(/\s+/g, '').toUpperCase().includes(ref))
+      || (c.fecha === p.fecha && Math.abs(c2(c.monto) - c2(p.monto)) < 0.01 && mismoNombre(c.proveedor, p.proveedor)));
+    const yaPagada = n && !abiertas.some(f => numero(f.numero_factura) === n) && (ctx.facturas ?? []).some(f => numero(f.numero_factura) === n);
+    let candidatas = n ? abiertas.filter(f => numero(f.numero_factura) === n) : [];
+    if (!candidatas.length && !yaPagada) candidatas = abiertas.filter(f => mismoNombre(f.proveedor, p.proveedor) && Math.abs(c2(f.saldo) - c2(p.monto)) < 0.01);
+    if (!candidatas.length && !yaPagada) candidatas = abiertas.filter(f => mismoNombre(f.proveedor, p.proveedor));
+    const una = candidatas.length === 1 ? candidatas[0] : null;
+    if (repetido) avisos.push(aviso('repetido', `Parece repetido: ya registraste un pago de ${usd(repetido.monto)} el ${repetido.fecha}${repetido.proveedor ? ` a ${repetido.proveedor}` : ''}.`, true));
+    if (yaPagada) avisos.push(aviso('pagada', `La factura ${p.factura} ya está pagada.`, true));
+    else if (!candidatas.length) avisos.push(aviso('sin_factura', `No encontré una factura por pagar de ${p.proveedor || 'ese proveedor'}. Si no la tienes registrada, sube la factura: el pago se cuadra después con el banco.`, true));
+    else if (!una) avisos.push(aviso('varias', `${p.proveedor || 'Ese proveedor'} tiene ${candidatas.length} facturas por pagar: elige cuál pagaste.`, true));
+    else if (c2(p.monto) > c2(una.saldo) + 0.004) avisos.push(aviso('mayor', `Pagaste ${usd(p.monto)} y la factura debe ${usd(una.saldo)}.`, true));
+    if (!FECHA.test(p.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha del pago.', true));
+    else if (cerrado(p.fecha, cierres)) avisos.push(aviso('cerrado', 'Es de un mes cerrado.', true));
+    if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea un pago a un proveedor.', true));
+    return { tipo, destino, seguro: !!una && !avisos.some(a => a.grave), datos: { pago: p, gasto_id: una?.id ?? null, candidatas: candidatas.slice(0, 8).map(f => f.id) }, avisos };
+  });
+
   if (tipo === 'nota_credito') return (leido.notas ?? []).filter(x => c2(x.monto) > 0).map(x => {
     const n = numero(x.factura), del = f => ruc(f.proveedor_ruc) && ruc(x.proveedor_ruc) ? ruc(f.proveedor_ruc) === ruc(x.proveedor_ruc) : mismoNombre(f.proveedor, x.proveedor);
     const candidatas = (ctx.facturas ?? []).filter(f => del(f) && (!n || numero(f.numero_factura) === n));
@@ -118,12 +140,14 @@ export function textoAviso(b) {
     : tipo === 'extracto_banco' ? `el extracto del banco${d.banco ? ` (${d.banco})` : ''}`
     : tipo === 'factura_venta' ? `tu factura de venta${d.venta?.cliente ? ` a ${d.venta.cliente}` : ''}${d.venta?.monto ? ` por ${usd(d.venta.monto)}` : ''}`
     : tipo === 'pago_cliente' ? `un pago de ${d.pago?.cliente || 'un cliente'}${d.pago?.monto ? ` por ${usd(d.pago.monto)}` : ''}`
+    : tipo === 'pago_proveedor' ? `el comprobante de tu pago a ${d.pago?.proveedor || 'un proveedor'}${d.pago?.monto ? ` por ${usd(d.pago.monto)}` : ''}`
     : tipo === 'nota_credito' ? `una nota de crédito de ${d.nota?.proveedor || 'un proveedor'}${d.nota?.monto ? ` por ${usd(d.nota.monto)}` : ''}`
     : tipo === 'planilla' ? 'un documento de planilla' : `«${b.archivo || b.asunto || 'un documento'}»`;
   const n = d.movimientos?.length ?? 0, lo = ['factura_compra', 'factura_venta', 'nota_credito'].includes(tipo) ? 'la' : 'lo';
   const hecho = b.estado === 'registrado'
     ? (tipo === 'extracto_banco' ? `cargué ${n} ${n === 1 ? 'movimiento' : 'movimientos'} en Banco${d.cuenta ? ` (${d.cuenta})` : ''}`
       : tipo === 'pago_cliente' ? 'lo cobré en su factura (Ventas → Por cobrar)'
+      : tipo === 'pago_proveedor' ? 'lo apliqué a su factura en Proveedores'
       : tipo === 'nota_credito' ? 'la apliqué a su factura en Proveedores'
       : `la registré en ${donde}`)
     : b.estado === 'descartado' && tipo === 'extracto_banco' && d.repetidos ? 'ya tenías esos movimientos: no cargué nada'
@@ -143,14 +167,15 @@ export function partesAviso(b) {
     : tipo === 'extracto_banco' ? [`Extracto${d.banco ? ` de ${d.banco}` : ' del banco'}`, null]
     : tipo === 'factura_venta' ? [`Factura de venta${d.venta?.cliente ? ` a ${d.venta.cliente}` : ''}`, d.venta?.monto]
     : tipo === 'pago_cliente' ? [`Pago de ${d.pago?.cliente || 'un cliente'}`, d.pago?.monto]
+    : tipo === 'pago_proveedor' ? [`Pago a ${d.pago?.proveedor || 'un proveedor'}`, d.pago?.monto]
     : tipo === 'nota_credito' ? [`Nota de crédito de ${d.nota?.proveedor || 'un proveedor'}`, d.nota?.monto]
     : tipo === 'planilla' ? [b.resumen || 'Documento de planilla', null]
     : [b.resumen || b.archivo || b.asunto || 'Documento', null];
   const n = d.movimientos?.length ?? 0, grave = (b.avisos ?? []).find(a => a.grave)?.texto;
   if (b.estado === 'registrado') return { titulo, monto, estado: 'registrado',
-    estadoTxt: tipo === 'extracto_banco' ? 'Cargado en Banco' : tipo === 'pago_cliente' ? 'Cobrado' : tipo === 'nota_credito' ? 'Aplicada' : `En ${donde}`,
+    estadoTxt: tipo === 'extracto_banco' ? 'Cargado en Banco' : tipo === 'pago_cliente' ? 'Cobrado' : tipo === 'pago_proveedor' ? 'Pagado' : tipo === 'nota_credito' ? 'Aplicada' : `En ${donde}`,
     detalle: tipo === 'extracto_banco' ? `${n} ${n === 1 ? 'movimiento nuevo' : 'movimientos nuevos'}${d.cuenta ? ` · ${d.cuenta}` : ''}`
-      : tipo === 'pago_cliente' ? 'Aplicado a su factura por cobrar' : tipo === 'nota_credito' ? 'Bajó lo que le debes en Proveedores'
+      : tipo === 'pago_cliente' ? 'Aplicado a su factura por cobrar' : tipo === 'pago_proveedor' ? 'Bajó lo que le debes en Proveedores' : tipo === 'nota_credito' ? 'Bajó lo que le debes en Proveedores'
       : tipo === 'factura_compra' ? [g.categoria, (b.avisos ?? []).some(a => a.tipo === 'banco') ? 'cuadró con el banco' : ''].filter(Boolean).join(' · ') : '' };
   if (b.estado === 'archivado') return { titulo, monto, estado: 'guardado', estadoTxt: 'Guardado', detalle: tipo === 'planilla' ? 'Ya lo revisaste' : '' };
   if (b.estado === 'descartado') return { titulo, monto, estado: 'guardado', estadoTxt: tipo === 'extracto_banco' && d.repetidos ? 'Ya estaba' : 'Descartado', detalle: tipo === 'extracto_banco' && d.repetidos ? 'No había movimientos nuevos' : '' };

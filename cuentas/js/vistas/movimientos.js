@@ -1,14 +1,14 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=0eb8a908';
+import * as db from '../datos.js?v=c5217848';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=643eab7b';
-import { cuentaActual } from './banco.js?v=0e97bd2a';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=0e97bd2a';
-import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=93d7a6b5';
-import { dialogoFactura } from './conexiones.js?v=126815ca';
-import { panelInventario } from './inventario.js?v=0e97bd2a';
+import { cuentaActual } from './banco.js?v=267eda8a';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=267eda8a';
+import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=bdea1cae';
+import { dialogoFactura } from './conexiones.js?v=8d1db4b0';
+import { panelInventario } from './inventario.js?v=267eda8a';
 
 let gastosTab = 'gastos';
 /** Cómo va una venta a crédito: por cobrar (con su vencimiento), vencida o cobrada. */
@@ -108,6 +108,13 @@ function guardarImportados(tipo, filas, notas = []) {
 }
 // X8: si la IA no está (plan vencido, o el servidor dijo que no está activada), los PDF, fotos y TXT se avisan antes de leerlos
 let iaNoDisponible = '';
+// por qué un archivo no trae gastos, según lo que la IA vio que es
+const NO_ES_GASTO = {
+  pago_a_proveedor: 'es el comprobante de un pago que hiciste, no una compra nueva. Súbelo en la Bandeja y lo aplico a su factura por pagar.',
+  cotizacion: 'es una cotización, proforma u orden de compra: todavía no es una compra. Registra la factura cuando llegue.',
+  por_cobrar: 'lo emitió tu negocio: son ventas o lo que te deben tus clientes, no gastos. Súbelo en la Bandeja o en Ventas.',
+  otro: 'no encontré facturas ni recibos de compra en este archivo.',
+};
 const esTabla = a => /\.(xlsx|xls|csv|json)$/i.test(a.name || '');
 export async function procesar(tipo, lista) {
   let archivos = [...lista]; const notas = [], filas = [], tablas = [];
@@ -128,7 +135,7 @@ export async function procesar(tipo, lista) {
         const r = await db.leerConIA(tipo, leido);
         if (r.demo) notas.push(`«${leido.nombre}»: en la demostración solo se leen tablas (Excel, CSV, JSON); con tu cuenta la IA lee fotos, PDF y Word.`);
         else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); if (r.codigo === 'ia_apagada') iaNoDisponible = 'la lectura con IA no está activada'; else if (r.codigo === 'plan_vencido') iaNoDisponible = 'tu plan venció'; }
-        else { const l = (tipo === 'gastos' ? r.gastos : r.movimientos) ?? []; filas.push(...l); if (!l.length) notas.push(`«${leido.nombre}»: la IA no encontró ${tipo === 'gastos' ? 'facturas ni recibos' : 'movimientos del banco'} en este archivo. Si es un reporte o un estado de cuenta, súbelo en Excel o regístralo a mano.`); }
+        else { const l = (tipo === 'gastos' ? r.gastos : r.movimientos) ?? []; filas.push(...l); if (!l.length) notas.push(`«${leido.nombre}»: ${tipo === 'gastos' && NO_ES_GASTO[r.que_es] || `la IA no encontró ${tipo === 'gastos' ? 'facturas ni recibos' : 'movimientos del banco'} en este archivo. Si es un reporte o un estado de cuenta, súbelo en Excel o regístralo a mano.`}`); }
       } catch (e) { console.error('[cuadre]', e); notas.push(`«${leido.nombre}»: no se pudo leer.`); }
     }
   } finally { fijar.leyendo(''); render(); }

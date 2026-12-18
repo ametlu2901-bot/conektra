@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=0eb8a908';
+import * as db from '../datos.js?v=c5217848';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
-import { NOMBRE_SECCION } from '../destino.js?v=45d75b75';
+import { NOMBRE_SECCION } from '../destino.js?v=b03ed64b';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=a3df7d60';
-import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=93d7a6b5';
-import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=0e97bd2a';
+import { rutaDe } from './campana.js?v=7f12918c';
+import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=bdea1cae';
+import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=267eda8a';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -25,7 +25,7 @@ function tarjetaRevisar(b) {
     ${datos}${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}
     <footer>${principal}<button type="button" class="btn btn--suave" data-corregir="${b.id}">${I.lapiz} ${g ? 'Corregir y registrar' : 'Registrar a mano'}</button>${repetida ? '' : `<button type="button" class="btn btn--suave" data-descartar="${b.id}">Descartar</button>`}</footer></article>`;
 }
-const TIPO_DOC = { extracto_banco: 'Extracto del banco', factura_venta: 'Factura de venta', pago_cliente: 'Pago de un cliente', nota_credito: 'Nota de crédito de un proveedor', planilla: 'Documento de planilla', otro: 'Documento' };
+const TIPO_DOC = { extracto_banco: 'Extracto del banco', factura_venta: 'Factura de venta', pago_cliente: 'Pago de un cliente', pago_proveedor: 'Pago a un proveedor', nota_credito: 'Nota de crédito de un proveedor', planilla: 'Documento de planilla', otro: 'Documento' };
 /** Un documento que no es factura de compra y necesita a la persona: qué es, dónde creo que va y qué falta decidir. */
 function tarjetaDoc(b) {
   const d = b.datos ?? {}, avisos = (b.avisos ?? []).map(a => `<li class="cu-av ${a.grave ? 'cu-av--ambar' : 'cu-av--gris'}">${a.grave ? I.alerta : I.info}<span>${esc(a.texto)}</span></li>`).join('');
@@ -45,6 +45,11 @@ function tarjetaDoc(b) {
     cuerpo = `<p><b>${esc(p.cliente || 'Un cliente')}</b> pagó <b>${dinero(p.monto)}</b>${p.fecha ? ` el ${fechaCorta(p.fecha)}` : ''}${p.referencia ? ` · ref. ${esc(p.referencia)}` : ''}</p>
       ${cand.length ? campo('¿Qué factura paga?', `<select data-doc-k="venta_id">${cand.map(x => opt(x.venta.id, `${x.venta.cliente} · ${x.venta.numero_factura || fechaCorta(x.venta.fecha)} · debe ${dinero(x.saldo)}`, x.venta.id === d.venta_id)).join('')}</select>`) : '<p class="ambar">No hay ventas a crédito pendientes.</p>'}`;
     boton = cand.length ? `<button type="button" class="btn btn--tinta" data-aprobar-doc="${b.id}">${I.check} Cobrar</button>` : '';
+  } else if (b.tipo === 'pago_proveedor') {
+    const p = d.pago ?? {}, abiertas = db.porPagar(), cand = (d.candidatas?.length ? abiertas.filter(x => d.candidatas.includes(x.gasto.id)) : abiertas);
+    cuerpo = `<p>Le pagaste <b>${dinero(p.monto)}</b> a <b>${esc(p.proveedor || 'un proveedor')}</b>${p.fecha ? ` el ${fechaCorta(p.fecha)}` : ''}${p.referencia ? ` · ref. ${esc(p.referencia)}` : ''}</p>
+      ${cand.length ? campo('¿Qué factura pagaste?', `<select data-doc-k="gasto_id">${cand.map(x => opt(x.gasto.id, `${x.gasto.proveedor} · ${x.gasto.numero_factura || fechaCorta(x.gasto.fecha)} · debes ${dinero(x.saldo)}`, x.gasto.id === d.gasto_id)).join('')}</select>`) : '<p class="ambar">No hay facturas por pagar. Sube primero la factura de esa compra.</p>'}`;
+    boton = cand.length ? `<button type="button" class="btn btn--tinta" data-aprobar-doc="${b.id}">${I.check} Aplicar el pago</button>` : '';
   } else if (b.tipo === 'nota_credito') {
     const x = d.nota ?? {}, F = db.gastos().filter(g => d.candidatas?.length ? d.candidatas.includes(g.id) : true).slice(-40).reverse();
     cuerpo = `<p><b>${esc(x.proveedor || 'Un proveedor')}</b> · nota ${esc(x.numero || '')} por <b>${dinero(x.monto)}</b>${x.motivo ? ` · ${esc(x.motivo)}` : ''}</p>

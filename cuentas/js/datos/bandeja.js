@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { decidir, textoAviso } from '../destino.js?v=45d75b75';
+import { decidir, textoAviso } from '../destino.js?v=b03ed64b';
 import { candidatoBanco, revisar } from '../revision.js?v=8d537c59';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=25b47d11';
-import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=25b47d11';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b47d11';
-import { cuentasBancarias } from './conciliacion.js?v=25b47d11';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=25b47d11';
-import { notas, registrarNota } from './notas.js?v=25b47d11';
-import { porPagar } from './proveedores.js?v=25b47d11';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=6dee6b3c';
+import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=6dee6b3c';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6dee6b3c';
+import { cuentasBancarias } from './conciliacion.js?v=6dee6b3c';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=6dee6b3c';
+import { notas, registrarNota } from './notas.js?v=6dee6b3c';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=6dee6b3c';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -74,6 +74,7 @@ const ctxDestino = () => {
   return { cuentas: cuentasBancarias(), movs: banco(), cierres: cierres(), ventas: ventasConApertura(),
     facturas: gastosConApertura().map(g => ({ ...g, saldo: g.forma === 'credito' ? deuda.get(g.id) ?? 0 : 0 })),
     notas: notas().map(n => ({ ref_id: n.ref_id, numero: n.numero })),
+    pagosProv: (() => { const prov = new Map(gastosConApertura().map(g => [g.id, g.proveedor])); return pagos().map(p => ({ fecha: p.fecha, monto: p.monto, nota: p.nota, proveedor: prov.get(p.gasto_id) ?? '' })); })(),
     cobros: cobranzas().map(c => ({ fecha: c.fecha, monto: c.monto, nota: c.nota, cliente: clienteDe.get(c.venta_id) ?? '' })),
     porCobrar: porCobrar().map(x => ({ id: x.venta.id, cliente: x.venta.cliente, numero_factura: x.venta.numero_factura ?? '', fecha: x.venta.fecha, saldo: x.saldo })) };
 };
@@ -82,6 +83,7 @@ function ejecutar(tipo, d) {
   if (tipo === 'extracto_banco') { if (!d.cuenta_id) return { error: 'Elige la cuenta del banco.' }; const r = agregarMovimientos(d.movimientos ?? [], d.cuenta_id); return r.nuevos ? { ok: true, registro_id: null } : { error: 'Esos movimientos ya estaban cargados.' }; }
   if (tipo === 'factura_venta') { const [v] = agregarVentas([d.venta]); return v ? { ok: true, registro_id: v.id } : { error: 'Revisa la fecha y el monto (o el mes está cerrado).' }; }
   if (tipo === 'pago_cliente') { if (!d.venta_id) return { error: 'Elige qué factura paga.' }; const r = registrarCobro({ venta_id: d.venta_id, fecha: d.pago.fecha, monto: d.pago.monto, forma: d.pago.forma, nota: d.pago.referencia ? `Ref. ${d.pago.referencia}` : '' }); return r.error ? r : { ok: true, registro_id: r.cobranza.id }; }
+  if (tipo === 'pago_proveedor') { if (!d.gasto_id) return { error: 'Elige qué factura pagaste.' }; const r = registrarPago({ gasto_id: d.gasto_id, fecha: d.pago.fecha, monto: d.pago.monto, forma: d.pago.forma, nota: d.pago.referencia ? `Ref. ${d.pago.referencia}` : '' }); return r.error ? r : { ok: true, registro_id: r.pago?.id ?? null }; }
   if (tipo === 'nota_credito') { if (!d.ref_id) return { error: 'Elige a qué factura se aplica.' }; const r = registrarNota({ tipo: 'compra', ref_id: d.ref_id, fecha: d.nota.fecha, monto: d.nota.monto, itbms: d.nota.itbms, forma: d.forma || 'credito', numero: d.nota.numero, motivo: d.nota.motivo }); return r.error ? r : { ok: true, registro_id: r.nota.id }; }
   return { error: 'Esto no se registra: guárdalo o descártalo.' };
 }

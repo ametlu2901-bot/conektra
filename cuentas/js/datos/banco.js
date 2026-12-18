@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=88325711';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=b91b5f23';
-import { cobraItbms } from './ajustes.js?v=25b47d11';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=25b47d11';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=25b47d11';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b47d11';
-import { aplicarReglas } from './conciliacion.js?v=25b47d11';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=25b47d11';
-import { facturaDe, notas } from './notas.js?v=25b47d11';
-import { cobro } from './plan.js?v=25b47d11';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=25b47d11';
+import { cobraItbms } from './ajustes.js?v=6dee6b3c';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=6dee6b3c';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=6dee6b3c';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6dee6b3c';
+import { aplicarReglas } from './conciliacion.js?v=6dee6b3c';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=6dee6b3c';
+import { facturaDe, notas } from './notas.js?v=6dee6b3c';
+import { cobro } from './plan.js?v=6dee6b3c';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=6dee6b3c';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {

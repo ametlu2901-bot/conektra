@@ -1,13 +1,13 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=0eb8a908';
+import * as db from '../datos.js?v=c5217848';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=6dc4fffd';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=93d7a6b5';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=0e97bd2a';
-import { hoy } from './movimientos.js?v=0e97bd2a';
-import { filaDeuda } from './proveedores.js?v=0e97bd2a';
+import { SUGERENCIAS } from './asistente.js?v=91cdaa07';
+import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=bdea1cae';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=267eda8a';
+import { hoy } from './movimientos.js?v=267eda8a';
+import { filaDeuda } from './proveedores.js?v=267eda8a';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
