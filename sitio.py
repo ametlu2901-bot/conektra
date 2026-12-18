@@ -16,6 +16,7 @@ import os
 import re
 
 from iconos import I
+import pagina_cobros
 import sitio_textos as T
 
 DOMINIO = "https://enlazastudio.com/"
@@ -391,6 +392,12 @@ def _pagina(clave, cfg, wa_link, css_v):
         aviso = '<p class="pg-aviso">Próximamente · hoy funcionan WhatsApp, el chat de tu página y el correo</p>'
     elif estado == "acomp":
         aviso = '<p class="pg-aviso">Disponible en el plan Acompañado</p>'
+    if clave == "cobros":
+        cuerpo = pagina_cobros.render(
+            p, wa, _btns(wa, estado), _ico, _canales_lista(),
+            _faq(p["faq"]), _rel(p["rel"]), PASOS, I
+        )
+        return _head(p["titulo"], p["meta"], p["ruta"], css_v, ld), cuerpo
     nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Desde $26.75 al mes con ITBMS</span>'
             '<span><i>✓</i>Hecho en Panamá</span></p>') if estado != "pronto" else ""
     dolor = "".join(f'<div class="pg-tj"><h3>{H.escape(t)}</h3><p>{H.escape(x)}</p></div>' for t, x in p["dolor"])
@@ -521,7 +528,7 @@ def _scripts_portada(portada_html):
 def generar(raiz, cfg, wa_link, portada_html):
     """Escribe css/sitio.css y todas las páginas. Devuelve sus rutas (para el sitemap)."""
     estilo = re.search(r"<style>(.*?)</style>", portada_html, re.S).group(1)
-    css = estilo + "\nbody.pg main{display:block}\n"
+    css = estilo + "\nbody.pg main{display:block}\n" + pagina_cobros.CSS
     css_v = hashlib.sha1(css.encode("utf-8")).hexdigest()[:8]
     os.makedirs(os.path.join(raiz, "css"), exist_ok=True)
     with open(os.path.join(raiz, "css", "sitio.css"), "w", encoding="utf-8", newline="\n") as f:

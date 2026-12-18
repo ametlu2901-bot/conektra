@@ -59,62 +59,42 @@ def _secciones(main):
 
 
 def _icono_chat():
-    return ('<svg class="home-service__art home-service__art--chat" viewBox="0 0 64 64" fill="none" '
-            'aria-hidden="true"><path d="M13 12.5h31a7.5 7.5 0 0 1 7.5 7.5v15a7.5 7.5 0 0 1-7.5 7.5H28l-10.5 8v-8A7.5 7.5 0 0 1 10 35V20a7.5 7.5 0 0 1 3-7.5Z" '
-            'fill="url(#crm-fill)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
-            '<path d="M20 25h18M20 31h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>'
-            '<circle cx="46" cy="45" r="10" fill="#0b7a4b" stroke="var(--sup)" stroke-width="3"/>'
-            '<path d="m41.8 45 2.8 2.8 5.7-6.2" stroke="#e8fff1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<defs><linearGradient id="crm-fill" x1="13" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/>'
-            '</linearGradient></defs></svg>')
+    return ('<svg class="home-service__art home-service__art--chat" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            '<rect x="4" y="6" width="22" height="17" rx="5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M9.5 12.5h11M9.5 16.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+            '<circle cx="27" cy="25" r="6" fill="#16a35c"/>'
+            '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>')
 
 
 def _icono_web():
-    return ('<svg class="home-service__art home-service__art--web" viewBox="0 0 64 64" fill="none" '
-            'aria-hidden="true"><rect x="8.5" y="10" width="47" height="44" rx="8" fill="url(#web-fill)" '
-            'stroke="currentColor" stroke-width="1.7"/><path d="M9 21h46" stroke="currentColor" stroke-width="1.7"/>'
-            '<circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="21" cy="15.5" r="1.4" fill="currentColor" opacity=".62"/>'
-            '<rect x="15" y="28" width="18" height="17" rx="4" fill="currentColor" fill-opacity=".17"/>'
-            '<path d="M19 40.5 24 34l4.5 5-2.7 3H19Z" fill="currentColor" fill-opacity=".58"/>'
-            '<path d="M37.5 30h11M37.5 35h9M37.5 40h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".75"/>'
-            '<rect x="15" y="48" width="17" height="2.4" rx="1.2" fill="currentColor" opacity=".45"/>'
-            '<defs><linearGradient id="web-fill" x1="12" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".18"/><stop offset="1" stop-color="currentColor" stop-opacity=".025"/>'
-            '</linearGradient></defs></svg>')
+    return ('<svg class="home-service__art home-service__art--web" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            '<rect x="4" y="6" width="24" height="20" rx="4" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M4 12h24" stroke="currentColor" stroke-width="1.5"/>'
+            '<rect x="8" y="15.5" width="8" height="6.5" rx="1.5" fill="currentColor" fill-opacity=".28"/>'
+            '<circle cx="27" cy="25" r="6" fill="#0284c7"/>'
+            '<path d="M24.5 25h5M27 22.5v5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+            '</svg>')
 
 
 def _icono_cuentas():
-    """Un libro de cuentas con una marca de «cuadra»."""
-    return ('<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-            '<rect x="12" y="9" width="36" height="46" rx="7" fill="url(#cuentas-fill)"/>'
-            '<path d="M20 21h20M20 29h20M20 37h11" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>'
-            '<circle cx="45" cy="45" r="11" fill="currentColor"/>'
-            '<path d="m40 45.2 3.4 3.4 6.4-7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<defs><linearGradient id="cuentas-fill" x1="12" y1="9" x2="48" y2="55" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity=".08"/></linearGradient>'
-            '</defs></svg>')
+    """Un libro de cuentas con una chispa de IA."""
+    return ('<svg viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            '<rect x="6" y="5" width="19" height="24" rx="4" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M10.5 12h10M10.5 16.5h10M10.5 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+            '<circle cx="26" cy="25" r="6" fill="#7c3aed"/>'
+            '<path d="m26 21.8.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="#fff"/>'
+            '</svg>')
 
 
 def _icono_integracion():
-    return ('<svg class="home-service__art home-service__art--integracion" viewBox="0 0 64 64" fill="none" '
-            'aria-hidden="true"><path d="M21 23c4.3 0 6.6 2.1 8.9 5.3l4.2 6c2 2.9 4.7 4.7 9 4.7" '
-            'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>'
-            '<path d="M43 23c-4.3 0-6.6 2.1-8.9 5.3l-4.2 6c-2 2.9-4.7 4.7-9 4.7" '
-            'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>'
-            '<rect x="6.5" y="11" width="17" height="17" rx="5" fill="url(#int-a)" stroke="currentColor" stroke-width="1.6"/>'
-            '<rect x="40.5" y="11" width="17" height="17" rx="5" fill="url(#int-b)" stroke="currentColor" stroke-width="1.6"/>'
-            '<rect x="23.5" y="38" width="17" height="17" rx="5" fill="url(#int-c)" stroke="currentColor" stroke-width="1.6"/>'
-            '<path d="M12 19.5h6M46 19.5h6M29 46.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
-            '<circle cx="32" cy="31.5" r="4.2" fill="var(--sup)" stroke="currentColor" stroke-width="1.5"/>'
-            '<path d="M30 31.5h4m-2-2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'
-            '<defs><linearGradient id="int-a" x1="7" y1="11" x2="24" y2="28" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient>'
-            '<linearGradient id="int-b" x1="41" y1="11" x2="58" y2="28" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient>'
-            '<linearGradient id="int-c" x1="24" y1="38" x2="41" y2="55" gradientUnits="userSpaceOnUse">'
-            '<stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient>'
-            '</defs></svg>')
+    return ('<svg class="home-service__art home-service__art--integracion" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            '<rect x="4.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/>'
+            '<rect x="21.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M14.5 11h7M18 11v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+            '<circle cx="18" cy="25" r="6" fill="#d97706"/>'
+            '<path d="M18.6 22l-2.6 3.4h2l-.6 2.6 2.6-3.4h-2l.6-2.6Z" fill="#fff"/>'
+            '</svg>')
 
 
 SERVICIOS = f"""

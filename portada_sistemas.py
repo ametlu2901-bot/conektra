@@ -12,22 +12,47 @@ DEMO_CUENTAS = "/cuentas/#demo"
 
 
 def _svg(cuerpo, extra=""):
-    return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+    return ('<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
             f'stroke-linejoin="round" aria-hidden="true"{extra}>{cuerpo}</svg>')
 
 
-ICO_LIBRO = _svg('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>')
+def _badge(cx, cy, color, inner):
+    return f'<circle cx="{cx}" cy="{cy}" r="6" fill="{color}" stroke="none"/>{inner}'
+
+
+ICO_LIBRO = _svg('<rect x="6" y="5" width="19" height="24" rx="4" fill="currentColor" fill-opacity=".16"/>'
+                 '<path d="M10.5 12h10M10.5 16.5h10M10.5 21h6"/>'
+                 + _badge(26, 25, "#7c3aed", '<path d="m26 21.8.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="#fff" stroke="none"/>'))
 ICO = {
-    "banco": _svg('<path d="M3.5 9.5 12 4l8.5 5.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17"/>'),
-    "itbms": _svg('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h3.5"/><path d="m14 15.5 1.5 1.5 3-3"/>'),
-    "planilla": _svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 7.5h4.5M16 11h4.5M17.5 14.5h3"/>'),
-    "inventario": _svg('<path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/>'),
+    "banco": _svg('<path d="M5 13.5 16 6.5l11 7H5Z" fill="currentColor" fill-opacity=".2"/>'
+                  '<path d="M8.5 14v9M13.5 14v9M18.5 14v9M23.5 14v9M5.5 25h19"/>'
+                  + _badge(27, 25, "#16a35c", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
+    "itbms": _svg('<rect x="5.5" y="5" width="21" height="24" rx="4" fill="currentColor" fill-opacity=".16"/>'
+                  '<path d="M10.5 12h11M10.5 17h11M10.5 22h5"/>'
+                  + _badge(27, 25, "#7c3aed", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
+    "planilla": _svg('<circle cx="13" cy="12" r="4.5" fill="currentColor" fill-opacity=".18"/>'
+                     '<path d="M5.5 26.5c.9-4.5 3.8-6.8 7.5-6.8s6.6 2.3 7.5 6.8"/>'
+                     + _badge(27, 25, "#16a35c", '<path d="M24.5 25h5M27 22.5v5" stroke="#fff" stroke-width="1.6"/>')),
+    "inventario": _svg('<path d="M5 11.5 16.5 6 28 11.5v12L16.5 29 5 23.5Z" fill="currentColor" fill-opacity=".16"/>'
+                       '<path d="M5 11.5 16.5 17 28 11.5M16.5 17v12"/>'
+                       + _badge(27, 25, "#d97706", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
     "libros": ICO_LIBRO,
-    "equipo": _svg('<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="8" r="2.4"/><path d="M2.8 19c.5-3 2.6-4.6 5.2-4.6s4.7 1.6 5.2 4.6M14 13.6c2.6-.4 5.2.9 6.2 4.4"/>'),
-    "chispa": _svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),
-    "correo": _svg('<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/>'),
-    "ojo": _svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>'),
-    "orden": _svg('<rect x="3.5" y="4" width="7" height="7" rx="1.8"/><rect x="13.5" y="4" width="7" height="7" rx="1.8"/><rect x="3.5" y="13" width="7" height="7" rx="1.8"/><path d="m14 16.5 2 2 4-4"/>'),
+    "equipo": _svg('<circle cx="12" cy="13" r="4" fill="currentColor" fill-opacity=".18"/>'
+                   '<circle cx="23" cy="11.5" r="3" fill="currentColor" fill-opacity=".12"/>'
+                   '<path d="M5 26c.7-4 3.4-6.2 7-6.2s6.3 2.2 7 6.2M20 19c3-.5 6 1.2 7 5"/>'
+                   + _badge(27, 25, "#7c3aed", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
+    "chispa": _svg('<path d="M16 5l2.4 6.2L24.6 13.6l-6.2 2.4L16 22.2l-2.4-6.2-6.2-2.4 6.2-2.4Z" fill="currentColor" fill-opacity=".2"/>'
+                   + _badge(27, 25, "#7c3aed", '<path d="m27 22 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#fff" stroke="none"/>')),
+    "correo": _svg('<rect x="5" y="8" width="23" height="17" rx="4" fill="currentColor" fill-opacity=".16"/>'
+                   '<path d="m6.5 10.5 10 7.5 10-7.5"/>'
+                   + _badge(27, 25, "#16a35c", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
+    "ojo": _svg('<path d="M4.5 17.5S9 9.5 17 9.5s12.5 8 12.5 8-4.5 8-12.5 8-12.5-8-12.5-8Z" fill="currentColor" fill-opacity=".14"/>'
+                '<circle cx="17" cy="17.5" r="3.6" fill="currentColor" fill-opacity=".3"/>'
+                + _badge(27, 25, "#7c3aed", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
+    "orden": _svg('<rect x="5" y="6" width="10" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/>'
+                  '<rect x="19" y="6" width="10" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/>'
+                  '<rect x="5" y="20" width="10" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/>'
+                  + _badge(26, 25, "#16a35c", '<path d="m23.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>')),
 }
 
 
@@ -180,18 +205,18 @@ RAZONES = f"""<section class="w sec razones3" aria-labelledby="razones-titulo">
         <i class="r3__brillo" aria-hidden="true"></i>
       </article>
       <article class="r3 r3--dos">
-        <div><span class="r3__ico r3__ico--mixto">{_svg('<rect x="3.5" y="5" width="7.5" height="14" rx="2"/><rect x="13" y="5" width="7.5" height="14" rx="2"/><path d="M11 12h2"/>')}</span>
+        <div><span class="r3__ico r3__ico--mixto">{_svg('<rect x="5" y="7" width="10" height="20" rx="3" fill="currentColor" fill-opacity=".22"/><rect x="19" y="7" width="10" height="20" rx="3" fill="currentColor" fill-opacity=".22"/><path d="M15 17h4"/>')}</span>
         <h3>Crece a tu ritmo</h3>
         <p>Empieza atendiendo mejor a tus clientes o poniendo tus cuentas en orden. Cuando quieras, sumas el otro sistema sin empezar de cero: es la misma cuenta.</p></div>
         <div class="r3__union" aria-hidden="true"><span class="r3__pildora r3__pildora--canales"><i></i>Enlaza canales</span><b>+</b><span class="r3__pildora r3__pildora--cuentas"><i></i>Enlaza Cuentas</span></div>
       </article>
       <article class="r3 r3--seguro">
-        <span class="r3__ico r3__ico--vio">{_svg('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>')}</span>
+        <span class="r3__ico r3__ico--vio">{_svg('<path d="M16 5 6.5 9v7c0 6 4 10.6 9.5 12 5.5-1.4 9.5-6 9.5-12V9L16 5Z" fill="currentColor" fill-opacity=".2"/>' + _badge(27, 25, "#16a35c", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>'))}</span>
         <h3>Tu información, en buenas manos</h3>
         <ul class="r3__sellos"><li>✓ Conexión oficial de WhatsApp, de Meta</li><li>✓ Solo tú y tu equipo ven tus datos</li><li>✓ Cada cambio queda registrado</li><li>✓ Tus datos son tuyos: los descargas cuando quieras</li></ul>
       </article>
       <article class="r3 r3--persona">
-        <span class="r3__ico">{_svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4" height="6" rx="1.6"/><rect x="17" y="13.5" width="4" height="6" rx="1.6"/>')}</span>
+        <span class="r3__ico">{_svg('<path d="M6.5 20v-3a9.5 9.5 0 0 1 19 0v3" fill="currentColor" fill-opacity=".14"/><rect x="5" y="19" width="5.5" height="8.5" rx="2" fill="currentColor" fill-opacity=".24"/><rect x="21.5" y="19" width="5.5" height="8.5" rx="2" fill="currentColor" fill-opacity=".24"/>' + _badge(27, 25, "#0284c7", '<path d="M24.8 25h4.4" stroke="#fff" stroke-width="1.7"/>'))}</span>
         <h3>Personas reales detrás</h3>
         <p>¿Una duda? Nos escribes por WhatsApp y te responde alguien de nuestro equipo, no un robot.</p>
         <div class="r3__chat" aria-hidden="true"><span class="r3__burbuja r3__burbuja--yo">¿Cómo conecto mi correo de facturas?</span><span class="r3__burbuja">¡Claro! Te guío paso a paso 👋</span></div>
