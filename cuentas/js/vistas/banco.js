@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=515d704a';
+import * as db from '../datos.js?v=0eb8a908';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=b91b5f23';
 import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=88325711';
 import { propuesta } from '../asistente.js?v=88e19fe1';
-import { contextoAsistente, laCharla } from './asistente.js?v=8b7ce6a6';
-import { dialogoApertura } from './cierre.js?v=bdf7d68b';
-import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=0aef1e4b';
-import { botonImprimir, impreso } from './libros.js?v=bdf7d68b';
-import { zona } from './movimientos.js?v=bdf7d68b';
+import { contextoAsistente, laCharla } from './asistente.js?v=6dc4fffd';
+import { dialogoApertura } from './cierre.js?v=94247519';
+import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=93d7a6b5';
+import { botonImprimir, impreso } from './libros.js?v=94247519';
+import { zona } from './movimientos.js?v=94247519';
 
 let tipoBanco = '';
 let reglaPropuesta = null;

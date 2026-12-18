@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=56';
+import * as db from './datos.js?v=57';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
 import * as flujo from './bot-flujo.js?v=23';
 
@@ -1864,7 +1864,7 @@ function entrar(motivo = '') {
   const real = db.hayConexion();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Entra a tu negocio</h1><p>Con tu correo y tu contraseña.</p>
-      ${real ? botonGoogle('Iniciar sesión con Google') : ''}
+      ${real ? botonGoogle('Continuar con Google') : ''}
       ${real
         ? `<form id="form-entrar">${campo('Correo', '<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email">')}
             <div id="caja-clave">${campo('Contraseña', '<input name="clave" type="password" autocomplete="current-password" required>')}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
@@ -2039,7 +2039,7 @@ function claveNueva() {
 function registro() {
   document.body.innerHTML = pantallaEntrada(`
       <h1>Crea tu cuenta</h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
-      ${botonGoogle('Registrarse con Google')}
+      ${botonGoogle('Continuar con Google')}
       <form id="form-registro">
         ${campo('Nombre del negocio', '<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
         ${campo('Tu nombre', '<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name">')}

@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=dc2f2383';
-import { banco } from './banco.js?v=9266b6e0';
-import { bandeja } from './bandeja.js?v=9266b6e0';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=9266b6e0';
-import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=9266b6e0';
-import { clientes, cobranzas } from './clientes.js?v=9266b6e0';
-import { extracto, guardarExtracto } from './conciliacion.js?v=9266b6e0';
-import { activos, anularActivo } from './impuestos.js?v=9266b6e0';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=9266b6e0';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=9266b6e0';
-import { notas } from './notas.js?v=9266b6e0';
-import { pagos, proveedores } from './proveedores.js?v=9266b6e0';
+import { banco } from './banco.js?v=25b47d11';
+import { bandeja } from './bandeja.js?v=25b47d11';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=25b47d11';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=25b47d11';
+import { clientes, cobranzas } from './clientes.js?v=25b47d11';
+import { extracto, guardarExtracto } from './conciliacion.js?v=25b47d11';
+import { activos, anularActivo } from './impuestos.js?v=25b47d11';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=25b47d11';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=25b47d11';
+import { notas } from './notas.js?v=25b47d11';
+import { pagos, proveedores } from './proveedores.js?v=25b47d11';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {

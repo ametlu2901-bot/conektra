@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=111f8e9a';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
 import { revisar } from '../revision.js?v=8d537c59';
-import { integraciones, mes } from './ajustes.js?v=9266b6e0';
-import { banco } from './banco.js?v=9266b6e0';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=9266b6e0';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=9266b6e0';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=9266b6e0';
-import { clientes, cobranzas } from './clientes.js?v=9266b6e0';
-import { extractosDemo, reglas } from './conciliacion.js?v=9266b6e0';
-import { activos, cuentasContables } from './impuestos.js?v=9266b6e0';
-import { categorias } from './inicio.js?v=9266b6e0';
-import { contar, conteos, productos } from './inventario.js?v=9266b6e0';
-import { equipo } from './libros.js?v=9266b6e0';
-import { llegadasDemo } from './llego.js?v=9266b6e0';
-import { cierres, gastos, ventas } from './movimientos.js?v=9266b6e0';
-import { notas } from './notas.js?v=9266b6e0';
-import { empleados, planillas } from './planilla.js?v=9266b6e0';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=9266b6e0';
+import { integraciones, mes } from './ajustes.js?v=25b47d11';
+import { banco } from './banco.js?v=25b47d11';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=25b47d11';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=25b47d11';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=25b47d11';
+import { clientes, cobranzas } from './clientes.js?v=25b47d11';
+import { extractosDemo, reglas } from './conciliacion.js?v=25b47d11';
+import { activos, cuentasContables } from './impuestos.js?v=25b47d11';
+import { categorias } from './inicio.js?v=25b47d11';
+import { contar, conteos, productos } from './inventario.js?v=25b47d11';
+import { equipo } from './libros.js?v=25b47d11';
+import { llegadasDemo } from './llego.js?v=25b47d11';
+import { cierres, gastos, ventas } from './movimientos.js?v=25b47d11';
+import { notas } from './notas.js?v=25b47d11';
+import { empleados, planillas } from './planilla.js?v=25b47d11';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=25b47d11';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -302,7 +302,7 @@ export async function googleDisponible() {
 export async function entrarConGoogle() {
   const s = await cliente();
   ponerMarcaDemo(false);
-  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
   return error ? 'No se pudo abrir Google. Inténtalo otra vez.' : null;
 }
 export async function crearNegocio(nombre, dueno) {

@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=b91b5f23';
 import { mayor as mayorDe } from '../contabilidad.js?v=dc2f2383';
-import { mes } from './ajustes.js?v=9266b6e0';
-import { banco } from './banco.js?v=9266b6e0';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=9266b6e0';
-import { anotar, diferencia } from './catalogo.js?v=9266b6e0';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=9266b6e0';
-import { activos } from './impuestos.js?v=9266b6e0';
-import { asientosManuales, libro } from './libros.js?v=9266b6e0';
-import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=9266b6e0';
-import { facturaDe, notas } from './notas.js?v=9266b6e0';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=9266b6e0';
+import { mes } from './ajustes.js?v=25b47d11';
+import { banco } from './banco.js?v=25b47d11';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=25b47d11';
+import { anotar, diferencia } from './catalogo.js?v=25b47d11';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b47d11';
+import { activos } from './impuestos.js?v=25b47d11';
+import { asientosManuales, libro } from './libros.js?v=25b47d11';
+import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=25b47d11';
+import { facturaDe, notas } from './notas.js?v=25b47d11';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=25b47d11';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {

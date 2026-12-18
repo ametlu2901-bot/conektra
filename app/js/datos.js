@@ -631,7 +631,7 @@ export async function entrarConGoogle() {
   const s = await cliente();
   sessionStorage.setItem(MARCA_GOOGLE, '1');
   ponerMarcaDemo(false);
-  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  const { error } = await s.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
   if (error) { sessionStorage.removeItem(MARCA_GOOGLE); return 'No se pudo abrir Google. Inténtalo otra vez o entra con tu correo.'; }
   return null;
 }

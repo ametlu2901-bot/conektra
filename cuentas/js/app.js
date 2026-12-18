@@ -1,24 +1,24 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=515d704a';
+import * as db from './datos.js?v=0eb8a908';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=bdf7d68b';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=8b7ce6a6';
-import { enlazarBanco } from './vistas/banco.js?v=bdf7d68b';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=ad78cb3f';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=ad78cb3f';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=bdf7d68b';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=bdf7d68b';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual } from './vistas/comun.js?v=0aef1e4b';
-import { enlazarConexiones } from './vistas/conexiones.js?v=47a6f427';
-import { enlazarDespacho } from './vistas/despacho.js?v=f4d9a9a5';
-import { enlazarEstados } from './vistas/estados.js?v=fb670bc2';
-import { enlazarInventario } from './vistas/inventario.js?v=bdf7d68b';
-import { enlazarLibros } from './vistas/libros.js?v=bdf7d68b';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=bdf7d68b';
-import { enlazarPlanilla } from './vistas/planilla.js?v=910e7ad6';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=bdf7d68b';
-import { enlazarResumen } from './vistas/resumen.js?v=755a88ba';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=94247519';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=6dc4fffd';
+import { enlazarBanco } from './vistas/banco.js?v=94247519';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=428ab809';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=428ab809';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=94247519';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=94247519';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual } from './vistas/comun.js?v=93d7a6b5';
+import { enlazarConexiones } from './vistas/conexiones.js?v=126815ca';
+import { enlazarDespacho } from './vistas/despacho.js?v=0f53e7c8';
+import { enlazarEstados } from './vistas/estados.js?v=02e92962';
+import { enlazarInventario } from './vistas/inventario.js?v=94247519';
+import { enlazarLibros } from './vistas/libros.js?v=94247519';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=94247519';
+import { enlazarPlanilla } from './vistas/planilla.js?v=6eb2861b';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=94247519';
+import { enlazarResumen } from './vistas/resumen.js?v=66e6e701';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -199,7 +199,7 @@ function botonGoogle() {
   db.googleDisponible().then(si => { if (si && caja.isConnected) caja.hidden = false; });
   $('#con-google').addEventListener('click', e => enviarEntrada(e.currentTarget, 'Abriendo Google…', $('#error-google'), () => db.entrarConGoogle()));
 }
-const zonaGoogle = `<div class="caja-google" id="caja-google" hidden><button type="button" class="btn-google" id="con-google">${G_GOOGLE}<span>Iniciar sesión con Google</span></button><p class="dialogo__error" role="alert" id="error-google"></p><div class="separador"><span>o con tu correo</span></div></div>`;
+const zonaGoogle = `<div class="caja-google" id="caja-google" hidden><button type="button" class="btn-google" id="con-google">${G_GOOGLE}<span>Continuar con Google</span></button><p class="dialogo__error" role="alert" id="error-google"></p><div class="separador"><span>o con tu correo</span></div></div>`;
 function entrar(motivo = '') {
   const real = db.hayConexion();
   document.body.innerHTML = pantalla(`<h1>Entra a Enlaza Cuentas</h1><p>Con tu cuenta de Enlaza Studio.</p>${real ? zonaGoogle : ''}

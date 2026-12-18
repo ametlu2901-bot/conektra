@@ -1,14 +1,14 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=515d704a';
+import * as db from '../datos.js?v=0eb8a908';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=1ff2a91b';
-import { cuentaActual } from './banco.js?v=bdf7d68b';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=bdf7d68b';
-import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=0aef1e4b';
-import { dialogoFactura } from './conexiones.js?v=47a6f427';
-import { panelInventario } from './inventario.js?v=bdf7d68b';
+import { cuentaActual } from './banco.js?v=94247519';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=94247519';
+import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=93d7a6b5';
+import { dialogoFactura } from './conexiones.js?v=126815ca';
+import { panelInventario } from './inventario.js?v=94247519';
 
 let gastosTab = 'gastos';
 /** Cómo va una venta a crédito: por cobrar (con su vencimiento), vencida o cobrada. */
