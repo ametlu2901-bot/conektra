@@ -2869,3 +2869,11 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* las etiquetas de las líneas no tapan los cuadros: solo el «+» (y su menú) se toca */
 .fl5__salida { pointer-events: none; }
 .fl5__masbox { pointer-events: auto; }
+
+/* Enlaza canales todavía no abre (2026-12-18): la etiqueta «Próximamente» en entrar y en su pantalla propia */
+.pronto-etiqueta { display: inline-flex; align-items: center; width: max-content; padding: 4px 10px; border-radius: 999px; background: #fdf1d8; color: #7a4f05; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.pronto-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: #fff8ea; color: #5c4210; font-size: .88rem; }
+.pronto-motivo { padding: 10px 12px; border-radius: 12px; background: #eef8f2; color: var(--esmeralda-2); }
+html[data-tema="oscuro"] .pronto-etiqueta { background: #3b2f17; color: #f3c56b; }
+html[data-tema="oscuro"] .pronto-aviso { background: #2a2418; color: #ecd29a; }
+html[data-tema="oscuro"] .pronto-motivo { background: #16271f; color: #8fe0b6; }

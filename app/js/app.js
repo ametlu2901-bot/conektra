@@ -1863,6 +1863,7 @@ function entrar(motivo = '') {
   flujo.salir();
   const real = db.hayConexion();
   document.body.innerHTML = pantallaEntrada(`
+      ${CANALES_ABIERTO ? '' : '<p class="pronto-aviso"><span class="pronto-etiqueta">Próximamente</span> Enlaza canales todavía no abre: por ahora solo entra el equipo de Enlaza.</p>'}
       <h1>Entra a tu negocio</h1><p>Con tu correo y tu contraseña.</p>
       ${real ? botonGoogle('Continuar con Google') : ''}
       ${real
@@ -1874,7 +1875,7 @@ function entrar(motivo = '') {
            <div class="separador"><span>o</span></div>`
         : ''}
       <button class="btn btn--suave btn--ancho" id="demo">Ver la demostración</button>
-      ${real ? '<p class="entrar__registro">¿No tienes cuenta? <a href="#" id="ir-registro">Crea tu cuenta ' + I.flecha + '</a></p>' : '<p class="nota">Por ahora el portal funciona en modo demostración con datos de ejemplo.</p>'}`);
+      ${real && CANALES_ABIERTO ? '<p class="entrar__registro">¿No tienes cuenta? <a href="#" id="ir-registro">Crea tu cuenta ' + I.flecha + '</a></p>' : real ? '' : '<p class="nota">Por ahora el portal funciona en modo demostración con datos de ejemplo.</p>'}`);
   const irOlvide = $('#ir-olvide');
   if (irOlvide) irOlvide.addEventListener('click', e => { e.preventDefault(); olvide($('[name=correo]')?.value || ''); });
   const irRegistro = $('#ir-registro');
@@ -2037,6 +2038,7 @@ function claveNueva() {
 
 /** Crear cuenta: correo, contraseña y el negocio, en un solo paso. */
 function registro() {
+  if (!CANALES_ABIERTO) return proximamente();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Crea tu cuenta</h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
       ${botonGoogle('Continuar con Google')}
@@ -2068,6 +2070,7 @@ function registro() {
 
 /** La primera vez que entra alguien con correo: crea su negocio. */
 function bienvenida() {
+  if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) bienvenida(); }); return; }
   document.body.innerHTML = pantallaEntrada(`
       <h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Ahora crea tu negocio: es lo que verás en tu portal.</p>
       <form id="form-negocio-nuevo">${campo('Nombre del negocio', '<input name="nombre" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
@@ -2097,7 +2100,43 @@ let hashMostrado = '';          // la dirección de la pantalla dibujada (para v
 let redibujoPendiente = false;  // llegó un cambio en tiempo real mientras se arrastraba una tarjeta
 let htmlMostrado = '';          // lo último que se dibujó: si un cambio no altera nada visible, no se toca la pantalla
 /** Dibuja la pantalla. Con siCambio: solo si el resultado es distinto de lo que ya se ve (devuelve si dibujó). */
+// ------------------------------------------------------------------ Enlaza canales todavía no abre (dueño, 2026-12-18)
+// Hasta que esté seguro de que funciona, solo entra el equipo de Enlaza (las cuentas de enlaza_admins, que el servidor
+// revisa en la función suscripcion). Los demás ven «Enlaza canales abre pronto»; la demostración sigue abierta.
+// Para abrirlo a todos: CANALES_ABIERTO = true.
+const CANALES_ABIERTO = false;
+let paseEquipo = null, revisandoPase = null;   // null: sin revisar · true: es del equipo
+function revisarPase() {
+  if (CANALES_ABIERTO || !db.enModoReal() || paseEquipo === true) return Promise.resolve(true);
+  if (!revisandoPase) revisandoPase = (async () => {
+    const r = await db.cargarSuscripcion().catch(() => ({ error: true }));
+    paseEquipo = !r?.error && db.esAdminEnlaza();
+    if (!paseEquipo) { await db.salir(); proximamente('Tu cuenta quedó guardada. Enlaza canales todavía no abre: te avisamos apenas esté listo.'); }
+    revisandoPase = null;
+    return paseEquipo;
+  })();
+  return revisandoPase;
+}
+/** La pantalla de «Enlaza canales abre pronto» (en vez de crear cuenta, y para quien entra sin ser del equipo). */
+function proximamente(motivo = '') {
+  flujo.salir();
+  const texto = encodeURIComponent('Hola, quiero que me avisen cuando abra Enlaza canales.');
+  document.body.innerHTML = pantallaEntrada(`
+      <span class="pronto-etiqueta">Próximamente</span>
+      <h1>Enlaza canales abre pronto</h1>
+      <p>Lo estamos terminando de probar con negocios reales antes de abrirlo. Mientras tanto puedes recorrer la demostración con datos de ejemplo.</p>
+      ${motivo ? `<p class="nota pronto-motivo">${esc(motivo)}</p>` : ''}
+      <button class="btn btn--tinta btn--ancho" id="demo">Ver la demostración</button>
+      <a class="btn btn--suave btn--ancho" href="https://wa.me/50765523134?text=${texto}" target="_blank" rel="noopener">Avísame cuando abra</a>
+      <p class="nota">¿Eres del equipo de Enlaza? <a href="#" id="ir-entrar"><b>Entrar</b></a></p>`);
+  document.title = 'Próximamente · Enlaza canales';
+  document.getElementById('demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
+  document.getElementById('ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
+}
+
 function render({ siCambio = false } = {}) {
+  // con la cuenta real, primero se revisa que sea del equipo de Enlaza
+  if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
   redibujoPendiente = false;
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   const vista = V[ruta] ? ruta : 'inicio';
@@ -2606,6 +2645,7 @@ async function arrancar() {
   db.cuandoCambie(alCambiarDatos);
   // La sesión se cerró (en otra pestaña) o venció: a la pantalla de entrar, con el motivo.
   db.cuandoSalga(motivo => {
+    paseEquipo = null;
     $$('dialog').forEach(d => d.remove());
     flujo.salir();
     history.replaceState(null, '', location.pathname);
