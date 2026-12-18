@@ -61,7 +61,7 @@ def _hero(html):
     # las tres marcas de abajo: una de cada sistema y la de la prueba
     hero = re.sub(r'<p class="hero__nota">.*?</p>',
                   '<p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp Business oficial</span>'
-                  '<span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>1 día gratis, sin tarjeta</span></p>', hero, count=1, flags=re.S)
+                  '<span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>Prueba gratis sin tarjeta: canales 1 día, Cuentas 7</span></p>', hero, count=1, flags=re.S)
     # a la derecha: dos pestañas, la demostración de canales (como estaba) y Enlaza Cuentas
     v0 = hero.index('<div class="hero__visual">')
     v1 = hero.rindex("</div>", v0, hero.rindex("</section>"))
