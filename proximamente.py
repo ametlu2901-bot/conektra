@@ -10,7 +10,7 @@ Para abrir Enlaza canales: ABRE_PRONTO = False aquí y CANALES_ABIERTO = true en
 import os
 import re
 
-ABRE_PRONTO = True
+ABRE_PRONTO = False   # reabierto (dueño, 2026-12-18): Meta ya aprobó la revisión
 
 # los botones que llevan a crear cuenta en el portal de canales
 _BOTON = re.compile(r'(<a[^>]*href="/app/#registro"[^>]*>(?:<span>)?)(Probar Enlaza canales|Probar 1 día gratis|Probar gratis|Crear mi cuenta|Crear cuenta|Sign up|Create my account)')

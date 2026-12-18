@@ -2104,7 +2104,7 @@ let htmlMostrado = '';          // lo último que se dibujó: si un cambio no al
 // Hasta que esté seguro de que funciona, solo entra el equipo de Enlaza (las cuentas de enlaza_admins, que el servidor
 // revisa en la función suscripcion). Los demás ven «Enlaza canales abre pronto»; la demostración sigue abierta.
 // Para abrirlo a todos: CANALES_ABIERTO = true.
-const CANALES_ABIERTO = false;
+const CANALES_ABIERTO = true;   // reabierto (dueño, 2026-12-18): Meta ya aprobó la revisión
 let paseEquipo = null, revisandoPase = null;   // null: sin revisar · true: es del equipo
 function revisarPase() {
   if (CANALES_ABIERTO || !db.enModoReal() || paseEquipo === true) return Promise.resolve(true);
