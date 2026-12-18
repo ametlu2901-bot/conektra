@@ -7,7 +7,7 @@
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
 import { menuAFlujo } from './flujo-motor.js?v=1';
-import * as L from './bot-lienzo.js?v=1';     // el lienzo del bot con flujo (modo «menu»)
+import * as L from './bot-lienzo.js?v=2';     // el lienzo del bot con flujo (modo «menu»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -147,9 +147,8 @@ export function vista() {
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
   if (!B.flujo) B.flujo = menuAFlujo(B);
-  L.reiniciar();
+  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; }
   if (!elegido()) sel = '';
-  if (!abierto) { paso = {}; historia = []; subFoco = null; }
   abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
   let visto = false; try { visto = localStorage.getItem(`enlaza-bot-intro-${db.negocio().id || 'demo'}`) === '1'; } catch (_) { visto = true; }

@@ -406,6 +406,7 @@ function empezarPrueba() {
   enviarPrueba({ tipo: 'mensaje', texto: 'Hola, buenas' }, 'Hola, buenas', true);
 }
 function enviarPrueba(ev, dice, abrir = false) {
+  if (!prueba) empezarPrueba();   // la prueba se pudo reiniciar (otro modo, un redibujo) con el celular aún en pantalla
   const P = prueba;
   P.lista = null;
   if (dice) P.hist.push({ lado: 'out', texto: dice });
