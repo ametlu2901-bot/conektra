@@ -16,6 +16,7 @@ let paso = {};              // estado del celular de prueba
 let espera = 0, esperaBorrador = 0;
 let historia = [], ultimoGuardado = 0;
 let intro = false;          // primera configuración guiada (plantillas)
+let abierto = false;        // el editor ya está en pantalla: un redibujo (p. ej. al guardar el borrador) no borra la prueba ni el deshacer
 let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
 const conFlujo = () => !intro && B?.modo !== 'ia';
 const abiertos = new Set(['productos']);   // «Lo que sabe tu bot»: secciones abiertas
@@ -42,7 +43,7 @@ export const configurar = ctx => {
 };
 /** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
 export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
-export function salir() { clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto'); }
+export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto'); }
 
 // Qué pasa cuando el cliente toca un botón (en el orden en que más se usan)
 const QUE_HACE = [['texto', 'Responde con un mensaje'], ['submenu', 'Muestra más opciones'], ['pagos', 'Manda tus formas de pago'], ['humano', 'Te pasa el chat']];
@@ -148,7 +149,8 @@ export function vista() {
   if (!B.flujo) B.flujo = menuAFlujo(B);
   L.reiniciar();
   if (!elegido()) sel = '';
-  paso = {}; historia = []; subFoco = null;
+  if (!abierto) { paso = {}; historia = []; subFoco = null; }
+  abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
   let visto = false; try { visto = localStorage.getItem(`enlaza-bot-intro-${db.negocio().id || 'demo'}`) === '1'; } catch (_) { visto = true; }
   intro = !pub.activo && !bor && !visto && pub.opciones.filter(o => o.respuesta.trim()).length <= 1;
@@ -786,6 +788,7 @@ const IDEAS_IA = ['¿Cuánto cuesta?', '¿Hasta qué hora abren?', '¿Aceptan Ya
 // Modo IA: el mensaje va al servidor (bot-probar) con lo que está escrito, aunque no esté publicado.
 async function preguntarIA(texto) {
   const { db } = C;
+  if (!paso.ia || !paso.hist) nuevaCharla();
   paso.lista = null;
   if (paso.pausado) { paso.hist.push({ lado: 'out', texto }, { nota: PAUSADO }); return pintarCelular(); }
   paso.hist.push({ lado: 'out', texto }, { escribiendo: true });
@@ -855,7 +858,8 @@ function pintarCelular() {
     ev.preventDefault(); ev.stopPropagation();
     const t = $('#cel-txt', cel).value.trim(); if (!t) return;
     // en modo IA el texto va a la IA, salvo «menú» o un número (botones de respaldo)
-    if (paso.ia) return preguntarIA(t).then(() => $('#cel-txt')?.focus());
+    if (B.modo === 'ia') return preguntarIA(t).then(() => $('#cel-txt')?.focus());
+    if (!paso.hist) nuevaCharla();
     escribir(t); pintarCelular(); $('#cel-txt', cel)?.focus();
   });
   const hilo = $('.cel__chat', cel); hilo.scrollTop = hilo.scrollHeight;
