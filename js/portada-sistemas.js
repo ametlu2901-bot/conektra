@@ -80,4 +80,143 @@
       }, { threshold: .35 }).observe(hiloIA);
     }
   }
+  // Prueba gratis: línea de tiempo 0 h -> 24 h + comparador Antes / Después + recibo vivo
+  var pr2 = document.querySelector('[data-pr2]');
+  if (pr2) {
+    var PASOS_PR2 = [
+      {
+        hora: '00:00 h · En 10 minutos',
+        reloj: '00:00 h',
+        titulo: 'Conectas tu canal y activas tu bot',
+        desc: 'Conectas tu WhatsApp Business o el chat de tu página, cargas tus precios y respuestas frecuentes, y el bot empieza a responder al instante.',
+        chip: 'Bot activado en WhatsApp',
+        pie: 'Sin tarjeta · 24 h reales',
+        pct: '8%'
+      },
+      {
+        hora: '09:30 h · Durante la mañana',
+        reloj: '09:30 h',
+        titulo: 'Atiendes en orden y cotizas con un botón',
+        desc: 'Cada conversación llega con su ficha. El bot contesta lo de siempre y tú mandas cotizaciones listas para que el cliente acepte en el chat.',
+        chip: '3 cotizaciones enviadas',
+        pie: '3 cotizaciones en seguimiento',
+        pct: '40%'
+      },
+      {
+        hora: '18:00 h · Al caer la tarde',
+        reloj: '18:00 h',
+        titulo: 'Cobras directo por Yappy sin perseguir a nadie',
+        desc: 'Cuando aceptan, salen tus formas de pago. El comprobante queda en el cobro y tú lo confirmas al ver el dinero en tu banco.',
+        chip: '$85.00 cobrados por Yappy',
+        pie: 'Cobrado hoy: $85.00 · $0 comisión',
+        pct: '72%'
+      },
+      {
+        hora: '24:00 h · Al terminar el día',
+        reloj: '24:00 h',
+        titulo: 'Miras el resultado y tú decides sin riesgo',
+        desc: 'Te avisamos por correo antes de que termine. Si te sirve, eliges plan y sigues igual; si no, tu cuenta se pausa y tus datos quedan guardados.',
+        chip: 'Día completado · Sin cargo automático',
+        pie: 'Total cobrado al finalizar: $0.00',
+        pct: '100%'
+      }
+    ];
+    var ANTES_PR2 = {
+      hora: 'Un día cualquiera sin Enlaza',
+      reloj: 'Sin orden',
+      titulo: 'Chats perdidos y cobros sin control',
+      desc: 'Los mensajes nuevos tapan a los que faltaban por responder, armas precios a mano en el chat y pierdes tiempo buscando capturas de pago en el banco.',
+      chip: 'Sin registro ni seguimiento',
+      pie: 'Horas perdidas cada día'
+    };
+    var nodes = Array.prototype.slice.call(pr2.querySelectorAll('.pr2-node'));
+    var rows = Array.prototype.slice.call(pr2.querySelectorAll('.pr2-row[data-pr2-step]'));
+    var rail = pr2.querySelector('.pr2-rail');
+    var recibo = pr2.querySelector('[data-pr2-recibo]');
+    var rowsBox = pr2.querySelector('[data-pr2-rows]');
+    var antesBox = pr2.querySelector('[data-pr2-antes]');
+    var cmps = Array.prototype.slice.call(pr2.querySelectorAll('[data-pr2-mode]'));
+    var elHora = pr2.querySelector('[data-pr2-hora]');
+    var elTit = pr2.querySelector('[data-pr2-titulo]');
+    var elDesc = pr2.querySelector('[data-pr2-desc]');
+    var elChip = pr2.querySelector('[data-pr2-chip]');
+    var elRcab = pr2.querySelector('[data-pr2-rcab]');
+    var elReloj = pr2.querySelector('[data-pr2-reloj]');
+    var elPieLbl = pr2.querySelector('[data-pr2-pie-lbl]');
+    var elPieVal = pr2.querySelector('[data-pr2-pie-val]');
+    var pasoActual = 0, modoAntes = false, timerPr2 = null, tocado = false;
+
+    function pintar() {
+      var d = modoAntes ? ANTES_PR2 : PASOS_PR2[pasoActual];
+      if (elHora) { elHora.textContent = d.hora; elHora.classList.toggle('antes', modoAntes); }
+      if (elTit) elTit.textContent = d.titulo;
+      if (elDesc) elDesc.textContent = d.desc;
+      if (elChip) {
+        elChip.classList.toggle('antes', modoAntes);
+        var sp = elChip.querySelector('span'); if (sp) sp.textContent = d.chip;
+      }
+      if (elReloj) elReloj.textContent = d.reloj;
+      if (elRcab) elRcab.textContent = modoAntes ? 'Un día sin Enlaza' : 'Resumen de tu primer día';
+      if (elPieLbl) elPieLbl.textContent = modoAntes ? 'Resultado del día' : 'Estado de la prueba';
+      if (elPieVal) elPieVal.textContent = d.pie;
+      if (recibo) recibo.classList.toggle('is-antes', modoAntes);
+      if (rowsBox) rowsBox.hidden = modoAntes;
+      if (antesBox) antesBox.hidden = !modoAntes;
+      if (rail) rail.style.setProperty('--pr2-p', PASOS_PR2[pasoActual].pct);
+      nodes.forEach(function (n, k) {
+        n.classList.toggle('activa', !modoAntes && k === pasoActual);
+        n.classList.toggle('pasado', !modoAntes && k < pasoActual);
+        n.setAttribute('aria-selected', String(!modoAntes && k === pasoActual));
+        n.tabIndex = k === pasoActual ? 0 : -1;
+      });
+      rows.forEach(function (r, k) {
+        r.classList.toggle('activa', k === pasoActual);
+        r.classList.toggle('futuro', k > pasoActual);
+      });
+      cmps.forEach(function (c) {
+        var es = c.getAttribute('data-pr2-mode') === (modoAntes ? 'antes' : 'despues');
+        c.classList.toggle('activa', es);
+        c.setAttribute('aria-pressed', String(es));
+      });
+    }
+
+    function elegirPaso(n, foco) {
+      pasoActual = n;
+      modoAntes = false;
+      pintar();
+      if (foco && nodes[n]) nodes[n].focus();
+    }
+
+    nodes.forEach(function (n, k) {
+      n.addEventListener('click', function () { tocado = true; clearInterval(timerPr2); elegirPaso(k); });
+      n.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault(); tocado = true; clearInterval(timerPr2);
+          elegirPaso((k + (e.key === 'ArrowRight' ? 1 : nodes.length - 1)) % nodes.length, true);
+        }
+      });
+    });
+    rows.forEach(function (r, k) {
+      r.addEventListener('click', function () { tocado = true; clearInterval(timerPr2); elegirPaso(k); });
+    });
+    cmps.forEach(function (c) {
+      c.addEventListener('click', function () {
+        tocado = true; clearInterval(timerPr2);
+        modoAntes = c.getAttribute('data-pr2-mode') === 'antes';
+        pintar();
+      });
+    });
+
+    pintar();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        var ve = es[0].isIntersecting;
+        if (ve && !tocado && !timerPr2) {
+          timerPr2 = setInterval(function () { if (!modoAntes) { pasoActual = (pasoActual + 1) % PASOS_PR2.length; pintar(); } }, 4500);
+        } else if (!ve && timerPr2) {
+          clearInterval(timerPr2); timerPr2 = null;
+        }
+      }, { threshold: .35 }).observe(pr2);
+    }
+  }
 })();

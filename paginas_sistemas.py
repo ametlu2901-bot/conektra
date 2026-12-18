@@ -79,7 +79,7 @@ def _fin(html, titulo, texto, boton):
 
 
 def _flecha(html):
-    return re.search(r'<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>[^<]*</span> (<svg.*?</svg>)</a>', html, re.S).group(1)
+    return re.search(r'<a class="btn [^"]*btn--real[^"]*" href="/app/#registro" data-real><span>[^<]*</span> (<svg.*?</svg>)</a>', html, re.S).group(1)
 
 
 def _armar(portada, ruta, titulo, desc, hero, secciones, fin):

@@ -75,30 +75,33 @@ def _hero(html):
                   '<b>Enlaza Cuentas</b> lleva tu contabilidad con IA y cuadra tu banco. Usas uno o los dos, con una sola cuenta.</p>', hero, count=1, flags=re.S)
     hero = _rep(hero, '<a class="btn btn--o hero__servicios" href="#servicios">Ver soluciones <span aria-hidden="true">↓</span></a>',
                 '<a class="btn btn--o hero__servicios" href="#servicios">Conocer los dos sistemas <span aria-hidden="true">↓</span></a>')
+    hero = re.sub(r'<div class="hero__chips">.*?</div>',
+                  lambda m: '<div class="hero__chips">' + re.search(r'<span class="sello">.*?</span>', m.group(0), re.S).group(0) + '</div>',
+                  hero, count=1, flags=re.S)
     hero = re.sub(r'<p class="hero__real">.*?</p>', '', hero, count=1, flags=re.S)
-    # dos botones de prueba, uno por sistema; «conocer los dos» queda como enlace debajo
+    # CTA principal primero (Enlaza Cuentas, abierto hoy) y secundario outline (Enlaza canales)
     flecha = re.search(r'(<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>)Probar 1 día gratis(</span> (<svg.*?</svg>)</a>)', hero, re.S)
     hero = re.sub(r'<div class="hero__btns">.*?</div>',
                   '<div class="hero__btns hero__btns--dos">'
-                  f'<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> {flecha.group(3)}</a>'
-                  f'<a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha.group(3)}</a></div>'
+                  f'<a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha.group(3)}</a>'
+                  f'<a class="btn btn--o btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> {flecha.group(3)}</a></div>'
                   '<a class="hero__conocer" href="#servicios">o conoce los dos sistemas <span aria-hidden="true">↓</span></a>', hero, count=1, flags=re.S)
-    # las tres marcas de abajo: una de cada sistema y la de la prueba
+    # las tres marcas de abajo en una sola línea limpia
     hero = re.sub(r'<p class="hero__nota">.*?</p>',
-                  '<p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp Business oficial</span>'
-                  '<span><i>✓</i>La IA lee tus facturas</span><span><i>✓</i>Prueba gratis sin tarjeta: canales 1 día, Cuentas 7</span></p>', hero, count=1, flags=re.S)
-    # a la derecha: dos pestañas, la demostración de canales (como estaba) y Enlaza Cuentas
+                  '<p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp oficial</span>'
+                  '<span><i>✓</i>Facturas con IA</span><span><i>✓</i>7 días gratis sin tarjeta</span></p>', hero, count=1, flags=re.S)
+    # a la derecha: dos pestañas sin etiqueta intermedia redundante y barra compacta
     v0 = hero.index('<div class="hero__visual">')
     v1 = hero.rindex("</div>", v0, hero.rindex("</section>"))
     canales = hero[v0 + len('<div class="hero__visual">'):v1]
-    canales = canales.replace("<b>Así se ve tu negocio en Enlaza</b><small>Un panel para atender y dar seguimiento</small>",
-                              "<b>Enlaza canales</b><small>Tus chats, tu bot, cotizaciones y cobros en un panel</small>")
+    canales = re.sub(r'<div class="hero__visual-label">.*?</div>\s*', '', canales, count=1, flags=re.S)
+    canales = canales.replace('<span class="demo-vivo__vivo"><i></i>Demostración en vivo</span><span class="demo-vivo__txt">Datos de ejemplo: toca lo que quieras, nada se guarda.</span>',
+                              '<span class="demo-vivo__vivo"><i></i>Demo en vivo</span><span class="demo-vivo__txt">Datos de ejemplo</span>', 1)
     cuentas = f"""
-        <div class="hero__visual-label"><span class="hero__visual-dot hero__visual-dot--cuentas"></span><span><b>Enlaza Cuentas</b><small>Lo que tienes que hacer, cuánto te queda libre y cómo va el mes</small></span></div>
         <div class="hero-cuentas">
-          <div class="hero-cuentas__barra"><span class="demo-vivo__pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="hero-cuentas__vivo"><i></i>Demostración con datos de ejemplo</span></div>
+          <div class="hero-cuentas__barra"><span class="demo-vivo__pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="hero-cuentas__vivo"><i></i>Demo en vivo</span><span class="demo-vivo__txt">Datos de ejemplo</span></div>
           <img class="hero-cuentas__img" src="/img/cuentas-resumen-1440.webp" alt="Resumen de Enlaza Cuentas: tareas pendientes, dinero libre y cómo va el mes de una panadería de ejemplo" width="1440" height="883" loading="lazy">
-          <div class="hero-cuentas__velo"><a class="btn hero-cuentas__btn" href="{DEMO_CUENTAS}">Probar la demostración <span aria-hidden="true">→</span></a><small>Datos de ejemplo: toca lo que quieras, nada se guarda.</small></div>
+          <div class="hero-cuentas__velo"><a class="btn hero-cuentas__btn" href="{DEMO_CUENTAS}">Probar demostración <span aria-hidden="true">→</span></a></div>
         </div>
         <p class="hero__visual-help">La IA lee lo que llega a tu correo de facturas y lo pone en su sección; tú solo miras lo dudoso.</p>"""
     visual = f"""<div class="hero__visual">
@@ -262,6 +265,121 @@ def aplicar(html):
                            f'<span class="vista__chip vista__chip--2" aria-hidden="true">{dos}</span>') + html[k:]
     # la sección de Enlaza Cuentas, después de las de canales y antes de la prueba
     html = _rep(html, '<section class="w sec" id="prueba">', SECCION_CUENTAS + '  <section class="w sec" id="prueba">')
+    # «Prueba gratis»: línea de tiempo 0 h -> 24 h + relato tipográfico + recibo vivo del día (sin 4 cajitas)
+    p0 = html.index('<section class="w sec" id="prueba">')
+    p1 = html.index('</section>', p0) + len('</section>')
+    etq_prueba = re.search(r'<span class="etiqueta">.*?Prueba gratis</span>', html[p0:p1], re.S)
+    ico_prueba = re.search(r'<svg.*?</svg>', etq_prueba.group(0), re.S).group(0) if etq_prueba else ICO_LIBRO
+    flecha_p = re.search(r'<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>[^<]*</span> (<svg.*?</svg>)</a>', html, re.S)
+    flecha_svg = flecha_p.group(1) if flecha_p else '→'
+    prueba_nueva = f"""<section class="w sec" id="prueba">
+    <div class="sec__cab">
+      <span class="etiqueta">{ico_prueba} Enlaza canales · prueba gratis</span>
+      <h2 class="pr2__h2">Pruébalo un día<br>con tus clientes de verdad</h2>
+      <p>Las 24 horas cuentan desde que conectas WhatsApp o el chat de tu página, no desde que creas la cuenta.</p>
+    </div>
+
+    <div class="pr2" data-pr2>
+      <div class="pr2-rail" role="tablist" aria-label="Recorrido de tu prueba de 24 horas">
+        <div class="pr2-rail__track" aria-hidden="true"><i class="pr2-rail__fill"></i></div>
+        <button type="button" class="pr2-node activa" role="tab" aria-selected="true" data-pr2-step="0">
+          <span class="pr2-node__dot"></span>
+          <span class="pr2-node__meta"><em>00:00 h</em><b>Arma tu bot</b></span>
+          <small class="pr2-node__toast">Bot activado</small>
+        </button>
+        <button type="button" class="pr2-node" role="tab" aria-selected="false" tabindex="-1" data-pr2-step="1">
+          <span class="pr2-node__dot"></span>
+          <span class="pr2-node__meta"><em>09:30 h</em><b>Atiende y cotiza</b></span>
+          <small class="pr2-node__toast">3 cotizaciones enviadas</small>
+        </button>
+        <button type="button" class="pr2-node" role="tab" aria-selected="false" tabindex="-1" data-pr2-step="2">
+          <span class="pr2-node__dot"></span>
+          <span class="pr2-node__meta"><em>18:00 h</em><b>Cobra sin perseguir</b></span>
+          <small class="pr2-node__toast">$85 por Yappy</small>
+        </button>
+        <button type="button" class="pr2-node" role="tab" aria-selected="false" tabindex="-1" data-pr2-step="3">
+          <span class="pr2-node__dot"></span>
+          <span class="pr2-node__meta"><em>24:00 h</em><b>Tú decides</b></span>
+          <small class="pr2-node__toast">Sin cargo automático</small>
+        </button>
+      </div>
+
+      <div class="pr2-stage">
+        <div class="pr2-story">
+          <div class="pr2-compare" role="group" aria-label="Comparar antes y después de Enlaza">
+            <button type="button" class="pr2-cmp activa" aria-pressed="true" data-pr2-mode="despues">Con Enlaza (24 h)</button>
+            <button type="button" class="pr2-cmp" aria-pressed="false" data-pr2-mode="antes">Antes, sin sistema</button>
+          </div>
+
+          <div class="pr2-copy" data-pr2-copy>
+            <p class="pr2-kicker" data-pr2-hora>00:00 h · En 10 minutos</p>
+            <h3 data-pr2-titulo>Conectas tu canal y activas tu bot</h3>
+            <p class="pr2-desc" data-pr2-desc>Conectas tu WhatsApp Business o el chat de tu página, cargas tus precios y respuestas frecuentes, y el bot empieza a responder al instante.</p>
+            <div class="pr2-live" data-pr2-chip><i></i><span>Bot activado en WhatsApp</span></div>
+          </div>
+
+          <div class="pr2-actions">
+            <a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 1 día gratis</span> {flecha_svg}</a>
+            <small class="pr2-actions__note">Sin tarjeta · Si no sigues, tu cuenta se pausa y tus datos quedan guardados</small>
+          </div>
+        </div>
+
+        <div class="pr2-recibo" data-pr2-recibo>
+          <div class="pr2-recibo__cab">
+            <span class="pr2-recibo__tit"><i class="pr2-recibo__led" aria-hidden="true"></i><b data-pr2-rcab>Resumen de tu primer día</b></span>
+            <span class="pr2-recibo__reloj" data-pr2-reloj>00:00 h</span>
+          </div>
+
+          <div class="pr2-recibo__rows" data-pr2-rows>
+            <button type="button" class="pr2-row activa" data-pr2-step="0">
+              <span class="pr2-row__h">00:00</span>
+              <span class="pr2-row__tx"><b>WhatsApp y saludo listos</b><small>Bot programable o con IA activo</small></span>
+              <em class="pr2-tag pr2-tag--ok">Activo</em>
+            </button>
+            <button type="button" class="pr2-row" data-pr2-step="1">
+              <span class="pr2-row__h">09:30</span>
+              <span class="pr2-row__tx"><b>3 cotizaciones enviadas</b><small>Con botón de aceptar en el chat</small></span>
+              <em class="pr2-tag pr2-tag--a">En curso</em>
+            </button>
+            <button type="button" class="pr2-row" data-pr2-step="2">
+              <span class="pr2-row__h">18:00</span>
+              <span class="pr2-row__tx"><b>Cotización #128 cobrada</b><small>Pago por Yappy confirmado</small></span>
+              <em class="pr2-tag pr2-tag--v">+$85.00</em>
+            </button>
+            <button type="button" class="pr2-row" data-pr2-step="3">
+              <span class="pr2-row__h">24:00</span>
+              <span class="pr2-row__tx"><b>Fin de prueba · Tú decides</b><small>Te avisamos antes por correo</small></span>
+              <em class="pr2-tag pr2-tag--n">$0 cobrado</em>
+            </button>
+          </div>
+
+          <div class="pr2-recibo__antes" hidden data-pr2-antes>
+            <div class="pr2-row pr2-row--bad">
+              <span class="pr2-row__h">09:15</span>
+              <span class="pr2-row__tx"><b>4 chats enterrados abajo</b><small>Nadie recuerda quién contestó</small></span>
+              <em class="pr2-tag pr2-tag--r">Sin respuesta</em>
+            </div>
+            <div class="pr2-row pr2-row--bad">
+              <span class="pr2-row__h">14:20</span>
+              <span class="pr2-row__tx"><b>Precios escritos a mano</b><small>Cotización perdida entre mensajes</small></span>
+              <em class="pr2-tag pr2-tag--r">Sin seguimiento</em>
+            </div>
+            <div class="pr2-row pr2-row--bad">
+              <span class="pr2-row__h">18:40</span>
+              <span class="pr2-row__tx"><b>¿Ya cayó ese Yappy?</b><small>Buscando capturas en el banco</small></span>
+              <em class="pr2-tag pr2-tag--r">Sin registro</em>
+            </div>
+          </div>
+
+          <div class="pr2-recibo__pie">
+            <span data-pr2-pie-lbl>Estado de la prueba</span>
+            <strong data-pr2-pie-val>Sin tarjeta · 24 h reales</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>"""
+    html = html[:p0] + prueba_nueva + html[p1:]
     # precios: pestañas con los planes de cada sistema
     i = html.index('id="precios"')
     a = html.index('<div class="planes">', i)
@@ -416,5 +534,5 @@ def aplicar(html):
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
                         '<img class="hero__screenshot" src="/img/hero-canales-chats.webp" ', 1)
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=7" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=8" defer></script>\n</head>')
     return html
