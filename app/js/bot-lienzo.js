@@ -1,19 +1,23 @@
 /* El lienzo del bot con flujo (el «bot programable»): bloques unidos por líneas, de arriba abajo, y un panel a la
    derecha para editar el bloque elegido (o el celular de prueba si no hay ninguno elegido).
      • Arriba, el disparador del flujo; debajo, los pasos. Un «+» entre bloques y al final de cada rama agrega un paso.
-     • Preguntas y condiciones se abren en ramas («Respondió» / «Respuesta no válida»; cada rama y «Si no»).
+     • Sin lógica a la vista: una pregunta se abre en caminos con frases («Toca «Precios»», «Dice «precio»»,
+       «Escribió otra cosa», «No responde en 1 hora») y «Revisar horario» en «Abierto» / «Cerrado». La condición con
+       reglas (campo, operador, valor) queda para expertos en «Más opciones».
      • Varios flujos en pestañas; «Ir a otro flujo» los une.
    Lo que se edita es B.flujo del borrador de bot-flujo.js (el mismo borrador que se guarda solo y se publica).
    El formato y las reglas están en flujo-motor.js: el celular de prueba usa el mismo motor que el servidor. */
 import {
   TIPOS, RESPUESTAS, DISPARADORES, CAMPOS, OPERADORES, SIN_VALOR, CANALES_FLUJO, DIAS, MAX_PASOS, MAX_FLUJOS, MAX_OPCIONES,
   MAX_RAMAS, MAX_REGLAS, MAX_BOTON, HUMANO, salidasDe, ponerDestino, idNuevo, idsDe, avanzar, revisarFlujo,
-} from './flujo-motor.js?v=1';
+  ESPERAS_RESPUESTA, MAX_PALABRAS, DIAS_CORTOS, diasTexto, horaTexto,
+} from './flujo-motor.js?v=3';
 
 let A = null;                    // { C, bot(), foto(agrupar), cambio(estructura), dibujarPanel(), dibujarTodo(), aviso }
 let fActual = '';                // el flujo que se ve
 let pSel = null;                 // null | 'disparador' | id del paso elegido
 let menuMas = null;              // el «+» abierto: 'pid|clave' ('' de pid = el inicio del flujo)
+let masOpciones = false;         // en ese menú, «Más opciones» (la condición avanzada) desplegado
 let zoom = typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches ? 0.8 : 1;   // en el celular se ve más
 const scrolls = {};              // dónde quedó el lienzo de cada flujo
 let centrar = true;              // al cambiar de flujo, el disparador va al centro
@@ -24,12 +28,16 @@ export const configurar = api => { A = api; };
 export const esOscuro = () => oscuro;
 export function reiniciar() { pSel = null; menuMas = null; prueba = null; centrar = true; }
 
-const ICO = { disparador: 'rayo', mensaje: 'enviar', pregunta: 'pregunta', condicion: 'ramas', humano: 'soporte', pagos: 'pago', esperar: 'reloj', ir: 'flecha' };
+const ICO = { disparador: 'rayo', mensaje: 'enviar', pregunta: 'pregunta', horario: 'calendario', condicion: 'ramas', humano: 'soporte', pagos: 'pago', esperar: 'reloj', ir: 'flecha' };
 const AYUDA = {
-  mensaje: 'Le escribe un texto.', pregunta: 'Pregunta y espera: con botones o texto.', condicion: 'Elige un camino según una regla.',
-  humano: 'Le pasa el chat a tu equipo.', pagos: 'Le manda tus cuentas.', esperar: 'Espera unos minutos u horas.', ir: 'Sigue con otro flujo.',
+  mensaje: 'Le escribe un texto.', pregunta: 'Le das botones y cada uno lleva a su respuesta.', horario: 'Un camino si estás abierto y otro si no.',
+  condicion: 'Reglas a tu medida, para casos especiales.', humano: 'Le pasa el chat a tu equipo.', pagos: 'Le manda tus cuentas.',
+  esperar: 'Espera unos minutos u horas.', ir: 'Sigue con otro flujo.',
 };
-const ORDEN_TIPOS = ['mensaje', 'pregunta', 'condicion', 'humano', 'pagos', 'esperar', 'ir'];
+const ORDEN_TIPOS = ['mensaje', 'pregunta', 'horario', 'humano', 'pagos', 'esperar', 'ir'];
+const AVANZADOS = ['condicion'];
+/** Las horas para «Revisar horario», cada media hora. */
+const HORAS = Array.from({ length: 48 }, (_, k) => `${String(Math.floor(k / 2)).padStart(2, '0')}:${k % 2 ? '30' : '00'}`);
 const corto = (t, n) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
 // ------------------------------------------------------------------ datos
@@ -61,7 +69,8 @@ const nombreCampo = c => c?.startsWith('p:') ? (preguntas().find(q => q.id === c
 
 function pasoNuevo(tipo, f, padre) {
   if (tipo === 'mensaje') return { tipo, nombre: '', texto: '', sig: null };
-  if (tipo === 'pregunta') return { tipo, nombre: '', texto: '', respuesta: 'opciones', opciones: [{ titulo: '' }, { titulo: '' }], sig: null, invalida: null };
+  if (tipo === 'pregunta') return { tipo, nombre: '', texto: '', respuesta: 'opciones', ramificar: true, opciones: [{ titulo: '', sig: null }, { titulo: '', sig: null }], palabras: [], esperaMin: 0, sig: null, invalida: null, sinrespuesta: null };
+  if (tipo === 'horario') return { tipo, nombre: '', dias: [1, 2, 3, 4, 5, 6], desde: '08:00', hasta: '18:00', sig: null, cerrado: null };
   if (tipo === 'humano') return { tipo, nombre: '', equipo: '', texto: '' };
   if (tipo === 'pagos') return { tipo, nombre: '', texto: '', sig: null };
   if (tipo === 'esperar') return { tipo, nombre: '', cantidad: 30, unidad: 'minutos', sig: null };
@@ -86,7 +95,7 @@ function insertar(clave, tipo) {
   if (despues) ponerDestino(p, salidasDe(p)[0].clave, despues);
   f.pasos[id] = p;
   conectar(f, pid, cl, id);
-  pSel = id; menuMas = null;
+  pSel = id; menuMas = null; masOpciones = false;
   A.cambio(); abrirPanel();
   enfocar('[data-fl-campo="texto"], [data-fl-campo="equipo"], [data-fl-rc="nombre"]');
 }
@@ -117,6 +126,7 @@ function copiar(id) {
   const nuevo = JSON.parse(JSON.stringify(p));
   salidasDe(nuevo).forEach(x => ponerDestino(nuevo, x.clave, null));
   if (nuevo.nombre) nuevo.nombre = corto(`${nuevo.nombre} (copia)`, 60);
+  delete nuevo.pos;
   const nid = idNuevo(idsDe(doc()));
   ponerDestino(nuevo, s[0].clave, s[0].destino);
   ponerDestino(p, s[0].clave, nid);
@@ -141,6 +151,24 @@ function borrarFlujo() {
   }, 'Borrar');
 }
 
+/** Los caminos de los botones que se borrarían al juntar todos en uno (queda el primero que tenga algo). */
+function caminosQueSeBorran(p) { return p.opciones.map(o => o.sig).filter(Boolean).slice(p.sig ? 0 : 1); }
+/** Todos los botones siguen por el mismo camino: el primero con algo pasa a «Respondió»; los demás se borran. */
+function juntarCaminos(f, p) {
+  const llenos = p.opciones.map(o => o.sig).filter(Boolean);
+  if (!p.sig) p.sig = llenos.shift() ?? null;
+  llenos.forEach(id => subarbol(f, id).forEach(x => delete f.pasos[x]));
+  p.opciones.forEach(o => { o.sig = null; });
+}
+/** Si hay pasos que se borrarían, pregunta antes; si no, lo hace de una. */
+function confirmarBorrado(f, raices, hacer, alCancelar) {
+  const n = new Set(raices.flatMap(id => subarbol(f, id))).size;
+  if (!n) return hacer();
+  let hecho = false;
+  const ventana = A.C.dialogo('¿Borrar esos pasos?', `<p>Se ${n === 1 ? 'borra 1 paso que cuelga' : `borran ${n} pasos que cuelgan`} de ahí. Puedes deshacerlo.</p>`, () => { hecho = true; hacer(); }, 'Borrar');
+  // si cierra la ventana sin borrar, se deja como estaba
+  if (alCancelar) ventana?.addEventListener('close', () => { if (!hecho) alCancelar(); });
+}
 function enfocar(sel) { setTimeout(() => { const el = A.C.$(`#panel ${sel}`); if (el && !el.value) el.focus({ preventScroll: true }); }, 30); }
 function abrirPanel() { if (matchMedia('(max-width: 1000px)').matches) document.body.classList.add('panel4-abierto'); }
 
@@ -165,6 +193,8 @@ export function lienzo() {
     </div>
     <div class="fl5__mandos">
       <span class="fl5__zoom"><button type="button" class="icono-btn" data-fl-zoom="-" aria-label="Alejar">${I.menos}</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="icono-btn" data-fl-zoom="+" aria-label="Acercar">${I.mas}</button><button type="button" class="icono-btn" data-fl-zoom="ajustar" title="Que se vea todo" aria-label="Que se vea todo">${I.ajustar}</button></span>
+      <button type="button" class="btn btn--mini btn--suave" data-fl-ordenar title="Vuelve a acomodar los cuadros de este flujo">${I.ajustar} Ordenar</button>
+      <span class="fl5__ayuda-mover">Arrastra los cuadros para acomodarlos</span>
       <button type="button" class="icono-btn" data-fl-oscuro title="${oscuro ? 'Lienzo claro' : 'Lienzo oscuro'}" aria-label="${oscuro ? 'Lienzo claro' : 'Lienzo oscuro'}">${oscuro ? I.sol : I.luna}</button>
       <span class="fl5__contador${total >= MAX_PASOS ? ' fl5__contador--tope' : ''}">Pasos: <b>${total}</b> / ${MAX_PASOS}</span>
     </div>
@@ -187,40 +217,153 @@ function marcaPaso(fid, pid) {
   return P.some(p => p.error) ? '<i class="falta-dot falta-dot--error" title="Falta algo"></i>' : P.length ? '<i class="falta-dot falta-dot--aviso" title="Revisar"></i>' : '';
 }
 
+/* El árbol con lugares libres: cada cuadro se puede arrastrar a donde quieras (se guarda en el paso: pos { x, y }).
+   Los que no moviste se acomodan solos debajo del que los lleva (si mueves ese, lo siguen). «Ordenar» vuelve a
+   acomodar todo. Las líneas son curvas que unen la parte de abajo de un cuadro con la de arriba del siguiente; sobre
+   cada línea van su etiqueta («Toca «Precios»», «Cerrado»…) y su «+». */
+const SEP_Y = 64, SEP_RAMA_Y = 118, SEP_X = 36, ANCHO_VACIO = 200, MARGEN = 70;
 function arbol(f) {
   const { I, esc } = A.C;
   const d = f.disparador;
   const que = d.tipo === 'conversacion' ? 'Llega una conversación' : d.tipo === 'palabra' ? (d.palabras.length ? `Escribe: ${d.palabras.map(w => `«${esc(w)}»`).join(', ')}` : '<span class="falta">Escribe las palabras</span>') : 'Solo desde otro flujo';
-  const disp = `<div class="fl5__nodo fl5__nodo--disparador${pSel === 'disparador' ? ' fl5__nodo--sel' : ''}" data-fl-sel="disparador" role="button" tabindex="0">
+  const disp = `<div class="fl5__nodo fl5__nodo--disparador${pSel === 'disparador' ? ' fl5__nodo--sel' : ''}" data-fl-sel="disparador" data-fl-id="disparador" role="button" tabindex="0">
       <span class="fl5__nodo-cab">${I.rayo}<b>Disparador</b>${marcaFlujo(f.id) && A.problemas().some(p => p.f === f.id && !p.p) ? '<i class="falta-dot falta-dot--error"></i>' : ''}</span>
       <span class="fl5__nodo-cuerpo">${que}</span></div>`;
-  return `<div class="fl5__cadena">${disp}${mas(f, '', 'inicio')}${f.inicio ? cadena(f, f.inicio) : ''}</div>`;
+  const nodos = Object.entries(f.pasos).map(([pid, p]) => nodo(f, pid, p)).join('');
+  // una caja por salida: su etiqueta (si tiene) y su «+»
+  const cajas = salidasTodas(f).map(x => {
+    const clase = !x.etiqueta ? '' : x.clave === 'sig' || x.clave.startsWith('op:') ? 'ok' : x.clave.startsWith('pal:') ? 'pal' : x.clave === 'invalida' ? 'mal'
+      : x.clave === 'sino' || x.clave === 'sinrespuesta' || x.clave === 'cerrado' ? 'sino' : 'rama';
+    return `<div class="fl5__salida${menuMas === x.k ? ' fl5__salida--abierta' : ''}" data-fl-salida="${esc(x.k)}">${x.etiqueta ? `<span class="fl5__etq fl5e--${clase}" title="${esc(x.etiqueta)}">${esc(corto(x.etiqueta, 30))}</span>` : ''}${mas(f, x.pid, x.clave)}</div>`;
+  }).join('');
+  const finales = Object.entries(f.pasos).filter(([, p]) => !salidasDe(p).length)
+    .map(([pid, p]) => `<span class="fl5__final" data-fl-final="${pid}">${p.tipo === 'ir' ? 'Sigue en otro flujo' : 'Termina: responde tu equipo'}</span>`).join('');
+  return `<svg class="fl5__lineas" id="fl-lineas" aria-hidden="true"></svg>${disp}${nodos}${cajas}${finales}`;
+}
+/** Todas las salidas del flujo (también la del disparador al primer paso): { k, pid, clave, etiqueta, destino, tipo }. */
+function salidasTodas(f) {
+  const L = [{ k: '|inicio', pid: '', clave: 'inicio', etiqueta: '', destino: f.inicio ?? null, tipo: 'disparador' }];
+  for (const [pid, p] of Object.entries(f.pasos)) for (const x of salidasDe(p)) L.push({ k: `${pid}|${x.clave}`, pid, ...x, etiqueta: salidasDe(p).length > 1 ? x.etiqueta : '', tipo: p.tipo });
+  return L;
 }
 function mas(f, pid, clave) {
   const { I } = A.C;
   const k = `${pid}|${clave}`, abierto = menuMas === k, despues = !!destinoDe(f, pid, clave);
-  const menu = abierto ? `<div class="fl5__menu" role="menu">${ORDEN_TIPOS.map(t => {
+  const op = t => {
     const no = despues && (t === 'humano' || t === 'ir') || (t === 'ir' && doc().flujos.length < 2);
-    return `<button type="button" role="menuitem" class="fl5__menu-op fl5t--${t}" data-fl-agregar="${t}"${no ? ' disabled' : ''} title="${no ? (t === 'ir' && !despues ? 'Crea otro flujo primero' : 'Solo al final de una rama') : ''}">${I[ICO[t]]}<span><b>${TIPOS[t]}</b><small>${AYUDA[t]}</small></span></button>`;
-  }).join('')}</div>` : '';
-  return `<div class="fl5__con${despues ? '' : ' fl5__con--fin'}"><button type="button" class="fl5__mas${abierto ? ' fl5__mas--abierto' : ''}" data-fl-mas="${k}" aria-label="Agregar un paso aquí" aria-expanded="${abierto}">${I.mas}</button>${menu}</div>`;
+    return `<button type="button" role="menuitem" class="fl5__menu-op fl5t--${t}" data-fl-agregar="${t}"${no ? ' disabled' : ''} title="${no ? (t === 'ir' && !despues ? 'Crea otro flujo primero' : 'Solo al final de un camino') : ''}">${I[ICO[t]]}<span><b>${TIPOS[t]}</b><small>${AYUDA[t]}</small></span></button>`;
+  };
+  const menu = abierto ? `<div class="fl5__menu" role="menu">${ORDEN_TIPOS.map(op).join('')}
+      <button type="button" class="fl5__menu-mas" data-fl-mas-opciones aria-expanded="${masOpciones}">${masOpciones ? 'Menos opciones' : 'Más opciones'}</button>
+      ${masOpciones ? AVANZADOS.map(op).join('') : ''}</div>` : '';
+  return `<span class="fl5__masbox"><button type="button" class="fl5__mas${abierto ? ' fl5__mas--abierto' : ''}" data-fl-mas="${k}" aria-label="Agregar un paso aquí" aria-expanded="${abierto}">${I.mas}</button>${menu}</span>`;
 }
-function cadena(f, pid) {
-  let html = '';
-  for (let n = 0; pid && f.pasos[pid] && n < MAX_PASOS; n++) {
-    const p = f.pasos[pid];
-    html += nodo(f, pid, p);
-    const s = salidasDe(p);
-    if (!s.length) { html += `<span class="fl5__final">${p.tipo === 'ir' ? 'Sigue en otro flujo' : 'Termina: responde tu equipo'}</span>`; break; }
-    if (s.length === 1) { html += mas(f, pid, 'sig'); pid = p.sig; continue; }
-    html += `<div class="fl5__ramas fl5r--${p.tipo}">${s.map(x => {
-      const clase = x.clave === 'sig' ? 'ok' : x.clave === 'invalida' ? 'mal' : x.clave === 'sino' ? 'sino' : 'rama';
-      return `<div class="fl5__rama"><span class="fl5__etq fl5e--${clase}">${A.C.esc(corto(x.etiqueta, 26))}</span>${mas(f, pid, x.clave)}${x.destino ? cadena(f, x.destino) : ''}</div>`;
-    }).join('')}</div>`;
-    break;
+
+/** Dónde va cada cosa, en coordenadas del flujo (sin el margen del lienzo). medidas: alto de cada cuadro y ancho. */
+function disposicion(f, altos, W) {
+  const auto = {}, autoSlot = {}, padre = {};
+  const memo = {};
+  const ancho = id => {
+    if (memo[id] != null) return memo[id];
+    const s = salidasDe(f.pasos[id]);
+    let a = W;
+    if (s.length === 1) a = Math.max(W, s[0].destino ? ancho(s[0].destino) : W);
+    else if (s.length > 1) a = Math.max(W, s.reduce((t, x) => t + (x.destino ? ancho(x.destino) : ANCHO_VACIO), 0) + SEP_X * (s.length - 1));
+    return (memo[id] = a);
+  };
+  const colocar = (id, cx, y, de) => {
+    if (auto[id]) return;
+    auto[id] = { x: cx - W / 2, y }; padre[id] = de;
+    const s = salidasDe(f.pasos[id]), h = altos[id] ?? 120;
+    if (s.length === 1) {
+      if (s[0].destino) colocar(s[0].destino, cx, y + h + SEP_Y, id);
+      else autoSlot[`${id}|${s[0].clave}`] = { x: cx, y: y + h + 22 };
+      return;
+    }
+    let x = cx - (s.reduce((t, z) => t + (z.destino ? ancho(z.destino) : ANCHO_VACIO), 0) + SEP_X * (s.length - 1)) / 2;
+    for (const z of s) {
+      const w = z.destino ? ancho(z.destino) : ANCHO_VACIO, c = x + w / 2;
+      if (z.destino) colocar(z.destino, c, y + h + SEP_RAMA_Y, id);
+      else autoSlot[`${id}|${z.clave}`] = { x: c, y: y + h + 46 };
+      x += w + SEP_X;
+    }
+  };
+  auto.disparador = { x: -W / 2, y: 0 };
+  const hD = altos.disparador ?? 90;
+  if (f.inicio) colocar(f.inicio, 0, hD + SEP_Y, 'disparador'); else autoSlot['|inicio'] = { x: 0, y: hD + 22 };
+  // lo que el dueño movió manda; lo demás sigue a quien lo lleva
+  const real = {};
+  const guardado = id => (id === 'disparador' ? f.pos : f.pasos[id]?.pos);
+  const lugar = id => {
+    if (real[id]) return real[id];
+    const g = guardado(id);
+    if (g) return (real[id] = { x: g.x, y: g.y });
+    const pa = padre[id];
+    if (!pa) return (real[id] = { ...auto[id] });
+    const rp = lugar(pa);
+    return (real[id] = { x: rp.x + auto[id].x - auto[pa].x, y: rp.y + auto[id].y - auto[pa].y });
+  };
+  Object.keys(auto).forEach(lugar);
+  const slots = {};
+  for (const [k, sl] of Object.entries(autoSlot)) {
+    const dueno = k.split('|')[0] || 'disparador', rd = lugar(dueno);
+    slots[k] = { x: rd.x + sl.x - (auto[dueno].x + W / 2) + W / 2, y: rd.y + sl.y - auto[dueno].y };
   }
-  return html;
+  return { real, slots };
 }
+
+let geo = null;          // lo último que se dibujó: { f, W, altos, ox, oy } (para mover sin redibujar)
+/** Pone cada cuadro, caja y línea en su lugar (sin volver a escribir el HTML). */
+function colocarTodo(fijar = null) {
+  const a = A.C.$('#fl-arbol'), f = flujo(); if (!a || !f) return;
+  const nodos = [...a.querySelectorAll('.fl5__nodo[data-fl-id]')];
+  if (!nodos.length) return;
+  const W = nodos[0].offsetWidth || 250;
+  const altos = Object.fromEntries(nodos.map(n => [n.dataset.flId, n.offsetHeight]));
+  const { real, slots } = disposicion(f, altos, W);
+  const cajas = salidasTodas(f);
+  // dónde va cada caja (etiqueta + «+») y por dónde pasa su línea
+  const centro = id => ({ x: real[id].x + W / 2, abajo: real[id].y + (altos[id] ?? 100), arriba: real[id].y });
+  const lineas = [], puntos = [];
+  for (const c of cajas) {
+    if (!real[c.pid || 'disparador']) continue;   // un paso suelto (no debería pasar): no se dibuja su línea
+    const de = centro(c.pid || 'disparador');
+    let caja, fin;
+    if (c.destino && real[c.destino]) {
+      const a2 = centro(c.destino);
+      fin = { x: a2.x, y: a2.arriba };
+      caja = c.etiqueta ? { x: a2.x, y: a2.arriba - 70 } : { x: (de.x + a2.x) / 2, y: (de.abajo + a2.arriba) / 2 - 12 };
+    } else {
+      const sl = slots[c.k] ?? { x: de.x, y: de.abajo + 30 };
+      caja = { x: sl.x, y: sl.y };
+      fin = { x: sl.x, y: sl.y + (c.etiqueta ? 4 : 2) };
+    }
+    lineas.push({ c, de, fin, caja });
+    puntos.push([caja.x - 120, caja.y], [caja.x + 120, caja.y + 60]);
+  }
+  for (const id of Object.keys(real)) puntos.push([real[id].x, real[id].y], [real[id].x + W, real[id].y + (altos[id] ?? 100) + (salidasDe(f.pasos[id]).length ? 0 : 40)]);
+  const minX = Math.min(...puntos.map(p => p[0])), minY = Math.min(...puntos.map(p => p[1]));
+  const maxX = Math.max(...puntos.map(p => p[0])), maxY = Math.max(...puntos.map(p => p[1]));
+  // mientras se arrastra, el margen no se mueve (si no, todo saltaría); si hace falta más lugar, crece
+  let ox = MARGEN - minX, oy = MARGEN - minY;
+  if (fijar) { ox = Math.max(fijar.ox, ox); oy = Math.max(fijar.oy, oy); }
+  geo = { f, W, altos, ox, oy };
+  // el mismo margen a los cuatro lados (los menús del «+» que se salen igual se pueden ver: el lienzo se estira)
+  a.style.width = `${maxX + ox + MARGEN}px`;
+  a.style.height = `${maxY + oy + MARGEN + 120}px`;
+  for (const n of nodos) { const r = real[n.dataset.flId]; if (r) { n.style.left = `${r.x + ox}px`; n.style.top = `${r.y + oy}px`; } }
+  for (const fi of a.querySelectorAll('[data-fl-final]')) { const r = real[fi.dataset.flFinal]; if (r) { fi.style.left = `${r.x + ox + W / 2}px`; fi.style.top = `${r.y + oy + (altos[fi.dataset.flFinal] ?? 100) + 12}px`; } }
+  const porK = Object.fromEntries([...a.querySelectorAll('[data-fl-salida]')].map(e => [e.dataset.flSalida, e]));
+  const svg = A.C.$('#fl-lineas', a);
+  svg.setAttribute('width', a.style.width); svg.setAttribute('height', a.style.height);
+  svg.innerHTML = lineas.map(({ c, de, fin, caja }) => {
+    const e = porK[c.k]; if (e) { e.style.left = `${caja.x + ox}px`; e.style.top = `${caja.y + oy}px`; }
+    const x1 = de.x + ox, y1 = de.abajo + oy, x2 = fin.x + ox, y2 = fin.y + oy, m = Math.max(24, Math.abs(y2 - y1) / 2);
+    return `<path class="fl5__linea fl5l--${c.tipo}${c.destino ? '' : ' fl5__linea--abierta'}" d="M${x1},${y1} C${x1},${y1 + m} ${x2},${y2 - m} ${x2},${y2}"/>`;
+  }).join('');
+  return geo;
+}
+
 function resumen(p) {
   const { esc, db } = A.C;
   const falta = t => `<span class="falta">${t}</span>`;
@@ -231,6 +374,7 @@ function resumen(p) {
     if (p.respuesta !== 'opciones') return `${t}<span class="fl5__espera">Espera ${RESPUESTAS.find(([r]) => r === p.respuesta)[1].toLowerCase()}</span>`;
     return `${t}<span class="fl5__chips">${ops.length ? ops.slice(0, 4).map(o => `<em>${esc(corto(o, 18))}</em>`).join('') + (ops.length > 4 ? `<em>+${ops.length - 4}</em>` : '') : falta('Sin opciones')}</span>`;
   }
+  if (p.tipo === 'horario') return p.dias.length ? `${diasTexto(p.dias)} · ${horaTexto(p.desde)} a ${horaTexto(p.hasta)}` : falta('Elige los días');
   if (p.tipo === 'condicion') {
     const n = p.ramas.reduce((k, r) => k + r.reglas.length, 0);
     return `${p.ramas.length} ${p.ramas.length === 1 ? 'rama' : 'ramas'} · ${n} ${n === 1 ? 'condición' : 'condiciones'}`;
@@ -255,28 +399,68 @@ function nodo(f, pid, p) {
 export function antes() {
   const l = A.C.$('#fl-lienzo'); if (l && fActual) scrolls[fActual] = [l.scrollLeft, l.scrollTop];
 }
-/** Después de dibujar: vuelve a donde estaba (o centra el disparador) y deja arrastrar el lienzo con el mouse. */
+let arrastrado = false;   // se acaba de mover un cuadro: ese clic no lo abre
+/** Después de dibujar: cada cosa a su lugar, vuelve a donde estaba (o centra el disparador), deja arrastrar el lienzo
+ *  (en un espacio vacío) y mover los cuadros (tomándolos). */
 export function despues() {
-  const l = A.C.$('#fl-lienzo'); if (!l) return;
+  const l = A.C.$('#fl-lienzo'), a = A.C.$('#fl-arbol'); if (!l) return;
+  colocarTodo();
   const s = scrolls[fActual];
-  if (centrar || !s) { l.scrollLeft = Math.max(0, (l.scrollWidth - l.clientWidth) / 2); l.scrollTop = 0; centrar = false; }
-  else [l.scrollLeft, l.scrollTop] = s;
-  let arr = null;
+  if (centrar || !s) {
+    const d = A.C.$('[data-fl-id="disparador"]', a);
+    l.scrollLeft = d ? Math.max(0, (d.offsetLeft + d.offsetWidth / 2) * zoom - l.clientWidth / 2) : 0; l.scrollTop = 0; centrar = false;
+  } else [l.scrollLeft, l.scrollTop] = s;
+  let arr = null, mov = null;
   l.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('button, .fl5__nodo, input, textarea, select, .fl5__menu')) return;
+    if (e.button !== 0 || e.target.closest('button, input, textarea, select, .fl5__menu')) return;
+    const n = e.target.closest('.fl5__nodo[data-fl-id]');
+    if (n) {   // tomar un cuadro
+      const id = n.dataset.flId, f = flujo(), g = geo; if (!f || !g) return;
+      mov = { id, n, x: e.clientX, y: e.clientY, x0: parseFloat(n.style.left) - g.ox, y0: parseFloat(n.style.top) - g.oy, fijo: { ox: g.ox, oy: g.oy }, movido: false };
+      e.preventDefault();   // que no se seleccione texto mientras se arrastra
+      n.setPointerCapture(e.pointerId); return;
+    }
     arr = { x: e.clientX, y: e.clientY, l: l.scrollLeft, t: l.scrollTop }; l.classList.add('fl5__lienzo--arrastra'); l.setPointerCapture(e.pointerId);
   });
-  l.addEventListener('pointermove', e => { if (!arr) return; l.scrollLeft = arr.l - (e.clientX - arr.x); l.scrollTop = arr.t - (e.clientY - arr.y); });
-  const soltar = () => { arr = null; l.classList.remove('fl5__lienzo--arrastra'); };
+  l.addEventListener('pointermove', e => {
+    if (mov) {
+      const dx = (e.clientX - mov.x) / zoom, dy = (e.clientY - mov.y) / zoom;
+      if (!mov.movido && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!mov.movido) { mov.movido = true; A.foto(); mov.n.classList.add('fl5__nodo--arrastra'); l.classList.add('fl5__lienzo--moviendo'); }
+      const f = flujo(), pos = { x: Math.round(mov.x0 + dx), y: Math.round(mov.y0 + dy) };
+      if (mov.id === 'disparador') f.pos = pos; else if (f.pasos[mov.id]) f.pasos[mov.id].pos = pos;
+      const antesO = { ox: geo.ox, oy: geo.oy }, g = colocarTodo(mov.fijo);
+      // si el lienzo creció hacia la izquierda o hacia arriba, se corre la vista para que nada salte
+      if (g.ox !== antesO.ox) l.scrollLeft += (g.ox - antesO.ox) * zoom;
+      if (g.oy !== antesO.oy) l.scrollTop += (g.oy - antesO.oy) * zoom;
+      mov.fijo = { ox: g.ox, oy: g.oy };
+      return;
+    }
+    if (!arr) return; l.scrollLeft = arr.l - (e.clientX - arr.x); l.scrollTop = arr.t - (e.clientY - arr.y);
+  });
+  const soltar = () => {
+    if (mov?.movido) { arrastrado = true; setTimeout(() => { arrastrado = false; }, 0); mov.n.classList.remove('fl5__nodo--arrastra'); l.classList.remove('fl5__lienzo--moviendo'); A.cambio(false); }
+    mov = null; arr = null; l.classList.remove('fl5__lienzo--arrastra');
+  };
   l.addEventListener('pointerup', soltar); l.addEventListener('pointercancel', soltar);
+  // el clic que termina un arrastre no abre el cuadro
+  l.addEventListener('click', e => { if (arrastrado) { e.stopPropagation(); e.preventDefault(); arrastrado = false; } }, true);
   l.addEventListener('scroll', () => { scrolls[fActual] = [l.scrollLeft, l.scrollTop]; }, { passive: true });
   l.addEventListener('keydown', e => {
-    const n = e.target.closest?.('.fl5__nodo'); if (!n || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault(); n.click();
+    const n = e.target.closest?.('.fl5__nodo'); if (!n) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); n.click(); return; }
+    // con el teclado: Alt + flechas mueve el cuadro
+    const paso = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (!paso || !e.altKey || !geo) return;
+    e.preventDefault();
+    const f = flujo(), id = n.dataset.flId, pos = { x: Math.round(parseFloat(n.style.left) - geo.ox + paso[0]), y: Math.round(parseFloat(n.style.top) - geo.oy + paso[1]) };
+    A.foto(true);
+    if (id === 'disparador') f.pos = pos; else if (f.pasos[id]) f.pasos[id].pos = pos;
+    colocarTodo(geo); A.cambio(false);
   });
 }
 function ponerZoom(z) {
-  zoom = Math.min(1.4, Math.max(0.4, Math.round(z * 100) / 100));
+  zoom = Math.min(1.4, Math.max(0.3, Math.round(z * 100) / 100));
   const a = A.C.$('#fl-arbol'); if (a) a.style.zoom = zoom;
   const b = A.C.$('.fl5__zoom b'); if (b) b.textContent = `${Math.round(zoom * 100)}%`;
 }
@@ -328,14 +512,31 @@ function panelPaso(f, pid, p) {
     cuerpo = `${campoTexto('La pregunta', 'texto', p.texto, 'Ej.: ¿Con quién quieres hablar?', 1000, 3)}
       <div class="ed__campo"><span class="ed__etq">¿Cómo responde?</span><div class="fl5p__seg" role="radiogroup">${RESPUESTAS.map(([r, n]) => `<button type="button" role="radio" data-fl-resp="${r}" aria-checked="${p.respuesta === r}">${n}</button>`).join('')}</div></div>
       ${p.respuesta === 'opciones' ? `<div class="ed__campo"><span class="ed__etq">Botones (${ops.length} de ${MAX_OPCIONES})</span>
-        <ol class="fl5p__ops">${ops.map((o, k) => `<li><span class="op4__num op4__num--sub">${k + 1}</span><input class="ed__input" data-fl-op="${k}" value="${esc(o.titulo)}" maxlength="24" placeholder="Opción ${k + 1}" aria-label="Opción ${k + 1}">
+        <ol class="fl5p__ops">${ops.map((o, k) => `<li><span class="op4__num op4__num--sub">${k + 1}</span><input class="ed__input" data-fl-op="${k}" value="${esc(o.titulo)}" maxlength="24" placeholder="Botón ${k + 1}" aria-label="Botón ${k + 1}">
           <button type="button" class="icono-btn" data-fl-op-mover="${k}:-1"${k ? '' : ' disabled'} aria-label="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-fl-op-quitar="${k}" aria-label="Quitar">${I.cerrar}</button></li>`).join('')}</ol>
         <button type="button" class="ops4__agregar ops4__agregar--sub" data-fl-op-mas${ops.length >= MAX_OPCIONES ? ' disabled' : ''}>${I.mas} Agregar un botón</button>
+        <label class="fl5p__check"><input type="checkbox" data-fl-ramificar${p.ramificar ? ' checked' : ''}><span><b>Cada botón lleva a su propia respuesta.</b> Desmárcalo si todos siguen igual (por ejemplo, cuando solo guardas lo que eligió).</span></label>
         <small class="tenue">Con 3 o menos salen como botones (hasta ${MAX_BOTON} letras); con más, como una lista. También puede escribir el número o el nombre.</small></div>`
-        : `<p class="ed__auto">${I.info}<span>${p.respuesta === 'texto' ? 'Cualquier texto sirve: queda guardado como su respuesta.' : `Si no escribe ${p.respuesta === 'numero' ? 'un número' : p.respuesta === 'correo' ? 'un correo' : 'un teléfono'}, sigue por «Respuesta no válida».`}</span></p>`}
-      <p class="ed__auto">${I.ramas}<span><b>Respondió</b> sigue cuando la respuesta sirve. <b>Respuesta no válida</b>: si la dejas vacía, el bot repite la pregunta una vez y después espera a tu equipo.</span></p>`;
+        : `<p class="ed__auto">${I.info}<span>${p.respuesta === 'texto' ? 'Cualquier texto sirve: sigue por «Respondió» y queda guardado como su respuesta.' : `Si no escribe ${p.respuesta === 'numero' ? 'un número' : p.respuesta === 'correo' ? 'un correo' : 'un teléfono'}, sigue por «Escribió otra cosa».`}</span></p>`}
+      <div class="ed__campo"><span class="ed__etq">Si escribe una palabra</span>
+        ${(p.palabras ?? []).map((w, k) => `<div class="fl5p__palabra"><span>Si dice</span><input class="ed__input" data-fl-pal="${k}" value="${esc(w.palabras.join(', '))}" maxlength="400" placeholder="precio, cuánto cuesta, costo" aria-label="Palabras">
+          <button type="button" class="icono-btn" data-fl-pal-quitar="${k}" aria-label="Quitar">${I.cerrar}</button></div>`).join('')}
+        <button type="button" class="ops4__agregar ops4__agregar--sub" data-fl-pal-mas${(p.palabras ?? []).length >= MAX_PALABRAS ? ' disabled' : ''}>${I.mas} Si escribe una palabra…</button>
+        <small class="tenue">Cada grupo de palabras abre su propio camino en el lienzo. Basta con que su mensaje tenga una; no importan las mayúsculas ni las tildes.</small></div>
+      <label class="ed__campo"><span class="ed__etq">Si no responde</span>
+        <select class="ed__input" data-fl-campo="esperaMin"><option value="0"${p.esperaMin ? '' : ' selected'}>Espera su respuesta (hasta 24 horas)</option>${ESPERAS_RESPUESTA.map(([m, n]) => `<option value="${m}"${p.esperaMin === m ? ' selected' : ''}>Si no responde en ${n}, sigue por otro camino</option>`).join('')}</select></label>
+      <p class="ed__auto">${I.ramas}<span><b>Escribió otra cosa</b>: si no tocó un botón ni dijo una de tus palabras. Si lo dejas vacío, el bot repite la pregunta una vez y después espera a tu equipo.</span></p>`;
   }
-  if (p.tipo === 'condicion') cuerpo = cuerpoCondicion(f, pid, p);
+  if (p.tipo === 'horario') {
+    const hora = (c, v) => `<select class="ed__input" data-fl-campo="${c}" aria-label="${c === 'desde' ? 'Desde' : 'Hasta'}">${HORAS.map(h => `<option value="${h}"${v === h ? ' selected' : ''}>${horaTexto(h)}</option>`).join('')}</select>`;
+    const preset = (dias, n) => `<button type="button" class="fl5p__preset" data-fl-dias="${dias.join(',')}" aria-pressed="${dias.join() === p.dias.join()}">${n}</button>`;
+    cuerpo = `<div class="ed__campo"><span class="ed__etq">¿Qué días atiendes?</span>
+        <div class="fl5p__dias" role="group">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" data-fl-dia="${d}" aria-pressed="${p.dias.includes(d)}">${DIAS_CORTOS[d]}</button>`).join('')}</div>
+        <div class="fl5p__presets">${preset([1, 2, 3, 4, 5], 'Lun a vie')}${preset([1, 2, 3, 4, 5, 6], 'Lun a sáb')}${preset([0, 1, 2, 3, 4, 5, 6], 'Todos los días')}</div></div>
+      <div class="ed__campo"><span class="ed__etq">¿En qué horario?</span><div class="fl5p__horas"><span>De</span>${hora('desde', p.desde)}<span>a</span>${hora('hasta', p.hasta)}</div></div>
+      <p class="ed__auto">${I.calendario}<span>Si te escriben en ese horario, sigue por <b>Abierto</b>; si no, por <b>Cerrado</b> (por ejemplo: «Ahora estamos cerrados, te respondemos mañana»). Es la hora de Panamá.</span></p>`;
+  }
+  if (p.tipo === 'condicion') cuerpo = `<p class="ed__auto">${I.info}<span>Para casos especiales. Lo de todos los días ya está más fácil: los botones de <b>Hacer una pregunta</b>, «Si escribe una palabra» y <b>Revisar horario</b>.</span></p>${cuerpoCondicion(f, pid, p)}`;
   if (p.tipo === 'humano') cuerpo = `<label class="ed__campo"><span class="ed__etq">¿A quién? (opcional)</span><input class="ed__input" data-fl-campo="equipo" value="${esc(p.equipo)}" maxlength="60" placeholder="Ej.: Ventas, Soporte, Luis"></label>
       ${campoTexto('Le escribe', 'texto', p.texto, HUMANO, 1000, 3, false)}
       <p class="ed__auto">${I.soporte}<span>Te avisa en Inicio${p.equipo ? ` («Un cliente pidió hablar con ${esc(p.equipo)}»)` : ''} y el bot se calla 12 horas en ese chat. Aquí termina el flujo.</span></p>`;
@@ -472,7 +673,8 @@ export function click(t) {
     refrescarPrueba(); return true;
   }
   if (t.hasAttribute('data-fl-cel-reiniciar')) { prueba = null; pintarCelular(); A.dibujarLienzo(); return true; }
-  if (d.flMas !== undefined) { menuMas = menuMas === d.flMas ? null : d.flMas; A.dibujarLienzo(); return true; }
+  if (d.flMas !== undefined) { menuMas = menuMas === d.flMas ? null : d.flMas; masOpciones = false; A.dibujarLienzo(); return true; }
+  if (t.hasAttribute('data-fl-mas-opciones')) { masOpciones = !masOpciones; A.dibujarLienzo(); return true; }
   if (d.flAgregar) { if (menuMas) insertar(menuMas, d.flAgregar); return true; }
   if (d.flCopiar) { copiar(d.flCopiar); return true; }
   if (d.flBorrar) { borrar(d.flBorrar); return true; }
@@ -484,9 +686,14 @@ export function click(t) {
   if (d.flZoom) {
     if (d.flZoom === 'ajustar') {
       const l = A.C.$('#fl-lienzo'), a = A.C.$('#fl-arbol');
-      if (l && a) { const ancho = a.scrollWidth / zoom; ponerZoom(Math.min(1, (l.clientWidth - 24) / ancho)); l.scrollLeft = (l.scrollWidth - l.clientWidth) / 2; l.scrollTop = 0; }
+      if (l && a) { const ancho = parseFloat(a.style.width) || a.scrollWidth; ponerZoom(Math.min(1, (l.clientWidth - 24) / ancho)); l.scrollLeft = (l.scrollWidth - l.clientWidth) / 2; l.scrollTop = 0; }
     } else ponerZoom(zoom + (d.flZoom === '+' ? 0.1 : -0.1));
     return true;
+  }
+  if (t.hasAttribute('data-fl-ordenar')) {
+    const f = flujo(); if (!f) return true;
+    if (!f.pos && !Object.values(f.pasos).some(p => p.pos)) { A.aviso('Ya está ordenado'); return true; }
+    A.foto(); delete f.pos; Object.values(f.pasos).forEach(p => { delete p.pos; }); centrar = true; A.cambio(); A.aviso('Listo: el flujo quedó ordenado. Puedes deshacerlo.'); return true;
   }
   if (t.hasAttribute('data-fl-oscuro')) { oscuro = !oscuro; try { localStorage.setItem('enlaza-lienzo-oscuro', oscuro ? '1' : '0'); } catch (_) { /* nada */ } A.dibujarTodo(); return true; }
   if (d.flInsertar) {
@@ -498,9 +705,35 @@ export function click(t) {
   const p = f?.pasos[pSel];
   if (d.flDisp && f) { A.foto(); f.disparador = d.flDisp === 'palabra' ? { tipo: 'palabra', palabras: f.disparador.palabras ?? [], exacta: !!f.disparador.exacta } : { tipo: d.flDisp }; A.cambio(); return true; }
   if (!p) return false;
-  if (d.flResp) { A.foto(); p.respuesta = d.flResp; if (d.flResp === 'opciones' && !p.opciones.length) p.opciones = [{ titulo: '' }, { titulo: '' }]; A.cambio(); return true; }
-  if (t.hasAttribute('data-fl-op-mas')) { if (p.opciones.length >= MAX_OPCIONES) return true; A.foto(); p.opciones.push({ titulo: '' }); A.cambio(); enfocar(`[data-fl-op="${p.opciones.length - 1}"]`); return true; }
-  if (d.flOpQuitar !== undefined) { A.foto(); p.opciones.splice(+d.flOpQuitar, 1); A.cambio(); return true; }
+  if (d.flResp) {
+    if (d.flResp === p.respuesta) return true;
+    // sin botones ya no hay un camino por botón: el primero que tenga algo pasa a «Respondió» y el resto se borra
+    const cambiar = () => {
+      A.foto();
+      if (p.respuesta === 'opciones' && p.ramificar) { juntarCaminos(f, p); }
+      p.respuesta = d.flResp;
+      if (d.flResp === 'opciones' && !p.opciones.length) p.opciones = [{ titulo: '', sig: null }, { titulo: '', sig: null }];
+      if (d.flResp === 'opciones' && p.ramificar && p.sig) { p.opciones[0].sig = p.sig; p.sig = null; }
+      A.cambio();
+    };
+    return confirmarBorrado(f, p.respuesta === 'opciones' && p.ramificar ? caminosQueSeBorran(p) : [], cambiar), true;
+  }
+  if (t.hasAttribute('data-fl-op-mas')) { if (p.opciones.length >= MAX_OPCIONES) return true; A.foto(); p.opciones.push({ titulo: '', sig: null }); A.cambio(); enfocar(`[data-fl-op="${p.opciones.length - 1}"]`); return true; }
+  if (d.flOpQuitar !== undefined) {
+    const o = p.opciones[+d.flOpQuitar];
+    return confirmarBorrado(f, p.ramificar && o?.sig ? [o.sig] : [], () => { A.foto(); if (p.ramificar && o?.sig) subarbol(f, o.sig).forEach(x => delete f.pasos[x]); p.opciones.splice(+d.flOpQuitar, 1); A.cambio(); }), true;
+  }
+  if (t.hasAttribute('data-fl-pal-mas')) {
+    if ((p.palabras ?? []).length >= MAX_PALABRAS) return true;
+    A.foto(); p.palabras ??= []; p.palabras.push({ id: idNuevo(new Set(p.palabras.map(w => w.id)), 4), palabras: [], sig: null }); A.cambio();
+    enfocar(`[data-fl-pal="${p.palabras.length - 1}"]`); return true;
+  }
+  if (d.flPalQuitar !== undefined) {
+    const w = p.palabras[+d.flPalQuitar];
+    return confirmarBorrado(f, w?.sig ? [w.sig] : [], () => { A.foto(); if (w?.sig) subarbol(f, w.sig).forEach(x => delete f.pasos[x]); p.palabras.splice(+d.flPalQuitar, 1); A.cambio(); }), true;
+  }
+  if (d.flDia !== undefined) { A.foto(); const n = +d.flDia; p.dias = p.dias.includes(n) ? p.dias.filter(x => x !== n) : [...p.dias, n].sort((a, b) => a - b); A.cambio(); return true; }
+  if (d.flDias) { A.foto(); p.dias = d.flDias.split(',').map(Number); A.cambio(); return true; }
   if (d.flOpMover) { const [k, m] = d.flOpMover.split(':').map(Number), j = k + m; if (j < 0 || j >= p.opciones.length) return true; A.foto(); [p.opciones[k], p.opciones[j]] = [p.opciones[j], p.opciones[k]]; A.cambio(); return true; }
   if (t.hasAttribute('data-fl-rama-mas')) {
     if (p.ramas.length >= MAX_RAMAS) return true;
@@ -565,6 +798,12 @@ function entradaSola(t) {
   if (d.flCampo) {
     A.foto(true);
     const c = d.flCampo;
+    if (c === 'esperaMin') {
+      const n = Number(t.value) || 0;
+      // sin «Si no responde», lo que colgaba de ese camino se borra (avisando)
+      if (!n && p.sinrespuesta) { confirmarBorrado(f, [p.sinrespuesta], () => { A.foto(); subarbol(f, p.sinrespuesta).forEach(x => delete f.pasos[x]); p.sinrespuesta = null; p.esperaMin = 0; A.cambio(); }, () => { t.value = String(p.esperaMin); }); return true; }
+      p.esperaMin = n; A.cambio(); return true;
+    }
     if (c === 'cantidad') p.cantidad = Math.max(1, Math.min(Number(t.value) || 1, p.unidad === 'horas' ? 23 : 1380));
     else p[c] = t.value;
     if (c === 'unidad') p.cantidad = Math.min(p.cantidad, p.unidad === 'horas' ? 23 : 1380);
@@ -576,6 +815,14 @@ function entradaSola(t) {
     return true;
   }
   if (d.flOp !== undefined) { A.foto(true); p.opciones[+d.flOp].titulo = t.value; A.cambio(false); A.dibujarLienzo(); return true; }
+  if (d.flPal !== undefined) { A.foto(true); p.palabras[+d.flPal].palabras = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 15); A.cambio(false); A.dibujarLienzo(); return true; }
+  if (t.hasAttribute('data-fl-ramificar')) {
+    const si = t.checked;
+    if (si) { A.foto(); p.ramificar = true; if (p.sig && p.opciones[0]) { p.opciones[0].sig = p.sig; p.sig = null; } A.cambio(); return true; }
+    // todos por el mismo camino: el primero que tenga algo queda como «Respondió»; los demás se borran (avisando)
+    confirmarBorrado(f, caminosQueSeBorran(p), () => { A.foto(); juntarCaminos(f, p); p.ramificar = false; A.cambio(); }, () => { t.checked = true; });
+    return true;
+  }
   if (d.flRama !== undefined) { A.foto(true); p.ramas[+d.flRama][d.flRc] = t.value; A.cambio(false); A.dibujarLienzo(); return true; }
   if (d.flRegla) {
     const [k, j] = d.flRegla.split(':').map(Number), g = p.ramas[k]?.reglas[j]; if (!g) return true;

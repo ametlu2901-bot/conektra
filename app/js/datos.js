@@ -4,7 +4,7 @@
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
 import { SUPABASE } from './config.js?v=10';
-import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=1';
+import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=3';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;
@@ -159,32 +159,28 @@ const botDemo = () => ({
     { titulo: 'Horario', respuesta: 'Atendemos de lunes a sábado, de 7:00 a. m. a 6:00 p. m.' },
   ],
 });
-/** El bot con flujo de la demostración: muestra todos los bloques (horario, menú con ramas, cotizar, esperar, persona). */
+/** El bot con flujo de la demostración: horario, menú con un camino por botón, «Si escribe…», cotizar, esperar y persona. */
 function flujoDemo() {
-  const regla = (campo, op, valor) => ({ campo, op, valor });
-  const rama = (id, nombre, reglas, sig, todas = true) => ({ id, nombre, todas, reglas, sig });
   return normalizarFlujo({ v: 1, flujos: [
     { id: 'bienvenida', nombre: 'Bienvenida', disparador: { tipo: 'conversacion' }, inicio: 'horario', pasos: {
-      horario: { tipo: 'condicion', nombre: '¿Estamos abiertos?', ramas: [rama('abierto', 'Abierto', [regla('hora', 'mayor', '6'), regla('hora', 'menor', '18'), regla('dia', 'distinto', 'domingo')], 'menu')], sino: 'cerrado' },
-      menu: { tipo: 'pregunta', nombre: 'Menú', texto: '¡Hola {nombre}! Gracias por escribir a {negocio} 🚚 ¿En qué te ayudamos?', respuesta: 'opciones',
-        opciones: [{ titulo: 'Cotizar una mudanza' }, { titulo: 'Zonas que cubrimos' }, { titulo: 'Formas de pago' }, { titulo: 'Hablar con alguien' }], sig: 'eligio', invalida: null },
-      eligio: { tipo: 'condicion', nombre: '¿Qué eligió?', ramas: [
-        rama('cotizar', 'Cotizar', [regla('p:menu', 'igual', 'Cotizar una mudanza')], 'ir-cotizar'),
-        rama('zonas', 'Zonas', [regla('p:menu', 'igual', 'Zonas que cubrimos')], 'zonas-msg'),
-        rama('pagos', 'Pagos', [regla('p:menu', 'igual', 'Formas de pago')], 'pagos-msg'),
-      ], sino: 'persona' },
+      horario: { tipo: 'horario', nombre: '¿Estamos abiertos?', dias: [1, 2, 3, 4, 5, 6], desde: '07:00', hasta: '18:00', sig: 'menu', cerrado: 'cerrado' },
+      menu: { tipo: 'pregunta', nombre: 'Menú', texto: '¡Hola {nombre}! Gracias por escribir a {negocio} 🚚 ¿En qué te ayudamos?', respuesta: 'opciones', ramificar: true,
+        opciones: [{ titulo: 'Cotizar una mudanza', sig: 'ir-cotizar' }, { titulo: 'Zonas que cubrimos', sig: 'zonas-msg' }, { titulo: 'Formas de pago', sig: 'pagos-msg' }, { titulo: 'Hablar con alguien', sig: 'persona' }],
+        palabras: [{ id: 'hor', palabras: ['horario', 'abren', 'cierran'], sig: 'horario-msg' }], esperaMin: 0, invalida: null, sinrespuesta: null },
       'ir-cotizar': { tipo: 'ir', nombre: 'Cotizar', flujo: 'cotizar' },
       'zonas-msg': { tipo: 'mensaje', nombre: 'Zonas', texto: 'Trabajamos en toda la ciudad de Panamá, San Miguelito, Panamá Oeste y viajes al interior.', sig: null },
       'pagos-msg': { tipo: 'pagos', nombre: 'Formas de pago', texto: 'Puedes pagarnos así:', sig: null },
       persona: { tipo: 'humano', nombre: 'Atención', equipo: 'Atención al cliente', texto: '' },
+      'horario-msg': { tipo: 'mensaje', nombre: 'Horario', texto: 'Atendemos de lunes a sábado, de 7:00 a. m. a 6:00 p. m.', sig: null },
       cerrado: { tipo: 'mensaje', nombre: 'Fuera de horario', texto: 'Ahora estamos cerrados (abrimos de lunes a sábado de 7:00 a. m. a 6:00 p. m.). Déjanos tu mensaje y te respondemos temprano.', sig: null },
     } },
     { id: 'cotizar', nombre: 'Cotizar', disparador: { tipo: 'palabra', palabras: ['cotizar', 'precio', 'cuánto cuesta'], exacta: false }, inicio: 'que', pasos: {
-      que: { tipo: 'pregunta', nombre: '¿Qué muda?', texto: '¿Qué vas a mudar?', respuesta: 'opciones', opciones: [{ titulo: 'Apartamento' }, { titulo: 'Casa' }, { titulo: 'Oficina' }], sig: 'ruta', invalida: null },
-      ruta: { tipo: 'pregunta', nombre: 'Ruta y fecha', texto: 'Perfecto. ¿Desde dónde, hacia dónde y para qué fecha?', respuesta: 'texto', opciones: [], sig: 'gracias', invalida: null },
+      que: { tipo: 'pregunta', nombre: '¿Qué muda?', texto: '¿Qué vas a mudar?', respuesta: 'opciones', ramificar: false, opciones: [{ titulo: 'Apartamento' }, { titulo: 'Casa' }, { titulo: 'Oficina' }], sig: 'ruta', invalida: null },
+      ruta: { tipo: 'pregunta', nombre: 'Ruta y fecha', texto: 'Perfecto. ¿Desde dónde, hacia dónde y para qué fecha?', respuesta: 'texto', opciones: [], esperaMin: 180, sig: 'gracias', invalida: null, sinrespuesta: 'recordar' },
       gracias: { tipo: 'mensaje', nombre: 'Recibido', texto: '¡Gracias! Con eso preparamos tu cotización y te la mandamos por aquí en unos minutos.', sig: 'espera' },
       espera: { tipo: 'esperar', nombre: '', cantidad: 2, unidad: 'horas', sig: 'seguimiento' },
       seguimiento: { tipo: 'mensaje', nombre: 'Seguimiento', texto: '{nombre}, ¿pudiste revisar la cotización? Si tienes dudas, escríbenos aquí.', sig: null },
+      recordar: { tipo: 'mensaje', nombre: 'Recordatorio', texto: '{nombre}, cuando puedas cuéntanos desde dónde y hacia dónde es la mudanza, y te cotizamos.', sig: null },
     } },
   ] });
 }
@@ -440,6 +436,8 @@ function cargarDemo() {
   if (!D.bot || !D.pagos) { D.bot ??= botDemo(); D.pagos ??= pagosDemo(); guardar(); }
   // datos guardados antes del bot con flujo: la demostración trae el suyo
   if (D.bot.flujo === undefined) { D.bot.flujo = flujoDemo(); guardar(); }
+  // la demostración de antes (horario con condiciones «hora es mayor que…»): pasa a la de ramas fáciles
+  if (D.bot.flujo?.flujos?.[0]?.pasos?.horario?.tipo === 'condicion') { D.bot.flujo = flujoDemo(); guardar(); }
   // datos guardados antes de que los cobros tuvieran número de factura
   if (D.cobros.some(cb => !cb.numero)) { D.cobros.forEach((cb, j) => { cb.numero ??= j + 1; }); guardar(); }
   if (D.cotizaciones.some(q => q.etapa === 'ganado' && !q.ganada_el)) { D.cotizaciones.forEach(q => { if (q.etapa === 'ganado') q.ganada_el ??= q.ultimo_contacto; }); guardar(); }

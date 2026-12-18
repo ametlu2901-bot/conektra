@@ -11,18 +11,26 @@
                | { tipo: 'ninguno' }                              solo cuando otro flujo lo llama («Ir a otro flujo»)
      pasos (cada uno con tipo y nombre; sig/invalida/ramas[].sig/sino son el id del paso que sigue, o null):
        mensaje   { texto, sig }
-       pregunta  { texto, respuesta: 'opciones'|'texto'|'numero'|'correo'|'telefono', opciones: [{ titulo }], sig, invalida }
-                 sig = «Respondió», invalida = «Respuesta no válida»
-       condicion { ramas: [{ id, nombre, todas, reglas: [{ campo, op, valor }], sig }], sino }
+       pregunta  { texto, respuesta: 'opciones'|'texto'|'numero'|'correo'|'telefono', opciones: [{ titulo, sig }], ramificar,
+                   palabras: [{ id, palabras: ['precio', …], sig }], esperaMin, sig, invalida, sinrespuesta }
+                 ramificar (con botones): cada botón lleva a su camino (opciones[k].sig, «Toca «X»»); si no, todos por sig.
+                 palabras: «Dice «precio, costo»» (lo escrito tiene una de esas palabras).
+                 sig = «Respondió», invalida = «Escribió otra cosa», sinrespuesta = «No responde» (a los esperaMin minutos).
+       horario   { dias: [0..6] (0 = domingo), desde: 'HH:MM', hasta: 'HH:MM', sig, cerrado }   sig = «Abierto»
+       condicion { ramas: [{ id, nombre, todas, reglas: [{ campo, op, valor }], sig }], sino }   (avanzada: «Más opciones»)
+   Los flujos guardados antes con «pregunta → condición "es igual a" cada botón» se traducen solos a ramificar
+   (normalizarFlujo), en el portal y en el servidor: hacen lo mismo.
        humano    { equipo, texto }            pasa el chat a una persona (el bot se calla 12 h) y termina
        pagos     { texto, sig }               manda las formas de pago del negocio
        esperar   { cantidad, unidad: 'minutos'|'horas', sig }
        ir        { flujo }                    sigue en el inicio de otro flujo
    Es un árbol: cada paso tiene un solo lugar en su flujo (normalizarFlujo lo asegura). Solo «Ir a otro flujo» vuelve atrás.
+   pos { x, y } (en el flujo y en cada paso, opcional): dónde lo dejó el dueño en el lienzo; el bot no lo usa.
 
    ── Cómo va el chat (conversaciones.flujo_estado) ─────────────────────────────────────────────────────────────
    null (no está en un flujo) o { f, p, espera: 'respuesta'|'tiempo', desde, hasta, intentos, vars, msg }
-     espera 'respuesta': p es la pregunta que se le hizo; 'tiempo': p es el paso que sigue cuando llegue «hasta».
+     espera 'respuesta': p es la pregunta que se le hizo (hasta: cuándo sigue por «No responde», si la tiene);
+     'tiempo': p es el paso que sigue cuando llegue «hasta».
      vars: las respuestas, por id de la pregunta (las usan las condiciones y {respuesta}).
 
    ── Reglas ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -44,9 +52,14 @@ export const REPETIR = 'Elige una de las opciones, por favor.';
 export const REPETIR_TEXTO = { numero: 'Escribe solo el número, por favor.', correo: 'Escribe un correo válido, por favor (ej.: nombre@correo.com).', telefono: 'Escribe un número de teléfono válido, por favor.', texto: 'Escribe tu respuesta, por favor.' };
 
 export const TIPOS = {
-  mensaje: 'Enviar mensaje', pregunta: 'Hacer una pregunta', condicion: 'Condición', humano: 'Pasar a una persona',
-  pagos: 'Mandar formas de pago', esperar: 'Esperar', ir: 'Ir a otro flujo',
+  mensaje: 'Enviar mensaje', pregunta: 'Hacer una pregunta', horario: 'Revisar horario', humano: 'Pasar a una persona',
+  pagos: 'Mandar formas de pago', esperar: 'Esperar', ir: 'Ir a otro flujo', condicion: 'Condición avanzada',
 };
+/** «No responde en…»: cuánto espera una pregunta antes de seguir por esa salida (minutos). */
+export const ESPERAS_RESPUESTA = [[15, '15 minutos'], [60, '1 hora'], [180, '3 horas'], [720, '12 horas'], [1380, '23 horas']];
+export const MAX_PALABRAS = 6;
+export const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const RESPUESTAS = [['opciones', 'Con botones'], ['texto', 'Texto libre'], ['numero', 'Un número'], ['correo', 'Un correo'], ['telefono', 'Un teléfono']];
 export const DISPARADORES = [['conversacion', 'Llega una conversación'], ['palabra', 'El cliente escribe una palabra'], ['ninguno', 'Solo desde otro flujo']];
 // Lo que puede revisar una condición (además de la respuesta a cada pregunta: 'p:<id de la pregunta>')
@@ -77,20 +90,52 @@ export const idsDe = doc => new Set((doc?.flujos ?? []).flatMap(f => [f.id, ...O
 /** Las salidas de un paso, en el orden en que se dibujan: [{ clave, etiqueta, destino }]. */
 export function salidasDe(p) {
   if (!p) return [];
-  if (p.tipo === 'pregunta') return [{ clave: 'sig', etiqueta: 'Respondió', destino: p.sig ?? null }, { clave: 'invalida', etiqueta: 'Respuesta no válida', destino: p.invalida ?? null }];
+  if (p.tipo === 'pregunta') {
+    const S = [], porBoton = p.respuesta === 'opciones' && p.ramificar;
+    if (porBoton) (p.opciones ?? []).forEach((o, k) => S.push({ clave: 'op:' + k, etiqueta: `Toca «${String(o.titulo ?? '').trim() || `Botón ${k + 1}`}»`, destino: o.sig ?? null }));
+    (p.palabras ?? []).forEach(w => S.push({ clave: 'pal:' + w.id, etiqueta: w.palabras?.length ? `Dice «${w.palabras.join(', ')}»` : 'Dice…', destino: w.sig ?? null }));
+    if (!porBoton) S.push({ clave: 'sig', etiqueta: 'Respondió', destino: p.sig ?? null });
+    S.push({ clave: 'invalida', etiqueta: 'Escribió otra cosa', destino: p.invalida ?? null });
+    if (p.esperaMin) S.push({ clave: 'sinrespuesta', etiqueta: `No responde en ${tiempoTexto(p.esperaMin)}`, destino: p.sinrespuesta ?? null });
+    return S;
+  }
+  if (p.tipo === 'horario') return [{ clave: 'sig', etiqueta: 'Abierto', destino: p.sig ?? null }, { clave: 'cerrado', etiqueta: 'Cerrado', destino: p.cerrado ?? null }];
   if (p.tipo === 'condicion') return [...(p.ramas ?? []).map(r => ({ clave: 'rama:' + r.id, etiqueta: r.nombre || 'Rama', destino: r.sig ?? null })), { clave: 'sino', etiqueta: 'Si no', destino: p.sino ?? null }];
   if (p.tipo === 'humano' || p.tipo === 'ir') return [];
   return [{ clave: 'sig', etiqueta: '', destino: p.sig ?? null }];
 }
 export function ponerDestino(p, clave, id) {
   if (clave.startsWith('rama:')) { const r = p.ramas.find(x => 'rama:' + x.id === clave); if (r) r.sig = id; }
+  else if (clave.startsWith('op:')) { const o = p.opciones?.[Number(clave.slice(3))]; if (o) o.sig = id; }
+  else if (clave.startsWith('pal:')) { const w = p.palabras?.find(x => 'pal:' + x.id === clave); if (w) w.sig = id; }
   else p[clave] = id;
+}
+export const tiempoTexto = min => ESPERAS_RESPUESTA.find(([m]) => m === min)?.[1] ?? `${min} minutos`;
+/** «8:00 a. m.» a partir de «08:00». */
+export function horaTexto(hhmm) {
+  const [h, m] = String(hhmm).split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+/** «Lun a sáb», «Lun, mié y vie», «Todos los días». */
+export function diasTexto(dias) {
+  const d = [...(dias ?? [])].sort((a, b) => a - b);
+  if (d.length === 7) return 'Todos los días';
+  if (!d.length) return 'Ningún día';
+  // de lunes a sábado (o a viernes): seguidos empezando el lunes
+  const L = d.includes(0) ? [...d.filter(x => x), 7] : d;
+  const seguidos = L.every((x, k) => !k || x === L[k - 1] + 1);
+  const nombre = x => DIAS_CORTOS[x % 7];
+  if (seguidos && L.length > 2) return `${nombre(L[0])} a ${nombre(L.at(-1)).toLowerCase()}`;
+  const n = L.map(nombre);
+  return n.length === 1 ? n[0] : `${[n[0], ...n.slice(1, -1).map(x => x.toLowerCase())].join(', ')} y ${n.at(-1).toLowerCase()}`;
 }
 
 // ------------------------------------------------------------------ normalizar (lo que se guarda y lo que se lee)
+/** Dónde puso el dueño el cuadro en el lienzo (solo lo usa el editor; el bot no lo mira). */
+const posDe = p => (esObj(p) && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) < 1e5 && Math.abs(p.y) < 1e5 ? { pos: { x: Math.round(p.x), y: Math.round(p.y) } } : {});
 function normalizarPaso(p) {
   const tipo = TIPOS[p?.tipo] ? p.tipo : null; if (!tipo) return null;
-  const base = { tipo, nombre: txt(p.nombre, 60) };
+  const base = { tipo, nombre: txt(p.nombre, 60), ...posDe(p.pos) };
   const sig = typeof p.sig === 'string' ? p.sig : null;
   if (tipo === 'mensaje') return { ...base, texto: txt(p.texto, 4000), sig };
   if (tipo === 'pagos') return { ...base, texto: txt(p.texto, 1000), sig };
@@ -103,8 +148,22 @@ function normalizarPaso(p) {
   }
   if (tipo === 'pregunta') {
     const respuesta = RESPUESTAS.some(([r]) => r === p.respuesta) ? p.respuesta : 'opciones';
-    const opciones = (Array.isArray(p.opciones) ? p.opciones : []).slice(0, MAX_OPCIONES).map(o => ({ titulo: txt(o?.titulo, 24) }));
-    return { ...base, texto: txt(p.texto, 1000), respuesta, opciones, sig, invalida: typeof p.invalida === 'string' ? p.invalida : null };
+    const ramificar = respuesta === 'opciones' && !!p.ramificar;
+    const opciones = (Array.isArray(p.opciones) ? p.opciones : []).slice(0, MAX_OPCIONES)
+      .map(o => ({ titulo: txt(o?.titulo, 24), sig: ramificar && typeof o?.sig === 'string' ? o.sig : null }));
+    const ids = new Set();
+    const palabras = (Array.isArray(p.palabras) ? p.palabras : []).slice(0, MAX_PALABRAS).map(w => {
+      const id = typeof w?.id === 'string' && /^[\w-]{1,12}$/.test(w.id) && !ids.has(w.id) ? w.id : idNuevo(ids, 4); ids.add(id);
+      return { id, palabras: (Array.isArray(w?.palabras) ? w.palabras : []).map(x => txt(x, 40).trim()).filter(Boolean).slice(0, 15), sig: typeof w?.sig === 'string' ? w.sig : null };
+    });
+    const esperaMin = ESPERAS_RESPUESTA.some(([m]) => m === Number(p.esperaMin)) ? Number(p.esperaMin) : 0;
+    return { ...base, texto: txt(p.texto, 1000), respuesta, opciones, ramificar, palabras, esperaMin, sig: ramificar ? null : sig,
+      invalida: typeof p.invalida === 'string' ? p.invalida : null, sinrespuesta: esperaMin && typeof p.sinrespuesta === 'string' ? p.sinrespuesta : null };
+  }
+  if (tipo === 'horario') {
+    const dias = [...new Set((Array.isArray(p.dias) ? p.dias : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+    return { ...base, dias, desde: HHMM.test(p.desde ?? '') ? p.desde : '08:00', hasta: HHMM.test(p.hasta ?? '') ? p.hasta : '18:00', sig,
+      cerrado: typeof p.cerrado === 'string' ? p.cerrado : null };
   }
   // condicion
   const usados = new Set();
@@ -135,16 +194,35 @@ export function normalizarFlujo(doc) {
       : { tipo: tipoD };
     const crudos = esObj(f.pasos) ? f.pasos : {};
     const pasos = {};
+    // Lo de antes: «pregunta con botones → condición con una rama "Respuesta es igual a «botón»" por botón» pasa a
+    // «cada botón lleva a su camino». Solo si la condición es exactamente eso (si no, queda como condición avanzada).
+    const traducir = (pid, p) => {
+      if (p.tipo !== 'pregunta' || p.respuesta !== 'opciones' || p.ramificar || !p.sig || !crudos[p.sig]) return;
+      const c = normalizarPaso(crudos[p.sig]); if (c?.tipo !== 'condicion' || !c.ramas.length) return;
+      const titulos = p.opciones.map(o => normal(o.titulo)), destino = p.opciones.map(() => undefined);
+      for (const r of c.ramas) {
+        const g = r.reglas[0];
+        if (r.reglas.length !== 1 || g.campo !== 'p:' + pid || g.op !== 'igual') return;
+        const k = titulos.indexOf(normal(g.valor)); if (k < 0 || destino[k] !== undefined) return;
+        destino[k] = r.sig;
+      }
+      const libres = destino.map((d, k) => (d === undefined && titulos[k] ? k : -1)).filter(k => k >= 0);
+      if (c.sino && libres.length > 1) return;
+      if (c.sino && libres.length === 1) destino[libres[0]] = c.sino;
+      p.ramificar = true; p.sig = null;
+      p.opciones.forEach((o, k) => { o.sig = destino[k] ?? null; });
+    };
     // recorrer el árbol desde el inicio: lo que no se alcanza se descarta; un paso que aparece dos veces, la segunda no
     const visitar = pid => {
       if (typeof pid !== 'string' || !crudos[pid] || pasos[pid] || usados.has(pid) || Object.keys(pasos).length >= MAX_PASOS) return null;
       const p = normalizarPaso(crudos[pid]); if (!p) return null;
+      traducir(pid, p);
       pasos[pid] = p; usados.add(pid);
       for (const s of salidasDe(p)) ponerDestino(p, s.clave, visitar(s.destino));
       return pid;
     };
     const inicio = visitar(f.inicio);
-    flujos.push({ id, nombre: txt(f.nombre, 40) || 'Flujo', disparador, inicio, pasos });
+    flujos.push({ id, nombre: txt(f.nombre, 40) || 'Flujo', disparador, inicio, pasos, ...posDe(f.pos) });
   }
   // «Ir a otro flujo» solo a flujos que existen
   const hay = new Set(flujos.map(f => f.id));
@@ -161,19 +239,35 @@ export function rellenar(t, ctx, est) {
     .replaceAll('{respuesta}', est?.ultima ?? '').replace(/[ \t]+\n/g, '\n').trim();
 }
 /** Las opciones de una pregunta que se pueden mandar (con nombre), con su id de botón: fl:<pregunta>:<número>. */
-export const opcionesDe = (pid, p) => (p?.respuesta === 'opciones' ? (p.opciones ?? []) : []).map(o => o.titulo.trim()).filter(Boolean)
-  .map((titulo, k) => ({ id: `fl:${pid}:${k}`, titulo }));
+//  (i: el lugar del botón en p.opciones, para saber a dónde lleva; los botones sin nombre no se mandan)
+export const opcionesDe = (pid, p) => (p?.respuesta === 'opciones' ? (p.opciones ?? []) : []).map((o, i) => ({ titulo: String(o.titulo ?? '').trim(), i }))
+  .filter(o => o.titulo).map((o, k) => ({ id: `fl:${pid}:${k}`, titulo: o.titulo, i: o.i }));
+/** La salida «Dice «…»» de una pregunta que tiene una palabra de lo que escribió el cliente (o null). */
+export function palabraDe(p, texto) {
+  const n = ` ${normal(texto).replace(/[¡¿!?.,;:]/g, ' ')} `.replace(/\s+/g, ' ');
+  return (p?.palabras ?? []).find(w => w.palabras.some(x => { const y = normal(x); return y && n.includes(` ${y} `); })) ?? null;
+}
 export const textoPagos = pagos => (pagos ?? []).length ? 'Formas de pago:\n' + pagos.map(p => `• ${p.titulo}: ${p.detalle}`).join('\n') : '';
 
 // ------------------------------------------------------------------ condiciones
 function ahoraEn(ctx) {
   const d = new Date(ctx?.ahora ?? Date.now());
   try {
-    const f = new Intl.DateTimeFormat('en-US', { timeZone: ctx?.zona || 'America/Panama', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(d);
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: ctx?.zona || 'America/Panama', hour: 'numeric', minute: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(d);
     const hora = Number(f.find(x => x.type === 'hour')?.value) % 24;
     const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(f.find(x => x.type === 'weekday')?.value);
-    return { hora, dia: DIAS[dia] ?? '' };
-  } catch (_) { return { hora: d.getHours(), dia: DIAS[d.getDay()] }; }
+    return { hora, dia: DIAS[dia] ?? '', diaN: dia, min: hora * 60 + Number(f.find(x => x.type === 'minute')?.value ?? 0) };
+  } catch (_) { return { hora: d.getHours(), dia: DIAS[d.getDay()], diaN: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
+}
+/** «Revisar horario»: ¿ahora está abierto? Si «hasta» es antes que «desde» (p. ej. 6:00 p. m. a 2:00 a. m.), cruza la
+ *  medianoche y cuenta para el día en que empieza. Si son iguales, el día entero. */
+export function abiertoAhora(p, ctx) {
+  const { diaN, min } = ahoraEn(ctx);
+  const m = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const a = m(p.desde), b = m(p.hasta), dias = p.dias ?? [];
+  if (a === b) return dias.includes(diaN);
+  if (a < b) return dias.includes(diaN) && min >= a && min < b;
+  return (dias.includes(diaN) && min >= a) || (dias.includes((diaN + 6) % 7) && min < b);
 }
 export function valorCampo(campo, ctx, est) {
   if (campo?.startsWith('p:')) return est?.vars?.[campo.slice(2)] ?? '';
@@ -219,10 +313,10 @@ export function leerRespuesta(pid, p, ev) {
   if (p.respuesta === 'opciones') {
     const ops = opcionesDe(pid, p);
     const porBoton = ev?.boton ? ops.find(o => o.id === ev.boton) : null;
-    if (porBoton) return { ok: true, valor: porBoton.titulo };
+    if (porBoton) return { ok: true, valor: porBoton.titulo, i: porBoton.i };
     const n = normal(texto);
     const o = (/^\d{1,2}$/.test(n) ? ops[Number(n) - 1] : null) ?? ops.find(x => normal(x.titulo) === n);
-    return o ? { ok: true, valor: o.titulo } : { ok: false };
+    return o ? { ok: true, valor: o.titulo, i: o.i } : { ok: false };
   }
   if (!texto) return { ok: false };
   if (p.respuesta === 'numero') { const x = numero(texto); return Number.isFinite(x) ? { ok: true, valor: String(x) } : { ok: false }; }
@@ -265,6 +359,8 @@ export function avanzar(docCrudo, estado, ev, ctx = {}) {
   const doc = normalizarFlujo(docCrudo);
   const ahora = ctx.ahora ?? Date.now();
   const R = { salidas: [], humano: null, estado: estado ?? null, hasta: null, recorrido: [] };
+  // si el chat sigue esperando algo con hora (un «Esperar», un «No responde en…»), esa hora no se pierde
+  const fin = () => { if (R.estado?.hasta && !R.hasta) R.hasta = R.estado.hasta; return R; };
   const flujo = id => doc.flujos.find(f => f.id === id);
   const est = estado && typeof estado === 'object' ? { vars: {}, ...estado } : null;
   const vars = { ...(est?.vars ?? {}) };
@@ -284,6 +380,7 @@ export function avanzar(docCrudo, estado, ev, ctx = {}) {
         pid = p.sig; continue;
       }
       if (p.tipo === 'condicion') { const r = ramaQueCumple(p, ctx, e); pid = r ? r.sig : p.sino; continue; }
+      if (p.tipo === 'horario') { pid = abiertoAhora(p, ctx) ? p.sig : p.cerrado; continue; }
       if (p.tipo === 'ir') { const g = flujo(p.flujo); if (!g) break; f = g; pid = g.inicio; continue; }
       if (p.tipo === 'humano') {
         R.salidas.push({ texto: rellenar(p.texto, ctx, e) || HUMANO });
@@ -300,8 +397,10 @@ export function avanzar(docCrudo, estado, ev, ctx = {}) {
       if (p.tipo === 'pregunta') {
         const ops = opcionesDe(pid, p);
         const t = rellenar(p.texto, ctx, e);
-        R.salidas.push(ops.length ? { texto: t || 'Elige una opción:', opciones: ops } : { texto: t || '¿Qué nos quieres contar?' });
+        R.salidas.push(ops.length ? { texto: t || 'Elige una opción:', opciones: ops.map(({ id, titulo }) => ({ id, titulo })) } : { texto: t || '¿Qué nos quieres contar?' });
         R.estado = { f: f.id, p: pid, espera: 'respuesta', desde: ahora, intentos: 0, vars: e.vars, msg: e.msg, ultima: e.ultima };
+        // «No responde en…»: el servidor vuelve a mirar el chat a esa hora (bot-flujos)
+        if (p.esperaMin) { R.hasta = ahora + p.esperaMin * 6e4; R.estado.hasta = R.hasta; }
         return;
       }
       break;
@@ -310,48 +409,61 @@ export function avanzar(docCrudo, estado, ev, ctx = {}) {
   };
   const empezar = f => correr(f, f.inicio);
 
+  // a dónde sigue una respuesta que sirve: el camino de su botón (si cada botón tiene el suyo) o «Respondió»
+  const trasResponder = (f, q, r) => (q.respuesta === 'opciones' && q.ramificar ? q.opciones[r.i]?.sig ?? null : q.sig);
+
   if (ev?.tipo === 'reloj') {
-    if (est?.espera === 'tiempo' && (est.hasta ?? 0) <= ahora && flujo(est.f)) correr(flujo(est.f), est.p);
-    return R;
+    if (!est?.hasta || est.hasta > ahora || !flujo(est.f)) return fin();
+    if (est.espera === 'tiempo') correr(flujo(est.f), est.p);
+    else if (est.espera === 'respuesta') {
+      // no respondió a tiempo: sigue por «No responde» (si ya no la tiene, el flujo termina)
+      const q = flujo(est.f).pasos[est.p];
+      correr(flujo(est.f), q?.tipo === 'pregunta' && q.esperaMin ? q.sinrespuesta : null);
+    }
+    return fin();
   }
-  if (ev?.tipo !== 'mensaje') return R;
+  if (ev?.tipo !== 'mensaje') return fin();
   const texto = String(ev.texto ?? '');
 
   // 1. responde la pregunta que se le hizo
   const pregunta = est?.espera === 'respuesta' && ahora - (est.desde ?? 0) < ESPERA_RESPUESTA_MS ? flujo(est.f)?.pasos[est.p] : null;
   if (pregunta?.tipo === 'pregunta') {
-    const r = leerRespuesta(est.p, pregunta, ev);
-    if (r.ok) { vars[est.p] = r.valor; base.ultima = r.valor; correr(flujo(est.f), pregunta.sig); return R; }
+    const r = leerRespuesta(est.p, pregunta, ev), f = flujo(est.f);
+    // tocó (o escribió) un botón: su camino. Si no, una palabra de «Dice «…»». Si no, «Respondió» (texto, número…)
+    if (r.ok && pregunta.respuesta === 'opciones') { vars[est.p] = r.valor; base.ultima = r.valor; correr(f, trasResponder(f, pregunta, r)); return fin(); }
+    const w = !ev.boton && palabraDe(pregunta, texto);
+    if (w) { vars[est.p] = texto.slice(0, 500); base.ultima = texto.slice(0, 500); correr(f, w.sig); return fin(); }
+    if (r.ok) { vars[est.p] = r.valor; base.ultima = r.valor; correr(f, pregunta.sig); return fin(); }
     // tocó un botón de otra pregunta, o escribió una palabra de otro flujo: eso manda
     const otra = preguntaDeBoton(doc, ev.boton), kw = !otra && flujoPorPalabra(doc, texto);
     if (!otra && !kw && !PIDE_MENU.test(texto.trim())) {
-      if (pregunta.invalida) { vars[est.p] = texto.slice(0, 500); base.ultima = texto.slice(0, 500); correr(flujo(est.f), pregunta.invalida); return R; }
+      if (pregunta.invalida) { vars[est.p] = texto.slice(0, 500); base.ultima = texto.slice(0, 500); correr(flujo(est.f), pregunta.invalida); return fin(); }
       if ((est.intentos ?? 0) < 1) {
         const ops = opcionesDe(est.p, pregunta);
-        R.salidas.push(ops.length ? { texto: REPETIR, opciones: ops } : { texto: REPETIR_TEXTO[pregunta.respuesta] ?? REPETIR_TEXTO.texto });
+        R.salidas.push(ops.length ? { texto: REPETIR, opciones: ops.map(({ id, titulo }) => ({ id, titulo })) } : { texto: REPETIR_TEXTO[pregunta.respuesta] ?? REPETIR_TEXTO.texto });
         R.estado = { ...est, intentos: (est.intentos ?? 0) + 1, msg: base.msg };
-        return R;
+        return fin();
       }
-      R.estado = null; return R;   // segunda respuesta que no sirve: el flujo termina y responde una persona
+      R.estado = null; return fin();   // segunda respuesta que no sirve: el flujo termina y responde una persona
     }
   }
   // 2. un botón de una pregunta (aunque sea vieja)
   const b = preguntaDeBoton(doc, ev.boton);
   if (b) {
-    const r = leerRespuesta(b.pid, b.f.pasos[b.pid], ev);
-    if (r.ok) { vars[b.pid] = r.valor; base.ultima = r.valor; correr(b.f, b.f.pasos[b.pid].sig); return R; }
+    const q = b.f.pasos[b.pid], r = leerRespuesta(b.pid, q, ev);
+    if (r.ok) { vars[b.pid] = r.valor; base.ultima = r.valor; correr(b.f, trasResponder(b.f, q, r)); return fin(); }
   }
   // 3. una palabra que empieza un flujo
   const kw = flujoPorPalabra(doc, texto);
-  if (kw) { empezar(kw); return R; }
+  if (kw) { empezar(kw); return fin(); }
   // 4. pide el menú: vuelve a empezar la conversación
   const conv = flujoDeConversacion(doc);
-  if (conv && (ev.boton === 'menu' || PIDE_MENU.test(texto.trim()))) { empezar(conv); return R; }
+  if (conv && (ev.boton === 'menu' || PIDE_MENU.test(texto.trim()))) { empezar(conv); return fin(); }
   // 5. llega una conversación (nadie le escribió en 12 h y no está esperando un «Esperar»)
-  if (conv && ctx.abrir && !(est?.espera === 'tiempo' && (est.hasta ?? 0) > ahora)) { empezar(conv); return R; }
+  if (conv && ctx.abrir && !(est?.espera === 'tiempo' && (est.hasta ?? 0) > ahora)) { empezar(conv); return fin(); }
   // nada que hacer: si esperaba una pregunta que ya caducó, se olvida
   if (est?.espera === 'respuesta' && !pregunta) R.estado = null;
-  return R;
+  return fin();
 }
 
 // ------------------------------------------------------------------ revisar (lo que falta antes de publicar)
@@ -376,7 +488,13 @@ export function revisarFlujo(docCrudo, ctx = {}) {
         if (p.respuesta === 'opciones' && !ops.length) donde(pid, `«${n}» no tiene opciones.`);
         if (p.respuesta === 'opciones' && ops.some(o => o.length > MAX_BOTON) && ops.length <= 3) donde(pid, `«${n}»: hay botones de más de ${MAX_BOTON} letras; WhatsApp los corta.`, false);
         if (new Set(ops.map(normal)).size < ops.length) donde(pid, `«${n}» tiene opciones repetidas.`, false);
+        if (p.palabras.some(w => !w.palabras.length)) donde(pid, `«${n}»: escribe las palabras de «Si escribe…».`);
+        if (p.respuesta === 'opciones' && p.ramificar) {
+          const sueltos = p.opciones.filter(o => o.titulo.trim() && !o.sig).map(o => `«${o.titulo.trim()}»`);
+          if (sueltos.length) donde(pid, `${sueltos.join(', ')} ${sueltos.length === 1 ? 'no lleva' : 'no llevan'} a ningún paso: toca el «+» debajo para decir qué hace el bot.`, false);
+        }
       }
+      if (p.tipo === 'horario' && !p.dias.length) donde(pid, `«${n}»: elige los días que atiendes.`);
       if (p.tipo === 'condicion') {
         if (!p.ramas.length) donde(pid, `«${n}» no tiene ramas.`);
         p.ramas.forEach((r, k) => {
@@ -397,7 +515,7 @@ export function revisarFlujo(docCrudo, ctx = {}) {
 
 // ------------------------------------------------------------------ del menú de antes al flujo
 /** Convierte el bot con menú (saludo + opciones, con submenús, pagos y «hablar con alguien») en un flujo que hace lo
- *  mismo: «Llega una conversación» → pregunta con las opciones → condición con una rama por opción. */
+ *  mismo: «Llega una conversación» → pregunta con las opciones, y cada botón lleva a lo suyo. */
 export function menuAFlujo(bot) {
   const usados = new Set();
   const pasos = {};
@@ -414,12 +532,8 @@ export function menuAFlujo(bot) {
     return nuevo({ tipo: 'mensaje', nombre: txt(o.titulo, 60), texto: o.respuesta ?? '', sig: null });
   };
   const preguntaConRamas = (texto, nombre, lista) => {
-    const q = nuevo({ tipo: 'pregunta', nombre: txt(nombre, 60), texto: txt(texto, 1000), respuesta: 'opciones', opciones: lista.map(x => ({ titulo: txt(x.titulo, 24) })), sig: null, invalida: null });
-    if (lista.length) {
-      const ramas = lista.map((x, k) => ({ id: 'r' + k, nombre: txt(x.titulo, 30), todas: true, reglas: [{ campo: 'p:' + q, op: 'igual', valor: x.titulo.trim() }], sig: x.destino }));
-      pasos[q].sig = nuevo({ tipo: 'condicion', nombre: `¿Qué eligió en «${txt(nombre, 30)}»?`, ramas, sino: null });
-    }
-    return q;
+    return nuevo({ tipo: 'pregunta', nombre: txt(nombre, 60), texto: txt(texto, 1000), respuesta: 'opciones', ramificar: true,
+      opciones: lista.map(x => ({ titulo: txt(x.titulo, 24), sig: x.destino })), palabras: [], esperaMin: 0, sig: null, invalida: null, sinrespuesta: null });
   };
   const lista = ops.map(o => ({ titulo: String(o.titulo).trim(), destino: accion(o) }));
   const inicio = preguntaConRamas(bot?.saludo || '¡Hola! Gracias por escribir a {negocio}. ¿En qué te ayudamos?', 'Saludo y menú', lista);

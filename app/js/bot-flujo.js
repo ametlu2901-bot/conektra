@@ -6,8 +6,8 @@
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
-import { menuAFlujo } from './flujo-motor.js?v=1';
-import * as L from './bot-lienzo.js?v=2';     // el lienzo del bot con flujo (modo «menu»)
+import { menuAFlujo } from './flujo-motor.js?v=3';
+import * as L from './bot-lienzo.js?v=4';     // el lienzo del bot con flujo (modo «menu»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'

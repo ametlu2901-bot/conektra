@@ -2826,3 +2826,46 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
   .fl5__nodo { width: 220px; }
   .fl5__mandos { flex-wrap: wrap; }
 }
+
+/* Bot con flujo: ramas fáciles (botones con su camino, «Si escribe…», «No responde», «Revisar horario») */
+.fl5t--horario { --tc: var(--info-t); --ts: var(--info-s); }
+.fl5r--horario { --c: color-mix(in srgb, var(--info-t) 55%, var(--fl-linea)); }
+.fl5e--pal { background: var(--agua-s); color: var(--agua-t); box-shadow: 0 0 0 1px color-mix(in srgb, var(--agua-t) 35%, transparent) inset; }
+.fl5__etq { max-width: 240px; }
+.fl5__menu-mas { margin: 4px 6px 2px; padding: 6px 4px 2px; border: 0; border-top: 1px solid var(--borde); background: none; text-align: left; font: inherit; font-size: .78rem; font-weight: 600; color: var(--gris); cursor: pointer; }
+.fl5__menu-mas:hover { color: var(--esmeralda); }
+.fl5p__palabra { display: flex; align-items: center; gap: 6px; }
+.fl5p__palabra > span { flex: none; font-size: .78rem; font-weight: 700; color: var(--agua-t); }
+.fl5p__palabra .ed__input { flex: 1; min-width: 0; }
+.fl5p__palabra .icono-btn { width: 30px; height: 30px; }
+.fl5p__dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fl5p__dias button { padding: 8px 0; border: 1.5px solid var(--borde); border-radius: 10px; background: var(--papel); font: inherit; font-size: .8rem; font-weight: 600; color: var(--gris); cursor: pointer; }
+.fl5p__dias button[aria-pressed="true"] { border-color: var(--info-t); background: var(--info-s); color: var(--info-t); }
+.fl5p__presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.fl5p__preset { padding: 4px 10px; border: 0; border-radius: 99px; background: var(--fondo-2); font: inherit; font-size: .76rem; font-weight: 600; color: var(--gris); cursor: pointer; }
+.fl5p__preset[aria-pressed="true"] { background: var(--info-s); color: var(--info-t); }
+.fl5p__horas { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 8px; font-size: .84rem; color: var(--gris); }
+.fl5p__horas .ed__input { overflow: visible; }
+.fl5p__check b { color: var(--tinta); }
+
+/* Bot con flujo: lienzo libre (los cuadros se arrastran; las líneas los siguen) */
+.fl5__arbol { position: relative; display: block; width: auto; min-width: 0; padding: 0; }
+.fl5__lineas { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.fl5__linea { fill: none; stroke: var(--fl-linea); stroke-width: 2; stroke-linecap: round; }
+.fl5l--pregunta { stroke: color-mix(in srgb, var(--agua-t) 55%, var(--fl-linea)); }
+.fl5l--condicion { stroke: var(--ambar); }
+.fl5l--horario { stroke: color-mix(in srgb, var(--info-t) 55%, var(--fl-linea)); }
+.fl5__linea--abierta { stroke-dasharray: 5 6; }
+.fl5__arbol .fl5__nodo { position: absolute; cursor: grab; touch-action: none; user-select: none; }
+.fl5__arbol .fl5__nodo--arrastra { z-index: 5; cursor: grabbing; transition: none; box-shadow: 0 0 0 2px var(--tc), 0 18px 40px -14px rgba(11, 31, 24, .45); }
+.fl5__lienzo--moviendo { cursor: grabbing; user-select: none; }
+.fl5__salida { position: absolute; z-index: 2; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fl5__salida--abierta { z-index: 7; }
+.fl5__masbox { position: relative; display: grid; place-items: center; }
+.fl5__masbox .fl5__menu { top: 32px; }
+.fl5__arbol .fl5__final { position: absolute; margin: 0; transform: translateX(-50%); white-space: nowrap; }
+.fl5__ayuda-mover { font-size: .76rem; color: var(--gris); }
+@media (max-width: 700px) { .fl5__ayuda-mover { display: none; } }
+/* las etiquetas de las líneas no tapan los cuadros: solo el «+» (y su menú) se toca */
+.fl5__salida { pointer-events: none; }
+.fl5__masbox { pointer-events: auto; }
