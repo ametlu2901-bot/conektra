@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=88325711';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=b91b5f23';
-import { cobraItbms } from './ajustes.js?v=6dee6b3c';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=6dee6b3c';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=6dee6b3c';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=6dee6b3c';
-import { aplicarReglas } from './conciliacion.js?v=6dee6b3c';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=6dee6b3c';
-import { facturaDe, notas } from './notas.js?v=6dee6b3c';
-import { cobro } from './plan.js?v=6dee6b3c';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=6dee6b3c';
+import { cobraItbms } from './ajustes.js?v=2d554d22';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=2d554d22';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=2d554d22';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=2d554d22';
+import { aplicarReglas } from './conciliacion.js?v=2d554d22';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=2d554d22';
+import { facturaDe, notas } from './notas.js?v=2d554d22';
+import { cobro } from './plan.js?v=2d554d22';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=2d554d22';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -129,7 +129,15 @@ export function cuadrarSolos() {
   for (const m of banco().filter(x => !x.cuadra_tipo).sort((a, b) => a.fecha.localeCompare(b.fecha))) {
     const canal = canalDelMovimiento(m.descripcion), conLag = LAG_CANAL[canal] !== undefined;
     const c = candidatos(m, ctx).filter(x => x.dias <= (conLag && x.tipo === 'venta' ? 2 : 7));
-    if (c.length && (c.length === 1 || c[0].dias < c[1].dias)) {
+    // empate entre un cobro (o pago) YA registrado y registrar uno nuevo por el mismo monto el mismo día (el abono que deja la
+    // deuda en el mismo monto): gana el ya registrado, que justamente espera su depósito
+    let elegido = c.length && (c.length === 1 || c[0].dias < c[1].dias) ? c[0] : null;
+    if (!elegido && c.length > 1 && c[0].dias === c[1].dias) {
+      const empate = c.filter(x => x.dias === c[0].dias), hechos = empate.filter(x => x.tipo === 'cobranza' || x.tipo === 'pago');
+      if (hechos.length === 1 && empate.every(x => x === hechos[0] || x.tipo === 'cobrar' || x.tipo === 'pagar')) elegido = hechos[0];
+    }
+    if (elegido) {
+      c[0] = elegido;
       cuadrar(m.id, c[0].tipo, c[0].id); ctx.usados.add(`${c[0].tipo}:${c[0].id}`); n++;
       // aprende la sucursal del comercio (si siempre es la misma)
       const k = comercioDe(m.descripcion), suc = c[0].tipo === 'venta' ? porId.get(c[0].id)?.sucursal : '';

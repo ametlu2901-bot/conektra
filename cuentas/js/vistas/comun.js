@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=c5217848';
+import * as db from '../datos.js?v=60cad612';
 import { I } from '../iconos.js?v=9978ac99';
 
 let numCampo = 0;

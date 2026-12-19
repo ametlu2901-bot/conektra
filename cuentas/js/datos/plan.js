@@ -1,8 +1,8 @@
 // Enlaza Cuentas — datos: parte «plan» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { mes } from './ajustes.js?v=6dee6b3c';
-import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=6dee6b3c';
-import { equipo } from './libros.js?v=6dee6b3c';
-import { proveedores } from './proveedores.js?v=6dee6b3c';
+import { mes } from './ajustes.js?v=2d554d22';
+import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=2d554d22';
+import { equipo } from './libros.js?v=2d554d22';
+import { proveedores } from './proveedores.js?v=2d554d22';
 // ------------------------------------------------------------------ el asistente con IA (todos los planes: básica, intermedia o avanzada)
 // prueba local con Claude de verdad: se pide con ?asistente=local y se recuerda en la pestaña (la demo limpia la dirección)
 export const asistenteLocal = (() => { try { if (new URLSearchParams(location.search).get('asistente') === 'local') sessionStorage.setItem('cuadre-asistente-local', '1'); return sessionStorage.getItem('cuadre-asistente-local') === '1'; } catch (_) { return false; } })();
