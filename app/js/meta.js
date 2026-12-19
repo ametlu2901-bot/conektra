@@ -67,11 +67,12 @@ const deFacebook = origen => { try { return /(^|\.)facebook\.com$/.test(new URL(
 
 /**
  * Abre el registro integrado y espera a que termine.
+ * modo 'app' (por defecto): el número sigue en la app WhatsApp Business del celular; 'api': solo Cloud API (el número sale de la app).
  * Devuelve { code, waba_id, phone_number_id, coexistencia } o lanza un Error con el motivo para mostrarlo.
  */
 // Si la ventana de Meta se queda abierta (o se cerró sin avisar), a los 3 minutos se deja de esperar.
 const TIEMPO_LIMITE = 3 * 60e3;
-export async function registroIntegrado() {
+export async function registroIntegrado(modo = 'app') {   // 'app' = coexistencia (sigue en la app del celular) · 'api' = solo Cloud API
   const FB = await cargarSdk();
   return new Promise((ok, mal) => {
     let code = null, sesion = null, listo = false, espera = 0;
@@ -81,7 +82,7 @@ export async function registroIntegrado() {
       listo = true; clearTimeout(espera); clearTimeout(limite); removeEventListener('message', oir);
       error ? mal(new Error(error)) : ok(datos);
     };
-    const entregar = () => terminar(null, { code, ...(sesion ?? { waba_id: null, phone_number_id: null, coexistencia: true }) });
+    const entregar = () => terminar(null, { code, ...(sesion ?? { waba_id: null, phone_number_id: null, coexistencia: modo !== 'api' }) });
 
     function oir(ev) {
       if (!deFacebook(ev.origin)) return;
@@ -116,7 +117,10 @@ export async function registroIntegrado() {
       config_id: META.configId,
       response_type: 'code',
       override_default_response_type: true,
-      extras: { version: 'v5' }, // v5: coexistencia (app WhatsApp Business) activada por defecto
+      // v5: la coexistencia (app WhatsApp Business) viene activada por defecto; para «solo API» se apaga con features.
+      extras: modo === 'api'
+        ? { version: 'v5', features: [{ name: 'whatsapp_business_app_onboarding', enabled: false }] }
+        : { version: 'v5' },
     });
   });
 }

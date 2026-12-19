@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as db from './datos.js?v=59';
-import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=10';
+import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=27';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -1316,16 +1316,23 @@ function cajaWhatsApp(N) {
       <p>Tu número <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b> está conectado. Los mensajes de tus clientes llegan a <a href="#/conversaciones">Conversaciones</a> y sigues usando WhatsApp en tu celular como siempre.</p>
       <p class="nota">Los recordatorios y seguimientos usan mensajes aprobados por Meta. La aprobación de cada uno tarda de minutos a unas horas.</p>
       ${metaListo() ? `<button class="btn btn--suave btn--mini" id="conectar-wa" title="Reemplaza el número conectado por otro (se abre la ventana de Meta)">${I.wa} Conectar otro número</button>
+      <button class="btn btn--suave btn--mini" id="conectar-wa-api" title="El número se usa solo desde Enlaza, ya no en la app del celular">Otro número, solo con Enlaza</button>
       <p class="nota" id="nota-wa" role="status"></p>` : ''}</section>`;
   }
   const listo = db.enModoReal() && metaListo();
-  const nota = listo ? 'Se abre una ventana de Meta. Ten tu celular a mano para escanear el código.'
+  const nota = listo ? 'Se abre una ventana de Meta. Ten tu celular a mano por si te pide escanear un código.'
     : db.enModoReal() ? 'Disponible muy pronto. Estamos completando la verificación oficial con Meta.'
     : 'En la demostración no se conecta un número real. Crea tu cuenta para conectar el tuyo.';
   return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp</h4>
-    <p>Conecta el número de WhatsApp Business de tu negocio. Seguirás usándolo en tu celular como siempre, y desde aquí saldrán los recordatorios, seguimientos y el resumen diario.</p>
-    <ol class="pasos-conectar"><li>Tocas «Conectar mi WhatsApp».</li><li>Entras con tu Facebook en la ventana oficial de Meta.</li><li>Escaneas un código QR con tu celular.</li><li>Listo: tus chats aparecen en Conversaciones.</li></ol>
-    <button class="btn btn--verde" id="conectar-wa"${listo ? '' : ' disabled'}>${I.wa} Conectar mi WhatsApp</button>
+    <p>Conecta el número de WhatsApp de tu negocio. Desde aquí saldrán los recordatorios, seguimientos y el resumen diario. Tú eliges cómo:</p>
+    <div class="opciones-conectar">
+      <div class="opcion-conectar"><b>Con mi app WhatsApp Business</b>
+        <p>Tu número sigue funcionando en el celular como siempre, y además lo atiendes desde Enlaza. Escaneas un código QR con tu celular.</p>
+        <button class="btn btn--verde" id="conectar-wa"${listo ? '' : ' disabled'}>${I.wa} Conectar con mi app</button></div>
+      <div class="opcion-conectar"><b>Solo con Enlaza (API de WhatsApp)</b>
+        <p>Para un número nuevo o uno que ya no usarás en el celular: todo se atiende desde Enlaza. Si el número está en la app, Meta te guía para pasarlo.</p>
+        <button class="btn btn--suave" id="conectar-wa-api"${listo ? '' : ' disabled'}>${I.wa} Conectar solo con Enlaza</button></div>
+    </div>
     <p class="nota" id="nota-wa" role="status">${nota}</p></section>`;
 }
 
@@ -1777,22 +1784,23 @@ function enlazarCanales(raiz) {
     dialogo(`Desconectar ${db.CANALES[canal].nombre}`, '<p>Los mensajes nuevos dejan de llegar aquí. Los chats que ya tienes se quedan en Conversaciones.</p>',
       () => { canalAccion(b, 'meta_desconectar', { canal }, `${db.CANALES[canal].nombre} desconectado`); }, 'Desconectar'); });
 
-  const conectarWa = q('#conectar-wa');
-  if (conectarWa && !conectarWa.disabled) prepararMeta();
-  if (conectarWa && !conectarWa.disabled) conectarWa.addEventListener('click', async () => {
+  const botonesWa = ['#conectar-wa', '#conectar-wa-api'].map(id => q(id)).filter(Boolean);
+  if (botonesWa.some(b => !b.disabled)) prepararMeta();
+  botonesWa.forEach(btn => { if (!btn.disabled) btn.addEventListener('click', async () => {
+    const modo = btn.id === 'conectar-wa-api' ? 'api' : 'app';
     const nota = q('#nota-wa');
-    conectarWa.disabled = true; nota.textContent = 'Sigue los pasos en la ventana de Meta…';
+    botonesWa.forEach(b => { b.disabled = true; }); nota.textContent = 'Sigue los pasos en la ventana de Meta…';
     try {
-      const datos = await registroIntegrado();
+      const datos = await registroIntegrado(modo);
       nota.textContent = 'Conectando tu número… (puede tardar unos segundos)';
       const r = await db.conectarWhatsApp(datos);
       if (r.error) throw new Error(r.error);
       ventana?.close();
       aviso(`WhatsApp conectado: ${r.numero}`); render();
     } catch (e) {
-      nota.textContent = e.message; conectarWa.disabled = false;
+      nota.textContent = e.message; botonesWa.forEach(b => { b.disabled = false; });
     }
-  });
+  }); });
 }
 
 /** El enlace directo al chat (#/chat/<clave>): el chat a pantalla completa, sin entrar al portal. */
