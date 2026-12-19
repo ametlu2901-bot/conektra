@@ -174,20 +174,19 @@ window.addEventListener('hashchange', () => { V.historial.listo = false; if (doc
 // la página de presentación de Enlaza Cuentas (en local, la publicada)
 const PORTADA = /(^|\.)enlazastudio\.com$/.test(location.hostname) ? '/enlaza-cuentas/' : 'https://enlazastudio.com/enlaza-cuentas/';
 const pantalla = cuerpo => `<main class="entrar cu-entrar"><div class="entrar__caja"><a class="cu-volver-portada" href="${PORTADA}">${I.flecha}<span>Volver a la página de Enlaza Cuentas</span></a><a class="cu-logo" href="${PORTADA}" aria-label="Enlaza Cuentas: ir a su página">${LOGO_CUENTAS('cu-e')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cuerpo}
-    <p class="entrar__seguro">${I.escudo}<span>Usa tu cuenta de Enlaza Studio. Cada negocio ve solo lo suyo.</span></p></div>
+    <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos.<br>Cada negocio ve solo lo suyo.</span></p></div>
     <div class="entrar__arte cu-arte" aria-hidden="true"><i class="cu-orbe cu-orbe--1"></i><i class="cu-orbe cu-orbe--2"></i><i class="cu-orbe cu-orbe--3"></i>
-      <div class="cu-arte__txt"><span class="cu-arte__logo">${LOGO_CUENTAS('cu-a')}</span><b>Tus cuentas, <em>cuadradas.</em></b><span>Ventas, gastos, banco e ITBMS en un solo lugar.</span>
-      <ul><li>${I.check} Facturas leídas con IA</li><li>${I.check} El banco se cuadra solo</li><li>${I.check} Ventas de tus sucursales en vivo</li></ul></div>
-      <div class="cu-fichas">
-        <div class="cu-ficha cu-ficha--1"><span class="cu-ficha__ico">${I.factura}</span><span class="cu-ficha__txt"><small>Factura de ENSA · leída con IA</small><b>$193.70</b></span><em>${I.check} Registrada</em></div>
-        <div class="cu-ficha cu-ficha--2"><small>Banco General · diciembre</small><b>42 de 43 movimientos cuadrados</b><i class="cu-ficha__barra"><i></i></i></div>
-        <div class="cu-fichas__fila">
-          <div class="cu-ficha cu-ficha--3"><small>Te queda libre</small><b class="cu-ficha__grande">$2,801.29</b><span class="cu-ficha__sube">▲ 12 % frente a noviembre</span></div>
-          <div class="cu-ficha cu-ficha--4"><small>Ventas de la semana</small><span class="cu-ficha__barras"><i style="--h:42%"></i><i style="--h:58%"></i><i style="--h:50%"></i><i style="--h:76%"></i><i style="--h:64%"></i><i style="--h:92%"></i><i style="--h:70%"></i></span></div>
-        </div>
-        <div class="cu-ficha cu-ficha--5"><small><i class="cu-ficha__vivo"></i>En vivo · tus sucursales</small><span class="cu-ticker"><span>
-          <b>Obarrio · tarjeta <em>+$24.75</em></b><b>Costa del Este · Yappy <em>+$18.00</em></b><b>Albrook · efectivo <em>+$9.50</em></b><b>Obarrio · tarjeta <em>+$24.75</em></b></span></span></div>
-      </div></div></main>`;
+      <div class="cu-escena">
+        <div class="cu-tarjeta cu-tarjeta--cuadre"><b>Tus cuentas,<br>cuadradas.</b><span class="cu-tarjeta__ok">${I.check}</span>
+          <span class="cu-barras"><i style="--h:30%"></i><i style="--h:44%"></i><i style="--h:60%"></i><i style="--h:78%"></i><i style="--h:100%"></i></span>
+          <ul><li>${I.check}<span>Facturas al día</span></li><li>${I.check}<span>Conciliación bancaria</span></li><li>${I.check}<span>Ventas en tiempo real</span></li></ul></div>
+        <div class="cu-icono cu-icono--banco">${I.banco}</div>
+        <div class="cu-tarjeta cu-tarjeta--saldo"><small>Saldo total</small><b>$12,580.50</b><em>↑ +12%</em>
+          <svg viewBox="0 0 120 34" preserveAspectRatio="none"><defs><linearGradient id="cu-lin" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#2fe0a0"/></linearGradient></defs><path d="M2 30C16 30 18 14 34 16s22 12 38 4S96 4 118 6" fill="none" stroke="url(#cu-lin)" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="cu-icono cu-icono--calc">${I.calculadora}</div>
+        <img class="cu-personaje" src="img/login-personaje.webp" alt="" width="1304" height="1616" decoding="async">
+      </div></div>
+    </main>`;
 async function enviarEntrada(boton, texto, errorEl, accion) {
   const antes = boton.textContent; boton.disabled = true; boton.textContent = texto; errorEl.textContent = '';
   let error; try { error = await accion(); } catch (e) { console.error(e); error = 'No se pudo conectar. Revisa tu conexión.'; }
@@ -199,17 +198,20 @@ function botonGoogle() {
   db.googleDisponible().then(si => { if (si && caja.isConnected) caja.hidden = false; });
   $('#con-google').addEventListener('click', e => enviarEntrada(e.currentTarget, 'Abriendo Google…', $('#error-google'), () => db.entrarConGoogle()));
 }
+const ICO_CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+const ICO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const zonaGoogle = `<div class="caja-google" id="caja-google" hidden><button type="button" class="btn-google" id="con-google">${G_GOOGLE}<span>Continuar con Google</span></button><p class="dialogo__error" role="alert" id="error-google"></p><div class="separador"><span>o con tu correo</span></div></div>`;
 function entrar(motivo = '') {
   const real = db.hayConexion();
-  document.body.innerHTML = pantalla(`<h1>Entra a Enlaza Cuentas</h1><p>Con tu cuenta de Enlaza Studio.</p>${real ? zonaGoogle : ''}
-    ${real ? `<form id="form-entrar">${campo('Correo', '<input name="correo" type="email" required autocomplete="email" placeholder="tu@negocio.com">')}${campo('Contraseña', '<input name="clave" type="password" required autocomplete="current-password">')}
+  document.body.innerHTML = pantalla(`<h1>Entra a <em>Enlaza Cuentas</em></h1><p>Con tu cuenta de Enlaza Studio.</p>${real ? zonaGoogle : ''}
+    ${real ? `<form id="form-entrar">${campo('Correo', `<span class="campo__caja">${I.correo}<input name="correo" type="email" required autocomplete="email" placeholder="tu@negocio.com"></span>`)}${campo('Contraseña', `<span class="campo__caja">${ICO_CANDADO}<input name="clave" type="password" required autocomplete="current-password" placeholder="Ingresa tu contraseña"><button type="button" class="campo__ojo" id="ver-clave" aria-label="Mostrar u ocultar la contraseña">${ICO_OJO}</button></span>`)}
       <p class="dialogo__error" role="alert" id="error-entrar">${esc(motivo || db.errorDelEnlace)}</p><button class="btn btn--tinta btn--ancho" id="boton-entrar">Entrar</button>
       <button type="button" class="btn btn--suave btn--ancho" id="por-codigo">Mejor envíame un código al correo</button></form><div class="separador"><span>o</span></div>` : ''}
-    <button class="btn btn--suave btn--ancho" id="demo">Ver la demostración</button>
+    <button class="btn btn--suave btn--ancho" id="demo">${I.play} Ver la demostración</button>
     ${real ? `<p class="entrar__registro">¿Todavía no tienes cuenta de Enlaza? <a href="#" id="ir-registro">Crea tu cuenta ${I.flecha}</a></p>` : ''}`);
   document.title = 'Entrar · Enlaza Cuentas';
   botonGoogle();
+  $('#ver-clave')?.addEventListener('click', () => { const c = $('[name=clave]'); c.type = c.type === 'password' ? 'text' : 'password'; });
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/resumen'; render(); });
   $('#ir-registro')?.addEventListener('click', e => { e.preventDefault(); registro(); });
   $('#por-codigo')?.addEventListener('click', () => { const c = String($('[name=correo]').value).trim(); if (!c) return $('#error-entrar').textContent = 'Escribe tu correo primero.';
