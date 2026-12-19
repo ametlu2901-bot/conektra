@@ -314,9 +314,21 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .campo input:focus, .campo select:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
 .form-ajustes .btn { justify-self: start; }
 .caja--conectar p { color: var(--gris); font-size: .9rem; }
-.opciones-conectar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 14px 0 12px; }
-.opcion-conectar { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 14px; border: 1px solid var(--borde, rgba(127,127,127,.25)); border-radius: 12px; }
-.opcion-conectar p { margin: 0; flex: 1; }
+.opciones-conectar { display: grid; grid-template-columns: repeat(auto-fit, minmax(228px, 1fr)); gap: 12px; margin: 16px 0 12px; align-items: stretch; }
+.opcion-conectar { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 20px 18px 18px; border-radius: var(--r-lg); background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2); transition: box-shadow var(--medio) var(--curva), transform var(--medio) var(--curva); }
+.opcion-conectar:hover { transform: translateY(-2px); box-shadow: 0 0 0 1.5px var(--verde-2), var(--sombra-suave); }
+.opcion-conectar--app { background: linear-gradient(180deg, var(--menta-s) 0%, var(--papel) 58%); box-shadow: 0 0 0 1.5px var(--verde); }
+.opcion-conectar__etiqueta { position: absolute; top: 14px; right: 14px; padding: 3px 10px; border-radius: var(--r-pill); background: var(--esmeralda); color: #fff; font-size: var(--t-xs); font-weight: 600; letter-spacing: .01em; }
+.opcion-conectar__icono { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--activo); color: var(--esmeralda); }
+.opcion-conectar--api .opcion-conectar__icono { background: var(--lavanda-s); color: var(--lavanda-t); }
+.opcion-conectar__icono svg { width: 24px; height: 24px; }
+.caja--conectar .opcion-conectar h5 { margin: 0; font-size: var(--t-md); font-weight: 600; letter-spacing: -.02em; color: var(--tinta); line-height: 1.25; }
+.opcion-conectar h5 small { display: block; margin-top: 2px; font-size: var(--t-sm); font-weight: 500; color: var(--gris); letter-spacing: 0; }
+.opcion-conectar ul { display: grid; gap: 9px; flex: 1; margin: 2px 0 6px; }
+.opcion-conectar li { display: flex; gap: 9px; align-items: flex-start; font-size: .88rem; color: var(--tinta-2); line-height: 1.4; }
+.opcion-conectar li svg { flex: none; width: 17px; height: 17px; margin-top: 1px; padding: 3px; border-radius: 50%; background: rgba(54, 201, 138, .18); color: var(--esmeralda); }
+.opcion-conectar--api li svg { background: var(--lavanda-s); color: var(--lavanda-t); }
+.opcion-conectar .btn { width: 100%; justify-content: center; }
 .caja--conectar .btn--mini + .btn--mini { margin-left: 6px; }
 .pasos-conectar { margin: 14px 0 16px; display: grid; gap: 8px; counter-reset: p; }
 .pasos-conectar li { display: flex; align-items: center; gap: 10px; font-size: .88rem; counter-increment: p; }

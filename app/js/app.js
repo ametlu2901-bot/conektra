@@ -1309,6 +1309,10 @@ function enlazarPlan(vista) {
   });
 }
 
+const ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const ICO_CEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M10 8.5 12 10.5l2.2-2.6"/></svg>';
+const ICO_NUBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18H7Z"/><path d="m10 13.5 2 2 3-3.5"/></svg>';
+
 /** Ajustes → WhatsApp: conectado, listo para conectar, o «muy pronto» (mientras la app de Meta no esté lista). */
 function cajaWhatsApp(N) {
   if (db.enModoReal() && N.whatsapp_conectado) {
@@ -1326,12 +1330,27 @@ function cajaWhatsApp(N) {
   return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp</h4>
     <p>Conecta el número de WhatsApp de tu negocio. Desde aquí saldrán los recordatorios, seguimientos y el resumen diario. Tú eliges cómo:</p>
     <div class="opciones-conectar">
-      <div class="opcion-conectar"><b>Con mi app WhatsApp Business</b>
-        <p>Tu número sigue funcionando en el celular como siempre, y además lo atiendes desde Enlaza. Escaneas un código QR con tu celular.</p>
-        <button class="btn btn--verde" id="conectar-wa"${listo ? '' : ' disabled'}>${I.wa} Conectar con mi app</button></div>
-      <div class="opcion-conectar"><b>Solo con Enlaza (API de WhatsApp)</b>
-        <p>Para un número nuevo o uno que ya no usarás en el celular: todo se atiende desde Enlaza. Si el número está en la app, Meta te guía para pasarlo.</p>
-        <button class="btn btn--suave" id="conectar-wa-api"${listo ? '' : ' disabled'}>${I.wa} Conectar solo con Enlaza</button></div>
+      <div class="opcion-conectar opcion-conectar--app">
+        <span class="opcion-conectar__etiqueta">Recomendada</span>
+        <span class="opcion-conectar__icono">${ICO_CEL}</span>
+        <h5>Con mi app WhatsApp Business</h5>
+        <ul>
+          <li>${ICO_OK}<span>Sigues usando WhatsApp en tu celular</span></li>
+          <li>${ICO_OK}<span>Tu equipo también atiende desde Enlaza</span></li>
+          <li>${ICO_OK}<span>Escaneas un código QR y listo</span></li>
+        </ul>
+        <button class="btn btn--verde" id="conectar-wa"${listo ? '' : ' disabled'}>${I.wa} Conectar con mi app</button>
+      </div>
+      <div class="opcion-conectar opcion-conectar--api">
+        <span class="opcion-conectar__icono">${ICO_NUBE}</span>
+        <h5>Solo con Enlaza <small>API de WhatsApp</small></h5>
+        <ul>
+          <li>${ICO_OK}<span>Ideal para un número nuevo</span></li>
+          <li>${ICO_OK}<span>Todo se atiende desde Enlaza, ya no en el celular</span></li>
+          <li>${ICO_OK}<span>Si el número está en la app, Meta te guía para pasarlo</span></li>
+        </ul>
+        <button class="btn btn--suave" id="conectar-wa-api"${listo ? '' : ' disabled'}>${I.wa} Conectar solo con Enlaza</button>
+      </div>
     </div>
     <p class="nota" id="nota-wa" role="status">${nota}</p></section>`;
 }
