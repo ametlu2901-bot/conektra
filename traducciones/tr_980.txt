@@ -1,0 +1,270 @@
+980|You don't know how many sales you close a month or where they get lost.
+981|What your CRM includes
+982|Stages your way
+983|New, quoted, won… the stages your business really uses.
+984|Automatic intake
+985|Requests from your website and your form arrive on their own, with their details.
+986|Follow-up reminders
+987|It tells you which quotes have gone days without a reply.
+988|Past customers
+989|Messages to bring back people who haven't written to you in months.
+990|History per customer
+991|What they asked for, how much was quoted and how it ended, in one place.
+992|Clear reports
+993|How many customers come in, how many you close and how much you sell.
+994|How we build your CRM
+995|Frequently asked questions about the CRM
+996|Enlaza Channels | WhatsApp, bot, quotes and payments for businesses in Panama
+997|Serve WhatsApp, your website chat and email in one inbox, with a bot, quotes and payments. Made in Panama. Try it free for 1 day.
+998|Official WhatsApp Business
+999|Serve, quote and get paid
+1000|without losing a single chat.
+1001|All your channels in one inbox: WhatsApp, your website chat and your business email. A bot answers for you at any hour, you send quotes with a button and you get paid without checking screenshots.
+1002|See pricing
+1003|You keep using WhatsApp on your phone
+1004|Programmable or AI bot
+1005|1 day free, no card
+1006|Want to keep your accounting too?
+1007|Discover Enlaza Accounts
+1008|or
+1009|see the packages with both systems
+1010|Try it for a day with your real customers.
+1011|No card. You connect your WhatsApp, build your bot and see the result at the end of the day. Or write to us at +507 6552-3134 and we'll show you.
+1012|Enlaza Accounts | AI accounting for businesses in Panama
+1013|Sales, expenses, a bank that matches on its own, ITBMS (VAT), payroll and financial statements. The AI reads your invoices. Made for Panama. Try it free for 7 days.
+1014|AI accounting
+1015|Made for Panama
+1016|Your accounting up to date,
+1017|without fighting with Excel.
+1018|Sales, expenses, bank, ITBMS (VAT) and payroll in one place. The AI reads your invoices and matches your bank; you only review what's unclear, and your accountant signs in with their own access.
+1019|Excel ready for your accountant
+1020|Plans from $19 a month
+1021|Enlaza Accounts · everything it does
+1022|All your accounting, in one place
+1023|Designed for how a business works in Panama, and so any accountant feels at home.
+1024|PDF
+1025|Invoice · Distribuidora La Económica
+1026|XLS
+1027|Statement · Banco General
+1028|In Bank
+1029|IMG
+1030|Yappy receipt · $640.00
+1031|Note without tax ID · $20.00
+1032|Review it yourself
+1033|AI inbox
+1034|You forward your invoices or upload them. The AI reads them and files them where they belong; you only look at what's unclear.
+1035|How am I doing this month?
+1036|You sold
+1037|, 135% more than November. You have free
+1038|and you have 1 overdue invoice.
+1039|What's missing to close?
+1040|How much ITBMS (VAT) do I pay?
+1041|Who owes me?
+1042|AI assistant
+1043|Ask it how you're doing or what's missing, and it records with you. Its AI gets better with your plan.
+1044|transactions matched
+1045|Every statement transaction is matched with your sales, expenses and payments.
+1046|due January 15
+1047|ITBMS (VAT) ready
+1048|The month's ITBMS and the purchases report for the DGI (tax authority).
+1049|Pay period approved
+1050|Pay periods, social security, 13th-month pay and vacation, with the entry done.
+1051|Bank matched
+1052|Invoices reviewed
+1053|Close November
+1054|Guided month-end close
+1055|What's left to review, and the month is protected once closed.
+1056|And also
+1057|Books and financial statements
+1058|Inventory and cost of sales
+1059|Suppliers and customers on credit
+1060|Your accountant and your team, each with their role
+1061|Do you also serve customers on WhatsApp?
+1062|Discover Enlaza Channels
+1063|Get your accounts up to date this week.
+1064|Try Enlaza Accounts for 7 days, no card, or see the demo with a sample bakery. If you want, we help you load your balances.
+1065|WhatsApp guides for businesses
+1066|Practical guides for businesses that serve customers on WhatsApp: payment reminders, quotes, automatic menus, coexistence and API pricing.
+1067|WhatsApp payment reminder message: 12 examples to copy
+1068|How to send a quote on WhatsApp (and have the customer accept it with a button)
+1069|Options menu and automatic replies on WhatsApp Business
+1070|WhatsApp coexistence: use the API without leaving WhatsApp Business on your phone
+1071|How much does the WhatsApp Business API cost in Panama?
+1072|WhatsApp guides for businesses in Panama | Enlaza Studio
+1073|WhatsApp guides for businesses in Panama
+1074|Practical answers to what we're asked most: how to collect, quote and serve on WhatsApp without losing customers or time.
+1075|WhatsApp payment reminder
+1076|12 examples of WhatsApp payment reminder messages to copy: before the due date, on the day of payment and when it's overdue. Short, friendly and not awkward.
+1077|Quote on WhatsApp
+1078|How to send a WhatsApp quote that the customer accepts with a button: what to include, a sample message and how to follow up without chasing anyone.
+1079|Menu and automatic replies
+1080|How to set up an options menu and automatic replies on WhatsApp Business: welcome message, after hours and a bot with buttons. Examples.
+1081|WhatsApp coexistence
+1082|What WhatsApp Business coexistence is: connect your number to the official API and keep using the app on your phone. Requirements, steps and what changes.
+1083|How much the WhatsApp Business API costs in Panama: how Meta charges per message since 2025, what changed in October 2026 and how to estimate your spend.
+1084|Do I lose my chats if I connect my number to the API?
+1085|Not with coexistence: you keep your chats in the app on your phone. The system records conversations from the moment it connects.
+1086|Does it work with regular WhatsApp?
+1087|No. Coexistence is only for numbers that use the WhatsApp Business app. Switching from regular WhatsApp to Business is free and keeps your chats.
+1088|Does it work in Panama?
+1089|It's a feature of Meta's platform and doesn't depend on a local provider. During the connection, Meta's official window tells you whether your number can use it.
+1090|Do I have to pay to use coexistence?
+1091|Connecting it has no cost from Meta. What Meta charges for are certain messages sent through the API, according to its rate by country.
+1092|WhatsApp coexistence: app and API on one number | Enlaza Studio
+1093|Guide · Updated December 5, 2026
+1094|Until recently, connecting a number to the WhatsApp API meant you had to stop using it on your phone. With the coexistence that Meta offers, the same number works in the WhatsApp Business app and in a system connected to the API at the same time.
+1095|In this guide
+1096|What coexistence is
+1097|Requirements
+1098|How to connect, step by step
+1099|What changes and what doesn't
+1100|Who is it for?
+1101|It's an official Meta way to connect to the API a number you already use in the WhatsApp Business app. You keep answering from your phone as always, and the system can send automatic messages, reminders and bot replies from the same number.
+1102|Messages you send from your phone also reach the system, so the whole history stays in one place.
+1103|A number that already uses the WhatsApp Business app (not regular WhatsApp) and that is up to date.
+1104|A Facebook account to sign in to Meta's official window and a business portfolio (it can be created in the same step).
+1105|Your phone at hand: during the connection you scan a QR code from the app.
+1106|Keep opening the app on your phone regularly: Meta asks you to use it periodically to keep coexistence active.
+1107|In the system you tap "Connect my WhatsApp" and Meta's official window opens.
+1108|You sign in with your Facebook and choose or create your business's business portfolio.
+1109|You enter your number and choose to connect the WhatsApp Business app you already use.
+1110|You scan the QR code from the app on your phone and accept the permissions.
+1111|Done: new chats reach the system and you can still answer from your phone if you want.
+1112|Your number, photo and name don't change, and your customers notice nothing. You keep using the app as always.
+1113|Some app features may change or become unavailable while the number is connected to the API, and Meta adjusts them over time. Before connecting, we review with you which ones you use.
+1114|Automatic messages sent through the API follow Meta's rules and rates: to write to a customer first, approved templates are used.
+1115|For businesses that serve customers on WhatsApp from their phone and want to automate without losing that habit: workshops, clinics, movers, stores and technical services. If several people serve customers, you can add the system's shared inbox without taking WhatsApp away from the owner.
+1116|WhatsApp Business API with Enlaza Studio
+1117|The official WhatsApp Business API is what makes it possible to automate messages safely. We help you activate it in your business's name and connect it with your customers, your payments and your reports.
+1118|More guides
+1119|Keep reading
+1120|Guide
+1121|Hi Enlaza Studio, I read the guide "WhatsApp coexistence" and I'd like information.
+1122|Is it professional to send a quote on WhatsApp?
+1123|Yes. It's the channel customers use most in Panama. The important thing is to be clear: number, what it includes, total and validity.
+1124|How do I get the customer to reply?
+1125|Always end with a specific question and follow up after 2 or 3 days. With Accept and I have a question buttons, replying takes one tap.
+1126|Can buttons be sent from regular WhatsApp Business?
+1127|No. Quotes with buttons that the customer taps and that update your system can only be sent with the official WhatsApp Business API.
+1128|How to send a quote on WhatsApp | Enlaza Studio
+1129|Most quotes aren't lost because of price, but for lack of a reply: the customer reads it, leaves it for later and it goes cold. Here's how to send it so it's easy to say yes.
+1130|What a WhatsApp quote should include
+1131|Example message
+1132|PDF or message: which is better
+1133|Quotes with buttons: Accept, Decline, I have a question
+1134|Follow-up without chasing
+1135|The customer's name and a quote number, so you both know which one you're talking about.
+1136|What the service includes, in one or two lines, no fine print.
+1137|The total price, and whether it includes ITBMS (VAT) or not.
+1138|Until when the price is valid.
+1139|The next step: accept, schedule or ask a question.
+1140|Short quote
+1141|Hi, María. Here's quote #120: local move of a 2-bedroom home, with 3 helpers and an 18-foot truck, for $380 (ITBMS included). The price is valid until Friday. Shall we schedule it?
+1142|Follow-up after 2 days
+1143|Hi, María. Were you able to review quote #120 for the move? If you have any questions or want to adjust something, let me know.
+1144|A PDF looks formal, but on a phone you have to open it, zoom in and go back to the chat to reply. For simple services, a clear message with the total works better. If the customer needs the detail for their company, send both.
+1145|With the official WhatsApp Business API, the quote can arrive with buttons. The customer taps "Accept" and you see it right away, without having to ask "so?".
+1146|If they tap "I have a question," the chat is flagged so you reply. If they tap "Decline," you know you can close that case and stop insisting.
+1147|This is how it works in Enlaza Studio: each quote moves to the next stage on its own (quoted, scheduled, won) according to what the customer does.
+1148|A reminder after 2 or 3 days is normal and usually enough.
+1149|If they don't reply within a week, a last message with an open question: "Shall we leave it for later?".
+1150|Write down why quotes get lost (price, date, competition): that tells you what to improve.
+1151|CRM for WhatsApp with Enlaza Studio
+1152|Hi Enlaza Studio, I read the guide "Quote on WhatsApp" and I'd like information.
+1153|How do I set up an options menu on WhatsApp Business?
+1154|The app only has welcome, away and quick replies. For a menu with buttons that answers on its own you need the official WhatsApp Business API and a system that uses it, like Enlaza Studio.
+1155|Can I set automatic replies for after hours?
+1156|Yes. The app has the away message, and with a bot you can also show the menu and collect the customer's details to reply the next day.
+1157|Can the bot hand the chat to a person?
+1158|Yes, and it should. In Enlaza Studio the "Talk to someone" option pauses the bot in that chat and notifies you.
+1159|Can my number be blocked for using a bot?
+1160|Not if you use Meta's official API. Programs that automate WhatsApp Web or the phone do put the number at risk.
+1161|Menu and automatic replies on WhatsApp | Enlaza Studio
+1162|If you're asked the same thing ten times a day (prices, hours, location), an automatic menu answers right away and leaves you free for what truly needs a person.
+1163|What the WhatsApp Business app includes
+1164|Examples of automatic messages
+1165|A real menu: buttons and lists
+1166|How to build a good menu
+1167|And artificial intelligence?
+1168|The free app has three basic tools under Business tools:
+1169|Welcome message: sent the first time someone writes to you, or after 14 days without writing.
+1170|Away message: replies outside the hours you choose.
+1171|Quick replies: shortcuts you send yourself by typing "/" and a word.
+1172|They're good for getting started, but they don't allow a menu where the customer picks an option and gets the right answer.
+1173|Welcome
+1174|Hi! Thanks for writing to Taller Díaz. Tell us what your car needs and we'll reply in a few minutes.
+1175|After hours
+1176|Thanks for writing to us. We're open Monday to Saturday, 8:00 a.m. to 5:00 p.m. Leave us your message and we'll reply first thing.
+1177|Options menu
+1178|Hi! Choose an option: 1) Prices 2) Hours and location 3) Place an order 4) Talk to a person.
+1179|With the official WhatsApp Business API the menu arrives as a list or buttons that the customer taps, without typing numbers. Each option has its answer, and can open another submenu (for example, Prices → Local move / Move to the interior).
+1180|The most important part is the exit: a "Talk to a person" option that pauses the bot and notifies you. Nobody should get trapped in a menu.
+1181|At most 5 to 8 options, with words your customer uses.
+1182|Short answers with the information they ask for: starting price, hours, location with a Google Maps link.
+1183|Always a button to go back to the main menu.
+1184|Always the option to talk to a person.
+1185|Review every month which option is used most and improve it.
+1186|Meta allows business bots for sales, support or payments, and doesn't allow general-purpose AI assistants inside the API. For most businesses, a well-thought-out menu solves almost all questions, and AI can be added later for specific cases.
+1187|Chatbot and automated WhatsApp with Enlaza Studio
+1188|Hi Enlaza Studio, I read the guide "Menu and automatic replies" and I'd like information.
+1189|Is the WhatsApp Business API free?
+1190|Activating it is. Messages have a cost according to Meta's rate: since October 2026 even service ones, after the first 1,000 a month per number.
+1191|How much does a WhatsApp message cost in Panama?
+1192|It depends on the category (marketing, utility, authentication or service). Panama uses the "Rest of Latin America" rate that Meta publishes on its pricing page.
+1193|Who pays for the messages?
+1194|Your business, with its own card on the Meta account. The account and the number always stay in your name.
+1195|Do I get charged for the messages customers send me?
+1196|No. Meta charges for messages the business sends, not those it receives.
+1197|WhatsApp Business API price in Panama 2026 | Enlaza Studio
+1198|The WhatsApp API has no monthly fee from Meta: you pay per message, depending on the type of message and the customer's country. Here's how it works today and what changed in 2026.
+1199|Activating it costs nothing, messages do
+1200|How Meta charges: per message and per category
+1201|What changed on October 1, 2026
+1202|How to estimate your spend
+1203|How to spend less
+1204|Creating the WhatsApp Business Platform account and connecting your number has no cost from Meta. What you pay for are certain messages, with a card in your business's name on the Meta account.
+1205|Separately there's whatever the platform or provider you use for the inbox, the bot and the automations charges.
+1206|Since July 1, 2025 Meta charges for each template delivered. The price depends on the category:
+1207|Marketing: promotions, offers, news. The most expensive.
+1208|Utility: notices about something the customer already requested or bought, like a payment reminder, a confirmation or a notice that their car is ready.
+1209|Authentication: codes to verify an account.
+1210|Service: normal replies when the customer wrote to you in the last 24 hours.
+1211|Panama (+507) is in Meta's "Rest of Latin America" pricing region.
+1212|Service messages stopped being free without limit: each business number has 1,000 free a month and, beyond that, Meta charges per message.
+1213|Utility templates that you answer within the 24-hour window are now charged too (since July 2025 they had been free).
+1214|If the account doesn't have a payment method, Meta stops delivering those messages.
+1215|Meta publishes the current rates by country on its
+1216|pricing page for developers
+1217|and updates them from time to time. Check them before calculating.
+1218|Count how many reminders and notices (utility) you'd send a month.
+1219|Count how many promotions (marketing) and to how many customers.
+1220|Estimate the replies to customers (service): the first 1,000 a month per number are not charged.
+1221|Multiply each group by its "Rest of Latin America" rate.
+1222|For a small business that sends payment reminders and follow-ups, Meta's cost is usually low, because they're utility messages and most conversations are started by the customer. In the free assessment we do the math with your numbers.
+1223|Reply quickly: within 24 hours you can write freely without a template.
+1224|Use utility templates for real notices and save marketing for when it's worthwhile.
+1225|Don't send mass messages to contacts who didn't give you permission: besides costing money, Meta lowers your number's quality rating.
+1226|Hi Enlaza Studio, I read the guide "WhatsApp API pricing" and I'd like information.
+1227|How many payment reminders should I send?
+1228|Three usually suffice: one before the date, another on the due date and another a few days later. More than that starts to annoy.
+1229|Is it legal to collect payment on WhatsApp?
+1230|Yes, as long as the customer gave you their number and the message is respectful. Avoid exposing the debt to other people or writing at inappropriate hours.
+1231|Can I send automatic reminders without my number being blocked?
+1232|Yes, if you use the official WhatsApp Business API with templates approved by Meta. Unofficial bots do put your number at risk.
+1233|Does it cost anything to send reminders through the API?
+1234|Meta charges for each template delivered according to its category and the customer's country. Payment reminders are in the "utility" category, one of the cheapest.
+1235|WhatsApp payment reminder: 12 examples | Enlaza Studio
+1236|Asking for payment is awkward, but a timely reminder is part of good service. Here are short, friendly messages for each moment: before the date, the same day and when it's overdue.
+1237|Before it's due (1 to 3 days before)
+1238|On the due date
+1239|When it's overdue
+1240|When they pay: say thanks
+1241|Tips to make the reminder work
+1242|Can it be sent automatically?
+1243|It's the most important one: most late payments are forgetfulness, not bad faith. A friendly notice before the date avoids having to chase later.
+1244|Short
+1245|Hi, María. A reminder that your $320 payment for the move is due on Friday the 12th. You can pay by Yappy or transfer. Thank you!
+1246|With detail
+1247|Hi, Carlos. This is Acarreos del Este. The payment for invoice #0408 for $500 is due tomorrow. If you've already paid, please ignore this message and thank you.
+1248|With the payment methods
+1249|Good morning, Ana. Your December installment ($150) is due on the 15th. You can pay by Yappy to the "Mi Negocio" directory or by transfer to the account we sent you. Any questions, I'm here.

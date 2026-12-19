@@ -1,0 +1,230 @@
+0|Enlaza Studio
+1|EnlazaStudio
+2|Enlaza
+3|Your business, better connected.
+4|Two systems, one account: Enlaza Channels organizes your chats, replies, quotes and payments; Enlaza Accounts handles your bookkeeping with AI. We also build websites and integrations in Panama.
+5|Panama
+6|enlazastudio.com
+7|Enlaza Studio | Sales automation and accounting for businesses in Panama
+8|Main
+9|Enlaza Channels
+10|WhatsApp, bot, quotes and payments
+11|Enlaza Accounts
+12|New
+13|Your accounting with AI, balanced and up to date
+14|Chat inbox
+15|All your channels in one place
+16|AI bot
+17|Answers around the clock with what you teach it
+18|Automations
+19|Reminders and follow-ups that go out on their own
+20|Quotes and payments
+21|Quote with one button and get paid by Yappy
+22|Reports
+23|How many people write to you and how fast you reply
+24|WhatsApp
+25|Official connection, with your same number
+26|Website chat
+27|A chat bubble on your site
+28|Business email
+29|Guided
+30|Your customers' emails as chats
+31|Instagram
+32|Soon
+33|Direct messages in the same inbox
+34|Messenger
+35|Messages from your Facebook page
+36|Telegram
+37|Your Telegram bot, connected
+38|Restaurants and food
+39|Menu, orders and delivery by chat
+40|Stores and orders
+41|Catalog, prices and layaway
+42|Clinics and medical offices
+43|Appointments, questions and reminders
+44|Salons and barbershops
+45|Prices, hours and deposits
+46|Auto repair shops
+47|Quotes and follow-up
+48|Real estate
+49|A quick reply to every prospect
+50|Moving and transport
+51|Fast quotes and payments
+52|Contractors and technical services
+53|Visits, quotes and payments
+54|Your business isn't listed here?
+55|Hi Enlaza Studio, I'd like to know more about the system for my business.
+56|Write to us
+57|and we'll tell you how it can help.
+58|Guides
+59|WhatsApp Business API, Meta pricing and more
+60|WhatsApp API pricing
+61|What Meta charges in Panama
+62|Coexistence
+63|Use the API and your phone at the same time
+64|How we work
+65|The Guided plan, step by step
+66|Contact
+67|Write to us or book a call
+68|Services
+69|Chats, AI bot and automations
+70|AI accounting: $15, $29 or $59 a month
+71|Both systems
+72|One package with both, you pay less
+73|Talk to us
+74|Sign in to Enlaza Channels
+75|Sign in to Enlaza Accounts
+76|Switch between light and dark mode
+77|Light / dark mode
+78|Sign in
+79|Chats, bot, quotes and payments
+80|Your accounting
+81|Try it free
+82|Open the menu
+83|Two systems, one account
+84|Your sales and
+85|your accounts,
+86|without losing the thread.
+87|handles, quotes and collects payment over WhatsApp.
+88|keeps your books with AI and matches your bank. Use one or both, with a single account.
+89|Try Enlaza Accounts
+90|Try Enlaza Channels
+91|or see both systems
+92|Official WhatsApp
+93|Invoices with AI
+94|7 days free, no card
+95|Live demo
+96|Sample data
+97|Enlaza conversation inbox with the bot and the customer profile
+98|Demo of the Enlaza panel with sample data
+99|Opens full size, with sample data
+100|Explore the demo with sample data; you can try it without affecting a real account.
+101|Enlaza Accounts summary: pending tasks, free cash and how the month is going for a sample bakery
+102|Try the demo
+103|The AI reads what arrives in your invoices email and files it in the right section; you only look at what's unclear.
+104|Works with
+105|Works with what your business already uses, including Yappy
+106|Yappy
+107|ACH transfer
+108|Cash
+109|Your website
+110|Enlaza Studio · two systems, one account
+111|Serve your customers and keep your books, all in one place.
+112|Enlaza Channels automates your conversations, quotes and payments. Enlaza Accounts handles your accounting. You sign in to both with the same account and use one or both, depending on what your business needs.
+113|Serve, quote and get paid in an orderly way.
+114|WhatsApp, Messenger, web chat and email in a single inbox
+115|A programmable or AI bot that answers for you
+116|Quotes, payments and follow-up for every customer
+117|Discover Enlaza Channels
+118|See plans
+119|Accounting
+120|Your accounting, balanced and up to date.
+121|The AI reads the invoices and statements you receive and files them in the right section
+122|Your bank matches your sales, expenses, collections and payments on its own
+123|ITBMS (VAT), payroll, inventory and books ready for your accountant
+124|See the demo
+125|Discover Enlaza Accounts
+126|Digital presence
+127|Websites for your business
+128|Present your services clearly and make it easy for visitors to contact you from any device.
+129|See websites
+130|Connected processes
+131|Integrations and custom software
+132|We connect your tools and automate repetitive tasks according to how your company works.
+133|Explore integrations
+134|We also develop custom software
+135|For people who handle everything themselves and for teams that need to coordinate.
+136|We stay with you from setup to day-to-day use.
+137|How we work
+138|From the first inquiry to payment, in one place
+139|Chats get lost, quotes go unanswered and payments run late. Enlaza keeps all three in order.
+140|What Enlaza does
+141|Serve: all your chats in one inbox
+142|Each customer with their own profile. The bot answers the usual questions, even at night, and hands the chat to you when needed.
+143|Quote: with an accept button
+144|The quote reaches their WhatsApp ready to approve. You see who hasn't replied and write to them in time.
+145|Get paid: without checking screenshots
+146|Your payment methods in one tap and friendly reminders. You know who paid and who is about to be due.
+147|The bot replied in 1 min
+148|María's profile: 3 orders
+149|Chats
+150|Channels
+151|Web chat
+152|3 unread
+153|MR
+154|María Rodríguez
+155|Do you take orders for Saturday?
+156|LP
+157|Luis Pérez
+158|I saw your post, do you have the chocolate one?
+159|AG
+160|Ana González
+161|Bot: We're open until 7:00 p.m.
+162|CS
+163|Carlos Sáenz
+164|Thanks! I already paid
+165|yesterday
+166|CL
+167|Clínica Sonrisa
+168|Bot: I'll connect you with someone on the team
+169|Sent by WhatsApp · 10:12
+170|It tells you when they accept
+171|Quote #128
+172|Waiting
+173|Cake for 30 people
+174|Home delivery
+175|Total
+176|Accept
+177|I have questions
+178|Reminder sent to María
+179|Luis paid $230 by Yappy
+180|Payments
+181|Today
+182|$230 · Yappy
+183|Paid
+184|$85 · transfer
+185|Review
+186|Due today
+187|All your channels, one inbox
+188|We start with WhatsApp, the channel customers use most in Panama. The other channels arrive in the same inbox, with the same bot.
+189|WhatsApp Business
+190|Available
+191|Your website chat
+192|Guided plan
+193|Coming soon
+194|Example of the Enlaza Channels inbox
+195|Inbox
+196|4 unread
+197|Bot replied
+198|VW
+199|Visitor on your website
+200|Do you deliver to Costa del Este?
+201|HP
+202|Hotel Las Palmas
+203|Quote for bread for breakfasts
+204|I already paid by Yappy
+205|Payment to confirm
+206|The same bot answers on every channel
+207|Your own number
+208|Official Meta connection. You keep using WhatsApp Business on your phone.
+209|The whole team
+210|Several people handle the same number, each chat with its own profile.
+211|Web chat in a minute
+212|You paste a single line on your site and the messages arrive here.
+213|Enlaza Channels · two bots
+214|Two different bots. Use the one that fits your business
+215|One follows the menu you build; the other understands what the customer writes and holds a conversation. You can start with the programmable one and add the AI one when you need it.
+216|Programmable bot
+217|All plans
+218|You decide every reply
+219|You build a menu with options and write what each one answers. The customer taps a button and gets exactly what you wrote.
+220|Button menu: prices, hours, orders…
+221|Options inside options, to organize what you offer
+222|Send your payment methods in one tap
+223|"Talk to someone" hands the chat to you
+224|Works best if
+225|you're asked the same thing all the time and want it answered the same way each time.
+226|Example conversation with a bakery's bot
+227|LE
+228|Panadería La Espiga
+229|Business account

@@ -1,0 +1,280 @@
+1250|For regular customers
+1251|Hi, Luis! As always, thanks for trusting us. Just so you have it in mind: the maintenance payment ($90) is due on Thursday.
+1252|Direct and with no reproach. Include the amount and how to pay, so the customer can sort it out in a minute.
+1253|Hi, María. Your $320 payment is due today. Here's the link to pay: [link]. Thank you!
+1254|With a button
+1255|Hi, Carlos. Invoice #0408 for $500 is due today. Tap "Payment methods" to see how to pay or "I already paid" if you've done it.
+1256|For monthly services
+1257|Good afternoon, Ana. Today is the payment date for your December plan ($150). If you need another date, let me know and we'll arrange it.
+1258|Firm but respectful. Offer a way out: sometimes the customer needs a few days or to pay in parts, and it's better to know.
+1259|After 3 days
+1260|Hi, Luis. I'm writing because the $90 payment was due on Thursday and I don't see it recorded. If you already paid, could you send me the receipt? If you need a few days, tell me.
+1261|After a week
+1262|Hi, Carlos. Invoice #0408 for $500 is a week overdue. Can we arrange the payment this week? I can offer you to pay it in two parts.
+1263|Final notice
+1264|Hi, María. The $320 balance has been pending since the 12th. We need to settle it before Friday to continue with upcoming services. I'll be waiting.
+1265|Confirmation
+1266|Received, María! Your $320 payment has been recorded. Thank you for being on time.
+1267|With a receipt
+1268|Thank you, Carlos. We confirm payment of invoice #0408. We'll send you the receipt here.
+1269|Use the customer's name and the exact amount: a generic message gets ignored.
+1270|Always include how to pay (Yappy, transfer or link). Every extra step delays the payment.
+1271|Write during working hours, never at night.
+1272|Don't send the same message every day: before, on the day and after 3 days is enough.
+1273|If they've already paid, thank them right away and take them off the pending list.
+1274|Yes, with the official WhatsApp Business API. To write to a customer who hasn't written to you in the last 24 hours, Meta requires an approved "utility" template, and each one is charged according to Meta's rate for your country.
+1275|What you shouldn't do is use programs that automate WhatsApp Web or the phone: they aren't official and Meta can block the number.
+1276|In Enlaza Studio the reminder goes out by itself before and after the due date, with "Payment methods," "I already paid" and "I have a question" buttons, and you see in a list who owes you and how much.
+1277|Payments on WhatsApp with Enlaza Studio
+1278|Hi Enlaza Studio, I read the guide "WhatsApp payment reminder" and I'd like information.
+1279|We integrate Yappy's Payment Button and card payments into your website or system in Panama: the customer pays from their phone and your system finds out on its own.
+1280|What do I need to accept Yappy on my site?
+1281|A Yappy Business account in your business's name. With its credentials we activate the Payment Button and connect it to your site or system.
+1282|Does it work with a site I already have?
+1283|Almost always. If your site or system lets you add code or receive notifications, we connect it; if not, we suggest alternatives.
+1284|How much does Yappy charge per payment?
+1285|Yappy sets it according to your business account. We help you review it before starting.
+1286|Can I also accept cards?
+1287|Yes, with a payment gateway. We choose it with you depending on your bank and the type of business.
+1288|Yappy integration on your website | Enlaza Studio
+1289|Online payments · Yappy
+1290|We connect Yappy's Payment Button (and, if you need it, card payments) to your website, your store or your system. The customer pays from their phone and the order is marked as paid, without anyone checking transfers by hand.
+1291|Hi Enlaza Studio, I'd like information about Yappy integration and online payments.
+1292|Do you still collect with screenshots?
+1293|They send you a photo of the transfer and you have to check them one by one.
+1294|You don't know for sure which orders are paid and which aren't.
+1295|Generic plugins don't fit your system or the way you sell.
+1296|What the payments integration includes
+1297|Yappy Payment Button
+1298|The customer enters their Yappy number and approves the charge on their phone.
+1299|Card payments
+1300|With your payment gateway, depending on what your bank or provider offers.
+1301|Automatic payment notice
+1302|Your system finds out on its own when the payment is approved, with Yappy's signed notice.
+1303|Paid orders only
+1304|You can make an order move forward only once it's paid.
+1305|Testing before charging
+1306|We test it end to end in Yappy's test environment before going to production.
+1307|Orderly refunds
+1308|Anything that has to be refunded is recorded; if your account allows it, it's refunded from the system.
+1309|How we integrate Yappy into your business
+1310|Frequently asked questions about Yappy integration
+1311|System integrations
+1312|We connect WhatsApp with your website, Google Sheets, Gmail and Calendar so you don't copy data by hand. DGI e-invoicing and payments depending on the project.
+1313|Do I have to change the tools I use?
+1314|Almost never. First we connect what you already have. If something can't go any further, we tell you.
+1315|Can you connect the DGI electronic invoicing?
+1316|It's evaluated depending on the project. Before promising it, we check what your provider allows and test it with you.
+1317|Is my data safe?
+1318|Your data stays in your own accounts, with minimum permissions and everything documented.
+1319|What happens if a tool changes?
+1320|We stay with you with support: if something changes, we adjust it.
+1321|Integrations: WhatsApp, Google Sheets and more | Enlaza Studio
+1322|Integrations · Connections
+1323|We join the tools you already use so information passes from one to the other on its own: your website, your WhatsApp, your spreadsheets, your email and your calendar.
+1324|Hi Enlaza Studio, I'd like information about integrations.
+1325|Do you copy the same data in several places?
+1326|You move data from the chat to a sheet and from the sheet to email.
+1327|Each tool has part of the information and none has the whole.
+1328|A mistake when copying costs you a sale or a payment.
+1329|What we can connect
+1330|Messages and notices connected with your customers and your payments.
+1331|Website and forms
+1332|Every request arrives on its own where you need it.
+1333|Your data organized in sheets you already know how to use.
+1334|Gmail and Calendar
+1335|Emails and appointments created without typing them twice.
+1336|DGI e-invoicing
+1337|Evaluated depending on your project and your invoicing provider.
+1338|Payments (Yappy, PagueloFácil and others)
+1339|Evaluated according to what each platform allows.
+1340|How we connect your tools
+1341|Frequently asked questions about integrations
+1342|Payments and payment link on WhatsApp
+1343|Get paid on WhatsApp in Panama: send your payment methods with a button, share a payment link or Yappy and keep a list of who paid and who didn't.
+1344|What is a payment link?
+1345|A link you send the customer so they can pay by card or Yappy from their phone, without going to a store.
+1346|Do you charge for each payment?
+1347|No. The money goes straight to your account; the fee is your bank's or your payment platform's.
+1348|Can I accept Yappy?
+1349|Yes. You can send your Yappy in the message or, if you have Yappy Business, we integrate its Payment Button.
+1350|Does it work for installments or deposits?
+1351|Yes. Each deposit is recorded and the system remembers what's left.
+1352|Payment link in Panama: get paid on WhatsApp | Enlaza Studio
+1353|Payments · Payment link
+1354|The customer asks how to pay and instantly receives your accounts, your Yappy or your payment link. Each payment goes on a list with its status, and the system reminds those who haven't paid yet.
+1355|Hi Enlaza Studio, I'd like information about payment links and collections.
+1356|Does collecting take more of your time than selling?
+1357|You copy and paste your account numbers into every chat.
+1358|You check transfer screenshots one by one.
+1359|You don't know for sure who has paid and who hasn't.
+1360|What's included for getting paid
+1361|Payment methods with a button
+1362|Yappy, transfer, payment link or cash, however you collect.
+1363|Payments with status
+1364|Pending, overdue or paid, in a single list.
+1365|Friendly reminders
+1366|Before and after the due date, without chasing anyone.
+1367|Receipts in order
+1368|The payment stays next to the customer and their quote.
+1369|Online payment
+1370|Yappy Payment Button or card on your website, depending on your project.
+1371|Payment summary
+1372|How we activate your payments
+1373|Frequently asked questions about getting paid on WhatsApp
+1374|Website design
+1375|Website design in Panama: fast on mobile, ready for Google and Maps, with a WhatsApp button, quotes and Yappy payments. Free assessment.
+1376|How much does a website cost in Panama?
+1377|It depends on how many sections and features it has. After the free assessment we send you a proposal with a fixed price before we start.
+1378|How long does it take?
+1379|We give you the exact time in the proposal. We work in stages and you can see progress on your phone.
+1380|Does it include my own domain?
+1381|Yes, we help you buy and connect your domain (for example, yourbusiness.com) in your name.
+1382|Do you guarantee first place on Google?
+1383|Nobody can honestly guarantee that. We leave your site technically ready and with copy built around what your customers search for in Panama.
+1384|Is a web page the same as a website?
+1385|Yes: they're three names for the same thing. It can be a single page (landing page) or a site with several sections, a blog or an online store.
+1386|Websites in Panama: web design for businesses | Enlaza Studio
+1387|Websites · Panama
+1388|Web design and development in Panama for businesses: we build your business's website so it shows up on Google, loads fast on phones and takes each person straight to your WhatsApp, a quote form or online payment.
+1389|Hi Enlaza Studio, I'd like information about websites.
+1390|Fast and safe moving in Panama
+1391|Your business
+1392|New request received
+1393|WhatsApp · Today
+1394|Does your business not show up on Google?
+1395|You don't have a website, or the one you have doesn't bring you customers.
+1396|When people search for what you do in Panama, your competitors come up.
+1397|They write to you on WhatsApp without details and you waste time asking the same things.
+1398|What your website includes
+1399|Custom design
+1400|Made for your brand and your services, not a generic template.
+1401|Designed for mobile
+1402|Most of your customers will see you from their phone.
+1403|Ready for Google
+1404|Titles, descriptions, sitemap and Search Console configured.
+1405|Google Maps and business profile
+1406|We help your business appear on the map of your area.
+1407|WhatsApp button
+1408|Every visitor can write to you with one tap, with a message already prepared.
+1409|Quote form
+1410|Requests arrive organized in a Google sheet, not scattered.
+1411|How we build your website
+1412|Frequently asked questions about websites
+1413|Can I upload my whole catalog?
+1414|Yes, up to 300 products with their prices. You paste them as a list, without filling them in one by one.
+1415|Does it work if I sell on Instagram?
+1416|Yes. Put your Enlaza chat link in your bio and the messages arrive in the inbox. The direct Instagram connection is coming soon.
+1417|Is it an online store?
+1418|No. It's for selling by chat: answering, taking the order and getting paid.
+1419|From $26.75 a month with ITBMS (VAT). You can try it free for a day, no card.
+1420|Orders on WhatsApp for stores and entrepreneurs in Panama | Enlaza Studio
+1421|For stores and entrepreneurs in Panama: the bot answers prices and availability on WhatsApp and your site, you take orders in an orderly way and get paid by Yappy.
+1422|For stores and entrepreneurs
+1423|Sell on WhatsApp without answering the same thing all day
+1424|Price, sizes, availability and shipping: the bot answers the usual questions with your catalog. You close the sale and get paid by Yappy.
+1425|Hi Enlaza Studio, I saw the Stores and orders page and I'd like to know more.
+1426|WhatsApp · web chat · email
+1427|how much is the black purse?
+1428|Hi! The black purse costs $35.00. We ship all over Panama for $4.00.
+1429|i want it
+1430|Excellent! I'll send you the details to pay by Yappy.
+1431|Do you spend the day answering "price"?
+1432|"Price"
+1433|Half of the messages are the same question.
+1434|Scattered chats
+1435|Orders end up between chats, notes and screenshots.
+1436|Payments to confirm
+1437|You don't know who paid and who just reserved.
+1438|What's included for your store
+1439|Your catalog
+1440|You paste your list of products and prices, up to 300.
+1441|Shipping
+1442|Zones, cost and delivery time.
+1443|Chat on your site and Instagram
+1444|The chat link for your bio and your site.
+1445|What they talked about and what they paid, in their history.
+1446|Payments by Yappy
+1447|With one tap, and you know who paid.
+1448|You have at hand who you sold to.
+1449|Do prices include ITBMS (VAT)?
+1450|Yes. The price you see already includes the 7% ITBMS.
+1451|Is there a contract?
+1452|No. You pay month to month and cancel whenever you want.
+1453|How does the trial work?
+1454|You get one free day. The 24 hours start counting when you connect your first channel, and we email you before it ends.
+1455|Does WhatsApp charge extra?
+1456|Replying to a customer who wrote to you is free for 24 hours. Some messages you start carry Meta's rate, which Meta charges directly to your business.
+1457|What happens if the AI replies run out?
+1458|We notify you at 80% and when you hit the cap. The bot keeps going with its button menu until the following month.
+1459|How do I pay?
+1460|By Yappy or transfer. Write to us and we'll send you the details.
+1461|Enlaza plans in dollars with ITBMS (VAT) included: Starter $26.75, Business $52.43 and Guided $95.23 a month. No contracts. 1-day free trial, no card.
+1462|Enlaza pricing: plans from $26.75 a month with ITBMS (VAT) | Enlaza Studio
+1463|Clear pricing, with ITBMS (VAT) included
+1464|No contracts or setup fees. Try it free for a day, no card, and choose your plan when you're ready.
+1465|Questions about the plans
+1466|Or write to us at +507 6552-3134 and we'll gladly explain.
+1467|Hi Enlaza Studio, I have a question about the plans.
+1468|What is Enlaza Studio: an app or an agency?
+1469|Both, with one goal. We have our own system to serve, quote and get paid on WhatsApp, which you pay for monthly. And as a studio we build websites, integrations and custom systems when a business needs more.
+1470|Can I already connect my WhatsApp?
+1471|The WhatsApp connection is under review by Meta. In the meantime you can try the demo with sample data and write to us: we'll let you know as soon as it's enabled.
+1472|Yes. With Meta's coexistence your chats arrive in the panel and stay in the WhatsApp Business app on your phone, with your contacts. You need to keep the app up to date and open it at least every 14 days, and some app features change. If your number is in another company's or agency's account, you first have to ask them for access.
+1473|Do I need WhatsApp Business?
+1474|Yes. If you still use regular WhatsApp, switching to WhatsApp Business is free and we help you.
+1475|The system has a fixed monthly plan from $26.75 with ITBMS (VAT) included, with no setup fee. Separately, WhatsApp charges for some messages according to Meta's rate; you pay that directly to Meta. Websites, integrations and custom systems are quoted per project, with a fixed price before we start.
+1476|No. It's used from the browser like any website. If you prefer, we leave it ready for you and explain it to your team.
+1477|What happens to my data?
+1478|Each business sees only its own. You can ask us for a copy of your data or for us to delete it; the details are in the privacy policy.
+1479|Can I try it first?
+1480|Yes. "See the system in action" opens the demo with sample data, without creating an account.
+1481|Frequently asked questions | Enlaza Studio
+1482|Frequently asked questions about websites, CRM, collections and WhatsApp automation for businesses in Panama.
+1483|What we're asked most.
+1484|If your question isn't here, write to us on WhatsApp or at hola@enlazastudio.com.
+1485|Privacy policy | Enlaza Studio
+1486|How Enlaza Studio uses the data from its website, its business portal and the conversations on WhatsApp, Messenger, Instagram, Telegram and website chat that are connected to it.
+1487|Legal
+1488|Last updated: December 12, 2026
+1489|What data we collect
+1490|On the website: only what you send us through the contact form (your name, your business name, your WhatsApp, your email if you choose to give it, what you need, your approximate budget and your message). If you write to us on WhatsApp, also your number and what you tell us.
+1491|The business portal
+1492|If your business uses the Enlaza Studio portal (enlazastudio.com/app), we store your account email and the data you load: your business, your customers, quotes, payments, payment methods and your bot's configuration. If you connect your business's channels (WhatsApp, Messenger, Instagram, Telegram or your website chat), the messages you exchange with your customers through those channels are also stored, to show them to you in the portal, answer them and send the automatic reminders and replies that you turn on.
+1493|Messenger, Instagram, Telegram and website chat
+1494|When a person writes to a business that has connected these channels, we store what's needed to show the conversation in that business's portal: the name the person has on that channel, the identifier the channel assigns them for that business, the text of their messages, the buttons they tap and the date. We don't store profile photos or other account data. In the website chat, the person's browser stores a random identifier so they can see their own conversation; we don't use cookies or follow them across other sites.
+1495|What we use it for
+1496|Only to reply to you, prepare proposals and provide the portal service to your business. We don't sell the data, we don't use it for advertising and we don't share it with third parties, except with the providers that make the service work (below).
+1497|Where it's stored
+1498|Messages from the form are stored in a private Google spreadsheet. Portal data is stored in Supabase (servers in the United States), with encrypted connections and rules that make each business see only its own. The access keys for WhatsApp, Messenger, Instagram and Telegram are used only by our server; they never reach the browser.
+1499|Meta (WhatsApp, Messenger and Instagram) and Telegram
+1500|WhatsApp, Messenger and Instagram messages pass through Meta, and Telegram ones through Telegram, which process them under their own terms and privacy policies. We only access the accounts that each business connects by its own decision (its WhatsApp Business number, its Facebook page, its professional Instagram account or its Telegram bot), only to receive and answer messages, and the business can disconnect them whenever it wants from the portal or from its Facebook account settings.
+1501|Third-party services
+1502|The site is hosted on GitHub Pages and uses Google Fonts; the portal uses Supabase and, depending on the channels each business connects, the Meta (WhatsApp, Messenger, Instagram) and Telegram platforms. These services may record technical data, such as the IP address, under their own policies. We don't use advertising cookies or tracking tools.
+1503|How to delete your data
+1504|You can ask us at any time what data we have about you, to correct it or to delete it. Write to us on WhatsApp at +507 6552-3134 from your number or with your account email. If your business uses the portal, we delete your account, your business, your customers, your messages and your channel connections within 30 days at most, and we confirm when it's done. If you wrote to a business that uses the portal (by WhatsApp, Messenger, Instagram, Telegram or its website chat), you can ask that business or us to delete your messages; you can also write to us at hola@enlazastudio.com.
+1505|Write to us on WhatsApp or at
+1506|WhatsApp +507 6552-3134
+1507|Does it write to my customers at any hour?
+1508|No. Only from 8:00 a.m. to 7:00 p.m., in your business's local time.
+1509|Can I turn any of them off?
+1510|Yes. Each automation is turned on or off separately.
+1511|Does it cost anything to send the reminders?
+1512|Messages that you start on WhatsApp carry Meta's rate, which is paid directly to Meta. The daily summary by email costs nothing.
+1513|Do the messages repeat?
+1514|No. Each reminder goes out only once per payment or quote.
+1515|WhatsApp automations: payment reminders and follow-ups | Enlaza Studio
+1516|Payment reminders, overdue payment notices, quote follow-up and a daily summary for you. They go out on their own and at a decent hour. For businesses in Panama.
+1517|Product · Automations
+1518|Enlaza reminds your customers of their payments, follows up on quotes that haven't been answered and sends you a summary every morning. You just turn it on.
+1519|Hi Enlaza Studio, I saw the Automations page and I'd like to know more.
+1520|Hi, Carlos. A reminder that your $85.00 payment is due tomorrow. You can pay by Yappy or transfer.
+1521|Thanks, I'll do it right now
+1522|Automatic reminder · 1 day before
+1523|Do you forget to follow up?
+1524|Late payments
+1525|Chasing payments one by one is awkward and takes time.
+1526|Quotes up in the air
+1527|You send the quote and the customer doesn't answer. Nobody writes to them again.
+1528|You don't know how you're doing
+1529|At the end of the day it isn't clear what came in, what was collected and what's missing.

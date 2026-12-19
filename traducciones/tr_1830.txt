@@ -1,0 +1,305 @@
+1830|For contractors, air-conditioning technicians, plumbers and electricians in Panama: quotes on WhatsApp with a button, follow-up and payments by Yappy.
+1831|For contractors and technical services
+1832|Quote jobs on WhatsApp and get paid on time
+1833|For air-conditioning technicians, plumbers, electricians and contractors: the bot answers the usual questions, you quote with a button and the reminders collect for you.
+1834|Hi Enlaza Studio, I saw the Contractors and technical services page and I'd like to know more.
+1835|Hi, how much do you charge for servicing a split unit?
+1836|Hi! Servicing a 12,000 BTU split costs $35. What area are you in?
+1837|In Betania
+1838|Perfect, I'll pass you to the technician to give you a date.
+1839|Are you on a job site and can't reply?
+1840|Busy hands
+1841|You're working and new customers are waiting.
+1842|You build the price in the chat every time.
+1843|Collecting is awkward
+1844|Reminding the customer to pay gets put off for later.
+1845|What's included for your work
+1846|Bot
+1847|Answers base prices, areas and services.
+1848|The customer approves it from the chat.
+1849|They go out on their own, at a decent hour.
+1850|To whoever didn't answer the quote.
+1851|Yappy, transfer or cash.
+1852|Everything works from your phone.
+1853|Can I upload many properties?
+1854|Yes, up to 300 with their price and details, pasted as a list.
+1855|Does each agent have their own login?
+1856|Yes. Each one signs in with their email and serves from the panel.
+1857|Does it work for rentals and sales?
+1858|Yes, for both.
+1859|System for real estate agencies and agents in Panama | Enlaza Studio
+1860|For real estate agencies and agents in Panama: reply instantly to every prospect on WhatsApp, web chat and email, distribute chats among your team and measure your response time.
+1861|For real estate agencies
+1862|Reply to every prospect before the competition
+1863|Whoever replies first wins the showing. The bot answers price, location and requirements for each property, and your team continues the conversation from the same inbox.
+1864|Hi Enlaza Studio, I saw the Real estate page and I'd like to know more.
+1865|Hi, I'm interested in the apartment in Costa del Este. Is it still available?
+1866|Hi! Yes, it's still available: 2 bedrooms, $1,200 a month. Would you like to schedule a visit?
+1867|Yes, Saturday
+1868|I'll pass you to an agent to arrange the time.
+1869|Do prospects go cold waiting for a reply?
+1870|Slow replies
+1871|Prospects write to several agencies at once.
+1872|Scattered chats
+1873|Each agent serves from their own phone and there's no control.
+1874|Still available? Price? Pets allowed?
+1875|What's included for your agency
+1876|Properties and prices
+1877|You load your properties and the bot answers about them.
+1878|Team inbox
+1879|All agents on the same number.
+1880|Email and web chat
+1881|Prospects from the portal and from your site, in the same place.
+1882|You know how long your team takes to reply.
+1883|Each prospect with their conversation.
+1884|Reminders to whoever didn't reply.
+1885|Can the bot give the final price?
+1886|It can give base prices if you teach them to it. You send the final price in the quote.
+1887|Does it work for small hauling jobs?
+1888|Yes. It works for moves, hauling and freight.
+1889|Can I charge a deposit?
+1890|Yes. You create the payment with whatever amount you want.
+1891|System for moving and hauling companies in Panama | Enlaza Studio
+1892|For moving, hauling and transport in Panama: the bot asks for the service details, you send the quote with a button and you get paid by Yappy or transfer.
+1893|For moving and transport
+1894|Quote moves and hauling without going back and forth in chat
+1895|The bot asks what you need to know to quote, you send the price with an accept button and you collect the deposit by Yappy.
+1896|Hi Enlaza Studio, I saw the Moving and transport page and I'd like to know more.
+1897|Hi, I need a move from Condado del Rey to Brisas del Golf
+1898|Hi! Gladly. Is it an apartment or a house, and for what date?
+1899|2-bedroom apartment, on the 20th
+1900|Thank you. We'll prepare the quote and send it to you here.
+1901|Does each quote take you twenty messages?
+1902|Back and forth
+1903|Origin, destination, date, size… question by question.
+1904|Lost quotes
+1905|You send the price and don't know whether they accepted.
+1906|Deposits to confirm
+1907|Checking transfer screenshots.
+1908|What's included for your company
+1909|Bot questions
+1910|It asks for the basic details to quote.
+1911|The customer accepts it from the chat.
+1912|Deposits
+1913|You collect the deposit by Yappy or transfer.
+1914|We write to whoever didn't answer.
+1915|Areas and prices
+1916|The bot knows your areas and base prices.
+1917|Does it replace delivery apps?
+1918|Not necessarily: it organizes the orders that come directly through WhatsApp and your website, which are the ones that pay no commission.
+1919|Can the bot change the daily menu?
+1920|Yes. You change the text or the product list in the panel and the bot answers with the new one.
+1921|Does it work for cafés and bakeries?
+1922|Yes. It works for any food business that receives orders by chat.
+1923|Orders on WhatsApp and web chat for restaurants in Panama | Enlaza Studio
+1924|System for restaurants, cafés and food delivery in Panama: the bot sends your menu and prices, takes orders on WhatsApp and your website, and you get paid by Yappy.
+1925|For restaurants and food
+1926|Orders on WhatsApp for restaurants and food delivery
+1927|The bot answers about your menu, your prices, your delivery zones and your hours, even at peak time. You just confirm the order and get paid by Yappy.
+1928|Hi Enlaza Studio, I saw the Restaurants and food page and I'd like to know more.
+1929|hi, do you have the executive lunch today?
+1930|Hi! Yes: stewed chicken with rice and salad, $6.50. Delivery in Obarrio and San Francisco for $2.50.
+1931|send me 2 to the office
+1932|Done! I'll pass you to the team to confirm the address.
+1933|Do you lose orders at peak time?
+1934|Many chats at once
+1935|At noon twenty messages arrive together and some go unanswered.
+1936|Always the same
+1937|What's on today? How much is it? Do you deliver to my area? All day long.
+1938|High commissions
+1939|Delivery apps take a share of every order.
+1940|What's included for your restaurant
+1941|Menu and prices
+1942|You paste your menu once and the bot answers about it.
+1943|Delivery zones
+1944|Cost, time and minimum order per zone.
+1945|Locations and hours
+1946|Address and hours of each location.
+1947|Hands off to your team
+1948|When the customer wants to order, the bot hands the chat to a person.
+1949|Your payment methods with one tap.
+1950|The customer knows when you open again.
+1951|Can I charge a deposit to hold an order?
+1952|Yes. You create a payment with the deposit amount and it reaches the customer with your payment methods.
+1953|Does it work if I work alone?
+1954|Yes. It's precisely so the bot answers while you serve customers.
+1955|Does it work with Instagram?
+1956|Put your chat link in your Instagram bio and the messages arrive in the inbox. The direct Instagram connection is coming soon.
+1957|System for beauty salons and barbershops: appointments on WhatsApp | Enlaza Studio
+1958|For beauty salons, barbershops and spas in Panama: the bot answers prices and hours on WhatsApp and Instagram, and you collect deposits by Yappy.
+1959|For salons and barbershops
+1960|Your salon answers on its own while you work
+1961|While your hands are busy, the bot answers prices, services and hours. You confirm the appointment and collect the deposit by Yappy.
+1962|Hi Enlaza Studio, I saw the Salons and barbershops page and I'd like to know more.
+1963|hi how much is haircut + beard?
+1964|Hi! Haircut and beard $15. We're open Tuesday to Saturday from 9:00 a.m. to 7:00 p.m.
+1965|do you have a slot today at 5?
+1966|I'll pass you to the barber to confirm the slot.
+1967|Can't reply while you're working?
+1968|You're with a customer and the phone won't stop ringing.
+1969|No-shows
+1970|They book the slot and don't show up.
+1971|Prices by chat
+1972|Sending the price list to each person.
+1973|What's included for your salon
+1974|Service list
+1975|Prices for each service, loaded once.
+1976|Hours
+1977|The bot knows when you open.
+1978|Deposits by Yappy
+1979|Ask for a deposit to hold the slot.
+1980|Your chat link in your bio; the direct connection is coming soon.
+1981|Payment notices before the due date.
+1982|The bot writes like your salon.
+1983|Can the customer approve from WhatsApp?
+1984|Yes. The quote reaches them with a button to accept or to say they have questions.
+1985|Does it work for body shops or tire shops?
+1986|Yes, for any shop that quotes and gets paid by chat.
+1987|System for auto repair shops: quotes on WhatsApp in Panama | Enlaza Studio
+1988|For auto repair shops in Panama: quotes with an accept button, follow-up with customers who don't reply and payments by Yappy, all on WhatsApp.
+1989|For auto repair shops
+1990|Quote on WhatsApp and follow up on every car
+1991|You send the quote with an accept button, the system follows up with the customer who doesn't reply and you get paid by Yappy or transfer.
+1992|Hi Enlaza Studio, I saw the Auto repair shops page and I'd like to know more.
+1993|Quote #54 · Front brake pad replacement $65.00 · Labor $25.00 · Total $90.00
+1994|Go ahead, approved
+1995|Perfect. We'll let you know when the car is ready.
+1996|Quote accepted
+1997|Do you quote and the customer disappears?
+1998|Quotes without a reply
+1999|You send the price and don't know whether they accepted.
+2000|Calls to ask
+2001|"Is my car ready yet?" several times a day.
+2002|Pending payments
+2003|Cars delivered that haven't been fully paid for.
+2004|What's included for your shop
+2005|If they don't reply in 2 days, we write to them for you.
+2006|What was done to their car, in the conversation.
+2007|By Yappy, transfer or cash.
+2008|Before and after the due date.
+2009|Answers hours, address and services.
+2010|Custom software development
+2011|Custom software in Panama: web systems for orders, customers, payments, inventory and reports, connected with WhatsApp and online payments. Fixed price.
+2012|How much does custom software cost?
+2013|It depends on the scope. We split it into stages and give you a fixed price per stage after the free assessment.
+2014|Isn't it better to buy ready-made software?
+2015|Sometimes it is, and we tell you. We build custom when off-the-shelf forces you to change the way you work or to overpay.
+2016|Does it work on a phone?
+2017|Yes. We build it for the web, so it's used from the browser on a phone, tablet or computer.
+2018|What happens after it's delivered?
+2019|We stay with you for support and improvements, on a monthly plan or per project.
+2020|Custom software in Panama: systems for your company | Enlaza Studio
+2021|Custom software · Panama
+2022|When spreadsheets and generic apps are no longer enough, we build a system made for the way you work: orders, customers, payments, inventory or reports, on the web and on mobile, connected with WhatsApp and your payments.
+2023|Hi Enlaza Studio, I'd like information about custom software.
+2024|Does your business live in spreadsheets?
+2025|Each area keeps its own sheet and none of them match the others.
+2026|You pay for several apps that don't talk to each other.
+2027|Some processes depend on a single person remembering.
+2028|What we can build
+2029|Order systems
+2030|From the customer's request to delivery, with every status in view.
+2031|Customer portals
+2032|Your customers order, pay and see how their order is going without writing to you.
+2033|Dashboards and reports
+2034|The business's numbers up to date, without building them by hand every week.
+2035|Apps for your team
+2036|Simple screens for kitchen, warehouse, route or workshop, on a tablet or phone.
+2037|Connected with WhatsApp and payments
+2038|WhatsApp notices and payments with Yappy or card inside the same system.
+2039|Yours and documented
+2040|The code and the data remain in your company's name.
+2041|How we develop your software
+2042|Frequently asked questions about custom software
+2043|Online store creation
+2044|We build your online store in Panama: catalog with photos, cart, payments with Yappy and card, organized orders and WhatsApp notices. Ready for Google.
+2045|Is it better to have my own store or Shopify?
+2046|It depends on your business. If a platform works for you, we help you with it; if you need something it doesn't do, we build it custom.
+2047|Yes. We integrate Yappy's Payment Button with your business account, and card payments if you need them.
+2048|Can I keep selling on WhatsApp?
+2049|Yes. The store and WhatsApp work together: the order stays organized and the customer gets their notices.
+2050|We give you a fixed price after the free assessment.
+2051|Online store in Panama with Yappy and WhatsApp | Enlaza Studio
+2052|Online store · Ecommerce
+2053|We build your online store to sell in Panama: your catalog with photos and prices, a simple cart, payment with Yappy or card and every order organized, with customer notices on WhatsApp.
+2054|Hi Enlaza Studio, I'd like information about an online store.
+2055|Do you sell by chat and lose orders?
+2056|You send photos and prices one by one to each customer.
+2057|Orders end up loose between chats and notes.
+2058|Confirming every payment costs you hours a day.
+2059|What your online store includes
+2060|Catalog with photos
+2061|Your products with price, variants and availability.
+2062|Cart and order
+2063|The customer builds their order on their own and it reaches you complete.
+2064|Payments with Yappy and card
+2065|Get paid online and the order is marked as paid.
+2066|WhatsApp notices
+2067|Confirmation, shipping or pickup notice, without typing them by hand.
+2068|Each product with its own page so people can find you.
+2069|Your orders panel
+2070|What's pending, paid and delivered, in one place.
+2071|How we build your online store
+2072|Frequently asked questions about online stores
+2073|WhatsApp Business API activation
+2074|Activate the official WhatsApp Business API in your business's name and keep using the app on your phone (coexistence). We explain Meta's cost in Panama.
+2075|What's the difference from the WhatsApp Business app?
+2076|The app is for serving customers by hand from your phone. The API allows you to automate, connect with systems and have several people serve in an orderly way.
+2077|Do I need to have my business registered?
+2078|Meta asks for business verification for some features. We explain which documents you need depending on your case.
+2079|Is the API free?
+2080|Activating it has no cost from Meta, but Meta charges for certain messages according to its rate by country. We show you with clear numbers.
+2081|Does the number remain mine?
+2082|Yes. Everything is in your business's name; we only configure and connect it.
+2083|WhatsApp Business API in Panama: price and activation | Enlaza Studio
+2084|WhatsApp Business API · Meta
+2085|Hi Enlaza Studio, I'd like information about the WhatsApp Business API.
+2086|Has WhatsApp Business fallen short for you?
+2087|The WhatsApp Business app doesn't let you automate what you need.
+2088|Several people serve the same number and order gets lost.
+2089|You want to send reminders and notices without doing it one by one.
+2090|What the API activation includes
+2091|Account in your name
+2092|The Meta portfolio, the number and the WhatsApp account belong to your business.
+2093|Business verification
+2094|We guide you through verification with Meta and the name your customers will see.
+2095|Message templates
+2096|We prepare and submit for approval your reminder, payment and follow-up messages.
+2097|When it applies, you can keep using the app on your phone alongside the API.
+2098|Connection with your system
+2099|Messages are recorded in your CRM, your sheet or your panel.
+2100|Clear costs
+2101|We explain Meta's per-message rate before starting.
+2102|How we activate your WhatsApp Business API
+2103|Frequently asked questions about the WhatsApp Business API
+2104|Shared WhatsApp inbox for teams
+2105|One WhatsApp number served by several people in Panama: shared inbox on the computer or phone, a record for each customer and no lost chats.
+2106|Can the same WhatsApp be used on several phones?
+2107|With the regular app, only on a few linked devices and with no order. With the official API and a shared inbox, the whole team serves the same number from the browser.
+2108|Does each person have their own login?
+2109|We set it up according to your team and your plan. In the assessment we see how many people serve customers and how chats are distributed.
+2110|Can I keep using WhatsApp Business on my phone?
+2111|In many cases yes, with Meta's coexistence. We review it for your number.
+2112|The system starts from $26.75 a month with ITBMS (VAT). Meta charges separately for some messages according to its rate.
+2113|WhatsApp with several users: one number for your team | Enlaza Studio
+2114|Multi-agent WhatsApp · Teams
+2115|When several people answer the business's WhatsApp, chats get crossed and nobody knows who replied what. With a shared inbox, your team serves the same number from a computer or phone, and each customer has a record with everything that was discussed.
+2116|Hi Enlaza Studio, I'd like information about WhatsApp for several people.
+2117|Does your team fight over a single phone?
+2118|There's one phone with the business's WhatsApp and everyone needs it.
+2119|Two people answer the customer the same thing, or nobody answers.
+2120|When someone goes off shift, the next person doesn't know what was discussed.
+2121|What the shared inbox includes
+2122|One number, several people
+2123|The whole team serves the same WhatsApp without passing the phone around.
+2124|From the browser
+2125|It works on a computer, tablet or phone, with nothing to install.
+2126|Record for each customer
+2127|What they asked, what was quoted and what's missing, in everyone's view.
+2128|Bot that greets first
+2129|It greets, shows your options and hands the chat to a person when needed.
+2130|Pending chats in view
+2131|Unanswered chats don't get lost among the others.
+2132|The number remains your business's and there are no unofficial bots.
+2133|How we connect your team
+2134|Frequently asked questions about WhatsApp for several people

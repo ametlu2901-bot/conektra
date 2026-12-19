@@ -1,0 +1,300 @@
+1530|What you can automate
+1531|Before the due date
+1532|A friendly reminder one day before the payment is due.
+1533|Overdue payment
+1534|A notice 3 days after it's overdue, only once.
+1535|Quote follow-up
+1536|If the customer doesn't reply in 2 days, we write to them for you.
+1537|Daily summary
+1538|Every morning at 7:00 you get what's pending for the day.
+1539|At a decent hour
+1540|Your customers are only messaged from 8:00 a.m. to 7:00 p.m.
+1541|With official templates
+1542|Messages go out with templates approved by Meta.
+1543|Yes. With Meta's coexistence you keep your usual WhatsApp Business and the messages also arrive in the panel.
+1544|How many people can serve customers?
+1545|As many as you need. Each one signs in with their email and sees the business's chats.
+1546|Which channels reach the inbox?
+1547|Today WhatsApp, your website chat and your business email (Guided plan). Instagram, Messenger and Telegram are coming soon.
+1548|Are my conversations private?
+1549|Yes. Each business sees only its own, and you can request your data or delete it whenever you want.
+1550|Shared chat inbox for WhatsApp, web chat and email | Enlaza Studio
+1551|All your business's messages in one inbox: WhatsApp, your website chat and your email. Several people serve customers, each customer with their own record. For businesses in Panama.
+1552|Product · Chat inbox
+1553|All your chats in one inbox
+1554|WhatsApp, your website chat and your email arrive in the same place. Your team replies from there, each customer with their record and history, and nobody is left waiting.
+1555|Hi Enlaza Studio, I saw the Chat inbox page and I'd like to know more.
+1556|Hi, do you have availability on Saturday?
+1557|Hi, María! Yes, we have room at 10:00 a.m. and 2:00 p.m.
+1558|Perfect, at 10 please
+1559|Ana took this chat
+1560|Do messages get lost across so many places?
+1561|Scattered messages
+1562|One customer writes on WhatsApp, another on your website and another by email. Checking everything at once is impossible.
+1563|Nobody knows who replied
+1564|Two people answer the customer the same thing, or nobody does, because no one knew it was their turn.
+1565|When the customer comes back, nobody remembers what they asked for or what was promised.
+1566|What the inbox has
+1567|One place
+1568|WhatsApp, web chat and email in the same list, with each channel's icon.
+1569|Your team serves the same number from their own account.
+1570|Name, phone, notes and everything they've discussed with you.
+1571|In real time
+1572|Messages appear instantly, without reloading the page.
+1573|Bot first
+1574|The bot answers the usual questions and hands you the chat when a person is needed.
+1575|From your phone
+1576|The panel works on your phone, and you keep using your WhatsApp Business.
+1577|Can the AI make up prices?
+1578|No. It only uses what you teach it. If a product has no price loaded, it says a person will confirm and hands you the chat.
+1579|Which channels does it answer on?
+1580|On WhatsApp and on your website chat. When Instagram, Messenger and Telegram arrive, the same bot will answer there.
+1581|What happens if the month's AI replies run out?
+1582|We notify you in the panel at 80% and when you hit the cap. From then on the bot continues with its button menu and you keep serving customers.
+1583|Does the Starter plan have a bot?
+1584|Yes, with a button menu. AI comes with the Business and Guided plans.
+1585|AI chatbot for WhatsApp and your website in Panama | Enlaza Studio
+1586|A bot that answers your customers at any hour with your prices, branches, delivery and frequently asked questions. With a button menu or with AI. For businesses in Panama.
+1587|Product · AI bot
+1588|A bot that answers like you, at any hour
+1589|You teach it your products and prices, your branches, your delivery and the usual questions. The bot replies instantly and, if it doesn't know something, hands you the chat.
+1590|Hi Enlaza Studio, I saw the AI Bot page and I'd like to know more.
+1591|hi what's the price of the croissant and do you deliver?
+1592|Hi! The croissant costs $2.25. Yes, we deliver in San Francisco and Obarrio for $3.00, in about 40 minutes.
+1593|great, I want 6
+1594|With pleasure! I'll pass you to the team to confirm your order.
+1595|Do you answer the same thing twenty times a day?
+1596|Always the same questions
+1597|Price, hours, address, delivery. The day goes by answering the same thing.
+1598|Customers who leave
+1599|If you take long to reply, the customer writes to another business.
+1600|They write at night and on Sundays too, and nobody answers.
+1601|How the bot works
+1602|Train your bot
+1603|You paste your list of products and prices, and load your branches, your delivery and your frequently asked questions.
+1604|Menu or AI
+1605|You can use a button menu or let the AI understand what the customer writes.
+1606|It doesn't make things up
+1607|It only answers with what you taught it. If a price is missing, it doesn't invent one: it hands the chat to a person.
+1608|Your tone
+1609|You tell it whether to use formal or informal address, and it writes like your business.
+1610|Try it first
+1611|You ask it questions from the panel before putting it in front of your customers.
+1612|Replies included
+1613|3,000 AI replies a month on the Business plan and 10,000 on Guided.
+1614|Yes. You enter your Yappy number and it reaches the customer with one tap. The payment goes straight to your account.
+1615|Does Enlaza charge a commission per payment?
+1616|No. The money goes directly from your customer to you; Enlaza never touches it.
+1617|Does the system confirm the payment on its own?
+1618|No. The receipt photo stays on the payment and you confirm it when you see the money in your bank or in Yappy. That way an edited screenshot can't fool you.
+1619|Does it work if I charge in advance?
+1620|Yes. You can create the payment when the quote is accepted or whenever you want.
+1621|Quotes and payments on WhatsApp with Yappy in Panama | Enlaza Studio
+1622|Send quotes with an accept button and get paid with your payment methods: Yappy, transfer or cash. You know who paid and who is about to be due. For businesses in Panama.
+1623|Product · Quotes and payments
+1624|Quote with a button and
+1625|get paid without chasing anyone.
+1626|The quote reaches the customer ready to accept. Your payment methods go out with one tap and each payment is recorded, with its date and status.
+1627|Hi Enlaza Studio, I saw the Quotes and payments page and I'd like to know more.
+1628|0% commission per payment
+1629|Straight to your Yappy or bank
+1630|Quote and payment flow
+1631|Quote
+1632|Payment
+1633|Control
+1634|WhatsApp · Quote to the customer
+1635|Hi, how much is a cake for 30 people with delivery?
+1636|Valid 5 days
+1637|✓ Accept
+1638|If the customer taps "I have questions," the chat goes straight to your team.
+1639|Payment #128 · $85.00
+1640|The customer chooses how to pay
+1641|Accepted
+1642|Tap a payment method to try it:
+1643|To your business's number · straight to your account
+1644|With one tap
+1645|Your bank account details ready
+1646|On delivery or in store
+1647|Yappy to +507 6552-3134 · ready
+1648|See it in your panel →
+1649|Business payments
+1650|Each amount with date and status
+1651|Up to date
+1652|$230.00 · Yappy
+1653|Confirmed
+1654|$85.00 · receipt attached
+1655|To confirm
+1656|$120.00 · due today
+1657|Reminder
+1658|You confirm when you see the money
+1659|$0 commission
+1660|Click "Accept" or the tabs to go through the flow.
+1661|Supported payment methods
+1662|Get paid directly with what your customers already use:
+1663|Are quotes going unanswered?
+1664|Quoting in loose messages and checking photos without order makes you lose sales and payments.
+1665|Cake $75 + $10 delivery
+1666|Which quote did you send me?
+1667|I think it was $80…
+1668|Quotes by hand
+1669|You build each price in the chat and later you don't know which one you sent or to whom.
+1670|Payment_screenshot_1042.jpg
+1671|Has it hit the bank or is it an old one?
+1672|Checking screenshots
+1673|They send you a photo of the payment and you have to find it in the bank.
+1674|Carlos · $65.00
+1675|Sofía · $140.00
+1676|Due today?
+1677|Who owes
+1678|You aren't clear on who paid, who didn't and who is about to be due.
+1679|How it works
+1680|From quote to confirmed payment, in order
+1681|The customer replies in the same chat and you stay in control of every dollar that comes in.
+1682|In the chat
+1683|You send the quote ready
+1684|The customer sees the detail, the total and two clear buttons: accept or ask their questions.
+1685|At a tap
+1686|Your payment methods go out
+1687|On acceptance, the payment is created with a due date and the customer sees your Yappy, ACH or cash.
+1688|No tricks
+1689|You confirm the income
+1690|The receipt stays saved on the payment and you approve it only when you see the money in your account.
+1691|Everything to quote and get paid without mess
+1692|Quote accepted · payment created
+1693|Quote with a button
+1694|The customer accepts it or tells you they have questions, from the same chat.
+1695|JPG
+1696|Receipt · $85.00
+1697|Ana González · Yappy
+1698|Confirm payment
+1699|Ask for another photo
+1700|Receipts
+1701|If the customer sends a photo of the payment, it stays on the payment for you to confirm or ask for another.
+1702|ACH
+1703|Link
+1704|Yappy, transfer, cash or your payment link, with one tap.
+1705|Due Dec 20
+1706|Payments with dates
+1707|Each payment has an amount, due date and status.
+1708|1 day before
+1709|Auto
+1710|3 days overdue
+1711|1 time
+1712|Notices before and after the due date, if you turn them on.
+1713|Accepted
+1714|Lost
+1715|You see which quotes are waiting for a reply and which were lost.
+1716|The money goes straight from your customer to you
+1717|Enlaza doesn't intermediate or hold your payments. You set up your Yappy number, your bank account or your link and you confirm each receipt by looking at your real bank.
+1718|Enlaza commission per payment
+1719|Control when confirming receipts
+1720|Do I need to set anything up?
+1721|No. The dashboard fills itself from the conversations in your inbox.
+1722|Can everyone on my team see it?
+1723|Anyone with access to the business panel can.
+1724|Can I see previous months?
+1725|Yes, you choose the period you want to review.
+1726|Yes, the dashboard comes with every plan.
+1727|Customer service reports by channel and response time | Enlaza Studio
+1728|A dashboard that tells you how many customers write to you, through which channel, at what hours and how fast you reply. You build it your way. For businesses in Panama.
+1729|Product · Reports
+1730|You know how many write to you and how fast you reply
+1731|A dashboard you build your way: conversations by channel, response time, the hours with the most messages and tips to serve better.
+1732|Hi Enlaza Studio, I saw the Reports page and I'd like to know more.
+1733|This week · 148 conversations
+1734|WhatsApp 71% · Web chat 22% · Email 7%
+1735|Response time: 4 min
+1736|Peak hour: 12:00 to 2:00 p.m.
+1737|Do you know how your customer service is doing?
+1738|Blind
+1739|You don't know how many customers write to you a week or how many go unanswered.
+1740|Peak hours
+1741|You don't know at what hour you need more people serving.
+1742|Which channel works
+1743|You don't know whether your customers come more through WhatsApp or your website.
+1744|What you see on the dashboard
+1745|By channel
+1746|How many conversations arrive via WhatsApp, web chat and email.
+1747|Response time
+1748|How long you take to reply, on average.
+1749|Hours with the most messages
+1750|To put people where they're needed.
+1751|Tips
+1752|Concrete suggestions based on what happens in your business.
+1753|Your way
+1754|Move, remove or add cards on the dashboard.
+1755|By dates
+1756|Today, this week or whatever month you want.
+1757|Automatic replies for WhatsApp
+1758|Automatic WhatsApp messages for your business in Panama: greeting, button menu, prices, hours and location instantly, and a message when you're closed.
+1759|How is it different from WhatsApp Business quick replies?
+1760|Quick replies are sent by you by hand. Here the customer taps a button and gets the answer on its own, at any hour.
+1761|Does the bot answer even if I'm in the chat?
+1762|The bot greets whoever writes to you and steps aside when you reply or when the customer asks to talk to a person.
+1763|Can I change the messages myself?
+1764|Yes. You edit them from your panel, with no tech knowledge, and you see them on a test phone before saving.
+1765|We only use Meta's official WhatsApp Business API, which is what protects your number.
+1766|Automatic replies on WhatsApp Business | Enlaza Studio
+1767|Automatic messages · WhatsApp
+1768|Set up a welcome message and a button menu so your customers instantly get your prices, your hours, your location or your payment methods, even when you're busy or closed. You only handle what needs a person.
+1769|Hi Enlaza Studio, I'd like information about automatic replies.
+1770|Do you type the same thing twenty times a day?
+1771|"Price?", "hours?", "where are you?": the same questions all day.
+1772|They write when you're closed and the competition answers first.
+1773|The app's quick replies have to be searched for and sent one by one.
+1774|What you can answer automatically
+1775|Welcome message
+1776|The greeting every customer receives when writing to you.
+1777|Button menu
+1778|Up to 10 options, and each one can open more buttons.
+1779|Prices, hours and location
+1780|The answers you're asked for most, written once.
+1781|Payment methods
+1782|Your accounts, Yappy or payment link with one tap.
+1783|Hand the chat to you
+1784|When the customer wants to talk to someone, it notifies you.
+1785|You edit it
+1786|You change a text in your panel and see next to it how the customer receives it.
+1787|How we set up your automatic replies
+1788|Frequently asked questions about automatic replies
+1789|Does the bot give diagnoses?
+1790|No. It only answers the administrative information you teach it: prices, hours, location. Anything medical is handled by a person.
+1791|Does it connect with my calendar?
+1792|Today reception schedules in your usual system; Enlaza organizes the messages and the information for scheduling.
+1793|Is patient information private?
+1794|Yes. Each business sees only its own, and you can delete data whenever you need to.
+1795|System for clinics and offices: appointments on WhatsApp in Panama | Enlaza Studio
+1796|For clinics and medical offices in Panama: the bot answers hours, consultation prices and location on WhatsApp and your website, and your team schedules from one inbox.
+1797|For clinics and medical offices
+1798|Appointments and consultations on WhatsApp, without overloading reception
+1799|The bot answers hours, consultation prices, insurance and location. Reception schedules from one inbox and each patient keeps their conversation history.
+1800|Hi Enlaza Studio, I saw the Clinics and offices page and I'd like to know more.
+1801|Good morning, how much is a general consultation?
+1802|Good morning. A general consultation costs $40. We're open Monday to Friday from 8:00 a.m. to 5:00 p.m.
+1803|Do you have room tomorrow?
+1804|I'll pass you to reception to give you the available time.
+1805|Is reception overwhelmed with messages?
+1806|Phone and chat at once
+1807|Reception serves in person, the phone and WhatsApp at the same time.
+1808|The same questions
+1809|Consultation price, hours, insurance, address.
+1810|Forgotten appointments
+1811|Patients who don't show up because nobody reminded them.
+1812|What's included for your clinic
+1813|Prices, insurance, exam preparation.
+1814|Locations and hours
+1815|Address and hours of each location.
+1816|Reception inbox
+1817|Several people serve the same number.
+1818|History
+1819|Each patient with their conversation.
+1820|Formal tone
+1821|The bot uses formal address.
+1822|Deposits or payments by Yappy or transfer.
+1823|Does it work if I work alone?
+1824|Yes. It's so you don't lose customers while you work.
+1825|Can I use my phone too?
+1826|Yes. You keep WhatsApp Business on your phone and the chats also arrive in the panel.
+1827|Do the reminders bother the customer?
+1828|They go out only once, from 8:00 a.m. to 7:00 p.m., and in a friendly tone.
+1829|System for contractors and technical services in Panama | Enlaza Studio

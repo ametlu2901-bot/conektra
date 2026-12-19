@@ -498,6 +498,11 @@ if __name__ == "__main__":
     print("ok", len(hechas), "páginas internas + 404, sitemap y robots")
     import proximamente  # Enlaza canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")
+    import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español
+    paginas_en, sin_traducir = idioma.aplicar(RAIZ)
+    print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
+    for t in sorted(sin_traducir)[:40]:
+        print("   sin traducir:", t[:100].replace("\n", " "))
     if copiar_portal():
         print("ok portal -> app/")
     print("ok medidor de visitas (Cloudflare) en", medir_visitas(), "páginas")

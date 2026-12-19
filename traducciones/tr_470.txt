@@ -1,0 +1,250 @@
+470|Process
+471|Questions
+472|Menu
+473|Path
+474|Appointments and bookings · WhatsApp
+475|Book appointments on WhatsApp, with reminders so no one misses them
+476|Your customers already write to you on WhatsApp to ask for appointments. We organize those requests, confirm the date and send a reminder before the appointment so the slot isn't lost.
+477|Hi Enlaza Studio, I'd like information about appointments on WhatsApp.
+478|Prefer email? Write to us at
+479|hola@enlazastudio.com
+480|To collect
+481|T
+482|Taller Díaz
+483|Due tomorrow
+484|R
+485|Rosa M.
+486|3 days overdue
+487|C
+488|Paid
+489|F
+490|Ferretería El Sol
+491|Due in 6 days
+492|Hi Rosa, a reminder that your $320 payment was due on Monday. You can pay by transfer or Yappy. Thank you!
+493|The problem
+494|Customers who book and don't show up?
+495|You write appointments in a notebook or in the chat and they overlap.
+496|The customer forgets and you lose that slot of the day.
+497|Confirming every appointment by hand takes you hours.
+498|The solution
+499|What's included for your appointments
+500|Organized requests
+501|Who asked for an appointment, for which service and on what date.
+502|Confirmation on WhatsApp
+503|The customer gets the agreed date and time.
+504|Reminder before the appointment
+505|A notice the day before or a few hours before.
+506|Your usual calendar
+507|It can be connected to Google Calendar depending on your case.
+508|Payments and deposits
+509|If you ask for a deposit to book, it gets recorded.
+510|Returning customers
+511|A notice when their next appointment or service is due.
+512|How we set up your appointments on WhatsApp
+513|Free assessment
+514|We look at how customers reach you today and what holds you back.
+515|Clear proposal
+516|Scope, price and timelines in writing before we start.
+517|Built in stages
+518|Progress you test on your phone.
+519|Ongoing support
+520|Support and improvements after delivery.
+521|Frequently asked questions about appointments on WhatsApp
+522|If your question isn't here, write to us on WhatsApp or at
+523|More solutions
+524|Other services for your business
+525|Websites in Panama that bring you customers on WhatsApp
+526|WhatsApp integration
+527|WhatsApp integration with your system, no copying by hand
+528|WhatsApp Business API
+529|WhatsApp Business API for your business in Panama
+530|WhatsApp for several people
+531|WhatsApp with multiple users: your whole team on one number
+532|Automatic replies
+533|Automatic WhatsApp replies to answer instantly
+534|Yappy and online payments integration
+535|Yappy and card payments integration on your website
+536|Payment link and collections
+537|Get paid on WhatsApp with a payment link, Yappy or transfer
+538|Custom software
+539|Custom software for companies in Panama
+540|Online store
+541|Your online store in Panama, with Yappy and WhatsApp
+542|CRM for WhatsApp
+543|CRM for WhatsApp: no quote without follow-up
+544|Payments on WhatsApp
+545|WhatsApp payment reminders so you get paid on time
+546|WhatsApp automation
+547|WhatsApp Business automation for your business
+548|Chatbot and automated WhatsApp
+549|Automated WhatsApp: a chatbot that serves customers while you work
+550|Integrations
+551|Integrations with WhatsApp, Google Sheets and your tools
+552|Let's talk about your business.
+553|Tell us how you work today and we'll tell you where to start, with a clear price.
+554|✉ Send us an email
+555|A technology studio that connects the sales, payments and customers of small businesses.
+556|By type of business
+557|Real estate and property
+558|Privacy policy
+559|Write to us through the form
+560|WhatsApp guides
+561|© 2026 Enlaza Studio
+562|Made in Panama
+563|WhatsApp Business automation
+564|Automate WhatsApp Business with Meta's official API: automatic replies, follow-ups, payment reminders and a daily summary. Keep using your phone.
+565|Is it a chatbot?
+566|It can include automatic replies, but we're not trying to replace you: we automate the repetitive work so you can handle what matters.
+567|Can I keep using WhatsApp on my phone?
+568|Yes. With Meta's coexistence you can keep using the WhatsApp Business app and automate at the same time. We review it for your case in the assessment.
+569|Can my number get blocked?
+570|We only use Meta's official API and its rules, which is what protects your number. We never use unofficial bots.
+571|How much does it cost to send messages?
+572|Meta charges for some types of messages according to its rates. We explain it with clear numbers in the proposal.
+573|Automate WhatsApp Business in Panama | Enlaza Studio
+574|Automation · WhatsApp Business
+575|We automate what you do by hand today on WhatsApp: follow-ups, reminders, notices and a daily summary of your business, with Meta's official API and your own number.
+576|Hi Enlaza Studio, I'd like information about WhatsApp automation.
+577|Sales this month
+578|Daily summary
+579|Daily summary ☀️
+580|3 new customers
+581|5 quotes sent
+582|$480 collected
+583|2 payments due tomorrow
+584|7:00 a.m. ✓✓
+585|Do you spend the day answering the same thing?
+586|You answer the same questions over and over.
+587|You forget important follow-ups and reminders.
+588|To know how the business is doing you have to ask or check everything by hand.
+589|What we can automate
+590|Automatic messages
+591|Answers to frequent questions and after-hours messages.
+592|Follow-ups
+593|Reminders for customers who didn't answer a quote.
+594|Appointment and payment reminders
+595|Notices before an appointment or a due date.
+596|Daily report
+597|A summary on your WhatsApp every morning with sales, payments and pending items.
+598|Alerts
+599|It tells you when something goes out of the ordinary.
+600|Official Meta API
+601|No unofficial bots that put your number at risk.
+602|How we automate your WhatsApp
+603|Frequently asked questions about automating WhatsApp
+604|Do I need to know how to code?
+605|No. You copy one line and paste it on your page. If you use Wix, WordPress or Shopify, we tell you where.
+606|Does it work if I don't have a website?
+607|Yes. We give you a chat link for your Instagram, your Google profile or a QR code in your shop.
+608|Does the customer need WhatsApp?
+609|No. They write from the browser, without downloading anything.
+610|Is it on every plan?
+611|Yes, your website chat comes with every plan.
+612|Website chat with a bot and shared inbox | Enlaza Studio
+613|Put a chat bubble on your website with a single line. The bot answers instantly and the messages arrive in the same inbox as your WhatsApp. For businesses in Panama.
+614|Channels · Website chat
+615|A chat on your site that arrives in your same inbox
+616|You paste a single line on your site and the chat bubble appears. The bot answers right away and the messages arrive alongside your WhatsApp chats.
+617|Hi Enlaza Studio, I saw the Website chat page and I'd like to know more.
+618|No card to try it
+619|From $26.75 a month with ITBMS (VAT)
+620|Online
+621|Hi, do you make custom cakes?
+622|Hi! Yes, from $28 for 10 people. When do you need it?
+623|For Friday
+624|Web chat · enlazastudio.com/c/…
+625|Does your site get visits but no customers?
+626|Visitors who leave
+627|People come in, have a question and leave without asking.
+628|Slow forms
+629|Filling out a form and waiting for an email doesn't convince anyone anymore.
+630|Yet another inbox
+631|If the site's chat goes somewhere else, nobody checks it.
+632|What the chat includes
+633|In the same inbox, with the channels your customers already use.
+634|soon
+635|One line
+636|You paste a short code on your page and that's it.
+637|Same bot
+638|It answers just like on WhatsApp, with what you taught it.
+639|Same inbox
+640|Messages arrive alongside WhatsApp and email.
+641|Direct link
+642|A link for your Instagram bio, Google or a QR code.
+643|On mobile
+644|It looks good on phones and computers.
+645|Without a website, too
+646|If you don't have a site, you use the chat's direct link.
+647|Start today
+648|Nothing to install and no tech knowledge needed. If you get stuck, we help you on WhatsApp.
+649|You create your account
+650|With your email, in a minute and with no card.
+651|You connect your channels
+652|WhatsApp, your website chat or your email. The 24-hour trial starts here.
+653|You teach your bot
+654|You paste your products and prices, locations and delivery, and test it before releasing it.
+655|You might also find useful
+656|Try it for a day. If it doesn't work for you, you don't pay.
+657|Or write to us at +507 6552-3134 and we'll gladly show you.
+658|All your chats, your bot, your quotes and your payments in one place. Made for businesses in Panama.
+659|Can I use my current email?
+660|You can forward your current email to the address we give you, and the messages arrive in the inbox.
+661|Which plan is it included in?
+662|The Guided plan ($95.23 a month with ITBMS (VAT)).
+663|Does the customer notice anything odd?
+664|No. They receive your reply as a normal email.
+665|Does it include the other channels?
+666|Yes. The Guided plan comes with WhatsApp, your website chat and email, and we set everything up for you.
+667|Business email in the same inbox as WhatsApp | Enlaza Studio
+668|The emails your customers send you arrive as chats in the same inbox as WhatsApp and your website chat, and you reply from there. Guided plan.
+669|Channels · Business email
+670|Your customers' emails, like one more chat
+671|We give you an email address for your business. What people write to you arrives in the same inbox as WhatsApp and you reply from there, without opening another program.
+672|Available on the Guided plan
+673|Hi Enlaza Studio, I saw the Business email page and I'd like to know more.
+674|Subject: Quote for an event for 50 people
+675|Good morning, Mr. Pérez. We'll gladly send you the quote today.
+676|Email · negocio@correo.enlazastudio.com
+677|Do emails go unopened?
+678|Another inbox
+679|Checking email separately makes some customers wait days.
+680|Companies that write by email
+681|Large quotes usually arrive by email, not WhatsApp.
+682|No history
+683|What was discussed by email doesn't end up in the customer's profile.
+684|What's included
+685|Your own address
+686|An email for your business that goes straight to Enlaza.
+687|Like a chat
+688|Each email appears as a conversation in the inbox.
+689|You reply from there
+690|Your reply reaches the customer as a normal email.
+691|Same profile
+692|Email, WhatsApp and web chat from the same customer, together.
+693|Team
+694|Anyone on your team can reply.
+695|Comes with the Guided plan, with everything set up by us.
+696|When will it be ready?
+697|We're finishing the connection with Meta. Write to us and we'll let you know as soon as it can be connected.
+698|What do I do in the meantime?
+699|Put the link to your Enlaza chat in your Instagram bio: the messages arrive in your inbox with the same bot.
+700|Will it cost extra?
+701|No. It will be included in your plan.
+702|Do I need a business account?
+703|Yes, a professional Instagram account connected to your Facebook page.
+704|Instagram messages in the same inbox as WhatsApp | Enlaza Studio
+705|Soon: Instagram direct messages in the same inbox as WhatsApp and your website chat, with the same bot. In the meantime, put your chat link in your bio.
+706|Channels · Instagram
+707|Instagram in the same inbox, very soon
+708|We're connecting Instagram direct messages so they arrive in the same place as your WhatsApp chats and the same bot answers them. In the meantime, put your chat link in your bio.
+709|Coming soon · today WhatsApp, your website chat and email work
+710|Hi Enlaza Studio, I saw the Instagram page and I'd like to know more.
+711|See your website chat
+712|Hi!! I saw the post, do you still have size M?
+713|Hi! Yes, we have 3 left in size M. Shall we set one aside for you?
+714|Instagram · coming soon
+715|Do people write to you on Instagram and you forget to reply?
+716|Hidden messages
+717|Direct messages get lost among comments and notifications.
+718|One more app
+719|Checking Instagram, WhatsApp and your site separately is exhausting.

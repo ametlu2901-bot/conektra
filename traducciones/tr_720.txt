@@ -1,0 +1,260 @@
+720|Lost sales
+721|Someone asked about a product and nobody answered in time.
+722|What's coming
+723|Direct messages
+724|Instagram messages in your Enlaza inbox.
+725|The same replies as on WhatsApp.
+726|Customer profile
+727|Everything they talked about, in one place.
+728|From today
+729|Put your Enlaza chat link in your bio.
+730|Official connection
+731|Through Meta, no passwords.
+732|No extra cost
+733|It will be included in your plan.
+734|When Meta finishes approving the connection. Write to us and we'll let you know.
+735|Put the WhatsApp button on your Facebook page: those chats already arrive in Enlaza.
+736|Do I need to be an administrator of the page?
+737|Yes, to connect it you have to be an administrator of the Facebook page.
+738|Messenger from your Facebook page in a single inbox | Enlaza Studio
+739|Soon: messages from your Facebook page in the same inbox as WhatsApp and your website chat, with the same bot. For businesses in Panama.
+740|Channels · Messenger
+741|Messenger in the same inbox, very soon
+742|Messages from your Facebook page will arrive in the same place as your WhatsApp chats, and the same bot will answer them. We're finishing the approval with Meta.
+743|Hi Enlaza Studio, I saw the Messenger page and I'd like to know more.
+744|Hi, where are you located?
+745|Hi! We're on Calle 50, next to Banco General. We're open from 8:00 a.m. to 6:00 p.m.
+746|Messenger · coming soon
+747|Does your Facebook page get messages that nobody sees?
+748|Unread messages
+749|Page messages go to another app that almost nobody checks.
+750|Unanswered ads
+751|You pay for ads and the messages that come in aren't answered in time.
+752|Different answers
+753|Each channel answers differently.
+754|Messages from your page
+755|Messenger in your Enlaza inbox.
+756|Ads
+757|Messages from your ads, answered right away.
+758|We're finishing the tests. Write to us and we'll let you know.
+759|Do I need to create a bot?
+760|Yes, it's created for free on Telegram with BotFather in a couple of minutes, and we help you.
+761|Does Telegram charge per message?
+762|No. Telegram messages are free.
+763|Telegram for your business in the same inbox | Enlaza Studio
+764|Soon: connect your business's Telegram bot and receive those messages in the same inbox as WhatsApp and your website chat. For businesses in Panama.
+765|Channels · Telegram
+766|Telegram in the same inbox, very soon
+767|You'll connect your business's Telegram bot and its messages will arrive in the same place as your WhatsApp chats, with the same Enlaza bot answering.
+768|Hi Enlaza Studio, I saw the Telegram page and I'd like to know more.
+769|/start
+770|Hi! Welcome. Would you like to see prices, hours or talk to someone?
+771|Telegram · coming soon
+772|Do your customers use Telegram too?
+773|Handling Telegram separately is one more thing to check.
+774|Groups and channels
+775|Your followers write to you and there's nobody to answer.
+776|Your Telegram bot
+777|You create it with BotFather and connect it with a code.
+778|Messages arrive alongside WhatsApp and web chat.
+779|The same replies on every channel.
+780|No Meta
+781|Telegram doesn't need Meta's approval.
+782|Do I lose my number or my chats?
+783|No. You connect the same number you already use and keep using WhatsApp Business on your phone.
+784|Replying to a customer who wrote to you is free for 24 hours. Some messages that you start have Meta's rate, which is paid directly to Meta.
+785|Do I need WhatsApp Business or does the regular one work?
+786|You need WhatsApp Business. If you use the regular one, switching is free and we help you.
+787|How long does it take to connect?
+788|A few minutes: you sign in with Facebook, choose your number and that's it.
+789|WhatsApp Business for your business: inbox, bot and payments | Enlaza Studio
+790|Connect your WhatsApp Business officially with Meta, with your same number and without giving up your phone. Inbox for your team, AI bot, quotes and payments. Panama.
+791|Channels · WhatsApp
+792|Your WhatsApp Business, organized and with a bot
+793|Official Meta connection, with your same number. You keep using WhatsApp on your phone while your team serves customers from the panel with the bot, quotes and payments.
+794|Hi Enlaza Studio, I saw the WhatsApp page and I'd like to know more.
+795|Hi, how much is delivery to Costa del Este?
+796|Hi! Delivery to Costa del Este costs $4.00 and arrives the same day if you order before 3:00 p.m.
+797|Do you accept Yappy?
+798|Yes! We accept Yappy, transfer and cash.
+799|One phone for the whole business?
+800|One phone, many hands
+801|Everyone answers from the same phone and nobody knows who replied what.
+802|Chats that get lost
+803|New messages bury the ones that haven't been answered.
+804|All by hand
+805|Prices, quotes and payments are typed one by one.
+806|What you gain by connecting WhatsApp
+807|With Meta's WhatsApp Business API: no risk of having your number blocked.
+808|You keep using the WhatsApp Business app on your phone.
+809|Several people
+810|Your team answers the same number from the panel.
+811|Answers prices, hours and delivery at any hour.
+812|With buttons, inside the same chat.
+813|Reminders
+814|Automatic messages with templates approved by Meta.
+815|WhatsApp chatbot
+816|WhatsApp chatbot with an options menu: it replies day and night, collects details and hands you the chat when someone asks for a person. With Meta's official API.
+817|Does the chatbot replace my team?
+818|No. It handles the repetitive work and makes sure nobody is left waiting; you handle the sales and special cases.
+819|We only use Meta's official WhatsApp Business API and its rules, which is what protects your number.
+820|Can it use artificial intelligence?
+821|It can be evaluated for your case. Often a few well-thought-out replies solve most of the questions.
+822|How much does it cost?
+823|It depends on what you automate. After the free assessment we give you a fixed price; separately, Meta charges for some messages according to its rate.
+824|WhatsApp chatbot for businesses in Panama | Enlaza Studio
+825|Chatbot · Automated WhatsApp
+826|A WhatsApp bot with automatic replies, built with the official API: we set up your WhatsApp so your customers get information instantly, leave their details and you only handle what truly needs a person.
+827|Hi Enlaza Studio, I'd like information about chatbot and automated WhatsApp.
+828|A
+829|Ana G.
+830|L
+831|Luis P.
+832|Quoted
+833|Won
+834|Scheduled reminder
+835|Luis P. · in 2 days
+836|Are you losing customers by not replying in time?
+837|They write at night or on weekends and you reply late.
+838|You answer the same questions about price, hours and location all day.
+839|The customer goes with whoever answered first.
+840|What your automated WhatsApp does
+841|Immediate reply
+842|Greets and guides the customer in seconds, at any hour.
+843|Reference prices, hours, location and services, written with you.
+844|Data capture
+845|Asks for name, what they need and where, and saves it in your system.
+846|Handoff to a person
+847|When the customer needs it, the conversation passes to you or your team.
+848|Follow-up
+849|If the customer doesn't answer a quote, the system reminds them.
+850|Safe number
+851|Only with Meta's official API: no unofficial bots that get numbers blocked.
+852|How we build your WhatsApp chatbot
+853|Frequently asked questions about the WhatsApp chatbot
+854|Automatic collections on WhatsApp
+855|Payment reminders on WhatsApp before and after the due date, with buttons to pay by Yappy or transfer. See who owes you and how much, in Panama.
+856|Do the messages come from my number?
+857|Yes, the idea is that your customers receive the reminder from your own WhatsApp, using Meta's official API.
+858|Can I collect with Yappy or transfer?
+859|Yes. The reminder explains how to pay you. A direct connection with payment platforms is evaluated depending on the project.
+860|What if a customer gets upset?
+861|We write the messages with you, in a friendly tone, and you decide when and how many times they're sent.
+862|Does it work if I collect on credit or in installments?
+863|Yes. We record each payment with its date and the system notifies installment by installment.
+864|Automatic WhatsApp payment reminder | Enlaza Studio
+865|Collections · Accounts receivable
+866|The system reminds each customer of their payment on WhatsApp before and after the due date, and you see in a single list who owes you, how much and since when.
+867|Hi Enlaza Studio, I'd like information about payments on WhatsApp.
+868|Is it hard to collect without chasing anyone?
+869|You have to remember to write to each customer who owes you.
+870|You feel awkward asking for payment and payments run weeks late.
+871|You're not clear on how much you're owed in total.
+872|What automatic collections include
+873|Friendly messages before the date and notices once it's overdue.
+874|Accounts receivable
+875|Who owes, how much and since when, always up to date.
+876|Notice when they pay
+877|You mark the payment and the customer leaves the pending list.
+878|Your payment methods
+879|The message explains how to pay you: transfer, Yappy or whatever you use.
+880|Messages in your tone
+881|We write the reminders with you so they sound like your business.
+882|Weekly summary
+883|How much you collected and what's due in the next few days.
+884|How we set up your collections
+885|Frequently asked questions about collections
+886|How we work | Enlaza Studio
+887|How we work at Enlaza Studio: assessment, proposal with a clear price, staged build and ongoing support. Fixed project or monthly plan.
+888|What happens after you write to us.
+889|No commitment: first we understand your case and then we tell you in writing what we would do, in what order and how much it costs.
+890|We talk
+891|By WhatsApp or on a call, you tell us how customers reach you and where the work gets stuck.
+892|You receive
+893|We tell you whether we can help
+894|Written proposal
+895|What to do first, what connects to what and what's left for later.
+896|Clear scope, price and timelines
+897|We show you progress that you test on your phone before moving on to the next step.
+898|Progress you can test
+899|After delivery we stay with you: changes, improvements and new connections.
+900|Someone who answers you
+901|You use the system
+902|Monthly plan from $26.75 with ITBMS (VAT). You set it up or we leave it ready for you.
+903|A project with us
+904|A website, integration or custom system, with a fixed price before we start.
+905|WhatsApp integration with systems
+906|We connect WhatsApp with your system, CRM, website or Google Sheets using Meta's official API. Every customer and every message is recorded automatically.
+907|Can WhatsApp be connected to any system?
+908|To almost any that can receive or send data (API, webhooks or a spreadsheet). In the assessment we review yours and tell you what's possible.
+909|Do I need the WhatsApp Business API?
+910|To send and receive messages automatically, yes. We help you activate it in your business's name; the number and the account remain yours.
+911|In many cases yes, with the coexistence that Meta offers. We review it for your number in the assessment.
+912|What happens to my previous chats?
+913|They stay on your WhatsApp. The connection records what happens from the moment it's activated.
+914|WhatsApp integration with your system or CRM | Enlaza Studio
+915|We integrate WhatsApp with the system you already use (a CRM, a Google Sheet, your website or your own program) so every customer, quote and payment is recorded without anyone copying it.
+916|Hi Enlaza Studio, I'd like information about WhatsApp integration.
+917|Website
+918|Google Sheets
+919|Gmail
+920|Calendar
+921|DGI invoice · depending on the project
+922|Is your WhatsApp disconnected from everything else?
+923|What you discuss on WhatsApp doesn't end up in any system.
+924|You copy names, orders and payments by hand from the chat to a sheet.
+925|If someone on your team is out, nobody knows what was discussed with the customer.
+926|What we connect to your WhatsApp
+927|Your CRM or system
+928|Every new conversation creates or updates the customer in your system.
+929|The customer and order data are saved by themselves in your sheet.
+930|The form and the WhatsApp button feed the same record.
+931|Automatic notices
+932|Your system can send WhatsApp messages: confirmations, reminders and payment requests.
+933|The connection uses the official WhatsApp Business API, in your business's name.
+934|Your own program
+935|If you already have a system, we connect it through API or webhooks depending on what it allows.
+936|How we connect WhatsApp to your system
+937|Frequently asked questions about WhatsApp integration
+938|Contact | Enlaza Studio
+939|Write to us through the form, on WhatsApp or at hola@enlazastudio.com. We'll reply and suggest where to start.
+940|Request your free assessment.
+941|Tell us how you work today and what you'd like to solve. We review your case and suggest where to start.
+942|Prefer to write directly?
+943|✉ hola@enlazastudio.com
+944|Your name *
+945|Business name
+946|WhatsApp *
+947|Email
+948|(optional)
+949|What do you want to solve?
+950|Get found
+951|Customer follow-up
+952|Collections
+953|Connect tools
+954|I'm not sure
+955|Tell us briefly
+956|How do customers reach you today and what would you like to improve?
+957|Approximate budget
+958|I'd rather not say
+959|Less than $1,000
+960|More than $10,000
+961|Website
+962|We received your message!
+963|We'll write to you very soon. If it's urgent, continue the conversation on WhatsApp.
+964|CRM for businesses that sell on WhatsApp in Panama: each customer with their stage, automatic follow-up and quotes the customer accepts with a button.
+965|What is a CRM?
+966|It's a system to organize your customers: who wrote to you, what you quoted and what's missing to close the sale.
+967|Does it work with my usual WhatsApp?
+968|Yes. You can keep serving from your WhatsApp Business. If you want to automate messages, we do it with Meta's official API, never with unofficial bots.
+969|Do I have to pay for expensive licenses?
+970|Almost never. Often we start with tools you already use, like Google Sheets, and grow when needed.
+971|Can my team use it?
+972|Yes. Each person sees their customers and you see the whole business.
+973|CRM for WhatsApp: customers and quotes | Enlaza Studio
+974|CRM · Customer follow-up
+975|A simple CRM for businesses that serve customers on WhatsApp, for customer and quote follow-up. Each customer goes onto a board with their stage and the system reminds you who to reply to before they go cold.
+976|Hi Enlaza Studio, I'd like information about CRM for WhatsApp.
+977|Are customers slipping away in the chat?
+978|Your customers are scattered across chats, notebooks and loose sheets.
+979|You send quotes and forget to follow up.

@@ -1,0 +1,240 @@
+230|Message
+231|Tap it: it's the menu of a sample bakery.
+232|Example: the AI bot answering a bakery's customers
+233|It answers messages written the way people really write them.
+234|Business and Guided plans
+235|Understands and talks like you
+236|It reads what the customer writes, however they write it —abbreviated, with typos or no accents— and answers with your business information, at any hour.
+237|It only says what you teach it: if it doesn't know something, it doesn't make it up
+238|Learns from your documents: menu, catalog or price list
+239|Hands you the chat when the customer asks for a person or is about to buy
+240|3,000 replies a month on Business and 10,000 on Guided
+241|every customer asks differently and you want it to sound like you.
+242|Your accounting, balanced and up to date
+243|The AI reads what arrives and puts it where it belongs. You only look at what's unclear.
+244|It arrives
+245|Invoices, statements and receipts, by email or uploaded
+246|The AI sees what it is
+247|And compares it with your suppliers and your bank
+248|It files it in the right section
+249|And lets you know; anything unclear is left for you to review
+250|What arrived today
+251|4 new
+252|Electricity bill · $107.00
+253|In Expenses
+254|Utilities · matched with the bank
+255|Bank statement
+256|Loaded in Bank
+257|24 new transactions
+258|Customer payment · $640.00
+259|Collected
+260|Applied to their invoice
+261|Credit note · $20.00
+262|To review
+263|Which invoice does it apply to?
+264|The bank matches on its own
+265|Every transaction with its sale, collection, expense or payment.
+266|The month's ITBMS (VAT)
+267|By rate, with withholdings and the purchases report.
+268|Panama payroll
+269|Pay periods, 13th-month pay, social security, income tax and benefits.
+270|Inventory
+271|The month's count adjusts your cost of sales.
+272|Books for your accountant
+273|Journal, ledger, financial statements and month-end close.
+274|Your team, with their role
+275|Your accountant, whoever records, and whoever only views.
+276|And an AI assistant that knows your accounting.
+277|Ask it how you're doing or what's missing, and it records with you; it always asks first. Included in every plan: basic on Essential, intermediate on Business and the most advanced on Complete.
+278|Hi Enlaza Studio, I'd like to know more about Enlaza Accounts for my business.
+279|Try it for one day
+280|with your real customers
+281|The 24 hours count from when you connect WhatsApp or your website chat, not from when you create the account.
+282|Walkthrough of your 24-hour trial
+283|00:00
+284|Build your bot
+285|Bot activated
+286|09:30
+287|Serve and quote
+288|3 quotes sent
+289|18:00
+290|Get paid without chasing
+291|$85 by Yappy
+292|24:00
+293|You decide
+294|No automatic charge
+295|Compare before and after Enlaza
+296|With Enlaza (24 h)
+297|Before, without a system
+298|00:00 · In 10 minutes
+299|You connect your channel and turn on your bot
+300|You connect your WhatsApp Business or your website chat, load your prices and common answers, and the bot starts replying instantly.
+301|Bot activated on WhatsApp
+302|Try 1 day free
+303|No card · If you don't continue, your account is paused and your data stays saved
+304|Summary of your first day
+305|WhatsApp and greeting ready
+306|Programmable or AI bot active
+307|Active
+308|With an accept button in the chat
+309|In progress
+310|Quote #128 paid
+311|Yappy payment confirmed
+312|End of trial · You decide
+313|We'll email you before it ends
+314|$0 collected
+315|4 chats buried at the bottom
+316|Nobody remembers who replied
+317|No reply
+318|Hand-written prices
+319|Quote lost among messages
+320|No follow-up
+321|Did that Yappy land yet?
+322|Searching for screenshots in the bank
+323|No record
+324|Trial status
+325|No card · 24 real hours
+326|One fixed price a month, no contracts
+327|Prices in US dollars, ITBMS (VAT) included.
+328|Prices for each system
+329|Channels
+330|Accounts
+331|Both
+332|systems
+333|Save
+334|Starter
+335|To organize how you serve your customers.
+336|/month
+337|$25 + ITBMS (VAT)
+338|WhatsApp inbox
+339|Payment reminders
+340|Recommended
+341|Business
+342|So the bot sells and collects for you, even outside business hours.
+343|$49 + ITBMS (VAT)
+344|Everything in Starter
+345|AI bot: 3,000 replies a month
+346|We set everything up for you. You focus on selling.
+347|$89 + ITBMS (VAT)
+348|Everything in Business
+349|AI bot: 10,000 replies a month
+350|Business email as a chat
+351|We set everything up: bot, texts and payments
+352|WhatsApp charges separately for some messages according to Meta's rate. You pay that charge directly to Meta.
+353|Essential
+354|To keep your sales, expenses and bank in order.
+355|150 assistant questions a month
+356|Sales and expenses
+357|Inbox: the AI reads your invoices
+358|A bank that matches on its own
+359|The month's ITBMS (VAT)
+360|Basic AI assistant (150 questions a month)
+361|Payroll
+362|Hi Enlaza Studio, I'd like Enlaza Accounts, Essential plan.
+363|I want this plan
+364|To keep all your accounting together with your accountant.
+365|250 assistant questions a month
+366|Everything in Essential
+367|Inventory, suppliers and customers on credit
+368|Access for your accountant and roles
+369|Intermediate AI assistant (250 questions a month)
+370|Hi Enlaza Studio, I'd like Enlaza Accounts, Business plan.
+371|Complete
+372|With the most advanced AI and everything set up from the start.
+373|280 assistant questions a month
+374|Assistant with the most advanced AI (280 questions a month)
+375|We set everything up for you: opening balances, bank and email
+376|Hi Enlaza Studio, I'd like Enlaza Accounts, Complete plan.
+377|Use Enlaza Accounts on its own or together with Enlaza Channels, with the same account.
+378|Enlaza Channels Starter + Enlaza Accounts Essential.
+379|$35 + ITBMS (VAT) ·
+380|You save $8.30 a month
+381|WhatsApp inbox, programmable bot, quotes and payments
+382|Sales, expenses, a bank that matches on its own and ITBMS (VAT)
+383|The AI reads your invoices
+384|Basic AI assistant in your accounting
+385|Hi Enlaza Studio, I'd like the Starter package with both systems.
+386|I want this package
+387|Enlaza Channels Business + Enlaza Accounts Business.
+388|$65 + ITBMS (VAT) ·
+389|You save $21.88 a month
+390|AI bot: 3,000 replies a month and payment reminders
+391|Payroll, inventory and access for your accountant
+392|Intermediate AI assistant
+393|Hi Enlaza Studio, I'd like the Business package with both systems.
+394|Enlaza Channels Guided + Enlaza Accounts Complete.
+395|$125 + ITBMS (VAT) ·
+396|You save $40.48 a month
+397|AI bot: 10,000 replies a month and business email as a chat
+398|Assistant with the most advanced AI in your accounting
+399|We set up both systems for you
+400|Hi Enlaza Studio, I'd like the Guided package with both systems.
+401|The saving is compared with paying for the two systems separately. Messages that WhatsApp charges separately are paid directly to Meta.
+402|Built for how your business works
+403|It's not an outside system forced to fit: we built it here, for businesses like yours.
+404|Yappy received
+405|2 min ago
+406|December ITBMS (VAT)
+407|Ready to file
+408|Payroll, 1st pay period
+409|Social security and income tax calculated
+410|Speaks your business's language
+411|Yappy, ACH, ITBMS (VAT), social security payroll and prices in dollars are already included. You don't have to adapt anything.
+412|Grow at your own pace
+413|Start by serving your customers better or by putting your accounts in order. Whenever you want, you add the other system without starting from scratch: it's the same account.
+414|Your information, in good hands
+415|✓ Official WhatsApp connection, from Meta
+416|✓ Only you and your team see your data
+417|✓ Every change is recorded
+418|✓ Your data is yours: download it whenever you want
+419|Real people behind it
+420|A question? Write to us on WhatsApp and someone from our team answers, not a robot.
+421|How do I connect my invoices email?
+422|Of course! I'll walk you through it step by step 👋
+423|Frequently asked questions
+424|Do I need a card to try it?
+425|No. You create your account with your email and get started.
+426|Do I have to use both systems?
+427|No. You use Enlaza Channels, Enlaza Accounts or both, with the same account. If you take them together, a package costs less than buying them separately.
+428|Does Enlaza Accounts replace my accountant?
+429|No: it makes their work easier. Your accountant signs in with their own access, sees your books, your statements and your taxes, and closes the month with you.
+430|How do my invoices get into Enlaza Accounts?
+431|You forward them to your invoices email or upload them (PDF, photo, Word or Excel). The AI reads them, compares them with what you already have and records what is clear; anything doubtful is left for you to review.
+432|Do I keep using WhatsApp on my phone?
+433|Yes. With Meta's coexistence you keep your usual WhatsApp Business and the system works alongside it.
+434|Can the AI make things up?
+435|It only answers with the information you give it. If it doesn't know something, it says so and hands the chat to you.
+436|Do I need to know about technology?
+437|No. Everything is set up with simple text and, if you get stuck, we help you on WhatsApp.
+438|How much does WhatsApp charge?
+439|Replying to a customer who wrote to you is free for 24 hours. Some messages that you start have a cost according to Meta's rate, paid directly to Meta.
+440|Is my data mine?
+441|Yes. Each business sees only its own, and you can ask for your data or delete it whenever you want.
+442|Start with one system or with both.
+443|Try Enlaza Accounts for 7 days or Enlaza Channels for one day, no card, or write to us at +507 6552-3134 and we'll show you.
+444|Enlaza Channels to serve, quote and get paid; Enlaza Accounts to keep your accounting. Made for businesses in Panama.
+445|Product
+446|Pricing
+447|Businesses
+448|Resources
+449|Websites
+450|Privacy
+451|Official connection with Meta's WhatsApp Business
+452|© 2026 Enlaza Studio · Made in Panama
+453|Appointments and reminders on WhatsApp
+454|Your customers book by WhatsApp and get automatic reminders so they don't miss it. For clinics, salons, workshops and services in Panama.
+455|Home
+456|Appointments on WhatsApp
+457|Can the customer pick the time on their own?
+458|It depends on your business. Often it's better if a person confirms it; if you want automatic booking, we'll evaluate it in the project.
+459|Do the reminders come from my number?
+460|Yes, through the official WhatsApp Business API in your business's name.
+461|Does it work with Google Calendar?
+462|Often yes. We check it in the free assessment.
+463|What kinds of businesses is it for?
+464|Clinics, salons, barbershops, workshops, studios and any service that works by appointment.
+465|Book appointments on WhatsApp with reminders | Enlaza Studio
+466|Skip to content
+467|Enlaza Studio, home
+468|System
+469|Plans
