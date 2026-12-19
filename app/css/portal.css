@@ -2893,3 +2893,94 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
 html[data-tema="oscuro"] .pronto-etiqueta { background: #3b2f17; color: #f3c56b; }
 html[data-tema="oscuro"] .pronto-aviso { background: #2a2418; color: #ecd29a; }
 html[data-tema="oscuro"] .pronto-motivo { background: #16271f; color: #8fe0b6; }
+
+/* ---------------------------------------------------------------- Entrada moderna (verde bosque, cristal y la escena de la persona)
+   Siempre oscura; las variables se redefinen solo dentro de .entrar, así el resto del portal no cambia. */
+.entrar { --tinta: #f1f8f4; --tinta-2: #dcebe2; --gris: #a7beb2; --gris-2: #86a093; --linea-2: rgba(255, 255, 255, .16); --papel: rgba(255, 255, 255, .05); --fondo: rgba(255, 255, 255, .05);
+  position: relative; isolation: isolate; color: var(--tinta); grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  background: radial-gradient(720px 520px at 76% 6%, rgba(54, 201, 138, .22), transparent 62%), radial-gradient(620px 460px at 2% 104%, rgba(54, 201, 138, .12), transparent 62%), linear-gradient(160deg, #051a13 0%, #082b20 55%, #0b3626 100%); }
+.entrar__caja { width: min(430px, calc(100% - 48px)); gap: 13px; padding: 34px 0 26px; }
+.entrar__caja .lado__marca { padding: 0 0 14px; color: #fff; font-size: 1.15rem; font-weight: 700; }
+.entrar svg path:first-child, .entrar__caja .lado__marca svg path:first-child { stroke: var(--verde); }
+.entrar h1 { color: #fff; font-size: 2.8rem; }
+.entrar h1 em { font-style: normal; background: linear-gradient(90deg, #a8e6c3, #36c98a 70%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.entrar__caja > p { color: var(--gris); }
+.entrar .campo > span:first-child { color: #e8f4ec; font-weight: 600; }
+.entrar .campo__caja { position: relative; display: block; }
+.entrar .campo__caja > svg:first-child { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--gris-2); pointer-events: none; }
+.entrar .campo__caja input { padding-left: 46px; }
+.entrar .campo__caja input[name=clave] { padding-right: 48px; }
+.entrar .campo__ojo { position: absolute; right: 8px; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; transform: translateY(-50%); border: 0; border-radius: 10px; background: none; color: var(--gris-2); cursor: pointer; }
+.entrar .campo__ojo:hover { color: #fff; }
+.entrar .campo__ojo svg { width: 20px; height: 20px; }
+.entrar .campo input { min-height: 52px; border-radius: 16px; color: #fff; background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset; }
+.entrar .campo input::placeholder { color: #6f8b7d; }
+.entrar .campo input:focus { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1.5px var(--verde) inset, 0 0 0 4px rgba(54, 201, 138, .16); }
+.entrar .campo input:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: 0 0 0 40px #0e3a2a inset; }
+.entrar .btn { min-height: 52px; font-size: .98rem; }
+.entrar .btn--tinta { color: #04170f; font-weight: 750; background: linear-gradient(90deg, #1f9e66, #36c98a 55%, #a8e6c3); box-shadow: 0 14px 32px -14px rgba(54, 201, 138, .75); }
+.entrar .btn--tinta:hover { background: linear-gradient(90deg, #25b074, #46dc9c 55%, #bdf0d4); }
+.entrar #boton-entrar::after { content: "→"; font-size: 1.15em; margin-left: 2px; }
+.entrar .btn--suave { color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, .24); box-shadow: none; }
+.entrar .btn--suave:hover { background: rgba(255, 255, 255, .08); }
+.entrar .btn--suave svg { width: 18px; height: 18px; }
+.entrar .btn-google { min-height: 52px; color: #e3e3e3; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .24); box-shadow: none; }
+.entrar .btn-google:hover { background: rgba(255, 255, 255, .09); box-shadow: none; }
+.entrar .dialogo__error { color: #ff9a92; }
+.entrar__olvide { color: var(--menta); }
+.entrar__registro { background: none; padding: 6px 0 0; color: var(--gris); }
+.entrar__registro a { color: var(--menta); }
+.entrar__seguro { align-items: flex-start; margin-top: 18px; color: var(--gris); font-size: .86rem; line-height: 1.35; }
+.entrar__seguro svg { flex: none; width: 34px; height: 34px; color: var(--verde); }
+.entrar .nota, .entrar .nota a { color: var(--gris); }
+.entrar .pronto-aviso { color: var(--tinta-2); }
+
+/* panel de la derecha: borde curvo, la foto con su velo, avisos de cristal y una tarjeta de cobros */
+.entrar__arte { position: sticky; top: 0; align-self: start; height: 100vh; border-radius: 72px 0 0 72px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12); }
+.entrar__arte::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(165deg, rgba(54, 201, 138, .18), transparent 45%); }
+.entrar__lema b { font-size: 3.2rem; }
+.entrar__lema ul { gap: 9px; margin-top: 20px; }
+.entrar__lema li { padding: 7px 14px 7px 9px; border-radius: 999px; font-weight: 550; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.aviso-cel { background: linear-gradient(145deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .09)); color: #fff; border: 1px solid rgba(255, 255, 255, .3);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 24px 50px -22px rgba(2, 18, 12, .85), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.aviso-cel p { color: #d3e6db; }
+.aviso-cel time { color: #b9d2c4; }
+.aviso-cel__ico--verde { background: rgba(54, 201, 138, .9); color: #04170f; }
+.aviso-cel__ico--ambar { background: rgba(232, 163, 58, .92); color: #2b1a02; }
+.entrar__cobrado { position: absolute; z-index: 3; left: 7%; bottom: 7%; width: min(220px, 36%); display: grid; gap: 2px; padding: 14px 16px 12px; border-radius: 20px; color: #fff; transform: rotate(-2.5deg);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)); border: 1px solid rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 50px -22px rgba(2, 18, 12, .85), inset 0 1px 0 rgba(255, 255, 255, .22); animation: flota 8s ease-in-out -3s infinite; }
+.entrar__cobrado small { font-size: .78rem; color: #cfe3d7; }
+.entrar__cobrado b { font-size: 1.45rem; letter-spacing: -.03em; font-weight: 700; }
+.entrar__cobrado em { font-style: normal; font-size: .8rem; font-weight: 700; color: #7ff0bf; }
+.entrar__cobrado svg { width: 100%; height: 30px; margin-top: 3px; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .entrar__cobrado { animation: none; } }
+@media (max-height: 780px) { .entrar__cobrado { display: none; } }
+@media (max-width: 860px) { .entrar { grid-template-columns: minmax(0, 1fr); } .entrar__arte { display: none; } .entrar__caja { margin-inline: auto; } }
+.entrar .aviso-cel__ico svg path:first-child { stroke: currentColor; }
+.entrar .aviso-cel { top: calc(45% + var(--k) * 84px); }
+@media (max-height: 780px) { .entrar .aviso-cel { top: calc(47% + var(--k) * 80px); } }
+
+/* ---- pulido de la columna izquierda del panel: ventajas en fila y avisos alineados, de cristal verde oscuro (sin el tinte marrón del escritorio) ---- */
+.entrar__lema { max-width: 30rem; }
+.entrar__lema > span { max-width: 23rem; }
+.entrar__lema ul { gap: 8px; margin-top: 18px; }
+.entrar__lema li { padding: 6px 13px 6px 8px; font-size: .84rem; background: rgba(8, 44, 31, .5); border-color: rgba(168, 230, 195, .22); }
+.entrar .aviso-cel, .entrar .aviso-cel:nth-of-type(2) { left: 6%; width: min(340px, 50%); gap: 12px; padding: 13px 15px; border-radius: 20px;
+  background: linear-gradient(145deg, rgba(9, 52, 37, .74), rgba(9, 52, 37, .52)); border: 1px solid rgba(168, 230, 195, .26);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow: 0 22px 44px -22px rgba(1, 14, 9, .9), inset 0 1px 0 rgba(255, 255, 255, .16); }
+.entrar .aviso-cel b { font-size: .88rem; }
+.entrar .aviso-cel p { color: #c4dccf; }
+.entrar .aviso-cel time { color: #9fc0ae; }
+.entrar .aviso-cel__ico { width: 38px; height: 38px; border-radius: 12px; }
+.entrar .aviso-cel__ico--verde { background: linear-gradient(135deg, #46dc9c, #1f9e66); color: #04170f; }
+.entrar .aviso-cel__ico--verde svg { stroke-width: 2.6; }
+.entrar .aviso-cel__ico--wa { background: linear-gradient(135deg, #3ee57f, #1fb457); }
+.entrar .aviso-cel__ico--ambar { background: linear-gradient(135deg, #f1b552, #d98a1c); }
+.entrar__cobrado { left: 6%; width: min(340px, 50%); transform: none; padding: 14px 18px 12px; border-radius: 20px; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px;
+  background: linear-gradient(145deg, rgba(9, 52, 37, .74), rgba(9, 52, 37, .52)); border-color: rgba(168, 230, 195, .26); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); }
+.entrar__cobrado small { grid-column: 1 / -1; color: #9fc0ae; }
+.entrar__cobrado svg { grid-column: 1 / -1; height: 32px; }
+.entrar .aviso-cel { top: calc(44% + var(--k) * 92px); }
+@media (max-height: 780px) { .entrar .aviso-cel { top: calc(46% + var(--k) * 88px); } }

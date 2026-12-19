@@ -1853,10 +1853,12 @@ const escena = () => `<div class="escena">
 
 const pantallaEntrada = cuerpo => `<main class="entrar">
     <div class="entrar__caja"><a class="lado__marca" href="#/">${LOGO}<span>Enlaza Studio</span></a>${cuerpo}
-      <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos: cada negocio ve solo lo suyo.</span></p></div>
+      <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos.<br>Cada negocio ve solo lo suyo.</span></p></div>
     <div class="entrar__arte" aria-hidden="true">${escena()}
       <div class="entrar__lema"><b>Tu negocio, mejor <em>conectado.</em></b><span>Clientes, cotizaciones, cobros y WhatsApp en un solo lugar.</span>
-        <ul><li>${I.check} Cada cliente con su seguimiento</li><li>${I.check} Cobros que se recuerdan solos</li><li>${I.check} Hecho en Panamá</li></ul></div></div></main>`;
+        <ul><li>${I.check} Cada cliente con su seguimiento</li><li>${I.check} Cobros que se recuerdan solos</li><li>${I.check} Hecho en Panamá</li></ul></div>
+      <div class="entrar__cobrado"><small>Cobrado esta semana</small><b>$4,860.00</b><em>↑ +18 %</em>
+        <svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="en-lin" x1="0" x2="1"><stop offset="0" stop-color="#36c98a"/><stop offset="1" stop-color="#a8e6c3"/></linearGradient></defs><path d="M2 30C16 30 18 14 34 16s22 12 38 4S96 4 118 6" fill="none" stroke="url(#en-lin)" stroke-width="3" stroke-linecap="round"/></svg></div></div></main>`;
 
 /** Envía un formulario de entrada: apaga el botón mientras tanto y, si algo falla (sin red, el servidor no
  *  responde), lo vuelve a encender y dice qué pasó. `accion` devuelve el texto del error, o nada si siguió. */
@@ -1884,6 +1886,9 @@ function activarGoogle() {
   boton.addEventListener('click', () => enviarEntrada(boton, 'Abriendo Google…', $('#error-google'), () => db.entrarConGoogle()));
 }
 
+const ICO_CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+const ICO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 /** Pantalla de entrar. motivo: por qué se volvió aquí (p. ej. la sesión venció). */
 function entrar(motivo = '') {
   if (typeof motivo !== 'string') motivo = '';   // cuando se usa directo como manejador de un clic
@@ -1891,17 +1896,17 @@ function entrar(motivo = '') {
   const real = db.hayConexion();
   document.body.innerHTML = pantallaEntrada(`
       ${CANALES_ABIERTO ? '' : '<p class="pronto-aviso"><span class="pronto-etiqueta">Próximamente</span> Enlaza canales todavía no abre: por ahora solo entra el equipo de Enlaza.</p>'}
-      <h1>Entra a tu negocio</h1><p>Con tu correo y tu contraseña.</p>
+      <h1>Entra a <em>tu negocio</em></h1><p>Con tu correo y tu contraseña.</p>
       ${real ? botonGoogle('Continuar con Google') : ''}
       ${real
-        ? `<form id="form-entrar">${campo('Correo', '<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email">')}
-            <div id="caja-clave">${campo('Contraseña', '<input name="clave" type="password" autocomplete="current-password" required>')}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
+        ? `<form id="form-entrar">${campo('Correo', `<span class="campo__caja">${I.correo}<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email"></span>`)}
+            <div id="caja-clave">${campo('Contraseña', `<span class="campo__caja">${ICO_CANDADO}<input name="clave" type="password" autocomplete="current-password" required placeholder="Ingresa tu contraseña"><button type="button" class="campo__ojo" id="ver-clave" aria-label="Mostrar u ocultar la contraseña">${ICO_OJO}</button></span>`)}<a href="#" id="ir-olvide" class="entrar__olvide">¿Olvidaste tu contraseña?</a></div>
             <p class="dialogo__error" role="alert" id="error-entrar">${esc(motivo || db.errorDelEnlace)}</p>
             <button class="btn btn--tinta btn--ancho" id="boton-entrar">Entrar</button>
             <button type="button" class="btn btn--suave btn--ancho" id="usar-clave">Mejor envíame un código al correo</button></form>
            <div class="separador"><span>o</span></div>`
         : ''}
-      <button class="btn btn--suave btn--ancho" id="demo">Ver la demostración</button>
+      <button class="btn btn--suave btn--ancho" id="demo">${I.play} Ver la demostración</button>
       ${real && CANALES_ABIERTO ? '<p class="entrar__registro">¿No tienes cuenta? <a href="#" id="ir-registro">Crea tu cuenta ' + I.flecha + '</a></p>' : real ? '' : '<p class="nota">Por ahora el portal funciona en modo demostración con datos de ejemplo.</p>'}`);
   const irOlvide = $('#ir-olvide');
   if (irOlvide) irOlvide.addEventListener('click', e => { e.preventDefault(); olvide($('[name=correo]')?.value || ''); });
@@ -1909,6 +1914,7 @@ function entrar(motivo = '') {
   if (irRegistro) irRegistro.addEventListener('click', e => { e.preventDefault(); registro(); });
   document.title = 'Entrar · Enlaza Studio';
   activarGoogle();
+  $('#ver-clave')?.addEventListener('click', () => { const c = $('[name=clave]'); c.type = c.type === 'password' ? 'text' : 'password'; });
   const form = $('#form-entrar');
   let conClave = true;
   const usarClave = $('#usar-clave');
