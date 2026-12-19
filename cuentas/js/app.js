@@ -173,17 +173,46 @@ window.addEventListener('hashchange', () => { V.historial.listo = false; if (doc
 // ------------------------------------------------------------------ entrar con la cuenta de Enlaza
 // la página de presentación de Enlaza Cuentas (en local, la publicada)
 const PORTADA = /(^|\.)enlazastudio\.com$/.test(location.hostname) ? '/enlaza-cuentas/' : 'https://enlazastudio.com/enlaza-cuentas/';
+const CHISPAS = Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 37 + 11) % 97}%;--y:${(k * 53 + 7) % 88}%;--s:${2 + (k % 3)}px;--d:${(k % 6) * 0.9}s"></i>`).join('');
+// La escena de la entrada cobra vida: el saldo cuenta hacia arriba (y se repite) y los adornos siguen al ratón.
+const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const montoSaldo = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function contarSaldo(el, hasta, desde = 0, ms = 1700) {
+  const t0 = performance.now();
+  (function paso(t) { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = montoSaldo(desde + (hasta - desde) * e); if (k < 1) requestAnimationFrame(paso); })(t0);
+}
+new MutationObserver(() => {
+  const arte = document.querySelector('.cu-arte:not([data-viva])'); if (!arte || sinMovimiento) return;
+  arte.dataset.viva = '1';
+  const n = arte.querySelector('.cu-saldo-n'); if (!n) return;
+  contarSaldo(n, 12580.5, 9800);
+  const ciclo = setInterval(() => { if (!n.isConnected) return clearInterval(ciclo); contarSaldo(n, 12580.5, 9800); }, 8000);
+}).observe(document.body, { childList: true });
+let cuadro = 0;
+document.addEventListener('pointermove', e => {
+  if (sinMovimiento || cuadro) return;
+  cuadro = requestAnimationFrame(() => { cuadro = 0; const a = document.querySelector('.cu-arte'); if (!a) return;
+    const r = a.getBoundingClientRect(); a.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); a.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+});
 const pantalla = cuerpo => `<main class="entrar cu-entrar"><div class="entrar__caja"><a class="cu-volver-portada" href="${PORTADA}">${I.flecha}<span>Volver a la página de Enlaza Cuentas</span></a><a class="cu-logo" href="${PORTADA}" aria-label="Enlaza Cuentas: ir a su página">${LOGO_CUENTAS('cu-e')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cuerpo}
     <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos.<br>Cada negocio ve solo lo suyo.</span></p></div>
     <div class="entrar__arte cu-arte" aria-hidden="true"><i class="cu-orbe cu-orbe--1"></i><i class="cu-orbe cu-orbe--2"></i><i class="cu-orbe cu-orbe--3"></i>
       <div class="cu-escena">
+        <i class="cu-halo"></i><span class="cu-chispas">${CHISPAS}</span>
         <div class="cu-tarjeta cu-tarjeta--cuadre"><b>Tus cuentas,<br>cuadradas.</b><span class="cu-tarjeta__ok">${I.check}</span>
           <span class="cu-barras"><i style="--h:30%"></i><i style="--h:44%"></i><i style="--h:60%"></i><i style="--h:78%"></i><i style="--h:100%"></i></span>
           <ul><li>${I.check}<span>Facturas al día</span></li><li>${I.check}<span>Conciliación bancaria</span></li><li>${I.check}<span>Ventas en tiempo real</span></li></ul></div>
         <div class="cu-icono cu-icono--banco">${I.banco}</div>
-        <div class="cu-tarjeta cu-tarjeta--saldo"><small>Saldo total</small><b>$12,580.50</b><em>↑ +12%</em>
-          <svg viewBox="0 0 120 34" preserveAspectRatio="none"><defs><linearGradient id="cu-lin" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#2fe0a0"/></linearGradient></defs><path d="M2 30C16 30 18 14 34 16s22 12 38 4S96 4 118 6" fill="none" stroke="url(#cu-lin)" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="cu-tarjeta cu-tarjeta--saldo"><small>Saldo total</small><b>$<span class="cu-saldo-n">12,580.50</span></b><em>↑ +12%</em>
+          <svg viewBox="0 0 120 34" preserveAspectRatio="none"><defs><linearGradient id="cu-lin" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#2fe0a0"/></linearGradient></defs><path pathLength="1" d="M2 30C16 30 18 14 34 16s22 12 38 4S96 4 118 6" fill="none" stroke="url(#cu-lin)" stroke-width="3" stroke-linecap="round"/></svg></div>
         <div class="cu-icono cu-icono--calc">${I.calculadora}</div>
+        <div class="cu-pila">
+          <div class="cu-mini cu-mini--factura"><span class="cu-mini__ico">${I.factura}</span><span class="cu-mini__txt"><small>Factura de ENSA · leída con IA</small><b>$193.70</b></span><em>${I.check} Registrada</em></div>
+          <div class="cu-mini cu-mini--banco"><small>Banco General · diciembre</small><b>42 de 43 movimientos cuadrados</b><i class="cu-mini__barra"><i></i></i></div>
+          <div class="cu-mini cu-mini--vivo"><small><i class="cu-ficha__vivo"></i>En vivo · tus sucursales</small><span class="cu-ticker"><span><b>Obarrio · tarjeta <em>+$24.75</em></b><b>Costa del Este · Yappy <em>+$18.00</em></b><b>Albrook · efectivo <em>+$9.50</em></b><b>Obarrio · tarjeta <em>+$24.75</em></b></span></span></div>
+        </div>
+        <span class="cu-moneda" style="--x:42%;--d:0s">+$24.75</span><span class="cu-moneda" style="--x:50%;--d:1.7s">+$18.00</span><span class="cu-moneda" style="--x:57%;--d:3.2s">+$9.50</span>
         <img class="cu-personaje" src="img/login-personaje.webp" alt="" width="1304" height="1616" decoding="async">
       </div></div>
     </main>`;
@@ -221,11 +250,12 @@ function entrar(motivo = '') {
 }
 function registro() {
   document.body.innerHTML = pantalla(`<h1>Crea tu cuenta</h1><p>Una sola cuenta de Enlaza Studio para Enlaza Cuentas y para tus canales.</p>${zonaGoogle}
-    <form id="form-registro">${campo('Nombre del negocio', '<input name="negocio" required maxlength="80" autocomplete="organization">')}${campo('Tu nombre', '<input name="dueno" maxlength="80" autocomplete="name">')}
-      ${campo('Correo', '<input name="correo" type="email" required autocomplete="email">')}${campo('Contraseña', '<input name="clave" type="password" required minlength="8" autocomplete="new-password" placeholder="Al menos 8 caracteres">')}
+    <form id="form-registro">${campo('Nombre del negocio', `<span class="campo__caja">${I.tienda}<input name="negocio" required maxlength="80" autocomplete="organization" placeholder="Tu negocio"></span>`)}${campo('Tu nombre', `<span class="campo__caja">${I.usuario}<input name="dueno" maxlength="80" autocomplete="name" placeholder="Cómo te llamas"></span>`)}
+      ${campo('Correo', `<span class="campo__caja">${I.correo}<input name="correo" type="email" required autocomplete="email" placeholder="tu@negocio.com"></span>`)}${campo('Contraseña', `<span class="campo__caja">${ICO_CANDADO}<input name="clave" type="password" required minlength="8" autocomplete="new-password" placeholder="Al menos 8 caracteres"><button type="button" class="campo__ojo" id="ver-clave" aria-label="Mostrar u ocultar la contraseña">${ICO_OJO}</button></span>`)}
       <p class="dialogo__error" role="alert" id="error-registro"></p><button class="btn btn--tinta btn--ancho">Crear cuenta</button></form>
     <p class="nota">¿Ya tienes cuenta? <a href="#" id="ir-entrar"><b>Entrar</b></a></p>`);
   botonGoogle();
+  $('#ver-clave')?.addEventListener('click', () => { const c = $('[name=clave]'); c.type = c.type === 'password' ? 'text' : 'password'; });
   $('#ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
   $('#form-registro').addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     enviarEntrada($('button', e.target), 'Creando…', $('#error-registro'), async () => { const r = await db.crearCuenta({ correo: String(d.correo).trim(), clave: String(d.clave), negocio: String(d.negocio).trim(), dueno: String(d.dueno).trim() });
