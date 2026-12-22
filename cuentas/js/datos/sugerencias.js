@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «sugerencias» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { canalDelMovimiento, sugerirAgrupado, sugerirDeposito, tipoFijo, conciliacionPorForma } from '../banco.js?v=b91b5f23';
+import { canalDelMovimiento, sugerirAgrupado, sugerirDeposito, tipoFijo, conciliacionPorForma } from '../banco.js?v=95c48d85';
 import { totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { aprendido, banco, hayClave } from './banco.js?v=ac529b23';
-import { D, DIA, canal, centavos, dineroTexto, enSupabase, guardar, memo, nid, sb, version } from './base.js?v=ac529b23';
-import { porCobrar } from './clientes.js?v=ac529b23';
-import { clasificar, dividir } from './conciliacion.js?v=ac529b23';
-import { catalogo, plural2 } from './libros.js?v=ac529b23';
-import { ventas } from './movimientos.js?v=ac529b23';
-import { nombrePlanilla, planillas } from './planilla.js?v=ac529b23';
-import { porPagar } from './proveedores.js?v=ac529b23';
+import { aprendido, banco, hayClave } from './banco.js?v=be2c1a5d';
+import { D, DIA, canal, centavos, dineroTexto, enSupabase, guardar, memo, nid, sb, version } from './base.js?v=be2c1a5d';
+import { porCobrar } from './clientes.js?v=be2c1a5d';
+import { clasificar, dividir } from './conciliacion.js?v=be2c1a5d';
+import { catalogo, plural2 } from './libros.js?v=be2c1a5d';
+import { ventas } from './movimientos.js?v=be2c1a5d';
+import { nombrePlanilla, planillas } from './planilla.js?v=be2c1a5d';
+import { porPagar } from './proveedores.js?v=be2c1a5d';
 // ------------------------------------------------------------------ sugerencias del banco (tarjetas y pagos agrupados)
 export const comisionMaxima = () => Number(D?.negocio?.comision_tarjeta_max ?? 5);
 /** ¿El banco descuenta la comisión del depósito de tarjetas? (Banco General no: deposita la venta completa y cobra aparte) */

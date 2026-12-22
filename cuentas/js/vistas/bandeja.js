@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=ca4c363d';
+import * as db from '../datos.js?v=ba463d88';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { NOMBRE_SECCION } from '../destino.js?v=b03ed64b';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=b4410042';
-import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=0e3cb9d4';
-import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=0a0e9ac4';
+import { rutaDe } from './campana.js?v=6ce13c5c';
+import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=50ea3878';
+import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=70669522';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };

@@ -6,7 +6,7 @@
      • se espera el mismo día del mes de siempre, por el último monto;
      • si pasan 5 días de esa fecha sin factura, falta. Si en el banco ya salió un pago parecido, falta solo el papel.
    Funciones puras (sin pantalla ni base), probadas en pruebas/fijos.test.js. */
-import { normal } from './revision.js?v=8d537c59';
+import { normal } from './revision.js?v=0768ea95';
 
 const RECURRENTES = ['Alquiler', 'Servicios (luz, agua, internet)', 'Planilla', 'Publicidad', 'Comisiones y bancos'];
 const GRACIA = 5;

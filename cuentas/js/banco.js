@@ -264,7 +264,7 @@ const COMISION_RE = /COMISION|COBRO T\/C|COBRO TRANSACCION|COBRO AFILIAC|ITBMS T
 const SOCIO_RE = /\bAPORTE\b|\bSOCIOS?\b|RETIRO DE CAPITAL|APORTE DE CAPITAL/;
 const SALARIO_RE = /PLANILLA|SALARIO|QUINCENA|\bNOMINA\b|\bSUELDO/;
 const CSS_RE = /\bCSS\b|SEGURO SOCIAL|CAJA DE SEGURO/;
-const IMPUESTO_RE = /\bDGI\b|\bIMPUESTO|PAGO.*\bITBMS\b|\bISR\b|RENTA/;
+const IMPUESTO_RE = /\bDGI\b|\bIMPUESTO|PAGO.*\bITBMS\b|\bISR\b/;   // «renta» sola suele ser el alquiler
 /** El tipo que se sabe sin IA (por cómo lo escribe el banco), o null. */
 export function tipoFijo(m) {
   const d = simple(m.descripcion);

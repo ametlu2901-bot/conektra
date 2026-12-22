@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=ca4c363d';
+import * as db from '../datos.js?v=ba463d88';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
-import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=b91b5f23';
-import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=88325711';
-import { propuesta } from '../asistente.js?v=88e19fe1';
-import { contextoAsistente, laCharla } from './asistente.js?v=72889485';
-import { dialogoApertura } from './cierre.js?v=0a0e9ac4';
-import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=0e3cb9d4';
-import { botonImprimir, impreso } from './libros.js?v=0a0e9ac4';
-import { camposGasto, validar, zona } from './movimientos.js?v=0a0e9ac4';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=95c48d85';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=e21d7ecd';
+import { propuesta } from '../asistente.js?v=debbfc5a';
+import { contextoAsistente, laCharla } from './asistente.js?v=93ac53c3';
+import { dialogoApertura } from './cierre.js?v=70669522';
+import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=50ea3878';
+import { botonImprimir, impreso } from './libros.js?v=70669522';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=70669522';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -177,7 +177,9 @@ function opcionesClasificar(m, actual = '') {
 function accionRapida(m) {
   const t = db.tipoDe(m)?.categoria, sale = m.monto < 0, cta = db.TIPOS_BANCO[t]?.cuenta?.[sale ? 'sale' : 'entra'];
   if (t === 'salario') return `<button type="button" class="enlace-btn" data-ir-planilla="${esc(m.fecha.slice(0, 7))}" title="Los pagos de planilla se cuadran desde Planilla, no como gasto suelto">Es un pago de planilla</button>`;
-  const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', impuesto: 'Es un pago de impuestos', css: 'Es el pago de la CSS' };
+  const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', css: 'Es el pago de la CSS' };
+  // el ITBMS que se le paga a la DGI baja lo que se debe (2102): no es un gasto. Los demás impuestos sí.
+  if (t === 'impuesto' && sale) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="2102" title="Baja lo que debes de ITBMS; no es un gasto">Es el pago del ITBMS</button>${/ITBMS/i.test(m.descripcion) ? '' : ` <button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="5108" title="Se registra como gasto de impuestos">Es otro impuesto</button>`}`;
   if (cta && TXT[t]) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${esc(cta)}" title="Se registra en ${esc(nombreCuenta(cta, m.monto))}, no como ${sale ? 'gasto' : 'venta'}">${TXT[t]}</button>`;
   if (['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'traspaso', 'devolucion'].includes(t)) return '';   // cuadran con ventas o con otra cuenta, no son ventas nuevas
   const viejo = !sale && primerosMeses(m.fecha) ? ` <button type="button" class="enlace-btn" data-cobro-viejo="${esc(m.id)}" title="Una factura de antes de empezar no es una venta de este mes">Es el cobro de una factura de antes de empezar</button>` : '';
@@ -429,9 +431,11 @@ function dialogoDividir(mid) {
 function dialogoGastoMov(mid) {
   const p = db.propuestaGasto(mid); if (!p) return;
   if (db.mesCerrado(p.fecha)) return aviso('Ese mes está cerrado: reábrelo para registrar el gasto.', true);
+  const repetido = avisoRepetido();
   const d = dialogo('Registrar como gasto', `<p class="tenue">Salieron <b>${dinero(p.monto)}</b> del banco el ${fechaCorta(p.fecha)}. Completa lo que diga la factura: con el RUC y el ITBMS cuenta para tu crédito fiscal.</p>${camposGasto(p)}`, x => {
     const er = validar(x); if (er) return er;
     if (Math.round(+x.monto * 100) !== Math.round(p.monto * 100)) return `El total tiene que ser lo que salió del banco (${dinero(p.monto)}). Si este pago es de varias cosas, usa «Dividir en varias partes».`;
+    const rep = repetido(x); if (rep) return rep;
     const g = db.gastoDesdeMovimiento(mid, x); if (!g) return 'No se pudo: ¿el mes de la fecha está cerrado?';
     render(); aviso(`Registrado como gasto (${g.categoria}) y cuadrado con el banco.`);
   }, 'Registrar gasto');
@@ -494,7 +498,7 @@ export function enlazarBanco(v) {
     if (d.quitarRegla) { db.quitarRegla(d.quitarRegla); render(); return aviso('Regla quitada'); }
     if (d.borrarMov) return dialogo('Quitar el movimiento', '<p>Se quita del extracto cargado. No cambia nada en tu banco.</p>', () => { db.borrarMovimiento(d.borrarMov); render(); }, 'Quitar');
     if (d.gastoMov) return dialogoGastoMov(d.gastoMov);
-    if (d.ventaMov) { const x = db.ventaDesdeMovimiento(d.ventaMov); render(); return x && aviso('Registrado como venta. Puedes editarla en Ventas.'); }
+    if (d.ventaMov) { const x = db.ventaDesdeMovimiento(d.ventaMov); render(); return x ? aviso('Registrado como venta. Puedes editarla en Ventas.') : aviso('Ese mes está cerrado: reábrelo para registrar la venta.', true); }
     if (d.clasificarMov) { const ok = db.clasificar(d.clasificarMov, d.contra); render(); return aviso(ok ? `Listo: ${nombreCuenta(d.contra)}.` : 'No se pudo (¿el mes está cerrado?).', !ok); }
     if (d.irPlanilla) { fijar.mes(d.irPlanilla); location.hash = '#/planilla'; return; }
   });

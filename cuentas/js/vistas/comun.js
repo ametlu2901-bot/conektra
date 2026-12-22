@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=ca4c363d';
+import * as db from '../datos.js?v=ba463d88';
 import { I } from '../iconos.js?v=9978ac99';
 
 let numCampo = 0;
@@ -68,6 +68,15 @@ export function aviso(texto, error = false) {
   setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); }, error ? 7000 : 4000);
 }
 db.cuandoFalle(t => aviso(t, true));
+/** En una ventana que ya trae el ITBMS: si cambia el total, se ajusta en la misma proporción; si cambia la tasa, se calcula.
+    Si la persona escribe el ITBMS, se respeta. */
+function ajustarItbms({ monto, tasa_itbms: tasa, itbms }) {
+  if (!monto || !tasa || !itbms || itbms.value === '' || !(+monto.value > 0)) return;
+  const total0 = +monto.value, tasa0 = tasa.value, itbms0 = +itbms.value; let aMano = false;
+  itbms.addEventListener('input', () => { aMano = true; });
+  const ajustar = () => { if (!aMano && +monto.value > 0) itbms.value = (tasa.value === tasa0 ? itbms0 * +monto.value / total0 : +monto.value * +tasa.value / (100 + +tasa.value)).toFixed(2); };
+  monto.addEventListener('input', ajustar); tasa.addEventListener('change', ajustar);
+}
 export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   const d = document.createElement('dialog'); d.className = 'dialogo';
   const tid = `dlg-${++numDialogo}`; d.setAttribute('aria-labelledby', tid);
@@ -78,6 +87,7 @@ export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
   d.addEventListener('close', () => d.remove());
   $('form', d).addEventListener('submit', e => { const error = enviar(Object.fromEntries(new FormData(e.target))); if (error) { e.preventDefault(); const p = $('.dialogo__error', d); p.textContent = error; p.scrollIntoView({ block: 'center' }); } });
+  ajustarItbms($('form', d).elements);
   $('input:not([type=hidden]):not([type=checkbox]), select, textarea', d)?.focus();
   return d;
 }

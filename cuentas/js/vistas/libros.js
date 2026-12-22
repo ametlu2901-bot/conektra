@@ -1,12 +1,12 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=ca4c363d';
+import * as db from '../datos.js?v=ba463d88';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=0a0e9ac4';
-import { panelActivos } from './cierre.js?v=0a0e9ac4';
-import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=0e3cb9d4';
-import { hoy } from './movimientos.js?v=0a0e9ac4';
+import { dentro, tablaCategorias } from './ajustes.js?v=70669522';
+import { panelActivos } from './cierre.js?v=70669522';
+import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=50ea3878';
+import { hoy } from './movimientos.js?v=70669522';
 
 let periodoTipo = 'mes';
 // ------------------------------------------------------------------ contabilidad (vista del contador)
@@ -127,7 +127,7 @@ async function exportarLibros() {
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarLibros(v) {
   $('#exportar-libros')?.addEventListener('click', exportarLibros);
-  $('#nuevo-asiento')?.addEventListener('click', dialogoAsiento);
+  $('#nuevo-asiento')?.addEventListener('click', () => dialogoAsiento());
   $('#cuenta-mayor')?.addEventListener('change', e => { fijar.cuentaMayor(e.target.value); render(); });
   if (!v) return;
   $('#ver-recurrentes')?.addEventListener('click', dialogoRecurrentes);

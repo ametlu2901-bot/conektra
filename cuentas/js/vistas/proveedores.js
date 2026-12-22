@@ -1,9 +1,9 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=ca4c363d';
+import * as db from '../datos.js?v=ba463d88';
 import { I } from '../iconos.js?v=9978ac99';
-import { estadoDeCuenta } from './clientes.js?v=0a0e9ac4';
-import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=0e3cb9d4';
-import { camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=0a0e9ac4';
+import { estadoDeCuenta } from './clientes.js?v=70669522';
+import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=50ea3878';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=70669522';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
@@ -112,7 +112,7 @@ function anularPagoDialogo(pid) {
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarProveedores(v) {
   if (!v) return;
-  $('#compra-credito')?.addEventListener('click', () => dialogo('Compra a crédito', camposGasto({ forma: 'credito', categoria: 'Compras e insumos' }), d => { const e = validar(d); if (e) return e; const [g] = db.agregarGastos([d]); render(); aviso(`Compra registrada: vence el ${fechaCorta(g.vence)}`); }, 'Registrar'));
+  $('#compra-credito')?.addEventListener('click', () => { const repetido = avisoRepetido(); dialogo('Compra a crédito', camposGasto({ forma: 'credito', categoria: 'Compras e insumos' }), d => { const e = validar(d) || repetido(d); if (e) return e; const [g] = db.agregarGastos([d]); render(); aviso(`Compra registrada: vence el ${fechaCorta(g.vence)}`); }, 'Registrar'); });
   $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q ? !tr.dataset.buscar.includes(q) : tr.dataset.extra !== undefined; }); });
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;

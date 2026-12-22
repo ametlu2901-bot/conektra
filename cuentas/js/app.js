@@ -1,24 +1,24 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=ca4c363d';
+import * as db from './datos.js?v=ba463d88';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=0a0e9ac4';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=72889485';
-import { enlazarBanco } from './vistas/banco.js?v=0a0e9ac4';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=b4410042';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=b4410042';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=0a0e9ac4';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=0a0e9ac4';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=0e3cb9d4';
-import { enlazarConexiones } from './vistas/conexiones.js?v=644cefa9';
-import { enlazarDespacho } from './vistas/despacho.js?v=17147c48';
-import { enlazarEstados } from './vistas/estados.js?v=d34e5a9f';
-import { enlazarInventario } from './vistas/inventario.js?v=0a0e9ac4';
-import { enlazarLibros } from './vistas/libros.js?v=0a0e9ac4';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=0a0e9ac4';
-import { enlazarPlanilla } from './vistas/planilla.js?v=14d6af58';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=0a0e9ac4';
-import { enlazarResumen } from './vistas/resumen.js?v=80524f63';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=70669522';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=93ac53c3';
+import { enlazarBanco } from './vistas/banco.js?v=70669522';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=6ce13c5c';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=6ce13c5c';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=70669522';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=70669522';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=50ea3878';
+import { enlazarConexiones } from './vistas/conexiones.js?v=e208c725';
+import { enlazarDespacho } from './vistas/despacho.js?v=795e3d1a';
+import { enlazarEstados } from './vistas/estados.js?v=6b7632c3';
+import { enlazarInventario } from './vistas/inventario.js?v=70669522';
+import { enlazarLibros } from './vistas/libros.js?v=70669522';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=70669522';
+import { enlazarPlanilla } from './vistas/planilla.js?v=02a5a785';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=70669522';
+import { enlazarResumen } from './vistas/resumen.js?v=4a7427dd';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).

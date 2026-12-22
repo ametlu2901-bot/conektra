@@ -90,7 +90,7 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
     // las que cambian algo (la app las corre solo después del «sí» de la persona)
     registrar_gasto: x => { const g = { fecha: FECHA.test(x.fecha ?? '') ? x.fecha : undefined, proveedor: x.proveedor, concepto: x.concepto ?? '', categoria: x.categoria || 'Otros', monto: c2(x.monto), itbms: c2(x.itbms), forma: x.forma || 'otro', numero_factura: x.numero_factura ?? '' };
       const [n] = db.agregarGastos([g]); return n ? { ok: true, id: n.id, registrado: fila(n, 'gastos') } : { error: 'No se pudo registrar: revisa la fecha (¿mes cerrado?) y el monto.' }; },
-    registrar_venta: x => { const [n] = db.agregarVentas([{ fecha: x.fecha, cliente: x.cliente ?? '', concepto: x.concepto ?? '', monto: c2(x.monto), itbms: c2(x.itbms), forma: x.forma || 'otro', numero_factura: x.numero_factura ?? '' }]);
+    registrar_venta: x => { const [n] = db.agregarVentas([{ fecha: x.fecha, cliente: x.cliente ?? '', concepto: x.concepto ?? '', monto: c2(x.monto), itbms: x.itbms == null && db.cobraItbms() ? c2(c2(x.monto) * 7 / 107) : c2(x.itbms), forma: x.forma || 'otro', numero_factura: x.numero_factura ?? '' }]);
       return n ? { ok: true, id: n.id, registrado: fila(n, 'ventas') } : { error: 'No se pudo registrar: revisa la fecha (¿mes cerrado?) y el monto.' }; },
     registrar_cobro: x => { const r = db.registrarCobro({ venta_id: x.venta_id, fecha: x.fecha, monto: x.monto, forma: x.forma || 'transferencia' }); return r.error ? { error: r.error } : { ok: true, saldo_que_queda: c2(r.saldo) }; },
     aplicar_sugerencias: x => {

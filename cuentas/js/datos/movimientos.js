@@ -1,22 +1,23 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=5b09d555';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=e0840afa';
 import { tasaDe } from '../impuestos.js?v=dc862411';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=39b02953';
-import { banco, cuadrar } from './banco.js?v=ac529b23';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=ac529b23';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=ac529b23';
-import { cobranzas } from './clientes.js?v=ac529b23';
-import { activos } from './impuestos.js?v=ac529b23';
-import { categorias } from './inicio.js?v=ac529b23';
-import { notas } from './notas.js?v=ac529b23';
-import { detalleProveedor, pagos } from './proveedores.js?v=ac529b23';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=a0350036';
+import { mismoProveedor } from '../revision.js?v=0768ea95';
+import { banco, cuadrar } from './banco.js?v=be2c1a5d';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=be2c1a5d';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=be2c1a5d';
+import { cobranzas } from './clientes.js?v=be2c1a5d';
+import { activos } from './impuestos.js?v=be2c1a5d';
+import { categorias } from './inicio.js?v=be2c1a5d';
+import { notas } from './notas.js?v=be2c1a5d';
+import { detalleProveedor, pagos } from './proveedores.js?v=be2c1a5d';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
 export const ventasConApertura = () => (D?.ventas ?? []).filter(v => !v.anulado_el);
 export const cobrosCanales = () => D?.cobros ?? [];
 export function limpiarVenta(v) {
-  const monto = Math.abs(centavos(v?.monto));
+  const monto = Math.max(0, centavos(v?.monto));
   const x = { fecha: FECHA.test(v?.fecha ?? '') ? v.fecha : hoyPanama(), cliente: String(v?.cliente ?? '').trim().slice(0, 80), cliente_ruc: String(v?.cliente_ruc ?? '').trim().slice(0, 40), concepto: String(v?.concepto ?? '').trim().slice(0, 160),
     sucursal: String(v?.sucursal ?? '').trim().slice(0, 60), monto, itbms: Math.min(Math.abs(centavos(v?.itbms)), monto), forma: v?.forma === 'credito' ? 'credito' : formaValida(v?.forma), vence: null, numero_factura: String(v?.numero_factura ?? '').trim().slice(0, 40), tasa_itbms: undefined };
   x.tasa_itbms = [7, 10, 15].includes(+v?.tasa_itbms) || (+v?.tasa_itbms === 0 && v?.tasa_itbms !== '' && v?.tasa_itbms != null && !x.itbms) ? +v.tasa_itbms : tasaDe(x);   // tasa 0 con ITBMS: se deduce
@@ -34,7 +35,7 @@ export function agregarVentas(lista, origen = 'manual') {
   guardar(); return nuevas;
 }
 export function editarVenta(vid, cambios) {
-  const v = ventas().find(x => x.id === vid); if (!v || v.origen !== 'manual' || mesCerrado(v.fecha) || mesCerrado(cambios?.fecha)) return null;
+  const v = ventas().find(x => x.id === vid); if (!v || !['manual', 'archivo', 'correo'].includes(v.origen) || mesCerrado(v.fecha) || mesCerrado(cambios?.fecha)) return null;
   const ya = cobradoPorVenta(cobranzas()).get(vid) ?? 0;
   if (ya && ((cambios?.forma ?? v.forma) !== 'credito' || Math.abs(centavos(cambios?.monto ?? v.monto)) < ya)) return { error: `Esta venta ya tiene cobros (${dineroTexto(ya)}): sigue a crédito y el total no puede ser menor.` };
   const antes = { ...v };
@@ -57,22 +58,28 @@ export const gastos = () => (D?.gastos ?? []).filter(g => !g.anulado_el && !g.ap
 /** También las facturas por pagar de los saldos iniciales (no son gastos del período, pero se pagan). */
 export const gastosConApertura = () => (D?.gastos ?? []).filter(g => !g.anulado_el);
 export function limpiarGasto(g) {
-  const monto = Math.abs(centavos(g?.monto));
+  const monto = Math.max(0, centavos(g?.monto));
   const x = { fecha: FECHA.test(g?.fecha ?? '') ? g.fecha : hoyPanama(), proveedor: String(g?.proveedor ?? '').trim().slice(0, 80), proveedor_ruc: String(g?.proveedor_ruc ?? '').trim().slice(0, 40), concepto: String(g?.concepto ?? '').trim().slice(0, 160),
     categoria: categorias().includes(g?.categoria) ? g.categoria : 'Otros', monto, itbms: Math.min(Math.abs(centavos(g?.itbms)), monto), forma: formaGasto(g?.forma), vence: null, numero_factura: String(g?.numero_factura ?? '').trim().slice(0, 40), tasa_itbms: undefined };
   x.tasa_itbms = [7, 10, 15].includes(+g?.tasa_itbms) || (+g?.tasa_itbms === 0 && g?.tasa_itbms !== '' && g?.tasa_itbms != null && !x.itbms) ? +g.tasa_itbms : tasaDe(x);
   if (x.forma === 'credito') x.vence = FECHA.test(g?.vence ?? '') && g.vence >= x.fecha ? g.vence : venceSugerido(x.fecha, detalleProveedor(x)?.dias_credito);
   return x;
 }
-/** La «huella» de un gasto para saber si ya está: proveedor + número de factura; sin número, proveedor + fecha + monto. */
-const claveGasto = g => { const p = String(g.proveedor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), n = String(g.numero_factura ?? '').trim().toUpperCase(); return n ? `${p}|f:${n}` : `${p}|${g.fecha}|${centavos(g.monto)}`; };
+const numFactura = n => String(n ?? '').replace(/[^0-9a-z]/gi, '').toUpperCase().replace(/^0+/, '');
+/** Las «huellas» de un gasto para saber si ya está: proveedor + número de factura, y proveedor + fecha + monto. */
+const huellas = g => { const p = String(g.proveedor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), n = numFactura(g.numero_factura); return { num: n ? `${p}|f:${n}` : '', dia: `${p}|${g.fecha}|${centavos(g.monto)}` }; };
+/** El gasto ya registrado con ese proveedor y ese número de factura, si lo hay. */
+export const facturaRepetida = g => { const n = numFactura(g?.numero_factura); return n ? gastos().find(x => numFactura(x.numero_factura) === n && mismoProveedor(x, g)) ?? null : null; };
 /** Agrega gastos. Con evitarRepetidos (al importar un archivo) deja fuera los que ya están, y lo dice en nuevos.repetidos. */
 export function agregarGastos(lista, { evitarRepetidos = false } = {}) {
   let nuevos = lista.map(g => ({ id: uuid(), ...limpiarGasto(g) })).filter(g => g.monto > 0 && !mesCerrado(g.fecha));
   let repetidos = 0;
   if (evitarRepetidos) {
-    const ya = new Set(gastos().filter(g => !g.anulado_el).map(claveGasto));
-    nuevos = nuevos.filter(g => { const k = claveGasto(g); if (ya.has(k)) { repetidos++; return false; } ya.add(k); return true; });
+    // con número manda el número; si a alguno de los dos le falta, se compara proveedor, fecha y monto
+    const nums = new Set(), dias = new Set(), diasSinNum = new Set();
+    const apuntar = g => { const k = huellas(g); dias.add(k.dia); if (k.num) nums.add(k.num); else diasSinNum.add(k.dia); };
+    gastos().forEach(apuntar);
+    nuevos = nuevos.filter(g => { const k = huellas(g); if (k.num ? nums.has(k.num) || diasSinNum.has(k.dia) : dias.has(k.dia)) { repetidos++; return false; } apuntar(g); return true; });
   }
   nuevos.repetidos = repetidos;
   if (!nuevos.length) return nuevos;

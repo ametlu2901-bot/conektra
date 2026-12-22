@@ -23,6 +23,7 @@ export function normal(nombre) {
     .replace(SUFIJOS, ' ').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 const rucNormal = r => String(r ?? '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+const numFactura = n => String(n ?? '').replace(/[^0-9a-z]/gi, '').toUpperCase().replace(/^0+/, '');
 /** ¿Es el mismo proveedor? Por RUC si los dos lo tienen; si no, por el nombre (igual o uno empieza con el otro). */
 export function mismoProveedor(a, b) {
   const ra = rucNormal(a.proveedor_ruc), rb = rucNormal(b.proveedor_ruc);
@@ -70,9 +71,14 @@ export function revisar(gasto, { gastos = [], banco = [], cierres = [] } = {}) {
   if (!g.fecha) aviso('sin_fecha', 'No se ve la fecha de la factura.');
   else if (cierres.includes(g.fecha.slice(0, 7))) aviso('mes_cerrado', `Es de un mes cerrado (${g.fecha.slice(0, 7)}). Reábrelo para registrarla.`);
 
-  // ¿ya está? mismo proveedor, mismo monto y fechas cercanas
-  const repetida = g.fecha ? antes.find(x => plata(x.monto) === g.monto && dias(x.fecha, g.fecha) <= 5) : null;
-  if (repetida) aviso('repetida', `Parece repetida: ya registraste ${usd(repetida.monto)} de ${repetida.proveedor} el ${fechaTexto(repetida.fecha)}.`);
+  if (g.negativo) aviso('negativo', 'Es un monto negativo (crédito o devolución), no una compra. Si es una nota de crédito, regístrala en su factura y descarta esto.');
+
+  // ¿ya está? mismo proveedor y mismo número de factura, sin importar la fecha; si a alguno le falta el número,
+  // mismo monto y fechas cercanas (dos números distintos son dos facturas)
+  const numero = numFactura(g.numero_factura);
+  const repetida = (numero ? antes.find(x => numFactura(x.numero_factura) === numero) : null)
+    ?? (g.fecha ? antes.find(x => plata(x.monto) === g.monto && dias(x.fecha, g.fecha) <= 5 && !(numero && numFactura(x.numero_factura))) : null);
+  if (repetida) aviso('repetida', `Parece repetida: ya registraste ${usd(repetida.monto)} de ${repetida.proveedor} el ${fechaTexto(repetida.fecha)}${numero && numFactura(repetida.numero_factura) === numero ? ` con el mismo número de factura` : ''}.`);
 
   if (!ultimo) aviso('nuevo', 'Proveedor nuevo: revisa la categoría. La próxima vez se registra solo.');
   else if (!repetida) {
