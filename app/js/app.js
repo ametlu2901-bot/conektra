@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=62';
+import * as db from './datos.js?v=63';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
 import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
@@ -177,7 +177,7 @@ const METODO = { yappy: 'Yappy', tarjeta: 'Tarjeta', transferencia: 'Transferenc
 const filaPago = (p, negocio = '') => {
   const [cls, txt] = ESTADO_PAGO[p.estado] ?? ['', p.estado];
   return `<li class="pagos-sus__fila"><span class="crece"><b>${negocio ? `${esc(negocio)} · ` : ''}${esc(db.nombrePlan(p.plan))}${p.meses > 1 ? ` · ${p.meses} meses` : ''} · ${dolares(p.monto)}</b>
-    <small>${METODO[p.metodo] ?? esc(p.metodo)}${p.proveedor === 'tilopay' ? ' en línea' : ''} · ${fechaLarga(p.creado)}${p.referencia ? ` · ${esc(p.referencia)}` : ''}</small>
+    <small>${METODO[p.metodo] ?? esc(p.metodo)}${p.proveedor ? ' en línea' : ''} · ${fechaLarga(p.creado)}${p.referencia ? ` · ${esc(p.referencia)}` : ''}</small>
     ${['rechazado', 'fallido'].includes(p.estado) && p.nota_admin ? `<small class="pagos-sus__nota">${esc(p.nota_admin)}</small>` : ''}</span>
     ${p.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-pago="${esc(p.id)}">Ver comprobante</button>` : ''}
     <span class="pill ${cls}">${txt}</span></li>`;
@@ -210,7 +210,7 @@ function marco(ruta, contenido) {
     <div class="principal">
       <header class="barra">
         <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
-        <div><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
+        <div class="barra__donde"><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
         <details class="micuenta" id="cuenta">
           <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -243,8 +243,8 @@ function graficaMeses(vm) {
 }
 const vacioCaja = (icono, titulo, texto) => `<div class="vacio2 vacio2--caja">${icono}<b>${titulo}</b><p>${texto}</p></div>`;
 
-/** Primeros pasos para un negocio nuevo: cuatro tareas que se marcan solas. Se esconde al completarlas
- *  (o con «Ocultar»). Solo con una cuenta real: la demostración ya trae todo armado. */
+/** Primeros pasos para un negocio nuevo: cuatro tareas que se marcan solas, en una sola línea con la que sigue.
+ *  Se esconde al completarlas (o con «Ocultar»). Solo con una cuenta real: la demostración ya trae todo armado. */
 const CLAVE_PASOS = 'enlaza-pasos-ocultos';
 function primerosPasos(N) {
   if (!db.enModoReal()) return '';
@@ -257,13 +257,14 @@ function primerosPasos(N) {
   ];
   const hechos = pasos.filter(p => p[0]).length;
   if (hechos === pasos.length) return '';
-  const filas = pasos.map(([ok, t, d, href, ico]) => `<li class="paso-ini${ok ? ' paso-ini--ok' : ''}"><span class="paso-ini__ico">${ok ? I.check : ico}</span>
-      <span class="paso-ini__txt"><b>${t}</b><small>${ok ? 'Listo' : d}</small></span>${ok ? '' : `<a class="btn btn--mini btn--tinta" href="${href}">Empezar ${I.flecha}</a>`}</li>`).join('');
-  return `<section class="caja pasos-ini" aria-labelledby="pasos-ini-t">
-      <header><div><h4 id="pasos-ini-t">Primeros pasos</h4><p>${hechos} de ${pasos.length} listos. Al completarlos, tu negocio queda funcionando solo.</p></div>
-        <button type="button" class="btn btn--mini btn--suave" id="ocultar-pasos">Ocultar</button></header>
-      <div class="pasos-ini__barra" role="progressbar" aria-valuemin="0" aria-valuemax="${pasos.length}" aria-valuenow="${hechos}" aria-label="Primeros pasos completados"><i style="width:${hechos / pasos.length * 100}%"></i></div>
-      <ol>${filas}</ol></section>`;
+  const falta = pasos.length - hechos, [, titulo, detalle, href, ico] = pasos.find(p => !p[0]);
+  return `<section class="caja pasos-ini" aria-label="Primeros pasos">
+      <span class="pasos-ini__ico">${ico}</span>
+      <p class="pasos-ini__txt"><b>${falta === 1 ? 'Te falta 1 paso' : `Te faltan ${falta} pasos; sigue`}: ${titulo.charAt(0).toLowerCase() + titulo.slice(1)}</b><small>${detalle}</small></p>
+      <div class="pasos-ini__barra" role="progressbar" aria-valuemin="0" aria-valuemax="${pasos.length}" aria-valuenow="${hechos}" aria-label="Primeros pasos completados" title="${hechos} de ${pasos.length} listos"><i style="width:${hechos / pasos.length * 100}%"></i></div>
+      <span class="pasos-ini__n">${hechos} de ${pasos.length}</span>
+      <a class="btn btn--mini btn--tinta" href="${href}">Empezar ${I.flecha}</a>
+      <button type="button" class="btn btn--mini btn--suave" id="ocultar-pasos">Ocultar</button></section>`;
 }
 
 // Inicio: el centro del día. Primero lo que pide una acción, luego los números con su periodo claro,
@@ -356,7 +357,7 @@ V.inicio = () => {
   const vm = db.ventasPorMes(6), hay = vm.some(([, v]) => v);
   const ingresos = `<section class="caja ini__ing" aria-labelledby="ing-t">
       <header class="ini__cab"><div><h2 id="ing-t">Ingresos cobrados</h2><p>Últimos 6 meses · USD${real ? '' : ' · <span class="ambar">meses anteriores de ejemplo</span>'}</p></div><a class="ver" href="#/reportes">Reportes ${I.flecha}</a></header>
-      ${hay ? graficaIngresos(vm) : vacioCaja(I.grafica, 'Todavía sin pagos', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}
+      ${hay ? graficaIngresos(vm) : '<p class="ini__nada">Todavía sin pagos. Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.</p>'}
     </section>`;
 
   // 4. próximos cobros: solo lo que todavía no vence (lo vencido y por confirmar ya está arriba)
@@ -382,24 +383,22 @@ V.inicio = () => {
 
   // resumen de las 7:00 (lo que ya existía): una línea, sin ocupar una tarjeta entera
   const autoResumen = db.automatizaciones().find(a => a.id === 'resumen');
-  const resumen = !real ? 'Cada mañana a las 7:00 te llega este resumen a tu correo o WhatsApp.'
+  const resumen = !real ? 'Tu resumen del día llega cada mañana a las 7:00.'
     : autoResumen?.activa ? `El resumen del día te llega cada mañana a las 7:00${N.correo && autoResumen.canal === 'correo' ? ` a <b>${esc(N.correo)}</b>` : ''}.`
-    : 'El resumen diario está apagado. <a href="#/automatizaciones">Actívalo</a> para recibir esto cada mañana.';
+    : 'Resumen diario apagado. <a href="#/automatizaciones">Actívalo</a>';
 
   const fecha = ahora.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
   return `${primerosPasos(N)}
-    <div class="cab-vista ini__titulo"><div><small class="ini__fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</small><h1>Tu negocio hoy</h1>
-        <p class="ini__resumen">${I.correo}<span>${resumen}</span></p></div>
+    <div class="cab-vista ini__titulo"><div><h1>Tu negocio hoy</h1>
+        <p class="ini__resumen"><span><b class="ini__fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</b> · ${resumen}</span></p></div>
       <div class="cab-vista__acc" role="group" aria-label="Crear">
         <button type="button" class="btn btn--suave btn--mini" id="nuevo-cliente">${I.mas} Cliente</button>
         <button type="button" class="btn btn--suave btn--mini" id="nueva-cot">${I.mas} Cotización</button>
         <button type="button" class="btn btn--tinta btn--mini" id="nuevo-cobro">${I.mas} Cobro</button></div></div>
     <div class="ini">
-      ${atencion}
       ${kpis}
-      ${cobros}
-      ${ingresos}
-      ${actividad}
+      <div class="ini__col ini__col--izq">${atencion}${ingresos}</div>
+      <div class="ini__col ini__col--der">${cobros}${actividad}</div>
     </div>`;
 };
 
@@ -1243,6 +1242,7 @@ V.ajustes = () => {
 // Dos formas de pago: tarjeta o Yappy en la página segura de TiloPay (se confirma solo al volver). Mientras TiloPay no
 // esté configurado en el servidor (S.en_linea false), Yappy es a mano: pagas al Yappy de Enlaza y avisas «Ya pagué».
 let planElegido = null, mesesElegidos = 1, yappyAbierto = false, verificando = null;
+let celularYappy = '', ordenYappy = null, esperandoYappy = null;   // Botón de Yappy (se confirma solo)
 const datoCopiable = (etq, valor) => valor ? `<div class="pago-dato"><span>${etq}</span><b class="mono">${esc(valor)}</b><button type="button" class="btn btn--mini btn--suave" data-copiar="${esc(valor)}" aria-label="Copiar ${etq}">Copiar</button></div>` : '';
 // logo oficial de Yappy (yappy.com.pa), solo para el botón de pago
 const LOGO_YAPPY = '<img src="img/pagos/yappy.png" alt="" width="77" height="19" decoding="async">';
@@ -1251,8 +1251,8 @@ V.plan = (extra) => {
   const S = db.suscripcion(), N = db.negocio();
   if (extra && db.PLANES_PAGOS[extra]) planElegido = extra;
   planElegido ??= db.PLANES_PAGOS[N.plan] ? N.plan : 'negocio';
-  const enLinea = !!S?.en_linea;
-  const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>${enLinea ? 'Elige tu plan y paga con tarjeta o Yappy. Se activa apenas se aprueba el pago.' : 'Elige tu plan y paga con Yappy. Lo activamos apenas confirmamos el pago.'}</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
+  const enLinea = !!S?.en_linea, boton = S?.yappy_boton;   // boton: Yappy directo, con su botón oficial
+  const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>${enLinea ? 'Elige tu plan y paga con tarjeta o Yappy. Se activa apenas se aprueba el pago.' : boton ? 'Elige tu plan y paga con Yappy. Se activa apenas confirmas en tu app.' : 'Elige tu plan y paga con Yappy. Lo activamos apenas confirmamos el pago.'}</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
   if (!S) return `${cab}<section class="caja"><p class="tenue">Cargando tu plan…</p></section>`;
   if (S.error) return `${cab}<section class="caja"><p>${esc(S.error)}</p></section>`;
   const P = db.PLANES_PAGOS[planElegido];
@@ -1262,7 +1262,12 @@ V.plan = (extra) => {
   const meses = [1, 3, 6, 12].map(m => `<button type="button" class="plan-mes${m === mesesElegidos ? ' plan-mes--si' : ''}" data-meses="${m}" aria-pressed="${m === mesesElegidos}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('');
   const C = S.cobro ?? {};
   // Yappy a mano (sin TiloPay): a qué Yappy pagar y el aviso «Ya pagué»
-  const yappyMano = !enLinea && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
+  const yappyDirecto = boton && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
+      ${campo('Tu número de Yappy', `<input id="yappy-cel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="6000-0000" value="${esc(celularYappy)}">`)}
+      <p>Toca el botón y confirma el pago de <b>${dolares(total)}</b> en tu app de Yappy (tienes 5 minutos). Tu plan se activa solo.</p>
+      <div class="yappy-boton">${S.demo ? '<button type="button" class="btn btn--tinta" data-yappy-demo>Pagar con Yappy</button>' : '<btn-yappy theme="blue" rounded="true"></btn-yappy>'}</div>
+    </div>` : '';
+  const yappyMano = !boton && !enLinea && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
       ${C.yappy ? `<p>1. Abre Yappy y págale <b>${dolares(total)}</b> a:</p>${datoCopiable('Yappy de Enlaza Studio', C.yappy)}${C.nota ? `<p class="nota">${esc(C.nota)}</p>` : ''}`
         : `<p>Escríbenos y te mandamos el Yappy de Enlaza Studio.</p><a class="btn btn--suave btn--mini" href="${waEnlaza(`Hola Enlaza Studio, quiero pagar el plan ${P.nombre} de ${N.nombre} por Yappy. ¿Me pasan el número?`)}" target="_blank" rel="noopener">${I.wa} Pedir el Yappy por WhatsApp</a>`}
       <p>2. En la descripción pon <b>${esc(N.nombre)}</b> y avísanos:</p>
@@ -1275,11 +1280,11 @@ V.plan = (extra) => {
   const pagar = `<div class="pagar-ops" role="group" aria-label="Cómo quieres pagar">
       <button type="button" class="pagar-op" data-pagar="tarjeta"${enLinea ? ocupado : ' disabled aria-describedby="nota-tarjeta"'}>
         <span class="pagar-op__ico">${LOGO_TARJETA}</span><span class="pagar-op__txt"><b>Pagar con tarjeta</b><small>${enLinea ? 'Crédito o débito, Visa o Mastercard' : 'Muy pronto'}</small></span>${I.flecha ?? ''}</button>
-      <button type="button" class="pagar-op pagar-op--yappy${yappyAbierto && !enLinea ? ' pagar-op--si' : ''}" data-pagar="yappy" aria-expanded="${enLinea ? 'false' : String(yappyAbierto)}"${ocupado}>
-        <span class="pagar-op__ico pagar-op__ico--yappy">${LOGO_YAPPY}</span><span class="pagar-op__txt"><b>Pagar con Yappy</b><small>${enLinea ? 'Desde tu app de Yappy, al instante' : 'Pagas en tu app y nos avisas'}</small></span>${I.flecha ?? ''}</button>
+      <button type="button" class="pagar-op pagar-op--yappy${yappyAbierto && (boton || !enLinea) ? ' pagar-op--si' : ''}" data-pagar="yappy" aria-expanded="${boton || !enLinea ? String(yappyAbierto) : 'false'}"${ocupado}>
+        <span class="pagar-op__ico pagar-op__ico--yappy">${LOGO_YAPPY}</span><span class="pagar-op__txt"><b>Pagar con Yappy</b><small>${boton || enLinea ? 'Desde tu app de Yappy, al instante' : 'Pagas en tu app y nos avisas'}</small></span>${I.flecha ?? ''}</button>
     </div>
     ${enLinea ? '' : '<p class="nota" id="nota-tarjeta">El pago con tarjeta se activa muy pronto. Mientras tanto, paga con Yappy.</p>'}
-    ${yappyMano}
+    ${yappyDirecto}${yappyMano}
     ${enLinea ? `<p class="nota pagar-seguro">${I.escudo} Pago seguro en la página de TiloPay. Enlaza no ve ni guarda los datos de tu tarjeta.</p>` : ''}`;
   const pendiente = (S.pagos ?? []).find(p => p.estado === 'por_confirmar');
   const avisoVerif = verificando ? `<p class="plan-actual__aviso" role="status">${I.reloj} Estamos confirmando tu pago con TiloPay…</p>` : '';
@@ -1311,6 +1316,47 @@ async function verificarPagoEnLinea(orden) {
   else if (r.estado === 'fallido') aviso('TiloPay no aprobó el pago. No se te cobró; puedes intentarlo otra vez.', true);
   else aviso('TiloPay todavía no confirma tu pago. Si se aprobó, tu plan se activa solo en unos minutos y te llega un correo.', true);
   if (puedeRedibujar()) redibujar();
+}
+
+/** El botón oficial de Yappy: su script se carga una vez; al tocarlo, el servidor crea la orden y él sigue. */
+function montarYappy(boton, script) {
+  if (!document.querySelector('script[data-yappy]')) {
+    const s = document.createElement('script'); s.type = 'module'; s.src = script; s.dataset.yappy = '1';
+    s.onerror = () => { s.remove(); aviso('No se pudo cargar el botón de Yappy. Revisa tu conexión y vuelve a abrirlo.', true); };
+    document.head.append(s);
+  }
+  boton.addEventListener('eventClick', async () => {
+    const celular = celularYappy.replace(/\D/g, '').replace(/^507(?=\d{8}$)/, '');
+    if (!/^6\d{7}$/.test(celular)) { aviso('Escribe tu número de Yappy: 8 dígitos y empieza con 6.', true); return $('#yappy-cel')?.focus(); }
+    boton.isButtonLoading = true;
+    const r = await db.crearYappy({ plan: planElegido, meses: mesesElegidos, celular });
+    boton.isButtonLoading = false;
+    if (r.error || !r.pago) return aviso(r.error || 'No se pudo empezar el pago con Yappy.', true);
+    ordenYappy = r.orden;
+    boton.eventPayment(r.pago);
+    esperarYappy(r.orden);
+  });
+  boton.addEventListener('eventSuccess', () => esperarYappy(ordenYappy));
+  boton.addEventListener('eventError', () => aviso('Yappy no completó el pago. No se te cobró; puedes intentarlo otra vez.', true));
+}
+/** Se pregunta al servidor hasta que llegue el aviso de Yappy (la solicitud vive 5 minutos). */
+async function esperarYappy(orden) {
+  if (!orden || esperandoYappy === orden) return;
+  esperandoYappy = orden;
+  const limite = Date.now() + 6 * 60e3;
+  let r = null;
+  while (Date.now() < limite && esperandoYappy === orden) {
+    await new Promise(ok => setTimeout(ok, 4000));
+    r = await db.estadoYappy(orden);
+    if (r.estado === 'confirmado' || r.estado === 'fallido') break;
+  }
+  if (esperandoYappy !== orden) return;   // empezó otro intento
+  esperandoYappy = null;
+  await db.cargarSuscripcion();
+  if (r?.estado === 'confirmado') { yappyAbierto = false; aviso(`¡Pago recibido! Tu plan está activo${r.pagado_hasta ? ` hasta el ${fechaLarga(r.pagado_hasta)}` : ''}.`); }
+  else if (r?.estado === 'fallido') aviso('El pago por Yappy no se completó. No se te cobró; puedes intentarlo otra vez.', true);
+  else aviso('Yappy todavía no confirma tu pago. Si lo aprobaste, tu plan se activa solo en unos minutos y te llega un correo.', true);
+  if (db.sesion.actual() && rutaDe(location.hash) === 'plan') redibujar();
 }
 
 // ---------------------------------------------------------------- administración (solo Enlaza Studio)
@@ -1353,6 +1399,8 @@ V.admin = () => {
         <td class="acciones"><button type="button" class="btn btn--mini btn--suave" data-cambiar-plan="${esc(n.id)}">Cambiar plan</button></td></tr>`).join('')}
       </tbody></table></div></section>
     <section class="caja"><h4>${I.pago} Cómo te pagan</h4>
+      ${S.yappy_boton ? '<p><span class="pill pill--pagado">Botón de Yappy activo</span> Los negocios pagan desde su app y el plan se activa solo.</p>'
+        : '<p><span class="pill pill--pronto">Botón de Yappy sin configurar</span> Crea el botón en Yappy Comercial con el sitio <code>https://enlazastudio.com</code> y pon en Supabase → Edge Functions → Secrets: <code>YAPPY_COMERCIO_ID</code> y <code>YAPPY_CLAVE_SECRETA</code>.</p>'}
       ${S.en_linea ? `<p><span class="pill pill--pagado">TiloPay activo</span> Los negocios pagan con tarjeta o Yappy en línea y el plan se activa solo.</p>`
         : `<p><span class="pill pill--pronto">TiloPay sin configurar</span> Cuando TiloPay verifique tu cuenta, pon en Supabase → Edge Functions → Secrets: <code>TILOPAY_API_USER</code>, <code>TILOPAY_API_PASSWORD</code> y <code>TILOPAY_KEY</code> (en el panel de TiloPay → Integraciones), y enciende Yappy en TiloPay → Métodos de pago. Mientras tanto, los negocios te pagan por Yappy a mano.</p>`}
       <form id="form-cobro" class="form-ajustes form-cobro">
@@ -1383,10 +1431,10 @@ function enlazarPlan(vista) {
     }));
     $$('[data-pagar]').forEach(b => b.addEventListener('click', async () => {
       const metodo = b.dataset.pagar;
-      if (!db.suscripcion()?.en_linea) {   // sin TiloPay: Yappy a mano
-        if (metodo === 'yappy') { yappyAbierto = !yappyAbierto; redibujar(); if (yappyAbierto) $('#pagar-yappy input')?.focus(); }
-        return;
-      }
+      const S = db.suscripcion();
+      // Yappy con su botón, o a mano si no hay TiloPay: se abre aquí mismo
+      if (metodo === 'yappy' && (S?.yappy_boton || !S?.en_linea)) { yappyAbierto = !yappyAbierto; redibujar(); if (yappyAbierto) $('#pagar-yappy input')?.focus(); return; }
+      if (!S?.en_linea) return;
       $$('[data-pagar]').forEach(x => { x.disabled = true; });
       b.querySelector('small').textContent = 'Abriendo la página de pago…';
       const r = await db.pagarEnLinea({ plan: planElegido, metodo, meses: mesesElegidos });
@@ -1394,6 +1442,10 @@ function enlazarPlan(vista) {
       if (r.error || !r.url) { aviso(r.error || 'No se pudo abrir la página de pago.', true); return redibujar(); }
       location.href = r.url;
     }));
+    $('#yappy-cel')?.addEventListener('input', e => { celularYappy = e.target.value; });
+    $('[data-yappy-demo]')?.addEventListener('click', () => aviso('Demostración: aquí te llegaría la solicitud a tu app de Yappy. No se cobra nada.'));
+    const botonYappy = $('#pagar-yappy btn-yappy');
+    if (botonYappy) montarYappy(botonYappy, db.suscripcion().yappy_boton);
     $('#form-pago')?.addEventListener('submit', async e => {
       e.preventDefault();
       const f = new FormData(e.target), btn = $('#ya-pague'), archivo = f.get('archivo');
@@ -2300,6 +2352,16 @@ function proximamente(motivo = '') {
   document.getElementById('ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
 }
 
+// En pantallas anchas el título de la sección y sus botones viven en la barra de arriba: una sola franja.
+const BARRA_ANCHA = window.matchMedia('(min-width: 1100px)');
+BARRA_ANCHA.addEventListener('change', () => { if (puedeRedibujar()) redibujar(); });
+function subirCabecera() {
+  const cab = $('#vista > .cab-vista'), sitio = $('.barra__donde');
+  if (!BARRA_ANCHA.matches || !cab || !sitio) return;
+  cab.classList.add('cab-vista--barra');
+  sitio.replaceWith(cab);
+}
+
 function render({ siCambio = false } = {}) {
   // con la cuenta real, primero se revisa que sea del equipo de Enlaza
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
@@ -2314,6 +2376,7 @@ function render({ siCambio = false } = {}) {
   const avisos = [...document.querySelectorAll('.aviso')];
   document.body.innerHTML = html;
   avisos.forEach(a => document.body.append(a));
+  subirCabecera();
   document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
@@ -2364,7 +2427,7 @@ function redibujar({ soloSiCambio = false } = {}) {
 // El aviso «Recuerda responder» aparece aunque no llegue nada nuevo: se mira cada minuto.
 setInterval(() => { if ($('.bandeja2') && document.visibilityState === 'visible' && puedeRedibujar() && !document.querySelector('.bandeja2 details[open]')) redibujar({ soloSiCambio: true }); }, 60e3);
 /** ¿Se puede redibujar sin estorbar? No con un diálogo abierto. */
-const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dialog[open]');
+const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dialog[open]') && !(esperandoYappy && rutaDe(location.hash) === 'plan');
 /** Salir del editor del bot con cambios sin guardar: se pregunta. */
 const dejarElBot = () => !(rutaDe(hashMostrado) === 'bot' && flujo.haySinGuardar()) || confirm('Tienes cambios del bot sin guardar. ¿Salir sin guardarlos?');
 

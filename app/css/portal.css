@@ -924,25 +924,6 @@ a.kpi:hover { box-shadow: 0 1px 2px rgba(25, 59, 50, .06), 0 12px 26px -12px rgb
 .ficha2__fila > b { flex: none; }
 
 /* ===== usabilidad: primeros pasos, avisos con «Deshacer», cobros en celular ===== */
-.pasos-ini { margin-bottom: 18px; padding: 20px 22px; background: linear-gradient(135deg, #fff, #f2f8f3); border: 1px solid #d7e8dc; }
-.pasos-ini header { display: flex; align-items: flex-start; gap: 12px; }
-.pasos-ini header > div { flex: 1; }
-.pasos-ini h4 { margin: 0; font-size: 1.05rem; }
-.pasos-ini header p { margin-top: 2px; color: var(--gris); font-size: .88rem; }
-.pasos-ini__barra { height: 6px; margin: 14px 0 6px; border-radius: 999px; background: #e3ede6; overflow: hidden; }
-.pasos-ini__barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--esmeralda), #36c98a); transition: width .4s; }
-.pasos-ini ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.paso-ini { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--borde); }
-.paso-ini__ico { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--activo); color: var(--esmeralda); }
-.paso-ini__ico svg { width: 18px; height: 18px; }
-.paso-ini__txt { flex: 1; min-width: 0; display: grid; }
-.paso-ini__txt b { font-size: .92rem; }
-.paso-ini__txt small { color: var(--gris); font-size: .8rem; line-height: 1.35; }
-.paso-ini--ok { opacity: .75; }
-.paso-ini--ok .paso-ini__ico { background: var(--esmeralda); color: #fff; }
-.paso-ini--ok b { text-decoration: line-through; text-decoration-color: rgba(36, 107, 77, .45); }
-.paso-ini .btn { flex: none; }
-@media (max-width: 760px) { .pasos-ini ol { grid-template-columns: 1fr; } }
 
 .aviso__deshacer { margin-left: 4px; padding: 6px 12px; border: 0; border-radius: 8px; background: #eef6f1; color: var(--esmeralda); font: inherit; font-weight: 700; cursor: pointer; }
 .aviso__deshacer:hover, .aviso__deshacer:focus-visible { background: #dff0e6; outline: 2px solid var(--esmeralda); outline-offset: 1px; }
@@ -1616,7 +1597,7 @@ body { background: var(--fondo); }
 
 /* ===================== Inicio: el centro del día (dic 2026) ===================== */
 .ini__titulo { align-items: flex-end; margin-bottom: 18px; }
-.ini__fecha { display: block; font-size: .8rem; font-weight: 600; color: var(--gris); margin-bottom: 2px; }
+.ini__fecha { font-weight: 600; }
 .ini__resumen { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--linea); font-size: .8rem; color: var(--gris); max-width: 30rem; }
 .ini__resumen svg { width: 16px; height: 16px; flex: none; color: var(--esmeralda); }
 .ini__resumen a { color: var(--esmeralda); font-weight: 600; }
@@ -2111,7 +2092,7 @@ h1, h2, h3, h4, h5 { color: var(--tinta); letter-spacing: -.015em; }
 .demo-banda b, .prueba-banda b { color: var(--tinta); }
 
 /* ---------- contenido y encabezado de cada pantalla ---------- */
-.vista { width: 100%; max-width: 1480px; margin-inline: auto; padding: 22px 28px 56px; gap: var(--e-4); }
+.vista { width: 100%; padding: 22px 28px 56px; gap: var(--e-4); }
 .en-chat .vista { max-width: none; }
 .cab-vista { align-items: flex-end; gap: var(--e-4); }
 .cab-vista h1 { font-size: 26px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
@@ -2290,7 +2271,6 @@ a.kpi:hover { transform: none; border-color: var(--borde-2); box-shadow: var(--s
 .ing__sube { color: var(--ok-t); }
 .ing__baja { color: var(--error-t); }
 .ing__nota { font-size: 12.5px; }
-.pasos-ini { padding: var(--e-4) var(--e-5); }
 @media (max-width: 1180px) {
   .ini { grid-template-columns: minmax(0, 1fr); grid-template-areas: "aten" "kpis" "cob" "ing" "act"; }
   .ini__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3359,3 +3339,65 @@ body.en-chat .bandeja2 .rapidas2 button { padding-left: 8px; padding-right: 8px;
 .pg__etq { font-size: .8rem; font-weight: 600; color: var(--gris); }
 .pg__nota { margin: 0; font-size: .78rem; color: var(--gris); }
 .flujo4--oscuro .pg .ia4__chips button:hover { background: var(--fondo-2); }
+
+/* Botón de Pago Yappy (pantalla «Tu plan») */
+.yappy-boton { display: flex; justify-content: center; min-height: 46px; }
+
+/* ===== Estructura base: una sola barra arriba e Inicio a todo el ancho ===== */
+/* el título y los botones de la sección, dentro de la barra */
+body .portal .barra { gap: 14px; }
+body .portal .barra .cab-vista.cab-vista--barra { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; }
+body .portal .barra .cab-vista--barra > div:first-child { flex: 1; min-width: 0; }
+body .portal .barra .cab-vista--barra h1 { font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body .portal .barra .cab-vista--barra p { margin: 0; max-width: none; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body .portal .barra .cab-vista--barra .ini__resumen { display: block; }
+body .portal .barra .cab-vista--barra > :not(:first-child) { flex: none; }
+body .portal .barra .cab-vista--barra .cab-vista__acc { width: auto; display: flex; flex-wrap: nowrap; }
+body .portal .barra .cab-vista--barra .btn { border-radius: 8px; white-space: nowrap; }
+body .portal .barra .buscar { flex: 0 1 240px; min-width: 120px; }
+body .portal .barra .cab-vista--barra .ini__fecha { font-size: inherit; letter-spacing: 0; font-weight: 600; }
+
+/* primeros pasos: una línea */
+body .portal .vista .pasos-ini { display: flex; align-items: center; gap: 14px; margin: 0; padding: 10px 14px; background: #f2f8f3; border-color: #d7e8dc; }
+.pasos-ini__ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: #fff; color: var(--esmeralda); }
+.pasos-ini__ico svg { width: 17px; height: 17px; }
+.pasos-ini__txt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; font-size: .9rem; }
+.pasos-ini__txt b { white-space: nowrap; }
+.pasos-ini__txt small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--gris); }
+.pasos-ini__barra { flex: none; width: 110px; height: 6px; border-radius: 999px; background: #dbe9df; overflow: hidden; }
+.pasos-ini__barra i { display: block; height: 100%; border-radius: inherit; background: var(--esmeralda); }
+.pasos-ini__n { flex: none; font-size: .78rem; color: var(--gris); }
+@media (max-width: 760px) {
+  body .portal .vista .pasos-ini { flex-wrap: wrap; }
+  .pasos-ini__txt { flex: 1 1 calc(100% - 46px); flex-direction: column; gap: 2px; }
+  .pasos-ini__txt b { white-space: normal; }
+  .pasos-ini__txt small { white-space: normal; }
+  .pasos-ini__barra { flex: 1; }
+}
+
+/* Inicio: los cuatro números en una fila y dos columnas independientes, sin huecos */
+.ini { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); grid-template-areas: "kpis kpis" "izq der"; }
+.ini__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ini__col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-width: 0; }
+.ini__col--izq { grid-area: izq; }
+.ini__col--der { grid-area: der; }
+.ini__col > * { grid-area: auto; }
+.ini__col > .ini__aten { align-self: start; }
+.ini__aten .aten__txt small { white-space: normal; }   /* que no se corte si está vencido o por confirmar */
+/* los cuatro iguales: nada de resaltar un $0 */
+body .portal .vista .ini__kpis.kpis > .kpi:first-child { background: #fff; border-color: var(--borde); box-shadow: 0 1px 2px rgba(19, 34, 28, .05); }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child small { color: var(--gris); }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child b { color: var(--tinta); }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child span { color: var(--gris); }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--sube { color: var(--esmeralda); }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { color: #b8361a; }
+body .portal .vista .ini__kpis > a.kpi:first-child:hover { border-color: var(--esmeralda); }
+@media (max-width: 1180px) {
+  .ini { grid-template-columns: minmax(0, 1fr); grid-template-areas: "aten" "kpis" "cob" "ing" "act"; }
+  .ini__col { display: contents; }
+  .ini__col > .ini__aten { grid-area: aten; }
+  .ini__col > .ini__ing { grid-area: ing; }
+  .ini__col > .ini__cob { grid-area: cob; }
+  .ini__col > .ini__act { grid-area: act; }
+}
+@media (max-width: 760px) { .ini__kpis { grid-template-columns: 1fr 1fr; } }

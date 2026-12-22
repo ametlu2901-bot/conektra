@@ -1314,7 +1314,7 @@ export const enPausa = () => prueba().estado === 'terminada' || estadoPlan().est
 let SUS = null;     // lo último de la función: { negocio, cobro, pagos, es_admin }
 let ADMIN = null;   // para Administración: { negocios, pagos, cobro }
 const SUS_DEMO = () => ({
-  negocio: { plan: 'prueba', prueba_hasta: null, pagado_hasta: null }, pagos: [], es_admin: false, demo: true, en_linea: true,
+  negocio: { plan: 'prueba', prueba_hasta: null, pagado_hasta: null }, pagos: [], es_admin: false, demo: true, en_linea: false, yappy_boton: 'demo',
   cobro: { yappy: '@enlazastudio (ejemplo)', banco: 'Banco de ejemplo', tipo_cuenta: 'Ahorros', numero_cuenta: '00-00-00-000000', titular: 'Enlaza Studio', nota: 'En la demostración los datos son de ejemplo.' },
 });
 export const suscripcion = () => SUS;
@@ -1368,6 +1368,10 @@ export async function pagarEnLinea({ plan, metodo, meses = 1 }) {
 }
 /** Al volver de TiloPay: el servidor le pregunta a TiloPay y, si se aprobó, activa el plan. { estado, pagado_hasta } */
 export const verificarEnLinea = orden => llamar('suscripcion', { accion: 'verificar_en_linea', orden });
+/** Botón de Yappy: crea la orden y Yappy le manda la solicitud a ese celular. { orden, pago } */
+export const crearYappy = ({ plan, meses = 1, celular }) => llamar('suscripcion', { accion: 'yappy_crear', plan, meses, celular });
+/** En qué va esa orden: la confirma el aviso de Yappy al servidor. { estado, pagado_hasta } */
+export const estadoYappy = orden => llamar('suscripcion', { accion: 'yappy_estado', orden });
 /** Enlace (10 min) para ver el comprobante de un pago a Enlaza. */
 export const verComprobantePago = pago_id => (modo === 'real' ? llamar('suscripcion', { accion: 'comprobante', pago_id }) : Promise.resolve({ error: 'En la demostración no hay comprobantes.' }));
 // Administración (solo cuentas de enlaza_admins: el servidor lo revisa en cada llamada)
