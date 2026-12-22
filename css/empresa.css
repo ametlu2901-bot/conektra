@@ -237,3 +237,59 @@ html:not(#z)[data-tema="claro"] body #producto .vista.hist { --fondo: #efece5; -
   .pasos:has(#tab-1[aria-selected="true"]) [data-e="2"], .pasos:has(#tab-2[aria-selected="true"]) [data-e="3"] { display: none; }
   .pasos [data-e] { animation: none !important; }
 }
+
+/* --- todos tus canales: tres que funcionan en grande, los mensajes llegan a la bandeja y todo cabe en una pantalla --- */
+html:not(#z) body #canales { padding-top: 56px; padding-bottom: 56px; }
+html:not(#z) body #canales .sec__cab h2 { font-size: clamp(30px, 3vw, 42px); }
+html:not(#z) body #canales .hub--vivo { grid-template-columns: minmax(0, 300px) 170px minmax(0, 1fr); margin-top: 32px; }
+html:not(#z) body #canales .hub__tres { display: grid; gap: 14px; }
+html:not(#z) body #canales button.hub__c { width: 100%; min-height: 76px; margin: 0; font: inherit; text-align: left; color: inherit; cursor: pointer; transition: border-color .25s, box-shadow .25s, opacity .25s, translate .25s; }
+html:not(#z) body #canales button.hub__c:hover { translate: 3px 0; border-color: var(--acento); }
+html:not(#z) body #canales button.hub__c.envia, html:not(#z) body #canales button.hub__c[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 18%, transparent); }
+.hub__pronto { display: flex; align-items: center; gap: 8px; margin: 16px 2px 0; font-size: 12.5px; }
+.hub__pronto > span:first-child { margin-right: auto; opacity: .65; font-weight: 600; }
+.hub__ico-pronto .canal__ico { width: 30px; height: 30px; border-radius: 9px; opacity: .6; } .hub__ico-pronto .canal__ico svg { width: 17px; height: 17px; }
+html:not(#z) body #canales .hub--vivo .hub__lineas { width: 170px !important; height: 100% !important; align-self: stretch; overflow: visible; }
+.hub--vivo .hub__l { fill: none; stroke: var(--acento); stroke-width: 2; opacity: .35; transition: opacity .2s, stroke-width .2s; }
+.hub--vivo .hub__l.activa { opacity: 1; stroke-width: 3; }
+.hub--vivo .hub__punto { fill: var(--acento); filter: drop-shadow(0 0 6px var(--acento)); }
+.hub__sin b { font-size: inherit !important; }
+.hub__lista { height: 264px; overflow: hidden; }
+.hub--vivo .hub__chat { height: 66px; padding: 0 6px; overflow: hidden; animation: none; transition: opacity .3s, background .6s; }
+.hub--vivo .hub__chat.entra { animation: hub-llega .5s ease-out backwards; }
+.hub--vivo .hub__chat[data-estado="nuevo"] { background: color-mix(in srgb, var(--acento) 9%, transparent); }
+.hub__tx { min-width: 0; }
+.hub__tags em { display: none; }
+.hub__tags .t-tu { color: #1f4fbf; background: #e3edff; }
+.hub__tags .t-nuevo { color: #0f7a45; background: rgba(34, 201, 122, .16); }
+.hub__tags .t-bot { color: #5b3fd6; background: rgba(139, 92, 246, .14); }
+.hub__tags .t-cobro { color: #9a5b05; background: rgba(245, 166, 35, .18); }
+html:not([data-tema="claro"]) .hub__tags .t-nuevo { color: #6ee7a8; }
+html:not([data-tema="claro"]) .hub__tags .t-bot { color: #c4b5fd; }
+html:not([data-tema="claro"]) .hub__tags .t-cobro { color: #fbbf5a; }
+html:not([data-tema="claro"]) .hub__tags .t-tu { color: #bcd0ff; background: rgba(90, 130, 255, .2); }
+.hub__chat[data-estado="nuevo"] .t-nuevo, .hub__chat[data-estado="bot"] .t-bot, .hub__chat[data-estado="tu"] .t-tu, .hub__chat[data-estado="cobro"] .t-cobro { display: inline-block; animation: hub-etiqueta .35s ease-out; }
+.hub[data-sel="wa"] .hub__chat:not([data-c="wa"]), .hub[data-sel="web"] .hub__chat:not([data-c="web"]), .hub[data-sel="correo"] .hub__chat:not([data-c="correo"]) { opacity: .28; }
+@keyframes hub-llega { from { height: 0; opacity: 0; translate: -24px 0; } to { height: 66px; opacity: 1; } }
+@keyframes hub-etiqueta { from { opacity: 0; scale: .7; } }
+.hub__franja { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 28px; border: 1px solid var(--borde); border-radius: 12px; background: var(--caja); }
+.hub__franja > div { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.hub__franja > div + div { border-left: 1px solid var(--borde); }
+.hub__franja i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--tinte); color: var(--acento); }
+.hub__franja p { margin: 0; line-height: 1.35; text-align: left; }
+.hub__franja b { display: block; font-size: 14.5px; } .hub__franja span { display: block; font-size: 13px; opacity: .75; }
+@media (max-width: 900px) {
+  html:not(#z) body #canales .hub--vivo { grid-template-columns: 1fr; gap: 18px; }
+  html:not(#z) body #canales .hub--vivo .hub__lineas { display: none; }
+  html:not(#z) body #canales button.hub__c { min-height: 64px; }
+  .hub__franja { grid-template-columns: 1fr; }
+  .hub__franja > div + div { border-left: 0; border-top: 1px solid var(--borde); }
+}
+@media (max-width: 560px) {
+  .hub--vivo .hub__chat { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; row-gap: 0; }
+  .hub--vivo .hub__av { grid-row: span 2; }
+  .hub--vivo .hub__chat em { display: none; }
+  .hub--vivo .hub__chat[data-estado="nuevo"] .t-nuevo, .hub--vivo .hub__chat[data-estado="bot"] .t-bot, .hub--vivo .hub__chat[data-estado="tu"] .t-tu, .hub--vivo .hub__chat[data-estado="cobro"] .t-cobro { display: inline-block; justify-self: start; padding: 1px 8px; font-size: 10.5px; }
+  .hub--vivo .hub__tx small { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .hub--vivo .hub__chat, .hub__tags em { animation: none !important; } }

@@ -3,6 +3,8 @@
 Es la última capa: css/empresa.css cambia el aspecto y aquí solo se mueve una sección. Para volver al
 diseño anterior basta con no llamar a aplicar() en build.py.
 """
+import re
+
 import portada_principal
 
 def _ico(trazo):
@@ -80,7 +82,58 @@ def _del_chat_al_pago(html):
     return html
 
 
+# «Todos tus canales»: los mensajes viajan por la línea y entran en la bandeja (js/canales-vivo.js).
+ETIQUETAS = '<span class="hub__tags"><em class="t-nuevo">Nuevo</em><em class="t-bot">Bot respondió</em><em class="t-tu">Te toca</em><em class="t-cobro">Cobro por confirmar</em></span>'
+
+
+def _fila(quien, iconos, canal, color, ini, nombre, texto, estado):
+    ico = iconos[canal].replace('class="canal__ico"', 'class="canal__ico hub__mini"', 1)
+    return (f'<div class="hub__chat" data-id="{quien}" data-c="{canal}" data-fin="{estado}" data-estado="{estado}"><span class="hub__av" style="--a:{color}">{ini}{ico}</span>'
+            f'<span class="hub__tx"><b>{nombre}</b><small>{texto}</small></span>{ETIQUETAS}</div>')
+
+
+def _canales(html):
+    hub = portada_principal._elemento(html, "div", "hub")
+    iconos_todos = re.findall(r'<span class="canal__ico" style="[^"]*"><svg[\s\S]*?</svg></span>', portada_principal._elemento(hub, "ul", "hub__canales"))
+    assert len(iconos_todos) == 6, len(iconos_todos)
+    iconos = dict(zip(("wa", "web", "correo"), iconos_todos[:3]))
+    canales = [("wa", "WhatsApp Business", "Disponible"), ("web", "Chat de tu página web", "Disponible"), ("correo", "Correo del negocio", "Plan Acompañado")]
+    tarjetas = "".join(f'<button type="button" class="hub__c" data-c="{c}" aria-pressed="false">{iconos[c]}<span><b>{n}</b><small>{e}</small></span></button>' for c, n, e in canales)
+    pronto = "".join(f'<span class="hub__ico-pronto" role="img" aria-label="{n}" title="{n}">{i}</span>' for n, i in zip(("Instagram", "Messenger", "Telegram"), iconos_todos[3:]))
+    filas = {
+        "maria": ("wa", "#e0892b", "MR", "María Rodríguez", "¿Hacen pedidos para el sábado?", "bot"),
+        "visita": ("web", "#6a3fe0", "VW", "Visitante de tu página", "¿Tienen envío a Costa del Este?", "bot"),
+        "hotel": ("correo", "#e8721c", "HP", "Hotel Las Palmas", "Cotización de pan para desayunos", "tu"),
+        "luis": ("wa", "#2f7be8", "LP", "Luis Pérez", "Ya pagué por Yappy", "cobro"),
+        "carmen": ("wa", "#0e8a56", "CG", "Carmen Gil", "¿Cuánto cuesta la docena?", "bot"),
+        "clinica": ("correo", "#b4436c", "CS", "Clínica Sonrisa", "Pedido para la reunión del lunes", "tu"),
+        "visita2": ("web", "#4a7bd8", "VW", "Visitante de tu página", "¿A qué hora abren mañana?", "bot"),
+    }
+    fila = lambda k: _fila(k, iconos, *filas[k])
+    nuevo = f"""<div class="hub hub--vivo">
+        <div class="hub__izq">
+          <div class="hub__tres">{tarjetas}</div>
+          <p class="hub__pronto"><span>Próximamente</span>{pronto}</p>
+        </div>
+        <svg class="hub__lineas" aria-hidden="true"></svg>
+        <div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza canales">
+          <div class="hub__cab"><b>Bandeja</b><span class="hub__sin"><b data-sin>2</b> sin leer</span></div>
+          <div class="hub__lista">{"".join(fila(k) for k in ("maria", "visita", "hotel", "luis"))}</div>
+          <p class="hub__pie">El mismo bot contesta en todos los canales</p>
+        </div>
+        <template class="hub__cola">{"".join(fila(k) for k in ("carmen", "clinica", "visita2", "maria", "hotel", "visita", "luis"))}</template>
+      </div>"""
+    html = html.replace(hub, nuevo, 1)
+    datos = [("M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3-2 2a16 16 0 0 0 6 6l2-2 3 .5a2 2 0 0 1 1.7 2z", "Tu mismo número", "Conexión oficial de Meta; sigues usando tu teléfono."),
+             ("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "Todo el equipo", "Varias personas atienden el mismo número."),
+             ("m16 18 6-6-6-6M8 6l-6 6 6 6", "Chat web en un minuto", "Pegas una sola línea en tu página.")]
+    franja = "".join(f'<div>{_ico(t)}<p><b>{b}</b><span>{s}</span></p></div>' for t, b, s in datos)
+    html = html.replace(portada_principal._elemento(html, "div", "hub__datos"), f'<div class="hub__franja">{franja}</div>', 1)
+    return html.replace("</body>", '<script src="/js/canales-vivo.js?v=1" defer></script>\n</body>', 1)
+
+
 def aplicar(html):
+    html = _canales(html)
     html = _del_chat_al_pago(html)
     html = _primera_pantalla(html)
     # Los dos sistemas se presentan arriba, justo después de «Funciona con», y no a mitad de la página.
@@ -88,4 +141,4 @@ def aplicar(html):
     funciona = portada_principal._elemento(html, "section", "con")
     html = html.replace(servicios, "", 1)
     html = html.replace(funciona, funciona + "\n  " + servicios, 1)
-    return html.replace("</head>", '<link rel="stylesheet" href="/css/empresa.css?v=9">\n</head>', 1)
+    return html.replace("</head>", '<link rel="stylesheet" href="/css/empresa.css?v=11">\n</head>', 1)
