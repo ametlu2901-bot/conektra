@@ -4,7 +4,7 @@
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
 import { SUPABASE } from './config.js?v=10';
-import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=3';
+import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=4';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;

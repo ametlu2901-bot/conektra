@@ -11,7 +11,8 @@ import {
   TIPOS, RESPUESTAS, DISPARADORES, CAMPOS, OPERADORES, SIN_VALOR, CANALES_FLUJO, DIAS, MAX_PASOS, MAX_FLUJOS, MAX_OPCIONES,
   MAX_RAMAS, MAX_REGLAS, MAX_BOTON, HUMANO, salidasDe, ponerDestino, idNuevo, idsDe, avanzar, revisarFlujo,
   ESPERAS_RESPUESTA, MAX_PALABRAS, DIAS_CORTOS, diasTexto, horaTexto,
-} from './flujo-motor.js?v=3';
+} from './flujo-motor.js?v=4';
+import { listaPagos } from './pagos.js?v=1';
 
 let A = null;                    // { C, bot(), foto(agrupar), cambio(estructura), dibujarPanel(), dibujarTodo(), aviso }
 let fActual = '';                // el flujo que se ve
@@ -541,7 +542,7 @@ function panelPaso(f, pid, p) {
       ${campoTexto('Le escribe', 'texto', p.texto, HUMANO, 1000, 3, false)}
       <p class="ed__auto">${I.soporte}<span>Te avisa en Inicio${p.equipo ? ` («Un cliente pidió hablar con ${esc(p.equipo)}»)` : ''} y el bot se calla 12 horas en ese chat. Aquí termina el flujo.</span></p>`;
   if (p.tipo === 'pagos') cuerpo = `${campoTexto('Antes de las cuentas (opcional)', 'texto', p.texto, 'Ej.: Puedes pagarnos así:', 1000, 2)}
-      <p class="ed__auto">${I.pago}<span>Le manda las formas de pago de <a href="#/ajustes">Ajustes</a>.${db.pagos().length ? ` Tienes ${db.pagos().length}.` : ' <b class="rojo">Todavía no agregaste ninguna.</b>'}</span></p>`;
+      <p class="ed__auto">${I.pago}<span>Después le manda tus formas de pago.</span></p>${listaPagos(A.C)}`;
   if (p.tipo === 'esperar') cuerpo = `<div class="ed__campo"><span class="ed__etq">Esperar</span><div class="fl5p__fila">
       <input class="ed__input" type="number" min="1" max="${p.unidad === 'horas' ? 23 : 1380}" data-fl-campo="cantidad" value="${p.cantidad}" aria-label="Cuánto">
       <select class="ed__input" data-fl-campo="unidad" aria-label="Unidad"><option value="minutos"${p.unidad === 'minutos' ? ' selected' : ''}>minutos</option><option value="horas"${p.unidad === 'horas' ? ' selected' : ''}>horas</option></select></div></div>

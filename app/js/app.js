@@ -1,8 +1,9 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=61';
+import * as db from './datos.js?v=62';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=32';
+import * as flujo from './bot-flujo.js?v=33';
+import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -1203,7 +1204,6 @@ V.automatizaciones = () => {
 flujo.configurar({ db, I, esc, iniciales, aviso, dialogo, render, $, $$ });
 V.bot = () => flujo.vista();
 
-const ICO_PAGO = { yappy: 'pago', banco: 'factura', enlace: 'enlace', efectivo: 'pago', otro: 'pago' };
 V.ajustes = () => {
   const N = db.negocio(), pagos = db.pagos();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
@@ -2777,17 +2777,8 @@ function enlazar(vista) {
   flujo.iniciar();
 
   // ---- formas de pago
-  const camposPago = (p = {}) => campo('Tipo', `<select name="tipo">${db.TIPOS_PAGO.map(([v, t]) => `<option value="${v}"${v === p.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>`) +
-    campo('Nombre', `<input name="titulo" maxlength="40" value="${esc(p.titulo ?? '')}" placeholder="Ej.: Yappy (si lo dejas vacío, se usa el tipo)">`) +
-    campo('Lo que ve el cliente', `<textarea name="detalle" rows="3" maxlength="300" required placeholder="Ej.: Busca «Mi Negocio» en el directorio de Yappy o envía al 6000-0000">${esc(p.detalle ?? '')}</textarea>`) +
-    '<p class="nota">Solo datos para compartir: número de Yappy, cuenta para transferencias o un enlace de pago. Nunca números de tarjeta ni contraseñas.</p>';
-  const nuevoPago = $('#nuevo-pago');
-  if (nuevoPago) nuevoPago.addEventListener('click', () => dialogo('Nueva forma de pago', camposPago(),
-    d => {
-      if (!d.detalle.trim()) return 'Escribe lo que verá el cliente.';
-      db.agregarPago({ tipo: d.tipo, titulo: d.titulo.trim() || db.TIPOS_PAGO.find(t => t[0] === d.tipo)[1], detalle: d.detalle.trim() });
-      aviso('Forma de pago agregada'); render();
-    }, 'Agregar'));
+  const ventanaPago = { db, esc, dialogo, aviso };
+  $('#nuevo-pago')?.addEventListener('click', () => dialogoPago(ventanaPago, {}, render));
   $$('[data-mover-pago]').forEach(b => b.addEventListener('click', () => {
     if (!db.moverPago(b.dataset.moverPago, +b.dataset.dir)) return;
     render();
@@ -2796,12 +2787,8 @@ function enlazar(vista) {
     (mismo && !mismo.disabled ? mismo : $(`[data-mover-pago="${b.dataset.moverPago}"][data-dir="${-b.dataset.dir}"]`))?.focus();
   }));
   $$('[data-editar-pago]').forEach(b => b.addEventListener('click', () => {
-    const p = db.pagos().find(x => x.id === b.dataset.editarPago); if (!p) return;
-    dialogo('Editar forma de pago', camposPago(p), d => {
-      if (!d.detalle.trim()) return 'Escribe lo que verá el cliente.';
-      db.editarPago(p.id, { tipo: d.tipo, titulo: d.titulo.trim() || db.TIPOS_PAGO.find(t => t[0] === d.tipo)[1], detalle: d.detalle.trim() });
-      aviso('Forma de pago actualizada'); render();
-    });
+    const pago = db.pagos().find(x => x.id === b.dataset.editarPago);
+    if (pago) dialogoPago(ventanaPago, { pago }, render);
   }));
   $$('[data-quitar-pago]').forEach(b => b.addEventListener('click', () => {
     const quitado = db.quitarPago(b.dataset.quitarPago); if (!quitado) return;

@@ -6,8 +6,9 @@
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
-import { menuAFlujo } from './flujo-motor.js?v=3';
-import * as L from './bot-lienzo.js?v=5';     // el lienzo del bot con flujo (modo «menu»)
+import { menuAFlujo } from './flujo-motor.js?v=4';
+import { listaPagos, clicPago } from './pagos.js?v=1';
+import * as L from './bot-lienzo.js?v=6';     // el lienzo del bot con flujo (modo «menu»)
 import * as G from './bot-guia.js?v=2';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
@@ -127,7 +128,7 @@ function problemas() {
     const n = o.titulo.trim() || `La opción ${i + 1}`;
     if (!o.titulo.trim()) P.push({ error: true, vacio: true, sel: `op:${i}`, texto: `La opción ${i + 1} no tiene nombre.` });
     if (o.tipo === 'texto' && !o.respuesta.trim()) P.push({ error: true, vacio: true, sel: `op:${i}`, texto: `«${n}» no tiene respuesta: el cliente se quedaría sin nada.` });
-    if (o.tipo === 'pagos' && !db.pagos().length) P.push({ error: true, sel: `op:${i}`, texto: '«Formas de pago» está vacío: agrega tus cuentas en Ajustes o quita la opción.' });
+    if (o.tipo === 'pagos' && !db.pagos().length) P.push({ error: true, sel: `op:${i}`, texto: '«Formas de pago» está vacío: agrega cómo te pagan en esa opción, o quítala.' });
     if (o.tipo === 'submenu') {
       if (!o.opciones.length) P.push({ error: true, sel: `op:${i}`, texto: `«${n}» muestra más opciones, pero no tiene ninguna.` });
       o.opciones.forEach((s, j) => { if (!s.titulo.trim() || !s.respuesta.trim()) P.push({ error: true, vacio: true, sel: `op:${i}:${j}`, texto: `Completa la opción ${i + 1}.${j + 1} dentro de «${n}».` }); });
@@ -274,7 +275,7 @@ function tarjeta(o, i) {
     que = `<label class="ed__campo"><span class="ed__etq">El bot le contesta</span><textarea class="ed__texto" id="ed-r" data-campo="respuesta" data-i="${i}" rows="3" maxlength="1000" placeholder="Ej.: Atendemos de lunes a sábado de 8:00 a. m. a 6:00 p. m.">${esc(o.respuesta)}</textarea></label>
       <div class="ed__pie"><button type="button" class="enlace-btn" data-insertar="{negocio}" data-en="ed-r">+ Nombre del negocio</button><small class="ed__cuenta" data-cuenta-de="ed-r">${o.respuesta.length} / 1000</small></div>`;
   } else if (o.tipo === 'pagos') {
-    que = `<p class="ed__auto">${I.pago}<span>Le manda las formas de pago que tienes en <a href="#/ajustes">Ajustes</a>.${db.pagos().length ? ` Tienes ${db.pagos().length}.` : ' <b class="rojo">Todavía no agregaste ninguna.</b>'}</span></p>`;
+    que = `<p class="ed__auto">${I.pago}<span>Le manda tus formas de pago.</span></p>${listaPagos(C)}`;
   } else if (o.tipo === 'humano') {
     que = `<p class="ed__auto">${I.soporte}<span>Le contesta «${esc(db.BOT_HUMANO)}», te avisa en Inicio y el bot se calla 12 horas en ese chat.</span></p>`;
   } else {
@@ -332,7 +333,7 @@ function editorCotizar() {
     ${elegir('cobrar', 'Cuando el cliente toca «Aceptar»', c.cobrar ? 'si' : 'no', [
       ['no', 'Yo coordino', 'Te avisamos y sigues tú.'],
       ['si', 'Mandarle el cobro', 'Le llega al momento, con tus formas de pago.']])}
-    ${c.cobrar && !db.textoPagos() ? '<p class="cot4__falta">Agrega tus formas de pago en Ajustes para que sepa dónde pagarte.</p>' : ''}
+    ${c.cobrar && !db.textoPagos() ? '<p class="cot4__falta">Todavía no tienes formas de pago: <button type="button" class="enlace-btn" data-pg-nuevo="yappy">agrega una aquí</button> para que sepa dónde pagarte.</p>' : ''}
     <label class="ed__campo"><span class="ed__etq">¿Algo que la IA deba saber para cotizar? (opcional)</span>
       <textarea class="ed__texto" data-k="cotizar" data-f="reglas" rows="3" maxlength="2000" placeholder="Ej.: Pide la fecha antes de cotizar. Los pedidos para hoy son hasta las 3 p. m. Los diseños especiales los cotizo yo.">${esc(c.reglas)}</textarea></label>
     <div class="cot4__vista"><span class="ed__etq">Así lo recibe tu cliente</span>${vista}</div>
@@ -388,7 +389,6 @@ function editorIA() {
       <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
       <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Que la IA lo ordene'}</button></details>`;
   const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
-  const pagos = db.pagos();
   const frecuentes = G.frecuentes(K);
   const CUERPO = {
     productos: () => `<div class="ent__lista">${prods}</div>
@@ -396,8 +396,7 @@ function editorIA() {
     sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
     delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
       ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`,
-    pagos: () => `${pagos.length ? `<ul class="ia4__pagos">${pagos.map(p => `<li><b>${esc(p.titulo)}</b> ${esc(p.detalle)}</li>`).join('')}</ul>` : '<p class="ent__ayuda">Agrega Yappy, transferencia o efectivo: tu bot y tus cobros los usan.</p>'}
-      <a class="btn btn--mini ${pagos.length ? 'btn--suave' : 'btn--tinta'}" href="#/ajustes">${pagos.length ? 'Cambiar en Ajustes' : 'Agregar formas de pago'}</a>`,
+    pagos: () => listaPagos(C),
     preguntas: () => `${frecuentes.length ? `<div class="ia4__chips">${frecuentes.map(p => `<button type="button" data-preg-add="${esc(p)}">${I.mas} ${esc(p)}</button>`).join('')}</div>` : ''}
       <div class="ent__lista">${pregs}</div><div class="ent__acc">${mas('preguntas', 'Agregar otra', db.BOT_MAX_PREGUNTAS)}</div>`,
     memoria: () => `<div class="ent__lista">${mems}</div><div class="ent__acc">${mas('memoria', 'Agregar otra', db.BOT_MAX_MEMORIA)}</div>
@@ -602,6 +601,8 @@ export function iniciar() {
     if (e.target.closest('#cel') && !(conFlujo() && e.target.closest('[data-fl-cel-op], [data-fl-cel-lista], [data-fl-cel-cerrar], [data-fl-cel-saltar]'))) return;
     const t = e.target.closest('[data-sel], [data-fl-sel], button'); if (!t) return;
     const d = t.dataset;
+    // las formas de pago se cambian aquí mismo, sin salir del bot
+    if (clicPago(C, t, () => { if (C.$('#flujo-bot')) dibujar(); })) return;
     if (conFlujo() && L.click(t)) return;
     if (d.masSub !== undefined) {
       const i = +d.masSub, x = B.opciones[i]; if (!x || x.opciones.length >= db.BOT_MAX_SUB) return;

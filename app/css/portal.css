@@ -3348,3 +3348,14 @@ body.en-chat .bandeja2 .rapidas2 button { padding-left: 8px; padding-right: 8px;
 .ia4__chips button:hover, .ia4__chips [aria-pressed="true"] { border-color: var(--esmeralda); background: #e7f6ee; }
 .ia4__pagos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .88rem; }
 @media (max-width: 600px) { .ia4__avance { width: 100%; justify-items: start; } .ia4__avance span { width: 100%; } .ia4__txt small { white-space: normal; } }
+
+/* Formas de pago dentro del Bot (js/pagos.js) */
+.pg { display: grid; gap: 8px; min-width: 0; }
+.pg__lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pg__lista li { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; border-radius: 12px; box-shadow: 0 0 0 1px var(--linea) inset; }
+.pg__txt { flex: 1; min-width: 0; }
+.pg__txt b { display: block; font-size: .88rem; }
+.pg__txt small { display: block; color: var(--gris); font-size: .8rem; white-space: pre-line; overflow-wrap: anywhere; }
+.pg__etq { font-size: .8rem; font-weight: 600; color: var(--gris); }
+.pg__nota { margin: 0; font-size: .78rem; color: var(--gris); }
+.flujo4--oscuro .pg .ia4__chips button:hover { background: var(--fondo-2); }

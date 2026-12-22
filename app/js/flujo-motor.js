@@ -505,7 +505,7 @@ export function revisarFlujo(docCrudo, ctx = {}) {
       }
       if (p.tipo === 'ir' && !p.flujo) donde(pid, `«${n}»: elige a qué flujo va.`);
       if (p.tipo === 'ir' && p.flujo === f.id) donde(pid, `«${n}» vuelve al inicio de este mismo flujo.`, false);
-      if (p.tipo === 'pagos' && ctx.hayPagos === false) donde(pid, `«${n}»: todavía no tienes formas de pago (agrégalas en Ajustes).`);
+      if (p.tipo === 'pagos' && ctx.hayPagos === false) donde(pid, `«${n}»: todavía no tienes formas de pago (agrégalas en ese mismo paso).`);
       if (p.tipo === 'esperar' && !p.sig) donde(pid, `«${n}» no tiene nada después.`, false);
       if (/\[[^\]]{2,40}\]/.test(p.texto ?? '')) donde(pid, `«${n}» tiene datos entre [corchetes] por llenar.`, false);
     }
