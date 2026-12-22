@@ -1,22 +1,22 @@
 // Enlaza Cuentas — datos: parte «ajustes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { proveedoresConocidos } from '../revision.js?v=0768ea95';
-import { banco } from './banco.js?v=1e764010';
-import { D, centavos, cliente, enSupabase, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid } from './base.js?v=1e764010';
-import { ITBMS, SISTEMAS } from './catalogo.js?v=1e764010';
-import { categorias } from './inicio.js?v=1e764010';
-import { cobrosCanales, gastos, ventas } from './movimientos.js?v=1e764010';
-import { asistenteLocal } from './plan.js?v=1e764010';
+import { banco } from './banco.js?v=7aee1577';
+import { D, centavos, cliente, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid, guardarAjustes } from './base.js?v=7aee1577';
+import { ITBMS, SISTEMAS } from './catalogo.js?v=7aee1577';
+import { categorias } from './inicio.js?v=7aee1577';
+import { cobrosCanales, gastos, ventas } from './movimientos.js?v=7aee1577';
+import { asistenteLocal } from './plan.js?v=7aee1577';
 // ------------------------------------------------------------------ ajustes, conexiones y el mes
 export const cobraItbms = () => !!D?.negocio?.cobra_itbms;
 export function ponerCobraItbms(si) {
   D.negocio.cobra_itbms = !!si;
-  enSupabase(sb?.from('negocios').update({ cobra_itbms: !!si }).eq('id', nid())); guardar();
+  guardarAjustes({ cobra_itbms: !!si }); guardar();
 }
 /** El resumen semanal por correo (migración 025): prendido salvo que el dueño lo apague. */
 export const resumenSemanal = () => D?.negocio?.cuadre_resumen_semanal !== false;
 export function ponerResumenSemanal(si) {
   D.negocio.cuadre_resumen_semanal = !!si;
-  enSupabase(sb?.from('negocios').update({ cuadre_resumen_semanal: !!si }).eq('id', nid())); guardar();
+  guardarAjustes({ cuadre_resumen_semanal: !!si }); guardar();
 }
 export const integraciones = () => D?.integraciones ?? [];
 /** El negocio pide conectar su sistema (Invu, su POS…): queda «pedida» y Enlaza lo conecta como servicio a medida. */

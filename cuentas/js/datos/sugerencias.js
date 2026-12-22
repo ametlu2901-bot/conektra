@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «sugerencias» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { canalDelMovimiento, sugerirAgrupado, sugerirDeposito, tipoFijo, conciliacionPorForma } from '../banco.js?v=c7cfe077';
 import { totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { aprendido, banco, hayClave } from './banco.js?v=1e764010';
-import { D, DIA, canal, centavos, dineroTexto, enSupabase, guardar, memo, nid, sb, version } from './base.js?v=1e764010';
-import { porCobrar } from './clientes.js?v=1e764010';
-import { clasificar, dividir } from './conciliacion.js?v=1e764010';
-import { catalogo, plural2 } from './libros.js?v=1e764010';
-import { ventas } from './movimientos.js?v=1e764010';
-import { nombrePlanilla, planillas } from './planilla.js?v=1e764010';
-import { porPagar } from './proveedores.js?v=1e764010';
+import { aprendido, banco, hayClave } from './banco.js?v=7aee1577';
+import { D, DIA, canal, centavos, dineroTexto, guardar, memo, version, guardarAjustes } from './base.js?v=7aee1577';
+import { porCobrar } from './clientes.js?v=7aee1577';
+import { clasificar, dividir } from './conciliacion.js?v=7aee1577';
+import { catalogo, plural2 } from './libros.js?v=7aee1577';
+import { ventas } from './movimientos.js?v=7aee1577';
+import { nombrePlanilla, planillas } from './planilla.js?v=7aee1577';
+import { porPagar } from './proveedores.js?v=7aee1577';
 // ------------------------------------------------------------------ sugerencias del banco (tarjetas y pagos agrupados)
 export const comisionMaxima = () => Number(D?.negocio?.comision_tarjeta_max ?? 5);
 /** ¿El banco descuenta la comisión del depósito de tarjetas? (Banco General no: deposita la venta completa y cobra aparte) */
@@ -16,7 +16,7 @@ export const comisionEnDeposito = () => D?.negocio?.comision_en_deposito === tru
 export function ponerComisionMaxima(v) {
   const x = Math.max(0, Math.min(20, Math.round((+v || 0) * 100) / 100));
   D.negocio.comision_tarjeta_max = x;
-  enSupabase(sb?.from('negocios').update({ comision_tarjeta_max: x }).eq('id', nid())); guardar(); return x;
+  guardarAjustes({ comision_tarjeta_max: x }); guardar(); return x;
 }
 /** Lo que ya está cuadrado con algún movimiento (directo o dentro de una división). */
 function usadosEnBanco() { return memo('usados-banco', () => usadosEnBancoSinMemo()); }
@@ -113,7 +113,7 @@ export function aplicarSugerencia(mid, opciones = {}) {
 /** El banco descuenta (o no) la comisión del depósito de tarjetas. */
 export function ponerComisionEnDeposito(si) {
   D.negocio.comision_en_deposito = !!si;
-  enSupabase(sb?.from('negocios').update({ comision_en_deposito: !!si }).eq('id', nid())); guardar();
+  guardarAjustes({ comision_en_deposito: !!si }); guardar();
 }
 /** La conciliación por forma de pago de un período («AAAA-MM», «AAAA» o '' = todo): { mes: { forma: { vendido, llego, diferencia, pct } } }. */
 export function conciliacionFormas() {

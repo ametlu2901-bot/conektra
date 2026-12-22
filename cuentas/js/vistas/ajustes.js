@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=aa13a655';
-import { PLANES } from '../planes.js?v=b798b326';
+import * as db from '../datos.js?v=a11b2906';
+import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
 import { I } from '../iconos.js?v=9978ac99';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=d3f5e533';
-import { hoy } from './movimientos.js?v=9b1c58f3';
+import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=520344ca';
+import { hoy } from './movimientos.js?v=d4ded893';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -119,7 +119,14 @@ V.seguridad = () => {
     : estadoDosPasos === 'cargando' ? '<p class="tenue">Revisando…</p>'
     : F.length ? `<p class="cu-al-dia">${I.check}<span><b>Activada.</b> Al entrar, además de tu contraseña o Google, te pedimos el código de tu app.</span></p><ul class="cu-personas">${F.map(f => `<li><span><b>App de códigos</b><small>Activada el ${fechaCorta(String(f.created_at).slice(0, 10))}</small></span><button type="button" class="btn btn--mini btn--suave" data-quitar-dos-pasos="${esc(f.id)}">Quitar</button></li>`).join('')}</ul>`
     : `<p>Aunque alguien consiga tu contraseña, sin el código de tu celular no entra. Usa una app gratis como Google Authenticator o Microsoft Authenticator.</p><button type="button" class="btn btn--tinta" data-activar-dos-pasos>${I.escudo} Activar</button>`;
+  const clave = !db.enModoReal() ? '<p class="tenue">Con tu cuenta puedes cambiarla. En la demostración no.</p>'
+    : `<p class="tenue">Si entras con Google, aquí puedes ponerte una para entrar también con tu correo.</p>
+      <form id="form-clave-nueva" class="cu-clave"><input type="text" name="username" autocomplete="username" value="${esc(db.correoUsuario() ?? '')}" hidden>
+        ${campo('Contraseña nueva', '<input type="password" name="clave" required minlength="8" autocomplete="new-password">')}
+        ${campo('Escríbela otra vez', '<input type="password" name="repetida" required minlength="8" autocomplete="new-password">')}
+        <button class="btn btn--tinta">Guardar contraseña</button></form>`;
   return `<div class="cab-vista"><div><h1>Seguridad</h1><p>Aquí está el dinero de tu negocio. Así lo cuidamos.</p></div></div>
+    <section class="caja cu-caja"><h3>Contraseña</h3>${clave}</section>
     <section class="caja cu-caja"><h3>Verificación en dos pasos ${F.length ? '<span class="pill pill--pagado">Activada</span>' : db.enModoReal() && estadoDosPasos !== 'cargando' ? '<span class="pill pill--aviso">Recomendada</span>' : ''}</h3>${dos}</section>
     <section class="caja cu-caja"><h3>Cómo se cuidan tus datos</h3><ul class="cu-lista">
       <li class="cu-ok">${I.check}<span><b>Cada negocio ve solo lo suyo.</b><small>Lo revisa la base de datos en cada consulta, no solo la pantalla.</small></span></li>
@@ -147,7 +154,7 @@ let usoPlan = null;
 function cargarPlan() {
   if (planCargando) return; planCargando = true;
   db.preguntasUsadas().then(u => { usoPlan = u; if (u) render(); });
-  db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); db.cobro('admin_errores').then(e => { planErrores = e?.errores ?? []; render(); }); } render(); });
+  db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin && !r.admin_sin_dos_pasos) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); db.cobro('admin_errores').then(e => { planErrores = e?.errores ?? []; render(); }); } render(); });
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
 // lo que se lee en cada tarjeta: para quién es y qué suma sobre el plan anterior (los cupos salen de planes.js)
@@ -191,17 +198,25 @@ function panelPlan() {
   const i = planInfo, P = i.planes;
   const estado = i.plan ? `<p>Tienes el plan <b>${esc(P[i.plan]?.nombre ?? i.plan)}</b>${i.pagado_hasta ? `, pagado hasta el <b>${fechaPlan(i.pagado_hasta)}</b>${i.habilitado ? '' : ' <span class="rojo">(venció)</span>'}` : ' (sin vencimiento)'}.</p>` : '<p>Todavía no tienes un plan de Enlaza Cuentas.</p>';
   const monto = planElegido ? (P[planElegido].precio * planMeses).toFixed(2) : '';
+  const mio = { cuadre_plan: i.plan, cuadre_pagado_hasta: i.pagado_hasta, cuadre_prueba_hasta: i.prueba_hasta };
+  const noVence = 'prueba_hasta' in i && sinVencimiento(mio);
+  let queda = '';
+  if (planElegido && !noVence) {
+    const q = calcularPlan(mio, planElegido, planMeses);
+    queda = `<p class="cu-queda">Quedará activo <b>${esc(P[planElegido].nombre)}</b> hasta el <b>${fechaPlan(q.hasta)}</b>.${q.convertidos ? ` Lo que te queda pagado de ${esc(P[i.plan]?.nombre ?? i.plan)} pasa a ser ${plural(q.convertidos, 'día', 'días')} de ${esc(P[planElegido].nombre)} (según el precio de cada plan).` : ''}</p>`;
+  }
   const pagar = !i.es_dueno ? '<p class="tenue">El plan lo paga el dueño del negocio.</p>'
+    : noVence ? `<p class="tenue">Tu plan no vence: no tienes que pagar. Si quieres cambiarlo, <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">escríbenos</a>.</p>`
     : !i.venta_abierta ? `<p class="tenue">Enlaza Cuentas abre muy pronto para todos. <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">Escríbenos</a> y te avisamos.</p>`
     : !planElegido ? '<p class="tenue">Toca un plan para pagarlo.</p>'
-    : `<div class="cu-pagar"><label>Meses <select id="plan-meses">${[1, 3, 6, 12].map(m => `<option value="${m}"${planMeses === m ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+    : `${queda}<div class="cu-pagar"><label>Meses <select id="plan-meses">${[1, 3, 6, 12].map(m => `<option value="${m}"${planMeses === m ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
        <span>Total <b>$${monto}</b></span>
        ${i.en_linea ? `<button type="button" class="btn btn--tinta" data-pagar-con="tarjeta">Pagar con tarjeta</button><button type="button" class="btn btn--suave" data-pagar-con="yappy">Pagar con Yappy</button>`
          : `<button type="button" class="btn btn--suave" disabled title="Muy pronto">Pagar con tarjeta · muy pronto</button>`}</div>
        ${i.en_linea ? '' : `<div class="cu-yappy"><p><b>Pagar con Yappy:</b> ${i.cobro?.yappy ? `envía $${monto} a <b>${esc(i.cobro.yappy)}</b>${i.cobro.nota ? ` (${esc(i.cobro.nota)})` : ''}` : `pídenos los datos por <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">WhatsApp</a>`} y avísanos aquí:</p>
          <form id="ya-pague" class="cu-ya-pague"><input name="referencia" maxlength="120" placeholder="N.º de operación o a nombre de quién salió" required><button class="btn btn--tinta">Ya pagué</button></form></div>`}`;
   const pagos = (i.pagos || []).length ? `<h4>Tus pagos</h4><ul class="cu-pagos">${i.pagos.map(x => `<li><span>${fechaCorta(x.creado.slice(0, 10))} · ${esc(P[x.plan]?.nombre ?? x.plan)}${x.meses > 1 ? ` · ${x.meses} meses` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b><em class="cu-pago cu-pago--${x.estado}">${{ por_confirmar: 'Por confirmar', confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó' }[x.estado] ?? x.estado}</em>${x.nota_admin ? `<small class="tenue">${esc(x.nota_admin)}</small>` : ''}</li>`).join('')}</ul>` : '';
-  const adm = i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
+  const adm = i.es_admin && i.admin_sin_dos_pasos ? '<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3><p>Para ver y confirmar pagos, activa la verificación en dos pasos en <b>Ajustes › Seguridad</b> y vuelve a entrar.</p></section>' : i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}${x.quedaria && x.estado === 'por_confirmar' ? `<small class="tenue cu-quedaria">${x.quedaria.hasta ? `Al confirmar: ${esc(P[x.quedaria.plan]?.nombre ?? x.quedaria.plan)} hasta el ${fechaPlan(x.quedaria.hasta)}${x.quedaria.convertidos ? ` (incluye ${x.quedaria.convertidos} días convertidos)` : ''}` : 'Su plan no vence: confirmar no le cambia nada.'}</small>` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
   const E = i.es_admin && planEmbudo ? planEmbudo : null;
   const emb = E ? `<section class="caja cu-caja"><h3>Quién está entrando (últimos 90 días)</h3>
     <div class="cu-embudo">${[['Llenaron la bienvenida', E.embudo.bienvenida], ['Registraron algo', E.embudo.registraron], ['Pagaron', E.embudo.pagaron]].map(([t, v], k) => `<div><b>${v}</b><span>${t}</span>${k && E.embudo.bienvenida ? `<small>${Math.round(v / E.embudo.bienvenida * 100)} %</small>` : ''}</div>`).join('')}</div>
@@ -277,6 +292,13 @@ export function enlazarAjustes(v) {
     render();
   }));
   $('#plan-meses')?.addEventListener('change', e => { planMeses = Number(e.target.value) || 1; render(); });
+  $('#form-clave-nueva')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f));
+    if (d.clave !== d.repetida) return aviso('Las dos contraseñas no son iguales.', true);
+    const boton = $('button', f); boton.disabled = true;
+    const er = await db.ponerClaveNueva(String(d.clave)); boton.disabled = false;
+    if (er) return aviso(er, true); f.reset(); aviso('Listo: ya quedó tu contraseña nueva.');
+  });
   $$('[data-pagar-con]').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true; const r = await db.cobro('pagar_en_linea', { plan: planElegido, meses: planMeses, metodo: b.dataset.pagarCon });
     if (r?.url) { location.href = r.url; return; }

@@ -32,3 +32,36 @@ export const PLANES = {
 export const ORDEN_PLAN = { esencial: 0, negocio: 1, completo: 2 };
 /** Lo que trae cada plan para mostrarlo: «Ventas, gastos… IA básica: 150 preguntas y 200 documentos leídos al mes.» */
 export const queTrae = p => `${PLANES[p].que} ${PLANES[p].ia.nombre.replace('IA', 'Asistente con IA')}: ${PLANES[p].ia.preguntasMes} preguntas y ${PLANES[p].ia.documentosMes} documentos leídos al mes.`;
+
+/** Suma meses de calendario sin saltarse al mes siguiente (31 de enero + 1 mes = 28 o 29 de febrero). */
+export function sumarMeses(desde, meses) {
+  const d = new Date(desde);
+  const dia = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(dia, ultimo));
+  return d;
+}
+/** Plan que no vence (regalado por Enlaza): tiene plan y ninguna fecha. */
+export const sinVencimiento = n => !!n?.cuadre_plan && !n.cuadre_pagado_hasta && !n.cuadre_prueba_hasta;
+/**
+ * Cómo queda el negocio al confirmar un pago de `meses` del plan `plan`: { plan, hasta, convertidos }.
+ *   • mismo plan vigente: los meses se suman al final;
+ *   • otro plan con días pagados: esos días se convierten según el precio (lo pagado vale lo mismo en el plan nuevo);
+ *   • en prueba: los meses empiezan cuando termina la prueba;
+ *   • plan que no vence: se queda como está (no se le pone fecha).
+ */
+export function calcularPlan(negocio, plan, meses, ahora = new Date()) {
+  if (sinVencimiento(negocio)) return { plan: negocio.cuadre_plan, hasta: null, convertidos: 0 };
+  const pagado = negocio?.cuadre_plan && negocio.cuadre_pagado_hasta ? new Date(negocio.cuadre_pagado_hasta) : null;
+  let desde = ahora, convertidos = 0;
+  if (pagado && pagado > ahora) {
+    if (negocio.cuadre_plan === plan || !PLANES[negocio.cuadre_plan]) desde = pagado;
+    else {
+      convertidos = Math.round((pagado - ahora) / 864e5 * PLANES[negocio.cuadre_plan].precio / PLANES[plan].precio);
+      desde = new Date(ahora.getTime() + convertidos * 864e5);
+    }
+  } else if (!negocio?.cuadre_pagado_hasta && negocio?.cuadre_prueba_hasta && new Date(negocio.cuadre_prueba_hasta) > ahora) desde = new Date(negocio.cuadre_prueba_hasta);
+  return { plan, hasta: sumarMeses(desde, meses).toISOString(), convertidos };
+}

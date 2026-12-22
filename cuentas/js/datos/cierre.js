@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «cierre» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=dc2f2383';
 import { calendario, impuestoRenta } from '../impuestos.js?v=dc862411';
-import { mes } from './ajustes.js?v=1e764010';
-import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1e764010';
-import { anotar } from './catalogo.js?v=1e764010';
-import { libro, mesesConDatos } from './libros.js?v=1e764010';
-import { cierres, mesCerrado } from './movimientos.js?v=1e764010';
+import { mes } from './ajustes.js?v=7aee1577';
+import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=7aee1577';
+import { anotar } from './catalogo.js?v=7aee1577';
+import { libro, mesesConDatos } from './libros.js?v=7aee1577';
+import { cierres, mesCerrado } from './movimientos.js?v=7aee1577';
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR
 export const ejercicios = () => D?.ejercicios ?? [];
 /** Cerrar el año: la utilidad o pérdida pasa a Utilidades retenidas (lo calcula el libro). Pide diciembre cerrado. */
@@ -67,7 +67,7 @@ export const proximos = (dias = 60) => calendario(hoyPanama(), recordatorios(), 
 export const tipoContribuyente = () => D?.negocio?.tipo_contribuyente ?? 'juridica';
 export function ponerTipoContribuyente(t) {
   D.negocio.tipo_contribuyente = t === 'natural' ? 'natural' : 'juridica';
-  enSupabase(sb?.from('negocios').update({ tipo_contribuyente: D.negocio.tipo_contribuyente }).eq('id', nid())); guardar();
+  guardarAjustes({ tipo_contribuyente: D.negocio.tipo_contribuyente }); guardar();
 }
 /** Base del impuesto sobre la renta del año (estimado) con los ajustes que ponga el contador. */
 export function isrDelAnio(anio, ajustes = {}) {

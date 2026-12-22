@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1e764010';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=1e764010';
-import { activos } from './impuestos.js?v=1e764010';
-import { mesCerrado } from './movimientos.js?v=1e764010';
+import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=7aee1577';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=7aee1577';
+import { activos } from './impuestos.js?v=7aee1577';
+import { mesCerrado } from './movimientos.js?v=7aee1577';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});
@@ -14,7 +14,7 @@ export const riesgosPuestos = () => D?.negocio?.tasas_planilla?.riesgos !== unde
 export function guardarTasasPlanilla(t) {
   const x = { ...(D.negocio.tasas_planilla ?? {}), ...t };
   D.negocio.tasas_planilla = x; anotar('negocios', nid(), 'cambiar', null, { tasas_planilla: x });
-  enSupabase(sb?.from('negocios').update({ tasas_planilla: x }).eq('id', nid())); guardar(); return tasasPlanilla();
+  guardarAjustes({ tasas_planilla: x }); guardar(); return tasasPlanilla();
 }
 export function guardarEmpleado(datos, id = null) {
   const x = { nombre: String(datos.nombre ?? '').trim().slice(0, 100), cedula: String(datos.cedula ?? '').trim().slice(0, 30), cargo: String(datos.cargo ?? '').trim().slice(0, 80),

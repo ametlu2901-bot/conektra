@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=97357e2d';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
 import { revisar } from '../revision.js?v=0768ea95';
-import { integraciones, mes } from './ajustes.js?v=1e764010';
-import { banco } from './banco.js?v=1e764010';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=1e764010';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=1e764010';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=1e764010';
-import { clientes, cobranzas } from './clientes.js?v=1e764010';
-import { extractosDemo, reglas } from './conciliacion.js?v=1e764010';
-import { activos, cuentasContables } from './impuestos.js?v=1e764010';
-import { categorias } from './inicio.js?v=1e764010';
-import { contar, conteos, productos } from './inventario.js?v=1e764010';
-import { equipo } from './libros.js?v=1e764010';
-import { llegadasDemo } from './llego.js?v=1e764010';
-import { cierres, gastos, ventas } from './movimientos.js?v=1e764010';
-import { notas } from './notas.js?v=1e764010';
-import { empleados, planillas } from './planilla.js?v=1e764010';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=1e764010';
+import { integraciones, mes } from './ajustes.js?v=7aee1577';
+import { banco } from './banco.js?v=7aee1577';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=7aee1577';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=7aee1577';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=7aee1577';
+import { clientes, cobranzas } from './clientes.js?v=7aee1577';
+import { extractosDemo, reglas } from './conciliacion.js?v=7aee1577';
+import { activos, cuentasContables } from './impuestos.js?v=7aee1577';
+import { categorias } from './inicio.js?v=7aee1577';
+import { contar, conteos, productos } from './inventario.js?v=7aee1577';
+import { equipo } from './libros.js?v=7aee1577';
+import { llegadasDemo } from './llego.js?v=7aee1577';
+import { cierres, gastos, ventas } from './movimientos.js?v=7aee1577';
+import { notas } from './notas.js?v=7aee1577';
+import { empleados, planillas } from './planilla.js?v=7aee1577';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=7aee1577';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -73,6 +73,8 @@ export function enSupabase(p) {
   const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error); }).catch(fallo).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
   pendientes.add(t); alGuardar(estadoGuardado());
 }
+/** Guarda ajustes del negocio (ITBMS, tasas, emisor…). La función comprueba que seas el dueño o el contador (migración 041). */
+export function guardarAjustes(cambios) { enSupabase(sb?.rpc('cuadre_guardar_ajustes', { p_negocio: nid(), p_cambios: cambios })); }
 // ------------------------------------------------------------------ errores del navegador (migración 037)
 // Un error de JavaScript se reporta para que Enlaza lo vea (ruta, mensaje, versión de la app y navegador; nada del negocio).
 // Solo con la cuenta real; como mucho 5 por sesión y sin repetir el mismo mensaje; si no se puede, no pasa nada.
@@ -251,9 +253,9 @@ export async function entrarConClave(correo, clave) {
   const r = await despuesDeEntrar(); if (r === 'codigo') return { estado: 'codigo' };
   return r === 'error' ? { error: 'No se pudo cargar tu negocio. Revisa tu conexión.' } : { estado: r ? 'real' : 'sin-negocio' };
 }
-export async function enviarCodigo(correo) {
+export async function enviarCodigo(correo, { soloCuentaQueExiste = false } = {}) {
   const s = await cliente();
-  const { error } = await s.auth.signInWithOtp({ email: correo });
+  const { error } = await s.auth.signInWithOtp({ email: correo, ...(soloCuentaQueExiste ? { options: { shouldCreateUser: false } } : {}) });
   return error ? (error.status === 429 ? MUCHOS : 'No se pudo enviar el código. Revisa el correo.') : null;
 }
 export const LARGO_CODIGO = 8;
@@ -284,14 +286,15 @@ export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
   ponerMarcaDemo(false); usuario = data.session.user;
   const e = await crearNegocio(nombre, dueno); return e ? { error: e } : { estado: 'real' };
 }
-export async function olvideClave(correo) {
-  const s = await cliente();
-  const { error } = await s.auth.resetPasswordForEmail(correo);
-  return error ? (error.status === 429 ? MUCHOS : 'No se pudo enviar el correo.') : null;
-}
 export async function ponerClaveNueva(clave) {
+  if (modo !== 'real') return 'En la demostración no hay contraseña.';
   const { error } = await sb.auth.updateUser({ password: clave });
-  return error ? 'La contraseña debe tener al menos 8 caracteres.' : null;
+  if (!error) return null;
+  const c = `${error.code ?? ''} ${error.message ?? ''}`;
+  if (/reauthentication|nonce/i.test(c)) return 'Por seguridad, sal y vuelve a entrar con «¿Olvidaste tu contraseña?» y ponla ahí.';
+  if (/same_password|different from the old/i.test(c)) return 'Es la misma contraseña que ya tienes.';
+  if (/weak|at least|characters/i.test(c)) return 'Esa contraseña es muy fácil: usa al menos 8 caracteres, mejor con letras y números.';
+  return 'No se pudo cambiar la contraseña. Inténtalo otra vez.';
 }
 let googleActivo = null;
 export async function googleDisponible() {
@@ -349,7 +352,9 @@ async function cargarReal() {
   let elegido = null; try { elegido = localStorage.getItem(ELEGIDO); } catch (_) {}
   const actual = lista.find(x => x.id === elegido) ?? lista.find(x => x.rol !== 'contador') ?? lista[0];
   const n = actual.id;
-  let neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal, fe_emisor, comision_en_deposito').eq('id', n).maybeSingle();
+  // migración 041: por función, para que también lo reciban el contador y el equipo (no son «miembros»); sin ella, leyendo la tabla
+  const mio = await sb.rpc('cuadre_mi_negocio', { p_negocio: n });
+  let neg = !mio.error && mio.data ? { data: mio.data } : await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal, fe_emisor, comision_en_deposito').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal, fe_emisor').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta, cuadre_resumen_semanal').eq('id', n).maybeSingle();
   if (neg.error) neg = await sb.from('negocios').select('id, nombre, dueno, cobra_itbms, comision_tarjeta_max, tipo_contribuyente, tasas_planilla, cuadre_asistente, cuadre_plan, cuadre_pagado_hasta, cuadre_prueba_hasta').eq('id', n).maybeSingle();

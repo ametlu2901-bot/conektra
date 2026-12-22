@@ -1,6 +1,6 @@
 // Enlaza Cuentas — datos: parte «factura» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, enSupabase, guardar, modo, nid, num, sb, uuid } from './base.js?v=1e764010';
-import { anotar } from './catalogo.js?v=1e764010';
+import { D, guardar, modo, nid, num, sb, uuid, guardarAjustes } from './base.js?v=7aee1577';
+import { anotar } from './catalogo.js?v=7aee1577';
 // ------------------------------------------------------------------ factura electrónica de la DGI (migración 029)
 const RUC_RE = /^(\d{1,2}|PE|E|N|\d{1,2}PI|\d{1,2}AV)-\d{1,4}-\d{1,9}$/i, RUC_JUR = /^\d{1,12}-\d{1,4}-\d{1,7}$/;
 export const rucValido = r => RUC_RE.test(String(r ?? '').trim()) || RUC_JUR.test(String(r ?? '').trim());
@@ -12,7 +12,7 @@ export function guardarEmisorFE(x) {
   if (!/^\d{1,2}$/.test(e.dv)) return { error: 'El DV son 1 o 2 números.' };
   if (!e.nombre) return { error: 'Escribe la razón social.' };
   D.negocio.fe_emisor = e; anotar('negocios', nid(), 'cambiar', null, { fe_emisor: e });
-  enSupabase(sb?.from('negocios').update({ fe_emisor: e }).eq('id', nid())); guardar(); return { emisor: e };
+  guardarAjustes({ fe_emisor: e }); guardar(); return { emisor: e };
 }
 export const facturasDe = ventaId => (D?.facturas ?? []).filter(f => f.venta_id === ventaId);
 /** Emite la factura electrónica de una venta (en la demostración y mientras Enlaza no active el PAC, queda «demo»). */

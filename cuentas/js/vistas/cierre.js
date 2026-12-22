@@ -1,14 +1,14 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=aa13a655';
+import * as db from '../datos.js?v=a11b2906';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=7d721143';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=d3f5e533';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=9b1c58f3';
-import { hoy, verGastos } from './movimientos.js?v=9b1c58f3';
-import { verBanco } from './banco.js?v=9b1c58f3';
-import { filaDeuda } from './proveedores.js?v=9b1c58f3';
+import { SUGERENCIAS } from './asistente.js?v=3ad59934';
+import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=520344ca';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=d4ded893';
+import { hoy, verGastos } from './movimientos.js?v=d4ded893';
+import { verBanco } from './banco.js?v=d4ded893';
+import { filaDeuda } from './proveedores.js?v=d4ded893';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';

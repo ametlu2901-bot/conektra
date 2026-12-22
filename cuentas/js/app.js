@@ -1,24 +1,24 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=aa13a655';
+import * as db from './datos.js?v=a11b2906';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=9b1c58f3';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=7d721143';
-import { enlazarBanco } from './vistas/banco.js?v=9b1c58f3';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=192de110';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=192de110';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=9b1c58f3';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=9b1c58f3';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=d3f5e533';
-import { enlazarConexiones } from './vistas/conexiones.js?v=28d9d4fa';
-import { enlazarDespacho } from './vistas/despacho.js?v=4c5837e4';
-import { enlazarEstados } from './vistas/estados.js?v=bbfa55de';
-import { enlazarInventario } from './vistas/inventario.js?v=9b1c58f3';
-import { enlazarLibros } from './vistas/libros.js?v=9b1c58f3';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=9b1c58f3';
-import { enlazarPlanilla } from './vistas/planilla.js?v=d50b5447';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=9b1c58f3';
-import { enlazarResumen } from './vistas/resumen.js?v=4736b403';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=d4ded893';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=3ad59934';
+import { enlazarBanco } from './vistas/banco.js?v=d4ded893';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=24bea7e0';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=24bea7e0';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=d4ded893';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=d4ded893';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=520344ca';
+import { enlazarConexiones } from './vistas/conexiones.js?v=e2706e07';
+import { enlazarDespacho } from './vistas/despacho.js?v=6259aaed';
+import { enlazarEstados } from './vistas/estados.js?v=b0ba28d4';
+import { enlazarInventario } from './vistas/inventario.js?v=d4ded893';
+import { enlazarLibros } from './vistas/libros.js?v=d4ded893';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=d4ded893';
+import { enlazarPlanilla } from './vistas/planilla.js?v=5d8655b2';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=d4ded893';
+import { enlazarResumen } from './vistas/resumen.js?v=0f8422a6';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -142,7 +142,7 @@ function render() {
 }
 definirRender(render);
 // solo mira: se apagan los controles que cambian algo (la base igual no lo deja); registra: no anula, no edita, no cobra ni paga
-const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], #comision-en-deposito, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
+const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], [data-activar-dos-pasos], [data-quitar-dos-pasos], #form-clave-nueva input, #form-clave-nueva button, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
 const NO_REGISTRA = '[data-anular-venta], [data-anular-gasto], [data-anular-cobro], [data-anular-pago], [data-anular-conteo], [data-editar-venta], [data-editar-gasto], [data-cobrar], [data-pagar], [data-aprobar-conteo], [data-borrar-conteo], [data-quitar-producto], [data-editar-producto], [data-deshacer], #nuevo-producto, #pegar-productos';
 function limitarPorRol() {
   const r = db.rol(), v = $('#vista'); if (!v || (r !== 'mira' && r !== 'registra')) return;
@@ -233,7 +233,8 @@ function entrar(motivo = '') {
   document.body.innerHTML = pantalla(`<h1>Entra a <em>Enlaza Cuentas</em></h1><p>Con tu cuenta de Enlaza Studio.</p>${real ? zonaGoogle : ''}
     ${real ? `<form id="form-entrar">${campo('Correo', `<span class="campo__caja">${I.correo}<input name="correo" type="email" required autocomplete="email" placeholder="tu@negocio.com"></span>`)}${campo('Contraseña', `<span class="campo__caja">${ICO_CANDADO}<input name="clave" type="password" required autocomplete="current-password" placeholder="Ingresa tu contraseña"><button type="button" class="campo__ojo" id="ver-clave" aria-label="Mostrar u ocultar la contraseña">${ICO_OJO}</button></span>`)}
       <p class="dialogo__error" role="alert" id="error-entrar">${esc(motivo || db.errorDelEnlace)}</p><button class="btn btn--tinta btn--ancho" id="boton-entrar">Entrar</button>
-      <button type="button" class="btn btn--suave btn--ancho" id="por-codigo">Mejor envíame un código al correo</button></form><div class="separador"><span>o</span></div>` : ''}
+      <button type="button" class="btn btn--suave btn--ancho" id="por-codigo">Mejor envíame un código al correo</button>
+      <p class="nota cu-olvide"><a href="#" id="olvide-clave">¿Olvidaste tu contraseña?</a></p></form><div class="separador"><span>o</span></div>` : ''}
     <button class="btn btn--suave btn--ancho" id="demo">${I.play} Ver la demostración</button>
     ${real ? `<p class="entrar__registro">¿Todavía no tienes cuenta de Enlaza? <a href="#" id="ir-registro">Crea tu cuenta ${I.flecha}</a></p>` : ''}`);
   document.title = 'Entrar · Enlaza Cuentas';
@@ -242,7 +243,10 @@ function entrar(motivo = '') {
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/resumen'; render(); });
   $('#ir-registro')?.addEventListener('click', e => { e.preventDefault(); registro(); });
   $('#por-codigo')?.addEventListener('click', () => { const c = String($('[name=correo]').value).trim(); if (!c) return $('#error-entrar').textContent = 'Escribe tu correo primero.';
-    enviarEntrada($('#por-codigo'), 'Enviando…', $('#error-entrar'), async () => { const er = await db.enviarCodigo(c); if (er) return er; pedirCodigo(c, 'email'); }); });
+    enviarEntrada($('#por-codigo'), 'Enviando…', $('#error-entrar'), async () => { const er = await db.enviarCodigo(c); if (er) return er; porCambiarClave = false; pedirCodigo(c, 'email'); }); });
+  // se entra con un código al correo y de ahí directo a poner la contraseña nueva
+  $('#olvide-clave')?.addEventListener('click', e => { e.preventDefault(); const c = String($('[name=correo]').value).trim(); if (!c) return $('#error-entrar').textContent = 'Escribe tu correo y vuelve a tocar «¿Olvidaste tu contraseña?».';
+    enviarEntrada($('#por-codigo'), 'Enviando…', $('#error-entrar'), async () => { const er = await db.enviarCodigo(c, { soloCuentaQueExiste: true }); if (er) return er; porCambiarClave = true; pedirCodigo(c, 'email'); }); });
   $('#form-entrar')?.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     enviarEntrada($('#boton-entrar'), 'Entrando…', $('#error-entrar'), async () => { const r = await db.entrarConClave(String(d.correo).trim(), String(d.clave)); if (r.error) return r.error; seguir(r.estado); }); });
 }
@@ -327,9 +331,11 @@ function seguir(estado) {
   if (estado === 'codigo') return pedirSegundoPaso();
   if (estado === 'sin-negocio') return bienvenida();
   if (db.faltaBienvenida()) return bienvenida();
+  if (porCambiarClave) { porCambiarClave = false; fijar.ajustesTab('seguridad'); location.hash = '#/ajustes'; render(); return aviso('Ya entraste. Ahora pon tu contraseña nueva.'); }
   if (!location.hash.startsWith('#/')) location.hash = '#/resumen';
   render();
 }
+let porCambiarClave = false;
 
 // ------------------------------------------------------------------ sesión: se cierra sola tras 30 minutos sin uso
 const INACTIVO_MS = 30 * 60 * 1000;

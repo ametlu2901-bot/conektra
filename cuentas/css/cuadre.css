@@ -1204,3 +1204,9 @@ html body .entrar .cu-logo__txt b { background: none; color: var(--tinta); -webk
   .cu-deuda > .btn { grid-column: 1 / -1; justify-content: center; }
 }
 @media (max-width: 700px) { .cu-provs th:nth-child(n+2):nth-child(-n+5):not(:nth-child(4)), .cu-provs td:nth-child(n+2):nth-child(-n+5):not(:nth-child(4)) { display: none; } .cu-provs td { padding-left: 8px; padding-right: 8px; } .cu-provs .cu-ava { display: none; } .cu-provs small { overflow-wrap: anywhere; } }
+
+/* contraseña y plan (22-dic) */
+.cu-clave { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .cu-clave .campo { flex: 1; min-width: 200px; max-width: 320px; margin: 0; }
+.cu-queda { margin: 12px 0 0; }
+.cu-quedaria { display: block; }
+.cu-olvide { text-align: center; margin: 4px 0 0; }
