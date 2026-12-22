@@ -62,3 +62,23 @@ html body .barra.barra .barra__der .btn--v:hover::after { transform: translateX(
 }
 @media (max-width: 360px) { html body .barra.barra .marca span { display: none; } }
 @media (prefers-reduced-motion: reduce) { html body .barra.barra .marca svg, html body .barra.barra .mn__b::after, html body .barra.barra .mn__a::after, html body .barra.barra .barra__in { transition: none; } }
+
+/* Barra empresarial (dic 2026): recta, de lado a lado y sin adornos. */
+html body .barra.barra { padding-top: 0; --fondo-barra: #0b100e; --raya-barra: rgba(255, 255, 255, .1); border-image: linear-gradient(to top, var(--raya-barra) 1px, var(--fondo-barra) 1px) fill 0 // 0 100vmax; }
+html[data-tema="claro"] body .barra.barra { --fondo-barra: #ffffff; --raya-barra: #e2e7e5; }
+html body .barra.barra .barra__in, html body .barra.barra.barra--flota .barra__in { height: 68px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html body .barra.barra .barra__in::before, html body .barra.barra .barra__in::after { display: none; }
+html body .barra.barra .marca:hover svg { transform: none; }
+html body .barra.barra .barra__der .btn, html body .barra.barra .entrar-menu summary.barra__entrar { border-radius: 8px; }
+html body .barra.barra .barra__der .btn--v { box-shadow: none; font-weight: 600; }
+html body .barra.barra .barra__der .btn--v::after { content: none; }
+html body .barra.barra .tema { border-radius: 8px; }
+@media (min-width: 1101px) {
+  html body .barra.barra .mn__b, html body .barra.barra .mn__a { border-radius: 6px; }
+  html body .barra.barra .mn__b::before, html body .barra.barra .mn__a::before, html body .barra.barra .mn__b::after, html body .barra.barra .mn__a::after { display: none; }
+  html body .barra.barra .mn__b:hover, html body .barra.barra .mn__a:hover, html body .barra.barra .mn__g.abierto .mn__b { background: rgba(120, 135, 128, .12); }
+  html body .barra.barra .mn__p { top: calc(100% + 14px); border-radius: 12px; }
+  html body .barra.barra .mn__i { border-radius: 8px; }
+  html body .barra.barra .mn__i::after { display: none; }
+}
+@media (max-width: 480px) { html body .barra.barra .barra__in { height: 60px; } html body .barra.barra .mn-boton { border-radius: 8px; } }

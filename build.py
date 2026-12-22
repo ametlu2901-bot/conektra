@@ -38,7 +38,7 @@ MEDIDOR = """<!-- Cloudflare Web Analytics --><script type='module' src='https:/
 
 def barra_nueva():
     """Enlaza css/barra.css (la barra superior) al final del <head> de cada página que tiene barra."""
-    enlace = '<link rel="stylesheet" href="/css/barra.css?v=1">\n'
+    enlace = '<link rel="stylesheet" href="/css/barra.css?v=2">\n'
     n = 0
     for base, _, archivos in os.walk(RAIZ):
         rel = os.path.relpath(base, RAIZ).replace("\\", "/")
@@ -499,7 +499,8 @@ if __name__ == "__main__":
         PORTADA = portada_principal.aplicar(PORTADA)
         # la entrada con registro fácil es solo de la portada: las páginas que se arman a partir de ella no la llevan
         import portada_encanto
-        f.write(portada_encanto.aplicar(PORTADA))
+        import portada_empresa   # aspecto empresarial (dic 2026): sobrio y ordenado
+        f.write(portada_empresa.aplicar(portada_encanto.aplicar(PORTADA)))
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))

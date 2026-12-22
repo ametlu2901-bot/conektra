@@ -1,0 +1,99 @@
+/* Portada con aspecto empresarial (dic 2026). Va al final: una sola tipografía, esquinas sobrias, líneas finas
+   en vez de sombras y color plano en vez de degradados. */
+html:not(#z) body { --acento: #35c07f; --acento-texto: #06140e; --cuentas: #8f8cf0; --cuentas-texto: #0c0b24; --caja: #111815; --borde: rgba(255, 255, 255, .11); --banda: #0e1412; --panel: #0d2a21; --tinte: rgba(53, 192, 127, .12); }
+html:not(#z)[data-tema="claro"] body { --acento: #0e6a47; --acento-texto: #ffffff; --cuentas: #37348f; --cuentas-texto: #ffffff; --caja: #ffffff; --borde: #e1e6e4; --banda: #f3f6f5; --tinte: rgba(14, 106, 71, .08); }
+html:not(#z)[data-tema="claro"] body { background: #ffffff; }
+
+/* --- tipografía: sin cursivas ni garabatos --- */
+html:not(#z) body .enc em, html:not(#z) body .enc-cab em, html:not(#z) body h1 em, html:not(#z) body h2 em { font-family: inherit; font-style: normal; font-weight: inherit; font-size: inherit; letter-spacing: inherit; color: var(--acento); }
+html:not(#z) body .enc__titulo + svg { display: none; }
+html:not(#z) body .enc__titulo { font-weight: 650; letter-spacing: -.035em; line-height: 1.08; }
+html:not(#z) body h2 { font-weight: 650; letter-spacing: -.028em; }
+
+/* --- antetítulos: texto en mayúsculas, sin píldora ni icono --- */
+html:not(#z) body .sec .etiqueta, html:not(#z) body .enc__ojo, html:not(#z) body .enc-cab__ojo { display: inline-block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--acento); font-size: 12.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+html:not(#z) body .sec .etiqueta svg { display: none; }
+html:not(#z) body .sec .etiqueta--vio { color: var(--cuentas); }
+
+/* --- botones --- */
+html:not(#z) body .btn, html:not(#z) body a.btn { border-radius: 8px; box-shadow: none; }
+html:not(#z) body .btn--v, html:not(#z) body a.btn--v, html:not(#z) body .enc-form__caja button { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); box-shadow: none; }
+html:not(#z) body a.home-sistema__btn, html:not(#z) body a.btn--real, html:not(#z) body a.cuentas-asis__btn { border-radius: 8px; box-shadow: none; background: var(--acento); color: var(--acento-texto); }
+html:not(#z) body .home-sistema--cuentas a.home-sistema__btn, html:not(#z) body a.btn--real-cuentas, html:not(#z) body a.cuentas-asis__btn { background: var(--cuentas); color: var(--cuentas-texto); }
+
+/* --- portada principal --- */
+html:not(#z) body .enc__cambio, html:not(#z) body .hero-tabs { border-radius: 10px; box-shadow: none; }
+html:not(#z) body .enc__cambio button, html:not(#z) body .hero-tabs button { border-radius: 7px; }
+html:not(#z) body .enc-form__caja { border-radius: 10px; box-shadow: none; }
+html:not(#z) body .enc-form__caja button { border-radius: 7px; }
+html:not(#z) body .enc__escena { border-radius: 14px; background: var(--panel); box-shadow: 0 24px 48px -32px rgba(6, 30, 22, .55); }
+html:not(#z) body .enc__anillos { display: none; }
+html:not(#z) body .enc__escena > div button { border-radius: 7px; }
+
+/* --- franjas: alternan para separar los temas --- */
+html:not(#z) body #demo-mira, html:not(#z) body #canales, html:not(#z) body #cuentas, html:not(#z) body #precios, html:not(#z) body #dudas { border-image: conic-gradient(var(--banda) 0 0) fill 0 // 0 100vmax; }
+
+/* --- cajas: borde fino, esquina corta, sin sombra --- */
+html:not(#z) body .demo-vivo { border-radius: 12px; box-shadow: 0 20px 44px -34px rgba(10, 30, 22, .5); border: 1px solid var(--borde); }
+html:not(#z) body .enc-muestra__google, html:not(#z) body .enc-muestra__archivo, html:not(#z) body .enc-muestra__wa { border-radius: 8px; box-shadow: none; border: 1px solid var(--borde); }
+html:not(#z) body .tab, html:not(#z) body .tab[aria-selected="true"] { border-radius: 10px; box-shadow: none; }
+html:not(#z) body .tab__n { border-radius: 8px; box-shadow: none; background: var(--tinte); color: var(--acento); }
+html:not(#z) body .tab[aria-selected="true"] .tab__n { background: var(--acento); color: var(--acento-texto); }
+html:not(#z) body .vista { border-radius: 12px; background: var(--panel); box-shadow: none; }
+html:not(#z) body .vista__chip { display: none; }
+html:not(#z) body .mini { border-radius: 10px; box-shadow: none; }
+html:not(#z) body .hub__c, html:not(#z) body .hub__bandeja { border-radius: 10px; box-shadow: none; border: 1px solid var(--borde); }
+html:not(#z) body .canal__ico { box-shadow: none; }
+html:not(#z) body .cuentas-avisos { border-radius: 12px; box-shadow: none; border: 1px solid var(--borde); }
+html:not(#z) body .cuentas-flujo__ico, html:not(#z) body .cuentas-asis__ico { background: var(--caja); border: 1px solid var(--borde); color: var(--cuentas); box-shadow: none; }
+html:not(#z) body .cuentas-asis { border-radius: 12px; background: var(--caja); border: 1px solid var(--borde); }
+
+/* --- los dos sistemas y servicios --- */
+html:not(#z) body article.home-sistema, html:not(#z) body article.home-service { border-radius: 12px; background: var(--caja); border: 1px solid var(--borde); box-shadow: none; }
+html:not(#z) body article.home-sistema--canales { border-top: 3px solid var(--acento); }
+html:not(#z) body article.home-sistema--cuentas { border-top: 3px solid var(--cuentas); }
+html:not(#z) body article.home-sistema::before, html:not(#z) body article.home-sistema::after { display: none; }
+html:not(#z) body .home-service__icon { border-radius: 9px; background: var(--tinte); color: var(--acento); box-shadow: none; }
+html:not(#z) body .home-service__icon--cuentas { background: rgba(99, 96, 210, .13); color: var(--cuentas); }
+html:not(#z) body .home-services__fit { border-radius: 10px; }
+
+/* --- los dos bots, lado a lado --- */
+html:not(#z) body .ia.bots2 { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; }
+html:not(#z) body .bot2 { border-radius: 12px; background: var(--caja); border-color: var(--borde); box-shadow: none; }
+html:not(#z) body .bot2__tag, html:not(#z) body .bot2__tag small, html:not(#z) body .bot2__va { border-radius: 6px; }
+html:not(#z) body .bot2--ia .bot2__tag small, html:not(#z) body .bot2--ia li i { background: var(--cuentas); color: var(--cuentas-texto); }
+@media (min-width: 1000px) {
+  html:not(#z) body .ia.bots2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  html:not(#z) body .ia.bots2 > .sec__cab { grid-column: 1 / -1; }
+  html:not(#z) body .bot2, html:not(#z) body .bot2--ia { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 28px; margin-top: 24px; padding: 34px 34px 28px; }
+  html:not(#z) body .bot2--ia .bot2__txt { order: 1; }
+  html:not(#z) body .bot2--ia .bot2__tel { order: 2; }
+  html:not(#z) body .bot2__tel .tel { max-width: 300px; }
+}
+
+/* --- prueba, precios y confianza --- */
+html:not(#z) body .pr2-recibo { border-radius: 12px; box-shadow: none; border: 1px solid var(--borde); }
+html:not(#z) body .pr2-compare, html:not(#z) body .pr2-live { border-radius: 8px; }
+html:not(#z) body .pr2-cmp, html:not(#z) body .pr2-row, html:not(#z) body .pr2-recibo__reloj, html:not(#z) body .pr2-tag { border-radius: 6px; box-shadow: none; }
+html:not(#z) body .plan { border-radius: 12px; }
+html:not(#z) body .plan.plan--dest { background: var(--caja); border: 2px solid var(--acento); box-shadow: none; }
+html:not(#z) body .plan__tag { border-radius: 6px; }
+html:not(#z) body .r3 { border-radius: 12px; box-shadow: none; }
+html:not(#z) body .r3--panama { background: var(--panel); }
+html:not(#z) body .r3--dos { background: var(--caja); border: 1px solid var(--borde); }
+html:not(#z) body .r3__brillo { display: none; }
+html:not(#z) body .r3__flota { border-radius: 8px; box-shadow: none; }
+html:not(#z) body .r3__ico { border-radius: 9px; background: var(--tinte); color: var(--acento); box-shadow: none; }
+html:not(#z) body .r3__ico--vio { background: rgba(99, 96, 210, .13); color: var(--cuentas); }
+html:not(#z) body .r3__pildora, html:not(#z) body .r3__sello, html:not(#z) body .sello { border-radius: 6px; box-shadow: none; }
+html:not(#z) body .r3__pildora--canales { background: var(--acento); color: var(--acento-texto); }
+html:not(#z) body .r3__pildora--cuentas { background: var(--cuentas); color: var(--cuentas-texto); }
+
+/* --- sin brillos que cruzan los botones ni resplandores de fondo --- */
+html:not(#z) body .btn::after { animation: none; background: none; }
+html:not(#z) body .fin::before, html:not(#z) body .hero::before { display: none; }
+html:not(#z) body .enc__titulo { font-size: clamp(2.2rem, 3.6vw, 3.3rem); }
+html:not(#z) body #servicios > div:first-child { margin-inline: auto; text-align: center; }
+html:not(#z) body .demo-vivo__boton { border-radius: 8px; box-shadow: none; background: var(--acento); color: var(--acento-texto); }
+html:not(#z) body .hero-tabs em, html:not(#z) body .hero-tabs small, html:not(#z) body .home-sistema em { border-radius: 4px; }
+html:not(#z) body .enc__titulo { max-width: none; }
