@@ -4,6 +4,7 @@
    Modo real: el negocio de quien entró, en Supabase (ver supabase/schema.sql y js/config.js).
 */
 import { SUPABASE } from './config.js?v=10';
+import { unaALaVez, yaLlego } from './envios.js?v=1';
 import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=4';
 
 const CLAVE = 'conektra-portal-demo-v1';
@@ -1035,16 +1036,23 @@ export function mensajeParaCliente(tipo, ref) {
 }
 
 /** Lo enviado aparece enseguida en el chat del cliente (lo crea si todavía no estaba). Devuelve el chat. */
-function anotarEnChat(conversacion_id, contacto_id, mensaje) {
+function anotarEnChat(conversacion_id, contacto_id, mensaje, antes = null) {
   let conv = (conversacion_id && D.conversaciones.find(c => c.id === conversacion_id)) || D.conversaciones.find(c => c.contacto_id === contacto_id);
   if (!conv) {
     // chat nuevo (el cliente nunca había escrito): misma forma que los demás; ya tiene todos sus mensajes
     conv = { id: conversacion_id || id(), contacto_id, no_leidos: 0, mensajes: [], ...(modo === 'real' ? { cargada: true, ultimo_entrante: null } : {}) };
     D.conversaciones.push(conv);
   }
+  if (antes && yaLlego(conv.mensajes, antes, mensaje.texto)) return conv;
   conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', fecha: new Date().toISOString(), ...(modo === 'real' ? { local: true } : {}), ...mensaje });
   return conv;
 }
+
+const envios = unaALaVez();
+/** ¿Esa cotización, cobro o seguimiento todavía va saliendo? */
+export const enviando = (tipo, ref) => envios.en(`${tipo}:${ref}`);
+/** Lo que ya había salido a ese cliente (para no anotar dos veces lo que la recarga en vivo traiga primero). */
+const yaSalido = contacto_id => new Set(D.conversaciones.filter(c => c.contacto_id === contacto_id).flatMap(c => c.mensajes).filter(m => m.dir === 'out' && !m.local).map(m => m.fecha));
 
 /**
  * Mandar al cliente por WhatsApp (función whatsapp-enviar) una cotización (botones «Aceptar / Rechazar / Tengo una
@@ -1052,7 +1060,10 @@ function anotarEnChat(conversacion_id, contacto_id, mensaje) {
  * El servidor elige: dentro de las 24 h, mensaje con botones (o el texto del seguimiento); fuera, el mensaje
  * aprobado por Meta. La cotización pasa a «Cotizado» (lo guarda el servidor). Devuelve { ok, plantilla, conversacion_id } o { error }.
  */
-export async function enviarAlCliente(contacto_id, tipo, ref) {
+export function enviarAlCliente(contacto_id, tipo, ref) {
+  return envios(`${tipo}:${ref}`, () => mandarAlCliente(contacto_id, tipo, ref));
+}
+async function mandarAlCliente(contacto_id, tipo, ref) {
   await guardando.get(ref);   // si se acaba de crear, espera a que la base lo tenga
   const otro = D.conversaciones.find(c => c.contacto_id === contacto_id && canalDe(c) !== 'whatsapp');
   if (otro) return enviarPorCanal(otro, contacto_id, tipo, ref);
@@ -1060,9 +1071,10 @@ export async function enviarAlCliente(contacto_id, tipo, ref) {
   if (tipo === 'cobro') cuerpo.cobro_id = ref;
   else if (tipo === 'cotizacion') cuerpo.cotizacion_id = ref;
   else Object.assign(cuerpo, { texto: mensajeParaCliente('seguimiento', ref).texto, retomar: true });
+  const antes = yaSalido(contacto_id);
   const r = await llamar('whatsapp-enviar', cuerpo);
   if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar. Inténtalo otra vez.'), codigo: r.codigo };
-  const conv = anotarEnChat(r.conversacion_id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: r.plantilla ? 'template' : 'interactive', botones: BOTONES[tipo] });
+  const conv = anotarEnChat(r.conversacion_id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: r.plantilla ? 'template' : 'interactive', botones: BOTONES[tipo] }, antes);
   if (tipo === 'cobro') marcarRecordatorio(ref);
   else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
   else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }
@@ -1076,9 +1088,10 @@ async function enviarPorCanal(conv, contacto_id, tipo, ref) {
   if (tipo === 'cobro') cuerpo.cobro_id = ref;
   else if (tipo === 'cotizacion') cuerpo.cotizacion_id = ref;
   else cuerpo.texto = mensajeParaCliente('seguimiento', ref).texto;
+  const antes = yaSalido(contacto_id);
   const r = await llamar('canal-enviar', cuerpo);
   if (!r.ok) return { error: r.error || 'No se pudo enviar. Inténtalo otra vez.', codigo: r.codigo };
-  anotarEnChat(conv.id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: cuerpo.texto ? 'text' : 'interactive', ...(r.botones?.length ? { botones: r.botones.map(b => b.title) } : {}) });
+  anotarEnChat(conv.id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: cuerpo.texto ? 'text' : 'interactive', ...(r.botones?.length ? { botones: r.botones.map(b => b.title) } : {}) }, antes);
   if (tipo === 'cobro') marcarRecordatorio(ref);
   else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
   else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }

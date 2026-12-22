@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=64';
+import * as db from './datos.js?v=65';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
 import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
@@ -2662,6 +2662,7 @@ function enlazar(vista) {
     const esCobro = tipo === 'cobro', esSeguir = tipo === 'seguimiento';
     const doc = (esCobro ? db.cobros() : db.cotizaciones()).find(c => c.id === id); if (!doc) return;
     const x = db.contacto(doc.contacto_id);
+    if (db.enviando(tipo, id)) return;   // ya va saliendo
     // fuera del chat (tablero, Cobros), el aviso lleva a la conversación donde quedó el mensaje
     const verChat = cid => (!cid || enChat() ? null : { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(cid)}` });
     const resuelto = () => { if (esCobro) guardarDia(resolverHoy(leerDia(), new Date().toDateString(), `2:${id}`)); };
@@ -2765,6 +2766,10 @@ function enlazar(vista) {
   $$('[data-recordar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.recordar, { recordar: true }); }));
   $$('[data-seguir]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('seguimiento', b.dataset.seguir); }));
   $$('[data-enviar-cot]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.enviarCot); }));
+  // lo que todavía va saliendo no se puede volver a mandar, aunque la pantalla se haya dibujado otra vez
+  for (const [atributo, tipo] of [['data-cot-chat', 'cotizacion'], ['data-enviar-cot', 'cotizacion'], ['data-cob-chat', 'cobro'], ['data-recordar', 'cobro'], ['data-seguir', 'seguimiento']]) {
+    $$(`[${atributo}]`).forEach(b => { if (db.enviando(tipo, b.getAttribute(atributo))) { b.disabled = true; b.textContent = 'Enviando…'; } });
+  }
   $$('[data-escribir]').forEach(a => a.addEventListener('click', () => { if (db.escribioCliente(a.dataset.escribir)) setTimeout(() => { aviso('Su cotización pasó a Contactado'); redibujar(); }, 300); }));
   $$('[data-auto]').forEach(b => b.addEventListener('click', () => { const a = db.alternarAutomatizacion(b.dataset.auto); aviso(`${a.nombre}: ${a.activa ? 'activada' : 'pausada'}`); render(); }));
 
