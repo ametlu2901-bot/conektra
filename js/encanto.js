@@ -8,7 +8,9 @@
 
   var T = en ? {
     ia: 'Answered by AI', tu: 'You send it with one tap', quote: 'Quote', accept: 'Accept', accepted: 'Accepted ✓',
-    pay: 'Perfect. Here is our Yappy for the deposit.', paid: 'Payment recorded', paidSub: 'You confirm it and it stays in your books',
+    pay: 'Perfect. Here is our Yappy to pay.', hoy: 'Today', mensaje: 'Message', escribiendo: 'typing…', enLinea: 'online', recibo: 'Payment receipt', reciboSub: 'Yappy · today',
+    hilo: [['Question', 'answered by the AI'], ['Quote', 'sent by you'], ['Accepted', 'by your customer'], ['Paid', 'confirmed by you']],
+    hiloLibro: [['Arrives', 'by email'], ['Read', 'by the AI'], ['Matched', 'with your bank'], ['Ready', 'for your accountant']],
     tipos: {
       comida: ['Rosa Bakery', 'Hi! How much is a cake for 30 people?', 'Hi 😊 It is $85. When do you need it?', ['Saturday', 'Another date'], 'Cake for 30 people', '$85'],
       tienda: ['Luna Boutique', 'Do you have the blue shirt in M?', 'Yes, we have it in M. It is $18. Shall I set it aside?', ['Yes, please', 'Other colors'], 'Blue shirt, size M', '$18'],
@@ -19,7 +21,9 @@
     libro: [['📄', 'Power bill arrives by email', '$193.70'], ['✨', 'The AI reads it', 'Expense · Utilities'], ['🏦', 'Matched with your bank', 'Sep payment found'], ['✓', '42 of 43 transactions matched', 'You review 1'], ['📚', 'Books ready for your accountant', 'Sales tax report']]
   } : {
     ia: 'Respondió la IA', tu: 'La envías tú con un toque', quote: 'Cotización', accept: 'Aceptar', accepted: 'Aceptada ✓',
-    pay: 'Perfecto. Te paso nuestro Yappy para el abono.', paid: 'Cobro registrado', paidSub: 'Lo confirmas tú y queda en tus reportes',
+    pay: 'Perfecto. Te paso nuestro Yappy para el pago.', hoy: 'Hoy', mensaje: 'Mensaje', escribiendo: 'escribiendo…', enLinea: 'en línea', recibo: 'Comprobante de pago', reciboSub: 'Yappy · hoy',
+    hilo: [['Pregunta', 'contestada por la IA'], ['Cotización', 'la envías tú'], ['Aceptada', 'por tu cliente'], ['Cobrada', 'la confirmas tú']],
+    hiloLibro: [['Llega', 'a tu correo'], ['Leída', 'por la IA'], ['Cuadrada', 'con tu banco'], ['Lista', 'para tu contador']],
     tipos: {
       comida: ['Panadería Rosa', '¡Hola! ¿Cuánto sale un pastel para 30?', '¡Hola! 😊 Sale en $85. ¿Para cuándo lo quieres?', ['Para el sábado', 'Otra fecha'], 'Pastel para 30 personas', '$85'],
       tienda: ['Boutique Luna', '¿Tienen la camisa azul en talla M?', 'Sí, queda en M. Cuesta $18. ¿Te la aparto?', ['Apártamela', 'Ver colores'], 'Camisa azul, talla M', '$18'],
@@ -32,7 +36,7 @@
 
   var tipo = 'comida', sistema = 'canales', nombre = '', turno = 0, relojes = [], visible = true;
   try { nombre = sessionStorage.getItem('enlaza-negocio') || ''; } catch (_) {}
-  var chat = document.getElementById('enc-chat'), aviso = document.getElementById('enc-aviso'), libro = document.getElementById('enc-libro');
+  var chat = document.getElementById('enc-chat'), hilo = $$('#enc-hilo li'), libro = document.getElementById('enc-libro');
   var tipos = Object.keys(T.tipos);
 
   function el(etiqueta, clase, texto) { var d = document.createElement(etiqueta); if (clase) d.className = clase; if (texto) d.textContent = texto; return d; }
@@ -44,43 +48,71 @@
     $$('[data-enc-titulo]', raiz).forEach(function (x) { x.textContent = n; });
     $$('[data-enc-iniciales]', raiz).forEach(function (x) { x.textContent = n.split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase(); });
   }
+  // el hilo: hasta qué nudo llegó la historia (-1 = ninguno)
+  function hito(n, detalle) {
+    var textos = sistema === 'canales' ? T.hilo : T.hiloLibro;
+    hilo.forEach(function (li, i) {
+      li.querySelector('b').textContent = textos[i][0];
+      li.querySelector('small').textContent = i === n && detalle ? detalle : textos[i][1];
+      li.classList.toggle('hecho', i <= n); li.classList.toggle('pasado', i < n); li.classList.toggle('ahora', i === n);
+    });
+  }
   function meter(nodo) { chat.appendChild(nodo); chat.scrollTop = chat.scrollHeight; return nodo; }
+  var minuto = 41;
+  // la hora de cada burbuja y, en las del cliente, los dos vistos azules
+  function hora(d, lado) {
+    var h = el('small', 'enc-m__hora');
+    if (lado === 'cliente') h.appendChild(el('i', '', '✓✓'));
+    h.appendChild(document.createTextNode('9:' + minuto));
+    d.appendChild(h); return d;
+  }
   function msg(lado, texto, etiqueta) {
     var d = el('div', 'enc-m enc-m--' + lado);
     if (etiqueta) d.appendChild(el('small', 'enc-m__de', etiqueta));
     d.appendChild(el('span', '', texto));
-    return meter(d);
+    return meter(hora(d, lado));
   }
   function escribiendo() { var d = el('div', 'enc-m enc-m--negocio enc-m--puntos'); for (var i = 0; i < 3; i++) d.appendChild(el('i')); return meter(d); }
+  var estado = document.getElementById('enc-estado'), teclado = document.getElementById('enc-teclado'), mic = document.getElementById('enc-mic');
+  teclado.dataset.vacio = T.mensaje;
+  function barra(texto) { teclado.textContent = texto; mic.classList.toggle('enviar', !!texto); }
 
   function conversar() {
     var c = T.tipos[tipo], t = 0, yo = ++turno;
     function paso(ms, f) { t += ms; luego(t, function () { if (yo === turno) f(); }); }
-    chat.textContent = ''; aviso.hidden = true;
+    chat.textContent = ''; hito(-1); barra(''); estado.textContent = T.enLinea; minuto = 41;
+    meter(el('div', 'enc-dia', T.hoy));
     var puntos;
-    paso(300, function () { msg('cliente', c[1]); });
-    paso(700, function () { puntos = escribiendo(); });
+    // el cliente teclea su pregunta y la manda
+    if (!quieto) for (var k = 3; k <= c[1].length + 2; k += 3) (function (n) { paso(n === 3 ? 400 : 45, function () { barra(c[1].slice(0, n)); }); })(k);
+    paso(260, function () { barra(''); msg('cliente', c[1]); });
+    paso(700, function () { puntos = escribiendo(); estado.textContent = T.escribiendo; });
     paso(1100, function () {
       if (puntos) puntos.remove();
+      estado.textContent = T.enLinea;
       var d = msg('negocio', c[2], T.ia), b = el('div', 'enc-m__botones');
       c[3].forEach(function (x) { b.appendChild(el('span', '', x)); });
-      d.appendChild(b); chat.scrollTop = chat.scrollHeight;
+      d.insertBefore(b, d.lastChild.nextSibling); chat.scrollTop = chat.scrollHeight; hito(0);
     });
-    paso(1600, function () { msg('cliente', c[3][0]); });
+    paso(1600, function () { minuto = 42; msg('cliente', c[3][0]); });
     paso(1200, function () {
       var d = el('div', 'enc-m enc-m--negocio enc-m--cot');
       d.appendChild(el('small', 'enc-m__de', T.tu));
       d.appendChild(el('b', '', T.quote));
       var fila = el('p'); fila.appendChild(el('span', '', c[4])); fila.appendChild(el('strong', '', c[5])); d.appendChild(fila);
       var bot = el('div', 'enc-m__botones'); bot.appendChild(el('span', '', T.accept)); d.appendChild(bot);
-      meter(d);
+      meter(hora(d, 'negocio')); d.insertBefore(d.querySelector('.enc-m__hora'), bot); hito(1);
     });
-    paso(1700, function () { msg('cliente', T.accepted); });
+    paso(1700, function () { minuto = 43; msg('cliente', T.accepted); hito(2); });
     paso(1100, function () { msg('negocio', T.pay, T.ia); });
+    paso(1500, function () {
+      var d = el('div', 'enc-m enc-m--cliente enc-m--foto'), r = el('div', 'enc-recibo');
+      minuto = 45;
+      r.appendChild(el('i', '', '✓')); r.appendChild(el('small', '', T.recibo)); r.appendChild(el('b', '', c[5])); r.appendChild(el('small', '', T.reciboSub));
+      d.appendChild(r); meter(hora(d, 'cliente'));
+    });
     paso(1200, function () {
-      aviso.querySelector('b').textContent = T.paid + ' · ' + c[5];
-      aviso.querySelector('small').textContent = T.paidSub;
-      aviso.hidden = false;
+      hito(3, c[5] + ' · ' + T.hilo[3][1]);
     });
     // sola, pasa al siguiente tipo de negocio; si el visitante ya eligió o escribió, se queda en el suyo
     if (!quieto && !fijo) paso(5200, function () {
@@ -89,12 +121,12 @@
     });
   }
   function contar() {
-    var yo = ++turno; libro.textContent = '';
+    var yo = ++turno; libro.textContent = ''; hito(-1); barra('');
     T.libro.forEach(function (p, i) {
       luego(350 + i * 900, function () {
         if (yo !== turno) return;
         var li = el('li'); li.appendChild(el('i', '', p[0]));
-        var s = el('span'); s.appendChild(el('b', '', p[1])); s.appendChild(el('small', '', p[2])); li.appendChild(s); libro.appendChild(li);
+        var s = el('span'); s.appendChild(el('b', '', p[1])); s.appendChild(el('small', '', p[2])); li.appendChild(s); libro.appendChild(li); hito([0, 1, 2, 2, 3][i]);
       });
     });
   }

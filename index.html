@@ -710,7 +710,8 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
 </style>
 <link rel="stylesheet" href="/css/portada.css?v=40">
 <script src="/js/portada-sistemas.js?v=8" defer></script>
-<link rel="stylesheet" href="/css/encanto.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="/css/encanto.css?v=3">
 
   <link rel="canonical" href="https://enlazastudio.com/">
   <link rel="alternate" hreflang="es" href="https://enlazastudio.com/">
@@ -747,6 +748,7 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
         <span data-enc-de="canales">Tu negocio responde, <em>aunque estés ocupado.</em></span>
         <span data-enc-de="cuentas" hidden>Tus cuentas al día, <em>sin desvelarte.</em></span>
       </h1>
+      <svg class="enc__hilo-titulo" viewBox="0 0 320 34" fill="none" aria-hidden="true"><path pathLength="1" d="M3 21C52 9 96 27 141 19c22-4 34-17 22-19-13-2-17 17-3 26 16 10 40-6 66-9 34-4 62 6 91-2"/></svg>
       <p class="enc__sub" data-enc-de="canales"><b>Enlaza canales</b> contesta tu WhatsApp con tus precios y horarios, te ayuda a cotizar y a cobrar. Tú entras al chat cuando quieras.</p>
       <p class="enc__sub" data-enc-de="cuentas" hidden><b>Enlaza Cuentas</b> lee tus facturas, cuadra tu banco y deja los libros listos para tu contador. Tú solo revisas lo dudoso.</p>
       <form class="enc-form" data-enc-form>
@@ -761,17 +763,23 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
       <a class="enc__ver" href="#demo-mira">o entra a la demostración sin registrarte <span aria-hidden="true">↓</span></a>
     </div>
     <div class="enc__escena">
-      <div class="enc-tel" data-enc-de="canales">
-        <div class="enc-tel__marco">
-          <div class="enc-tel__barra"><span class="enc-tel__av" data-enc-iniciales>PR</span><span><b data-enc-titulo>Panadería Rosa</b><small>en línea</small></span></div>
-          <div class="enc-tel__chat" id="enc-chat" aria-live="off"></div>
+      <svg class="enc__anillos" viewBox="0 0 200 140" fill="none" aria-hidden="true"><circle cx="72" cy="70" r="56"/><circle cx="128" cy="70" r="56"/></svg>
+      <div class="enc-tipos" data-enc-de="canales" role="group" aria-label="Tipo de negocio"><button type="button" data-enc-tipo="comida" aria-pressed="true">Comida</button><button type="button" data-enc-tipo="tienda" aria-pressed="false">Tienda</button><button type="button" data-enc-tipo="salud" aria-pressed="false">Salud</button><button type="button" data-enc-tipo="belleza" aria-pressed="false">Belleza</button><button type="button" data-enc-tipo="servicios" aria-pressed="false">Servicios</button></div>
+      <div class="enc__obra">
+        <div class="enc-tel" data-enc-de="canales">
+          <div class="enc-tel__pantalla">
+            <div class="enc-tel__estado" aria-hidden="true"><b>9:41</b><i class="enc-tel__isla"></i><span><svg viewBox="0 0 52 12" fill="currentColor" aria-hidden="true"><path d="M0 8h2.6v4H0zM4 6h2.6v6H4zM8 3.5h2.6V12H8zM12 1h2.6v11H12z"/><path d="M19 4.6a8.6 8.6 0 0 1 11 0l-1.3 1.6a6.5 6.5 0 0 0-8.4 0zm2.6 3.100a4.6 4.600 0 0 1 5.8 0L24.500 11z"/><rect x="34" y="1.500" width="15" height="9" rx="2.500" fill="none" stroke="currentColor"/><rect x="36" y="3.500" width="10" height="5" rx="1"/><rect x="50" y="4.500" width="1.800" height="3" rx=".9"/></svg></span></div>
+            <div class="enc-tel__barra"><span class="enc-tel__atras" aria-hidden="true">‹</span><span class="enc-tel__av" data-enc-iniciales>PR</span><span class="enc-tel__quien"><b data-enc-titulo>Panadería Rosa</b><small id="enc-estado">en línea</small></span><span class="enc-tel__acc" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.500v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v.01M12 12v.01M12 18.500v.01" stroke-width="2.800"/></svg></span></div>
+            <div class="enc-tel__chat" id="enc-chat" aria-live="off"></div>
+            <div class="enc-tel__pie" aria-hidden="true"><span class="enc-tel__campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c2 2 5 2 7 0M9 9.500v.01M15 9.500v.01"/></svg><span id="enc-teclado" data-vacio="Mensaje"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700L9.700 16.700a1.700 1.700 0 0 1-2.400-2.400L15 6.700"/></svg></span><span class="enc-tel__mic" id="enc-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg></span></div>
+            <i class="enc-tel__inicio" aria-hidden="true"></i>
+          </div>
         </div>
-        <div class="enc-aviso" id="enc-aviso" hidden><i>✓</i><span><b></b><small></small></span></div>
-        <div class="enc-tipos" role="group" aria-label="Tipo de negocio"><button type="button" data-enc-tipo="comida" aria-pressed="true">Comida</button><button type="button" data-enc-tipo="tienda" aria-pressed="false">Tienda</button><button type="button" data-enc-tipo="salud" aria-pressed="false">Salud</button><button type="button" data-enc-tipo="belleza" aria-pressed="false">Belleza</button><button type="button" data-enc-tipo="servicios" aria-pressed="false">Servicios</button></div>
-      </div>
-      <div class="enc-libro" data-enc-de="cuentas" hidden>
-        <p class="enc-libro__cab"><b data-enc-titulo>Panadería Rosa</b><small>Datos de ejemplo</small></p>
-        <ol class="enc-libro__pasos" id="enc-libro"></ol>
+        <div class="enc-libro" data-enc-de="cuentas" hidden>
+          <p class="enc-libro__cab"><b data-enc-titulo>Panadería Rosa</b><small>Datos de ejemplo</small></p>
+          <ol class="enc-libro__pasos" id="enc-libro"></ol>
+        </div>
+        <ol class="enc-hilo" id="enc-hilo"><li><i></i><span><b></b><small></small></span></li><li><i></i><span><b></b><small></small></span></li><li><i></i><span><b></b><small></small></span></li><li><i></i><span><b></b><small></small></span></li></ol>
       </div>
       <p class="enc__pie">Conversación y cifras de ejemplo.</p>
     </div>
@@ -784,7 +792,7 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
     <ul><li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> WhatsApp Business</li><li><img class="con__yappy" src="img/yappy.webp" alt="Yappy" width="42" height="38"></li><li>Transferencia ACH</li><li>Efectivo</li><li>Tu página web</li></ul>
   </section>
   <section class="w sec enc-mira" id="demo-mira" aria-labelledby="mira-titulo">
-    <header class="enc-cab"><p class="enc__ojo">Sin registrarte</p><h2 id="mira-titulo">Míralo por dentro</h2><p>Es el sistema de verdad con datos de ejemplo. Toca lo que quieras.</p></header>
+    <header class="enc-cab"><p class="enc__ojo">Sin registrarte</p><h2 id="mira-titulo">Míralo <em>por dentro</em></h2><p>Es el sistema de verdad con datos de ejemplo. Toca lo que quieras.</p></header>
     <div class="hero--portada enc-mira__caja">
     <div class="hero__visual">
       <div class="hero-tabs" role="tablist" aria-label="Los dos sistemas">
@@ -813,11 +821,17 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
   </section>
 
   <section class="w sec enc-pasos" aria-labelledby="pasos-titulo">
-    <header class="enc-cab"><p class="enc__ojo">Empezar</p><h2 id="pasos-titulo">Listo en tres pasos</h2></header>
+    <header class="enc-cab"><p class="enc__ojo">Empezar</p><h2 id="pasos-titulo">Listo en <em>tres pasos</em></h2></header>
     <ol>
-      <li data-revelar><b>1</b><h3>Crea tu cuenta</h3><p>Con Google o con tu correo. No pide tarjeta.</p></li>
-      <li data-revelar><b>2</b><h3>Súbele tu menú o tus precios</h3><p>PDF, Excel o una foto. La IA aprende tu negocio y tú eliges qué guardar.</p></li>
-      <li data-revelar><b>3</b><h3>Conecta tu WhatsApp</h3><p>Puedes seguir usando la app WhatsApp Business. Ahí empieza tu día de prueba.</p></li>
+      <li data-revelar>
+        <div class="enc-muestra"><a class="enc-muestra__google" href="/app/#registro" data-enc-ir="canales"><b>G</b><span>Continuar con Google</span></a></div>
+        <i class="enc-nudo">1</i><h3>Crea tu cuenta</h3><p>Con Google o con tu correo. No pide tarjeta.</p></li>
+      <li data-revelar>
+        <div class="enc-muestra" aria-hidden="true"><span class="enc-muestra__archivo"><b>PDF</b><span>menú.pdf</span></span><span class="enc-muestra__flecha">→</span><span class="enc-muestra__etq"><span>Precios</span><span>Horario</span><span>Entregas</span></span></div>
+        <i class="enc-nudo">2</i><h3>Súbele tu menú o tus precios</h3><p>PDF, Excel o una foto. La IA aprende tu negocio y tú eliges qué guardar.</p></li>
+      <li data-revelar>
+        <div class="enc-muestra" aria-hidden="true"><span class="enc-muestra__wa"><i></i><span><b>Tu número de siempre</b><small>Conectado</small></span></span></div>
+        <i class="enc-nudo">3</i><h3>Conecta tu WhatsApp</h3><p>Puedes seguir usando la app WhatsApp Business. Ahí empieza tu día de prueba.</p></li>
     </ol>
     <a class="btn btn--v btn--real" href="/app/#registro" data-real data-enc-ir="canales"><span>Crear mi cuenta</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </section>
@@ -1398,7 +1412,7 @@ boton&&boton.addEventListener('click',function(){menu(!barra.classList.contains(
 movil.addEventListener&&movil.addEventListener('change',function(){menu(false)});
 })()</script>
 <script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>
-<script src="/js/encanto.js?v=1" defer></script>
+<script src="/js/encanto.js?v=3" defer></script>
 <style>.idioma-fijo{position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(12,26,20,.88);color:#f1f0e7;font:600 13px/1 system-ui,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px -12px rgba(0,0,0,.6);backdrop-filter:blur(6px)}.idioma-fijo:hover{background:#0c1a14}html[data-tema=claro] .idioma-fijo{background:rgba(255,255,255,.92);color:#0c1a14;border-color:rgba(0,0,0,.14)}.idioma-aviso{position:fixed;left:14px;right:14px;bottom:62px;z-index:61;max-width:420px;padding:14px 16px;border-radius:14px;background:#0c1a14;color:#f1f0e7;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 18px 40px -16px rgba(0,0,0,.7);display:none}.idioma-aviso b{display:block;margin-bottom:8px;font-weight:600}.idioma-aviso a{display:inline-block;margin-right:12px;padding:8px 14px;border-radius:999px;background:#36c98a;color:#04140d;font-weight:700;text-decoration:none}.idioma-aviso button{background:none;border:0;color:#f1f0e7;opacity:.75;cursor:pointer;font:inherit;text-decoration:underline}</style><a class="idioma-fijo" href="https://enlazastudio.com/en/" hreflang="en" lang="en" data-idioma="en" aria-label="View in English">EN</a><div class="idioma-aviso" id="idioma-aviso" role="status"><b>This page is also available in English.</b><a href="https://enlazastudio.com/en/" data-idioma="en">View in English</a><button type="button" id="idioma-no">No, thanks</button></div><script>(function(){try{var g=localStorage,p=g.getItem('enlaza-idioma');document.querySelectorAll('[data-idioma]').forEach(function(a){a.addEventListener('click',function(){g.setItem('enlaza-idioma',a.getAttribute('data-idioma'))})});if(location.search.indexOf('incrustada')>=0||self!==top)return;var l=(navigator.languages&&navigator.languages[0]||navigator.language||'').slice(0,2).toLowerCase(),enPagina=false;var distinto=enPagina?(l==='es'):(l&&l!=='es');if(p||!distinto)return;var v=document.getElementById('idioma-aviso');v.style.display='block';document.getElementById('idioma-no').addEventListener('click',function(){g.setItem('enlaza-idioma',enPagina?'en':'es');v.style.display='none'})}catch(e){}})()</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f73fd2eabb06473c89e649669961afca"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
