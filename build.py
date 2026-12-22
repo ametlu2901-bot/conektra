@@ -520,6 +520,8 @@ if __name__ == "__main__":
     extra = landing.generar_extra(RAIZ, CONFIG, wa_link)
     print("ok diseño 3.0:", ", ".join(extra))
     print("ok", len(hechas), "páginas internas + 404, sitemap y robots")
+    import barra_igual  # la misma barra de la portada en todas las páginas
+    print("ok barra de la portada en", barra_igual.aplicar(RAIZ), "páginas más")
     print("ok barra superior nueva en", barra_nueva(), "páginas")
     import proximamente  # Enlaza canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")

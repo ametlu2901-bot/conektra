@@ -1,0 +1,15 @@
+/* Lo genera barra_igual.py: no editar a mano. */
+.mn__nuevo{margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #a855f7); color: #fff; font-size: 9.5px; font-style: normal; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px;}
+.entrar-menu{position: relative;}
+.entrar-menu > summary{list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;}
+.entrar-menu > summary::-webkit-details-marker{display: none;}
+.entrar-menu > summary span{font-size: 10px; opacity: .7; transition: transform .2s ease;}
+.entrar-menu[open] > summary span{transform: rotate(180deg);}
+.entrar-menu__p{position: absolute; z-index: 60; top: calc(100% + 10px); right: 0; width: 260px; padding: 6px; border-radius: 16px; border: 1px solid var(--linea); background: var(--sup); box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .45);}
+html[data-tema="claro"] .entrar-menu__p{background: #fff;}
+.entrar-menu__p a{display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: inherit;}
+.entrar-menu__p a:hover{background: rgba(120, 130, 125, .08);}
+.entrar-menu__p b{display: block; font-size: 14px;}
+.entrar-menu__p small{display: block; font-size: 12px; color: var(--t2);}
+.entrar-menu__pt{flex: none; width: 10px; height: 10px; border-radius: 50%; background: #22d377; box-shadow: 0 0 0 4px rgba(34, 211, 119, .2);}
+.entrar-menu__pt--cuentas{background: #8b5cf6; box-shadow: 0 0 0 4px rgba(139, 92, 246, .2);}

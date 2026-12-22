@@ -8,7 +8,7 @@
   // Menú del celular
   const boton = $('#hamburguesa');
   const cerrar = () => { document.body.classList.remove('menu-abierto'); boton.setAttribute('aria-expanded', 'false'); };
-  boton.addEventListener('click', () => boton.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
+  if (boton) boton.addEventListener('click', () => boton.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
   $$('#menu a').forEach(a => a.addEventListener('click', cerrar));
 
   // Aparición al hacer scroll
@@ -25,10 +25,10 @@
   let pendiente = false;
   const alBajar = () => {
     pendiente = false;
-    cab.classList.toggle('llena', scrollY > 20);
+    if (cab) cab.classList.toggle('llena', scrollY > 20);
     // ¿la cabecera está encima de una sección oscura?
-    const debajo = document.elementsFromPoint(innerWidth / 2, 40).find(el => !cab.contains(el));
-    cab.classList.toggle('cab--oscura', !!(debajo && debajo.closest('.sec--oscura, .final, .pie')));
+    const debajo = cab && document.elementsFromPoint(innerWidth / 2, 40).find(el => !cab.contains(el));
+    if (cab) cab.classList.toggle('cab--oscura', !!(debajo && debajo.closest('.sec--oscura, .final, .pie')));
     if (app && !quieto) {
       const r = app.getBoundingClientRect();
       const t = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * .25) / (innerHeight * .6)));
