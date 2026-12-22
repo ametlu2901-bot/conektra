@@ -182,7 +182,7 @@ export function lienzo() {
   return `<div class="fl5${oscuro ? ' fl5--oscuro' : ''}">
     <div class="fl5__cabeza">
       <div class="modo-bot modo-bot--mini" role="radiogroup" aria-label="Cómo contesta el bot">
-        <button type="button" class="modo-bot__op" role="radio" aria-checked="true" data-modo="menu"><b>Con flujo</b></button>
+        <button type="button" class="modo-bot__op" role="radio" aria-checked="true" data-modo="menu"><b>Con menú</b></button>
         <button type="button" class="modo-bot__op" role="radio" aria-checked="false" data-modo="ia"${C.db.permiteIA() ? '' : ' disabled title="En los planes Negocio y Acompañado"'}><b>Con IA</b></button>
       </div>
       <div class="fl5__tabs" role="tablist" aria-label="Tus flujos">${tabs}<button type="button" class="fl5__tab fl5__tab--nuevo" data-fl-nuevo${d.flujos.length >= MAX_FLUJOS ? ' disabled' : ''}>${I.mas}<span>Flujo</span></button></div>

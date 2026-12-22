@@ -7,7 +7,7 @@
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
 import { menuAFlujo } from './flujo-motor.js?v=3';
-import * as L from './bot-lienzo.js?v=4';     // el lienzo del bot con flujo (modo «menu»)
+import * as L from './bot-lienzo.js?v=5';     // el lienzo del bot con flujo (modo «menu»)
 import * as G from './bot-guia.js?v=2';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
@@ -206,7 +206,7 @@ function guion() {
   const reglas = `<details class="reglas4"><summary>${I.info} ¿Cuándo contesta el bot?</summary><ul class="ed__reglas">
       <li>Solo contesta cuando un cliente te escribe. Nunca escribe primero.</li>
       <li>${ia && B.conocimiento.limites.atento ? 'La IA sigue pendiente del chat: solo calla (12 horas) si tocas «Atender yo este chat», o un rato si alguien escribió hace menos de 15 minutos.' : 'Si tú respondiste ese chat en las últimas 12 horas, no se mete.'}</li>
-      ${ia ? '<li>La IA contesta cada mensaje escrito; si no sabe algo, te pasa el chat.</li><li>Si la IA no puede contestar (por ejemplo, se acabaron las respuestas del mes) o el cliente escribe «menú», el bot sigue con tu flujo de «Con flujo».</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
+      ${ia ? '<li>Contesta corto y solo lo que preguntan; si no sabe algo, te pasa el chat.</li><li>Si escriben varios mensajes seguidos, contesta una sola vez.</li><li>No contesta un «ok» o un 👍 si no preguntó nada, y los temas ajenos a tu negocio los corta en una frase.</li><li>No puede leer audios, fotos ni archivos: se lo dice al cliente y te marca el chat.</li><li>Si la IA no puede contestar (por ejemplo, se acabaron las respuestas del mes), el bot sigue con lo de «Con menú».</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
     </ul></details>`;
   const n = B.opciones.length, max = db.BOT_MAX_OPCIONES;
   if (ia) {
