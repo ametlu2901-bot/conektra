@@ -36,6 +36,28 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 MEDIDOR = """<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f73fd2eabb06473c89e649669961afca"}'></script><!-- End Cloudflare Web Analytics -->"""
 
 
+def barra_nueva():
+    """Enlaza css/barra.css (la barra superior) al final del <head> de cada página que tiene barra."""
+    enlace = '<link rel="stylesheet" href="/css/barra.css?v=1">\n'
+    n = 0
+    for base, _, archivos in os.walk(RAIZ):
+        rel = os.path.relpath(base, RAIZ).replace("\\", "/")
+        if rel.split("/")[0] in ("app", "cuentas", "c", ".git", "__pycache__", "crm"):
+            continue
+        for a in archivos:
+            if not a.endswith(".html"):
+                continue
+            ruta = os.path.join(base, a)
+            with open(ruta, encoding="utf-8") as f:
+                html = f.read()
+            if 'class="barra__in"' not in html or "/css/barra.css" in html or "</head>" not in html:
+                continue
+            with open(ruta, "w", encoding="utf-8", newline="\n") as f:
+                f.write(html.replace("</head>", enlace + "</head>", 1))
+            n += 1
+    return n
+
+
 def medir_visitas():
     """Pone el medidor de visitas antes de </body> en cada página generada (una sola vez)."""
     hechas = 0
@@ -498,6 +520,7 @@ if __name__ == "__main__":
     extra = landing.generar_extra(RAIZ, CONFIG, wa_link)
     print("ok diseño 3.0:", ", ".join(extra))
     print("ok", len(hechas), "páginas internas + 404, sitemap y robots")
+    print("ok barra superior nueva en", barra_nueva(), "páginas")
     import proximamente  # Enlaza canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")
     import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español

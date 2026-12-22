@@ -1,0 +1,64 @@
+/* Barra superior (dic 2026), la misma en todas las páginas: una cápsula que flota, con el hilo de Enlaza
+   señalando dónde estás parado y, al bajar, cuánto llevas leído. Se carga después de sitio.css. */
+html body .barra.barra { padding-top: 12px; --hilo: #4ee39a; --capsula: rgba(14, 19, 17, .74); --capsula-2: rgba(14, 19, 17, .92); }
+html[data-tema="claro"] body .barra.barra { --hilo: #16a366; --capsula: rgba(255, 255, 255, .72); --capsula-2: rgba(255, 255, 255, .93); }
+/* el desenfoque va en una capa aparte: puesto en la cápsula, encerraría el menú del celular dentro de ella */
+html body .barra.barra .barra__in { position: relative; isolation: auto; height: 64px; padding: 0 9px 0 20px; gap: 14px; border: 1px solid var(--linea); border-radius: 999px; background: var(--capsula); box-shadow: 0 14px 34px -26px rgba(4, 21, 12, .6); -webkit-backdrop-filter: none; backdrop-filter: none; transition: height .25s, background .25s, box-shadow .25s; }
+html body .barra.barra .barra__in::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+html body .barra.barra--flota .barra__in { height: 56px; background: var(--capsula-2); border-color: var(--linea2); box-shadow: 0 18px 36px -22px rgba(4, 21, 12, .55); }
+html body .barra.barra .marca { gap: 9px; font-size: 17px; letter-spacing: -.02em; }
+html body .barra.barra .marca svg { transition: transform .6s cubic-bezier(.3, 1.6, .4, 1); }
+html body .barra.barra .marca:hover svg { transform: rotate(180deg); }
+/* el menú, al centro; al pasar por encima (o con su panel abierto) nace un nudo y corre el hilo */
+html body .barra.barra .barra__der { margin-left: 0; gap: 6px; }
+@media (min-width: 1101px) {
+  html body .barra.barra .mn { margin: 0 auto; gap: 0; }
+  html body .barra.barra .mn__b, html body .barra.barra .mn__a { position: relative; padding: 9px 11px; border-radius: 999px; background: none; color: var(--t2); font-weight: 500; }
+  html body .barra.barra .mn__b:hover, html body .barra.barra .mn__a:hover, html body .barra.barra .mn__g.abierto .mn__b { background: none; color: var(--t); }
+  html body .barra.barra .mn__b::before, html body .barra.barra .mn__a::before { content: ""; position: absolute; left: 11px; bottom: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--hilo); transform: scale(0); transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
+  html body .barra.barra .mn__b::after, html body .barra.barra .mn__a::after { content: ""; position: absolute; left: 14px; right: 11px; bottom: 2.5px; height: 2px; border-radius: 2px; background: var(--hilo); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.6, 0, .2, 1) .06s; }
+  html body .barra.barra .mn__b:hover::before, html body .barra.barra .mn__a:hover::before, html body .barra.barra .mn__g.abierto .mn__b::before, html body .barra.barra .mn__b:focus-visible::before, html body .barra.barra .mn__a:focus-visible::before { transform: scale(1); }
+  html body .barra.barra .mn__b:hover::after, html body .barra.barra .mn__a:hover::after, html body .barra.barra .mn__g.abierto .mn__b::after, html body .barra.barra .mn__b:focus-visible::after, html body .barra.barra .mn__a:focus-visible::after { transform: scaleX(1); }
+  html body .barra.barra .mn__chev { width: 13px; height: 13px; opacity: .6; }
+  html body .barra.barra .mn__p { top: calc(100% + 16px); border-radius: 24px; padding: 12px; }
+  html body .barra.barra .mn__i { position: relative; border-radius: 16px; padding-right: 26px; }
+  html body .barra.barra .mn__i::after { content: ""; position: absolute; right: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--hilo); transform: scale(0); transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
+  html body .barra.barra .mn__i:hover::after, html body .barra.barra .mn__i:focus-visible::after { transform: scale(1); }
+}
+/* a la derecha: tema, entrar, escribirnos y probar */
+html body .barra.barra .tema { width: 36px; height: 36px; border-color: transparent; border-radius: 50%; }
+html body .barra.barra .tema:hover { border-color: var(--linea2); }
+html body .barra.barra .entrar-menu summary.barra__entrar { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--t); white-space: nowrap; }
+html body .barra.barra .entrar-menu summary.barra__entrar:hover, html body .barra.barra .entrar-menu[open] summary.barra__entrar { background: var(--sup2); }
+html body .barra.barra .barra__der .btn { min-height: 42px; border-radius: 999px; font-size: 14.5px; white-space: nowrap; }
+html body .barra.barra .barra__der .btn--o { gap: 8px; padding: 0 15px; border-color: var(--linea2); background: transparent; }
+html body .barra.barra .barra__der .btn--o::before { content: ""; flex: none; width: 18px; height: 18px; background: #1fb457; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020l1.4-4.2A8%208%200%201%201%208.4%2018.700z%27/%3E%3Cpath%20d%3D%27M9%209.5c.3%202.6%202.900%205.200%205.500%205.500%27/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020l1.4-4.2A8%208%200%201%201%208.4%2018.700z%27/%3E%3Cpath%20d%3D%27M9%209.5c.3%202.6%202.900%205.200%205.500%205.500%27/%3E%3C/svg%3E") center / contain no-repeat; }
+html body .barra.barra .barra__der .btn--o:hover { border-color: var(--t); }
+html body .barra.barra .barra__der .btn--v { gap: 7px; padding: 0 20px; font-weight: 700; box-shadow: 0 12px 24px -14px rgba(14, 160, 90, .9); }
+html body .barra.barra .barra__der .btn--v::after { content: "→"; transition: transform .2s; }
+html body .barra.barra .barra__der .btn--v:hover::after { transform: translateX(3px); }
+/* cuánto llevas leído: un hilo fino en el borde de abajo, con su nudo (en navegadores que lo saben hacer sin código) */
+@supports (animation-timeline: scroll()) {
+  html body .barra.barra .barra__in::after { content: ""; position: absolute; left: 28px; right: 28px; bottom: -1px; height: 2px; border-radius: 2px; pointer-events: none;
+    background: linear-gradient(var(--hilo), var(--hilo)) left / var(--leido, 0%) 100% no-repeat; animation: barra-leido linear both; animation-timeline: scroll(root); }
+  html body .barra.barra--menu .barra__in::after { display: none; }
+}
+@property --leido { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes barra-leido { to { --leido: 100%; } }
+@media (max-width: 1240px) and (min-width: 1101px) { html body .barra.barra .barra__der .btn--o { display: none; } }
+@media (max-width: 1100px) {
+  html body .barra.barra .barra__der { margin-left: auto; }
+}
+@media (max-width: 760px) { html body .barra.barra .barra__der .btn--o, html body .barra.barra .barra__entrar { display: none; } }
+@media (max-width: 480px) {
+  html body .barra.barra .barra__in { gap: 8px; height: 58px; padding: 0 7px 0 14px; }
+  html body .barra.barra .marca { gap: 7px; font-size: 15px; }
+  html body .barra.barra .marca svg { width: 24px; height: 24px; }
+  html body .barra.barra .tema { width: 30px; height: 30px; }
+  html body .barra.barra .barra__der { gap: 4px; }
+  html body .barra.barra .barra__der .btn--v { min-height: 38px; padding: 0 13px; font-size: 13.5px; }
+  html body .barra.barra .barra__der .btn--v::after { content: none; }
+  html body .barra.barra .mn-boton { border-radius: 50%; }
+}
+@media (max-width: 360px) { html body .barra.barra .marca span { display: none; } }
+@media (prefers-reduced-motion: reduce) { html body .barra.barra .marca svg, html body .barra.barra .mn__b::after, html body .barra.barra .mn__a::after, html body .barra.barra .barra__in { transition: none; } }
