@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=60';
+import * as db from './datos.js?v=61';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=28';
+import * as flujo from './bot-flujo.js?v=29';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
@@ -75,7 +75,7 @@ const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg',
 const tipoAct = t => (Object.hasOwn(ICO_ACT, t) ? t : 'otro');
 
 // ---------------------------------------------------------------- avisos y diálogos
-// Aviso abajo de la pantalla. Lo anuncian los lectores de pantalla (role status/alert).
+// Notificación arriba a la derecha (abajo están los chats). La anuncian los lectores de pantalla (role status/alert).
 // error: sin la palomita verde y se queda más tiempo. deshacer: botón «Deshacer» que revierte la acción.
 // enlace: { texto, href, alTocar? } (o varios en una lista) para botones que llevan a otra pantalla del portal
 // (href «#/…», misma pestaña) o a otra página (pestaña nueva). alTocar: lo que se hace además al tocarlo.
@@ -675,6 +675,8 @@ let fichaDeChat = null;      // el chat cuya ficha está abierta como cajón
 let notaDeChat = null;       // el chat donde se está escribiendo una nota interna (no se le manda al cliente)
 let todasRapidas = false;    // se ven todas las respuestas rápidas o solo las primeras
 const pospuestos = {};       // «Ahora no» del aviso para responder: hasta cuándo se calla cada chat
+let calladoHasta = 0;        // y cuándo puede salir otro aviso: al atender o cerrar uno no salta el siguiente enseguida
+let recordado = { id: null, reloj: null };   // el aviso en pantalla y el reloj que lo recoge
 const ESPERA_MIN = 5;        // minutos sin respuesta para avisar
 /** El bot está callado en este chat: lo atiende una persona. */
 const atiendeUno = c => !!c.bot_pausado_hasta && new Date(c.bot_pausado_hasta) > new Date();
@@ -785,7 +787,7 @@ V.conversaciones = (abierta) => {
   if (notaDeChat && notaDeChat !== actual.id) notaDeChat = null;
   const nota = notaDeChat === actual.id;
   // el que más lleva esperando (sin contar el que ya se está viendo ni los pospuestos)
-  const urgente = convs.filter(c => c !== actual && esperando(c) && !(pospuestos[c.id] > Date.now()))
+  const urgente = Date.now() < calladoHasta ? null : convs.filter(c => c !== actual && esperando(c) && !(pospuestos[c.id] > Date.now()))
     .sort((a, b) => esperando(b) - esperando(a))[0];
   // el canal del chat abierto: la ventana de 24 h y las plantillas son solo de WhatsApp
   const canal = canalInfo(actual), esWa = canal.id === 'whatsapp';
@@ -841,8 +843,8 @@ V.conversaciones = (abierta) => {
           </div>
         </div>
         <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
-        ${urgente ? avisoResponder(urgente) : ''}
       </nav>
+      ${urgente ? avisoResponder(urgente) : ''}
       <section class="chat2">
         <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
           <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esc(canal.nombre)}${esWa && x.telefono ? ` · <span class="mono">${esc(telTexto(x.telefono))}</span>` : ''}</span></small></span>
@@ -873,16 +875,44 @@ V.conversaciones = (abierta) => {
       </div>`;
 };
 
-/** «Recuerda responder»: el chat que más lleva esperando. */
+/** «Recuerda responder»: el chat que más lleva esperando, como notificación arriba a la derecha. */
 function avisoResponder(c) {
-  const x = db.contacto(c.contacto_id), min = esperando(c);
+  const x = db.contacto(c.contacto_id), min = esperando(c), k = canalInfo(c);
   const rato = min < 60 ? `${min} minutos` : `${Math.floor(min / 60)} ${min < 120 ? 'hora' : 'horas'}`;
-  return `<aside class="recordar" role="status">
-      <span class="recordar__ico">${I.reloj}</span>
-      <div class="recordar__txt"><b>Recuerda responder</b><p><strong>${esc(x.nombre)}</strong> lleva ${rato} esperando respuesta.</p>
-        <span class="recordar__acc"><a class="btn btn--mini recordar__abrir" href="#/conversaciones/${encodeURIComponent(c.id)}">Abrir chat</a><button type="button" class="btn btn--mini btn--suave" data-posponer="${esc(c.id)}">Ahora no</button></span></div>
+  const dijo = String(ultimoDe(c).texto || '').split('\n')[0].trim();
+  return `<aside class="recordar" role="status" data-id="${esc(c.id)}">
+      <span class="recordar__quien">${avatar(x.nombre, 'av--md')}${marcaCanal(k)}</span>
+      <div class="recordar__txt"><span class="recordar__sup">${I.reloj} Lleva ${rato} esperando</span><b>${esc(x.nombre)}</b>
+        ${dijo ? `<p>«${esc(dijo.length > 90 ? `${dijo.slice(0, 90).trimEnd()}…` : dijo)}»</p>` : ''}
+        <span class="recordar__acc"><a class="btn btn--mini recordar__abrir" href="#/conversaciones/${encodeURIComponent(c.id)}">Responder</a><button type="button" class="btn btn--mini btn--suave" data-posponer="${esc(c.id)}">Ahora no</button></span></div>
       <button type="button" class="icono-btn recordar__x" data-posponer="${esc(c.id)}" aria-label="Cerrar el aviso">${I.cerrar}</button>
     </aside>`;
+}
+
+/** Como cualquier notificación: entra una sola vez (no en cada redibujo) y a los 12 s se recoge sola,
+ *  salvo que tenga el mouse o el foco encima o la pestaña no se esté viendo. */
+function cuidarRecordatorio() {
+  const a = $('.recordar');
+  if (!a || (a.dataset.id === recordado.id && recordado.reloj)) return;
+  if (a.dataset.id !== recordado.id) a.classList.add('recordar--entra');
+  clearTimeout(recordado.reloj);
+  recordado.id = a.dataset.id;
+  const recoger = () => {
+    const v = $('.recordar');
+    if (!v) { recordado.reloj = null; return; }
+    if (document.visibilityState !== 'visible' || v.matches(':hover') || v.contains(document.activeElement)) { recordado.reloj = setTimeout(recoger, 4000); return; }
+    callarRecordatorio(v.dataset.id);
+    v.classList.add('recordar--sale');
+    setTimeout(() => v.remove(), 300);
+  };
+  recordado.reloj = setTimeout(recoger, 12000);
+}
+/** Ese chat no vuelve a avisar en 30 minutos, y ningún otro en los próximos 10. */
+function callarRecordatorio(id) {
+  pospuestos[id] = Date.now() + 30 * 6e4;
+  calladoHasta = Date.now() + 10 * 6e4;
+  clearTimeout(recordado.reloj);
+  recordado.reloj = null;
 }
 
 /** El canal que se ve en la lista (solo si hay chats de más de un canal). */
@@ -2635,7 +2665,9 @@ function enlazar(vista) {
     const c = $('#escribir textarea'); c.value = db.textoPagos(); c.dispatchEvent(new Event('input', { bubbles: true }));
     document.body.classList.remove('ficha-abierta'); c.focus();
   });
-  $$('[data-posponer]').forEach(b => b.addEventListener('click', () => { pospuestos[b.dataset.posponer] = Date.now() + 30 * 6e4; redibujar(); }));
+  cuidarRecordatorio();
+  $('.recordar__abrir')?.addEventListener('click', () => callarRecordatorio($('.recordar').dataset.id));
+  $$('[data-posponer]').forEach(b => b.addEventListener('click', () => { callarRecordatorio(b.dataset.posponer); redibujar(); }));
   const chatId = $('#chat-id');
   if (chatId) {
     const id = chatId.value;

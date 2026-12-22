@@ -212,7 +212,8 @@ function guion() {
     return `<div class="guion4">
       ${pasoBot(1, 'modo', '¿Cómo contesta tu bot?', '', modo)}
       ${pasoBot(2, 'ia', 'Enséñale de tu negocio', 'La IA contesta solo con esto y tus formas de pago. Si le preguntan algo que no está aquí, te pasa el chat.', avisos('ia') + editorIA())}
-      ${pasoBot(3, 'limites', 'Atención y gasto', 'Cuándo está pendiente, qué no contesta solo y cuánto puede gastar.', `<p class="sabe4">${resumenLimites()}</p><button type="button" class="btn btn--mini btn--suave" data-limites>${I.lapiz} Cambiar</button>`)}
+      ${pasoBot(3, 'cotizar', 'Cotizar y cobrar', 'Cuando un cliente quiere comprar, la IA le arma la cotización con tus precios.', editorCotizar())}
+      ${pasoBot(4, 'limites', 'Atención y gasto', 'Cuándo está pendiente, qué no contesta solo y cuánto puede gastar.', `<p class="sabe4">${resumenLimites()}</p><button type="button" class="btn btn--mini btn--suave" data-limites>${I.lapiz} Cambiar</button>`)}
       ${reglas}</div>`;
   }
   return `<div class="guion4">
@@ -294,6 +295,43 @@ function tarjeta(o, i) {
         <button type="button" class="btn btn--mini btn--tinta" data-cerrar-op>Listo</button>
       </div>
     </div></li>`;
+}
+
+/** Cotizaciones con IA: tres preguntas de «elige una», sus reglas y un ejemplo de lo que recibe el cliente. */
+function editorCotizar() {
+  const { db, esc } = C;
+  const K = B.conocimiento, c = K.cotizar;
+  const elegir = (campo, etiqueta, actual, opciones) => `<div class="ed__campo"><span class="ed__etq">${etiqueta}</span>
+    <div class="modo-bot cot4__ops" role="radiogroup" aria-label="${etiqueta}">${opciones.map(([v, titulo, ayuda]) =>
+      `<button type="button" class="modo-bot__op" role="radio" aria-checked="${actual === v}" data-cotizar="${campo}:${v}"><b>${titulo}</b><span>${ayuda}</span></button>`).join('')}</div></div>`;
+  const activo = elegir('activo', '¿Quieres que la IA cotice?', c.activo ? 'si' : 'no', [
+    ['no', 'No', 'La IA responde preguntas. Las cotizaciones las haces tú.'],
+    ['si', 'Sí', 'La IA arma la cotización con tus productos y precios.']]);
+  if (!c.activo) return activo;
+  const prod = K.productos.find(p => p.nombre.trim() && db.precioFijo(p.precio) !== null);
+  const nombre = prod ? prod.nombre.trim() : 'Tu producto', precio = prod ? db.precioFijo(prod.precio) : 10;
+  const sola = c.envio === 'sola';
+  const vista = sola
+    ? `<p class="cot4__burbuja"><b>Cotización #12</b><br>- 2 × ${esc(nombre)}: ${db.dineroExacto(precio * 2)}<br><b>Total: ${db.dineroExacto(precio * 2)}</b></p>
+       <p class="cot4__botones"><span>Aceptar</span><span>Rechazar</span><span>Tengo una duda</span></p>`
+    : `<p class="cot4__burbuja">¡Listo! Estamos preparando tu cotización y te la mandamos por aquí.</p>
+       <p class="ent__ayuda">A ti te sale en «Hoy toca» con los productos y el total, lista para mandar.</p>`;
+  return `${activo}
+    ${prod ? '' : '<p class="cot4__falta">Primero agrega productos con su precio en el paso 2. Sin precios, la IA no puede cotizar.</p>'}
+    ${elegir('envio', 'Antes de que le llegue al cliente', c.envio, [
+      ['revisar', 'Yo la reviso', 'Te la deja lista y tú la mandas.'],
+      ['sola', 'Se manda sola', 'El cliente la recibe al momento.']])}
+    ${sola ? `<label class="ed__campo"><span class="ed__etq">Se manda sola solo hasta (opcional)</span>
+      <input class="ed__input" type="number" min="0" step="0.01" inputmode="decimal" data-k="cotizar" data-f="tope" value="${c.tope || ''}" placeholder="Sin límite. Ej.: 100">
+      <span class="ent__ayuda">Si pasa de ese monto, te la deja para revisar.</span></label>` : ''}
+    ${elegir('cobrar', 'Cuando el cliente toca «Aceptar»', c.cobrar ? 'si' : 'no', [
+      ['no', 'Yo coordino', 'Te avisamos y sigues tú.'],
+      ['si', 'Mandarle el cobro', 'Le llega al momento, con tus formas de pago.']])}
+    ${c.cobrar && !db.textoPagos() ? '<p class="cot4__falta">Agrega tus formas de pago en Ajustes para que sepa dónde pagarte.</p>' : ''}
+    <label class="ed__campo"><span class="ed__etq">¿Algo que la IA deba saber para cotizar? (opcional)</span>
+      <textarea class="ed__texto" data-k="cotizar" data-f="reglas" rows="3" maxlength="2000" placeholder="Ej.: Pide la fecha antes de cotizar. Los pedidos para hoy son hasta las 3 p. m. Los diseños especiales los cotizo yo.">${esc(c.reglas)}</textarea></label>
+    <div class="cot4__vista"><span class="ed__etq">Así lo recibe tu cliente</span>${vista}</div>
+    <p class="ent__ayuda">El total lo suma el sistema con tus precios. Si algo no cuadra (un descuento o un precio que no está en tu lista), no se manda: te la deja para revisar.</p>`;
 }
 
 /** «Lo que sabe tu bot» (modo IA): productos, sucursales, delivery, preguntas, tono y otros datos. */
@@ -569,6 +607,10 @@ export function iniciar() {
     }
     if (d.kQuitar) { const [k, n] = d.kQuitar.split(':'); foto(); B.conocimiento[k]?.splice(+n, 1); return cambio(); }
     if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abiertos.add('delivery'); return cambio(); }
+    if (d.cotizar) {
+      const [k, v] = d.cotizar.split(':'); foto();
+      B.conocimiento.cotizar[k] = k === 'envio' ? v : v === 'si'; return cambio();
+    }
     if (d.tono) { foto(); B.conocimiento.tono = d.tono === 'formal' ? 'formal' : 'cercano'; return cambio(); }
     if (d.chat) { const [k, v] = d.chat.split(':'); foto(); (B.conocimiento.chat ||= { botones: true, ubicacion: null })[k] = v === 'si'; return cambio(); }
     if (t.hasAttribute('data-pegar-productos')) return pegarProductos();
@@ -657,6 +699,7 @@ export function iniciar() {
     if (k && !t.closest('#cel')) {
       foto(true);
       if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
+      else if (k === 'cotizar') B.conocimiento.cotizar[t.dataset.f] = t.dataset.f === 'tope' ? Math.max(0, Number(t.value) || 0) : t.value;
       else { const fila = B.conocimiento[k]?.[+t.dataset.n]; if (fila) fila[t.dataset.f] = t.value; }
       if (t.tagName === 'TEXTAREA') crecer(t);
       // el tipo y la fecha cambian lo que se ve en la fila (la fecha, «Vencida»)
@@ -927,6 +970,7 @@ async function preguntarIA(texto, ubicacion = false) {
   if (r.error) paso.hist.push({ nota: r.error });
   else {
     if (r.texto) paso.hist.push({ lado: 'in', texto: r.texto, ia: true, opciones: r.opciones ?? [], pide: r.pedirUbicacion });
+    if (r.nota) paso.hist.push({ nota: r.nota });
     if (r.persona) { paso.pausado = true; paso.hist.push({ nota: 'Aquí la IA te pasa el chat: te avisa en Inicio y se calla 12 horas en este chat.' }); }
   }
   pintarCelular();
@@ -964,7 +1008,7 @@ function pintarCelular() {
   if (!paso.hist) nuevaCharla();
   const filas = db.filasBot(B);
   const hora = new Date().toLocaleTimeString('es-PA', { hour: 'numeric', minute: '2-digit' });
-  const txt = t => esc(t).replace(/\n/g, '<br>');
+  const txt = t => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   const chat = paso.hist.map((m, i) => m.escribiendo ? '<div class="msg msg--in msg--escribe"><i></i><i></i><i></i></div>' : m.nota ? `<p class="cel__nota">${esc(m.nota)}</p>`
     : `<div class="msg msg--${m.lado}${m.ver || m.botones ? ' msg--menu' : ''}">${m.ia ? '<small class="msg__ia">Respondió la IA</small>' : ''}${txt(m.texto)}<small>${hora}</small>${m.ver ? `<button type="button" class="cel__ver" data-ver="${m.ver}">${I.hoja} Ver opciones</button>` : ''}${(m.botones || []).map(x => `<button type="button" class="cel__ver" data-boton="${x.id}">↩ ${esc(x.titulo)}</button>`).join('')}${(m.opciones || []).map(o => `<button type="button" class="cel__ver" data-opcion="${esc(o)}">↩ ${esc(o)}</button>`).join('')}${m.pide ? '<button type="button" class="cel__ver" data-mandar-ubicacion>📍 Enviar ubicación</button>' : ''}</div>${m.ia ? `<button type="button" class="cel__corregir" data-ensenar="${i}">¿No contestó bien? Enséñale</button>` : ''}`).join('');
   const sub = paso.lista && paso.lista !== 'menu' ? filas.find(f => f.id === paso.lista) : null;

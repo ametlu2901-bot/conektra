@@ -97,6 +97,9 @@ export function normalizarConocimiento(k) {
       return { tipo, texto: txt(m?.texto, 400), vence: tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') ? m.vence : '' };
     }),
     tono: k?.tono === 'formal' ? 'formal' : 'cercano',
+    // cotizaciones que prepara la IA (igual que ajustesCotizar en el servidor, cotizar.ts)
+    cotizar: { activo: k?.cotizar?.activo === true, envio: k?.cotizar?.envio === 'sola' ? 'sola' : 'revisar',
+      tope: Number(k?.cotizar?.tope) > 0 ? Number(k.cotizar.tope) : 0, cobrar: k?.cotizar?.cobrar === true, reglas: txt(k?.cotizar?.reglas, 2000) },
     giro: ['comida', 'salud', 'belleza', 'tienda', 'servicios', 'otro'].includes(k?.giro) ? k.giro : '',   // tipo de negocio (el asistente)
     // lo que la IA puede hacer en el chat; ubicacion null: según si el negocio hace entregas (igual que ia.ts)
     chat: { botones: k?.chat?.botones !== false, ubicacion: typeof k?.chat?.ubicacion === 'boolean' ? k.chat.ubicacion : null },
@@ -916,9 +919,40 @@ export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }) 
   return llamar('bot-leer', pdf ? { nombre, pdf } : imagen ? { nombre, imagen, media_type } : { nombre, texto });
 }
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
-  if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
+  if (modo !== 'real') return cotizacionDemo(historial, conocimiento)
+    ?? { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
   const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });
-  return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona, opciones: r.opciones ?? [], pedirUbicacion: !!r.pedirUbicacion };
+  return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona, opciones: r.opciones ?? [], pedirUbicacion: !!r.pedirUbicacion, nota: r.nota ?? '' };
+}
+/** El precio si es un número fijo («$25», «B/. 8»); null con «desde $40» o vacío. Como numero() del servidor. */
+export const precioFijo = v => { const t = String(v ?? '').replace(/B\/\.?|\$|\s|,(?=\d{3})/g, ''); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+// Demostración (sin IA): si pide productos de la lista, muestra cómo le llegaría la cotización.
+function cotizacionDemo(historial, conocimiento) {
+  const K = normalizarConocimiento(conocimiento), c = K.cotizar;
+  if (!c.activo) return null;
+  const [antes, ultimo] = historial.length > 1 ? historial.slice(-2) : [null, historial[0]];
+  const base = { persona: false, opciones: [] };
+  if (ultimo?.texto === 'Aceptar' && antes?.texto?.includes('Cotización de prueba')) {
+    return { ...base, texto: c.cobrar ? '¡Listo, aprobada! Aquí tienes el cobro.' : '¡Listo, aprobada! Te escribimos para coordinar.',
+      nota: c.cobrar ? 'Aquí le llega el cobro con «Formas de pago», «Ya pagué» y «Tengo una duda».' : '' };
+  }
+  const sin = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const dicho = sin(ultimo?.texto ?? '');
+  if (!/quiero|cotiz|necesito|dame|me das|pedido|llevo/.test(dicho)) return null;
+  const NUM = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 };
+  const lineas = [];
+  for (const p of K.productos) {
+    const precio = precioFijo(p.precio);
+    const palabras = sin(p.nombre).split(/\s+/).filter(w => w.length > 3).map(w => w.replace(/s$/, ''));
+    if (precio === null || !palabras.length || !palabras.every(w => dicho.includes(w))) continue;
+    const antesDe = dicho.slice(0, dicho.indexOf(palabras[0])).trim().split(/\s+/).pop();
+    lineas.push({ nombre: p.nombre.trim(), cantidad: Number(antesDe) || NUM[antesDe] || 1, precio });
+  }
+  if (!lineas.length) return null;
+  const total = lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
+  const desglose = `${lineas.map(l => `- ${l.cantidad > 1 ? `${l.cantidad} × ` : ''}${l.nombre}: ${dineroExacto(l.cantidad * l.precio)}`).join('\n')}\n*Total: ${dineroExacto(total)}*`;
+  if (c.envio === 'sola' && !(c.tope && total > c.tope)) return { ...base, texto: `¡Claro!\n\n*Cotización de prueba*\n${desglose}`, opciones: ['Aceptar', 'Rechazar', 'Tengo una duda'] };
+  return { ...base, texto: '¡Listo! Estamos preparando tu cotización y te la mandamos por aquí.', nota: `Te quedaría en «Hoy toca» para revisar, por ${dineroExacto(total)}.` };
 }
 // Demostración (sin servidor): busca en la información del negocio la línea que más se parece a la pregunta.
 function respuestaDemoIA(pregunta, info) {
@@ -980,7 +1014,7 @@ const FUERA_24H = 'Pasaron más de 24 h desde su último mensaje: WhatsApp solo 
    y sus botones. Se usa en la demostración (para mostrar cómo le llega) y en la vista previa de «retomar». */
 const BOTONES = { cotizacion: ['Aceptar', 'Rechazar', 'Tengo una duda'], cobro: ['Formas de pago', 'Ya pagué', 'Tengo una duda'] };
 const pila = nombre => { const p = String(nombre ?? '').trim().split(/\s+/)[0] || ''; return /\p{L}/u.test(p) ? p : '👋'; };
-const dineroExacto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const dineroExacto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fechaLarga = d => new Date(d + 'T12:00:00').toLocaleDateString('es-PA', { day: 'numeric', month: 'long', ...(d.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) });
 /** Texto y botones de lo que se le manda al cliente: 'cotizacion' | 'cobro' | 'seguimiento' (ref = su id) o 'retomar' (ref = id del cliente). */
 export function mensajeParaCliente(tipo, ref) {
