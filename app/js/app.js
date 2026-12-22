@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=63';
+import * as db from './datos.js?v=64';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
 import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
@@ -1021,7 +1021,7 @@ const TARJETAS = {
   etapas: { nombre: 'Cotizaciones por etapa', tam: 2, desc: 'Cuántas hay en cada etapa' },
   mejores: { nombre: 'Mejores clientes', tam: 2, desc: 'Los que más te pagaron' },
 };
-const TABLERO_INICIAL = { orden: ['consejos', 'cobrado', 'por_cobrar', 'tasa', 'respuesta', 'cobrado_mes', 'canales', 'horas', 'etapas', 'mejores', 'ganado', 'ticket', 'clientes', 'origenes'],
+const TABLERO_INICIAL = { orden: ['cobrado', 'por_cobrar', 'tasa', 'respuesta', 'consejos', 'cobrado_mes', 'canales', 'etapas', 'horas', 'mejores', 'ganado', 'ticket', 'clientes', 'origenes'],
   ocultas: ['ganado', 'ticket', 'clientes', 'origenes'] };
 let editandoTablero = false;
 function leerTablero() {
@@ -1038,12 +1038,20 @@ function leerTablero() {
 }
 function guardarTablero(t) { try { localStorage.setItem(db.claveTablero(), JSON.stringify(t)); } catch { /* sin almacenamiento: dura hasta recargar */ } }
 
+// con menos datos que esto no se saca un porcentaje ni una hora pico: diría más de lo que se sabe
+const MIN_CERRADAS = 5, MIN_MENSAJES = 30;
+/** Una tarjeta sin datos todavía ocupa una línea, no media pantalla. */
+const vacioLinea = (icono, texto) => `<p class="rep-vacio">${icono}<span>${texto}</span></p>`;
+
 function contenidoTarjeta(id, R, T, nombreP) {
   const kpi = (titulo, valor, det) => `<small>${titulo}</small><b>${valor}</b><span>${det}</span>`;
   switch (id) {
     case 'cobrado': return kpi('Cobrado', dinero(R.cobrado), R.pagos ? plural(R.pagos, 'pago registrado', 'pagos registrados') : 'Sin pagos en ' + nombreP);
     case 'por_cobrar': return kpi('Por cobrar hoy', dinero(R.porCobrar), R.vencido ? `<span class="rojo">${dinero(R.vencido)} vencido</span>` : (R.pendientes ? plural(R.pendientes, 'cobro pendiente', 'cobros pendientes') : 'Nada pendiente'));
-    case 'tasa': return kpi('Tasa de cierre', R.tasa === null ? '—' : R.tasa + '%', R.tasa === null ? 'Aún no hay cotizaciones cerradas' : `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`);
+    case 'tasa': {
+      const cerradas = R.ganadas + R.perdidas, van = `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`;
+      return kpi('Tasa de cierre', cerradas < MIN_CERRADAS ? '—' : R.tasa + '%', !cerradas ? 'Aún no hay cotizaciones cerradas' : cerradas < MIN_CERRADAS ? `${van}: faltan datos` : van);
+    }
     case 'respuesta': return kpi('Primera respuesta', db.duracionTexto(T.respuesta), T.respondidos ? `Mediana de ${plural(T.respondidos, 'chat', 'chats')}${T.respuestaPersona != null ? ` · personas: ${db.duracionTexto(T.respuestaPersona)}` : ''}` : 'Sin chats respondidos en ' + nombreP);
     case 'ganado': return kpi('Ventas ganadas', dinero(R.ganado), R.ganadas ? plural(R.ganadas, 'cotización ganada', 'cotizaciones ganadas') : 'Ninguna ganada en ' + nombreP);
     case 'ticket': return kpi('Ticket promedio', R.ticket === null ? '—' : dinero(R.ticket), R.ticket === null ? 'Se calcula con ventas ganadas' : 'Por venta ganada');
@@ -1051,32 +1059,34 @@ function contenidoTarjeta(id, R, T, nombreP) {
     case 'consejos': {
       const C = db.consejos(periodoReporte);
       const ico = { rojo: 'pago', ambar: 'reloj', verde: 'check', azul: 'chat' };
-      return `<h4>${I.rayo} Consejos para hoy <small>con lo que pasa en tu negocio</small></h4>
-        <ul class="consejos">${C.map(c => `<li class="consejo consejo--${c.tono}"><span class="consejo__ico">${I[ico[c.tono]] || I.check}</span><p>${esc(c.texto)}</p>${c.accion ? `<a class="btn btn--mini btn--suave" href="${c.accion[1]}">${esc(c.accion[0])}</a>` : ''}</li>`).join('')}</ul>`;
+      const fila = c => `<li class="consejo consejo--${c.tono}"><span class="consejo__ico">${I[ico[c.tono]] || I.check}</span><p>${esc(c.texto)}</p>${c.accion ? `<a class="btn btn--mini btn--suave" href="${c.accion[1]}">${esc(c.accion[0])}</a>` : ''}</li>`;
+      const resto = C.slice(2);
+      return `<h4 class="solo-lector">Consejos para hoy</h4><ul class="consejos">${C.slice(0, 2).map(fila).join('')}</ul>
+        ${resto.length ? `<details class="consejos__mas" id="consejos-mas"><summary>${resto.length === 1 ? 'Ver 1 consejo más' : `Ver ${resto.length} consejos más`}</summary><ul class="consejos">${resto.map(fila).join('')}</ul></details>` : ''}`;
     }
     case 'cobrado_mes': {
       const vm = db.ventasPorMes(['anio', 'todo'].includes(periodoReporte) ? 12 : 6), hay = vm.some(([, v]) => v);
       return `<h4>Cobrado por mes ${db.enModoReal() ? '' : '<small>meses anteriores de ejemplo</small>'}</h4>
-        ${hay ? graficaMeses(vm) : vacioCaja(I.grafica, 'Todavía no hay pagos registrados', 'Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}`;
+        ${hay ? graficaMeses(vm) : vacioLinea(I.grafica, 'Todavía no hay pagos. Cuando marques un cobro como pagado, aquí verás cuánto entra cada mes.')}`;
     }
     case 'canales': {
       const tope = Math.max(...T.canales.map(c => c.chats), 1), total = T.canales.reduce((t, c) => t + c.chats, 0) || 1;
       return `<h4>Tus canales <small>${nombreP}</small></h4>
-        ${T.canales.length ? `<ul class="rep-can">${T.canales.map(c => `<li>${marcaCanal({ id: c.canal, ...db.CANALES[c.canal] })}<span class="rep-can__nombre">${esc(c.nombre)}</span>
+        ${T.canales.length ? `<ul class="rep-can"><li class="rep-can__cab"><span></span><span>Canal</span><span></span><span>Chats</span><span>Cobrado</span></li>${T.canales.map(c => `<li>${marcaCanal({ id: c.canal, ...db.CANALES[c.canal] })}<span class="rep-can__nombre">${esc(c.nombre)}</span>
             <span class="rep-or__barra"><i style="--v:${(c.chats / tope).toFixed(2)}"></i></span>
             <span class="rep-or__num"><b>${c.chats}</b> <small>${Math.round(c.chats / total * 100)}%</small></span>
             <span class="rep-or__dinero">${c.cobrado ? dinero(c.cobrado) : '—'}</span></li>`).join('')}</ul>
           <p class="nota">Chats con mensajes en el periodo y lo que cobraste a esos clientes.</p>`
-          : vacioCaja(I.chat, 'Sin chats en ' + nombreP, 'Cuando te escriban por WhatsApp, tu página, Telegram o correo, aquí verás qué canal trae más clientes.')}`;
+          : vacioLinea(I.chat, `Sin chats en ${nombreP}. Cuando te escriban, aquí verás qué canal trae más clientes.`)}`;
     }
     case 'horas': {
       const tope = Math.max(...T.horas, 1), total = T.horas.reduce((a, b) => a + b, 0);
-      const pico = T.horas.indexOf(Math.max(...T.horas));
+      const pico = total >= MIN_MENSAJES ? T.horas.indexOf(Math.max(...T.horas)) : -1;
       return `<h4>¿A qué hora te escriben? <small>${nombreP}</small></h4>
-        ${total ? `<div class="horas" role="img" aria-label="Mensajes de clientes por hora; la hora con más es ${pico}:00">${T.horas.map((n, h) => `<i class="${h === pico ? 'pico' : ''}" style="--h:${Math.max(n / tope * 100, n ? 6 : 2).toFixed(0)}%" title="${h}:00 – ${n} ${n === 1 ? 'mensaje' : 'mensajes'}"></i>`).join('')}</div>
+        ${total ? `<div class="horas" role="img" aria-label="Mensajes de clientes por hora${pico < 0 ? '' : `; la hora con más es ${pico}:00`}">${T.horas.map((n, h) => `<i class="${h === pico ? 'pico' : ''}" style="--h:${Math.max(n / tope * 100, n ? 6 : 2).toFixed(0)}%" title="${h}:00 – ${n} ${n === 1 ? 'mensaje' : 'mensajes'}"></i>`).join('')}</div>
           <div class="horas__etq"><span>12 a. m.</span><span>6 a. m.</span><span>12 p. m.</span><span>6 p. m.</span><span>11 p. m.</span></div>
-          <p class="nota">La barra verde es la hora con más mensajes. Fuera de tu horario, deja el bot encendido.</p>`
-          : vacioCaja(I.reloj, 'Sin mensajes en ' + nombreP, 'Aquí verás a qué horas te escriben más tus clientes.')}`;
+          <p class="nota">${pico < 0 ? `Van ${plural(total, 'mensaje', 'mensajes')}: todavía son pocos para saber tu hora pico.` : 'La barra verde es la hora con más mensajes. Fuera de tu horario, deja el bot encendido.'}</p>`
+          : vacioLinea(I.reloj, `Sin mensajes en ${nombreP}. Aquí verás a qué horas te escriben más.`)}`;
     }
     case 'origenes': {
       const topeO = Math.max(...R.origenes.map(o => o.clientes), 1), totalO = R.origenes.reduce((s, o) => s + o.clientes, 0) || 1;
@@ -1084,17 +1094,17 @@ function contenidoTarjeta(id, R, T, nombreP) {
           <span class="rep-or__num"><b>${o.clientes}</b> <small>${Math.round(o.clientes / totalO * 100)}%</small></span><span class="rep-or__dinero">${o.cobrado ? dinero(o.cobrado) : '—'}</span></li>`).join('');
       return `<h4>¿De dónde vienen tus clientes? <small>${plural(R.clientesNuevos, 'cliente nuevo', 'clientes nuevos')} · ${nombreP}</small></h4>
         ${filas ? `<ul class="rep-or"><li class="rep-or__cab"><span>Origen</span><span></span><span>Clientes</span><span>Cobrado</span></li>${filas}</ul>`
-          : vacioCaja(I.crm, 'Sin clientes nuevos en ' + nombreP, 'Cuando agregues clientes (o te escriban), aquí verás de dónde llegan y cuánto te dejan.')}`;
+          : vacioLinea(I.crm, `Sin clientes nuevos en ${nombreP}. Aquí verás de dónde llegan y cuánto te dejan.`)}`;
     }
     case 'etapas': {
       const topeE = Math.max(...R.etapas.map(e => e.cantidad), 1);
       return `<h4>Cotizaciones por etapa <small>ahora</small></h4>
-        ${R.etapas.some(e => e.cantidad) ? `<ul class="rep-et">${R.etapas.map(e => `<li><span><span class="punto punto--${e.id}"></span>${e.nombre}</span><span class="rep-et__barra"><i style="--v:${(e.cantidad / topeE).toFixed(2)}"></i></span><b>${e.cantidad}</b><span class="tenue">${dinero(e.monto)}</span></li>`).join('')}</ul>`
-          : vacioCaja(I.factura, 'Sin cotizaciones', 'Crea tu primera cotización y aquí verás cuántas tienes en cada etapa y por cuánto.')}`;
+        ${R.etapas.some(e => e.cantidad) ? `<ul class="rep-et">${R.etapas.map(e => `<li class="rep-et--${e.id}"><span><span class="punto punto--${e.id}"></span>${e.nombre}</span><span class="rep-et__barra">${e.cantidad ? `<i style="--v:${(e.cantidad / topeE).toFixed(2)}"></i>` : ''}</span><b>${e.cantidad}</b><span class="tenue">${dinero(e.monto)}</span></li>`).join('')}</ul>`
+          : vacioLinea(I.factura, 'Sin cotizaciones. Crea la primera y aquí verás cuántas tienes en cada etapa.')}`;
     }
     case 'mejores': {
       const filas = R.mejores.map((m, j) => `<li><span class="rep-pos">${j + 1}</span><span class="mini-av">${esc(iniciales(m.cliente.nombre))}</span><span class="crece"><b>${esc(m.cliente.nombre)}</b><small>${esc(m.cliente.origen || '')}</small></span><b>${dinero(m.total)}</b></li>`).join('');
-      return `<h4>Mejores clientes <small>${nombreP}</small></h4>${filas ? `<ul class="lista-simple rep-mejores">${filas}</ul>` : vacioCaja(I.estrella, 'Todavía sin pagos', 'Aquí aparecen los clientes que más te han pagado en el periodo.')}`;
+      return `<h4>Mejores clientes <small>${nombreP}</small></h4>${filas ? `<ul class="lista-simple rep-mejores">${filas}</ul>` : vacioLinea(I.estrella, 'Todavía sin pagos. Aquí aparecen quienes más te han pagado.')}`;
     }
   }
   return '';
@@ -1120,15 +1130,14 @@ V.reportes = () => {
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">${I.arriba}</button>
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">${I.abajo}</button>
         <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">${I.cerrar}</button></div>` : '';
-    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc ? `<p class="tj__calc">${t.calc}</p>` : ''}</section>`;
+    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary aria-label="Cómo se calcula ${esc(t.nombre)}" title="${esc(t.calc)}">i</summary><p>${t.calc}</p></details>` : ''}</section>`;
   };
   const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
   const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar tarjetas <small>Toca una para ponerla en tu tablero · arrastra las de abajo para ordenarlas</small></h4>
       ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
         : '<p class="nota">Ya tienes todas las tarjetas en tu tablero.</p>'}
       <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver al tablero de siempre</button></div></section>` : '';
-  return `<div class="cab-vista"><div><h1>Reportes</h1><p>Tu tablero: elige qué ver y en qué orden. Todo sale de lo que registras en Enlaza${db.enModoReal() ? '' : ' (en la demostración, de los datos de ejemplo)'}.</p>
-      <p class="rep-rango">${I.calendario}<span>${rangoPeriodo(periodoReporte)}</span></p></div>
+  return `<div class="cab-vista"><div><h1>Reportes</h1><p class="rep-rango">${I.calendario}<span>${rangoPeriodo(periodoReporte)}${db.enModoReal() ? '' : ' · datos de ejemplo'}</span></p></div>
       <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
         <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
     ${bandeja}

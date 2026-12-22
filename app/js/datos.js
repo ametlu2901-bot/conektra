@@ -1551,12 +1551,12 @@ export function consejos(periodo = 'mes') {
   const top = T.canales[0], totalChats = T.canales.reduce((t, c) => t + c.chats, 0);
   if (top && totalChats >= 5 && T.canales.length > 1) sal.push({ tono: 'verde', texto: `${top.nombre} trae el ${Math.round(top.chats / totalChats * 100)}% de tus chats. Ponlo visible en tu página, tus redes y tus tarjetas.`, accion: ['Ver canales', '#/ajustes'] });
   const totalHoras = T.horas.reduce((a, b) => a + b, 0);
-  if (totalHoras >= 10) {
+  if (totalHoras >= 30) {   // con menos, la «hora pico» sería casualidad
     let mejor = 0; for (let h = 0; h < 24; h++) if (T.horas[h] + T.horas[(h + 1) % 24] > T.horas[mejor] + T.horas[(mejor + 1) % 24]) mejor = h;
     const fuera = mejor < 8 || mejor >= 18;
     sal.push({ tono: 'azul', texto: `Tus clientes escriben más entre las ${horaTexto(mejor)} y las ${horaTexto((mejor + 2) % 24)}${fuera ? ': es fuera de horario, deja el bot encendido para no perderlos.' : ': ten a alguien atento a esa hora.'}`, accion: fuera ? ['Ver el bot', '#/bot'] : null });
   }
-  if (R.tasa != null && R.ganadas + R.perdidas >= 4) sal.push(R.tasa >= 50
+  if (R.tasa != null && R.ganadas + R.perdidas >= 5) sal.push(R.tasa >= 50
     ? { tono: 'verde', texto: `Cierras el ${R.tasa}% de tus cotizaciones. ¡Bien! Manda más cotizaciones: es tu mejor palanca.`, accion: ['Nueva cotización', '#/cotizaciones'] }
     : { tono: 'ambar', texto: `Cierras el ${R.tasa}% de tus cotizaciones. Responder en menos de 1 hora y dar seguimiento a los 2 días suele subirlo.`, accion: ['Ver cotizaciones', '#/cotizaciones'] });
   if (!sal.length) sal.push({ tono: 'verde', texto: 'Todo al día: no hay cobros vencidos, chats esperando ni cotizaciones olvidadas.', accion: null });
