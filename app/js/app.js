@@ -1,8 +1,9 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=59';
+import * as db from './datos.js?v=60';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=27';
+import * as flujo from './bot-flujo.js?v=28';
+import { loDeAhora } from './lo-que-sigue.js?v=1';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -222,7 +223,7 @@ function marco(ruta, contenido) {
           </div>
         </details>
       </header>
-      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Demostración con datos de ejemplo.</b> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
+      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Demostración con datos de ejemplo.</b><span class="demo-banda__resto"> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span></span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
       ${db.enModoReal() ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
@@ -663,11 +664,28 @@ function cuandoCorto(iso) {
 // un chat cuyos mensajes todavía no se trajeron (no entraron en la carga) muestra «Toca para ver los mensajes»
 const ultimoDe = c => c.mensajes[c.mensajes.length - 1] || { dir: '', origen: '', texto: 'Toca para ver los mensajes', fecha: c.ultimo_mensaje || c.ultimo_entrante || '' };
 /** «Por responder»: el último mensaje es del cliente. */
-const porResponder = c => ultimoDe(c).dir === 'in';
+const porResponder = c => c.mensajes.findLast(m => m.estado !== 'sin_enviar')?.dir === 'in';
+/** Un mensaje automático no llegó y nadie del negocio ha escrito después. */
+const pideAtencion = c => !!c.pide_atencion && !c.mensajes.some(m => m.dir === 'out' && (m.origen === 'portal' || m.origen === 'celular')
+  && !['fallido', 'sin_enviar'].includes(m.estado) && new Date(m.fecha) > new Date(c.pide_atencion));
 // pestaña de la lista de chats (Todos / Sin leer / Pendientes): se conserva al redibujar
 let filtroChat = 'todos';
 let filtroCanal = 'todos';   // y el canal (WhatsApp, chat de la página, Telegram…)
 let fichaDeChat = null;      // el chat cuya ficha está abierta como cajón
+let notaDeChat = null;       // el chat donde se está escribiendo una nota interna (no se le manda al cliente)
+let todasRapidas = false;    // se ven todas las respuestas rápidas o solo las primeras
+const pospuestos = {};       // «Ahora no» del aviso para responder: hasta cuándo se calla cada chat
+const ESPERA_MIN = 5;        // minutos sin respuesta para avisar
+/** El bot está callado en este chat: lo atiende una persona. */
+const atiendeUno = c => !!c.bot_pausado_hasta && new Date(c.bot_pausado_hasta) > new Date();
+/** Minutos que lleva el cliente esperando respuesta (0 si no espera, si es muy poco o si ya pasó un día). */
+function esperando(c) {
+  const u = ultimoDe(c); if (u.dir !== 'in' || !u.fecha) return 0;
+  const min = Math.floor((Date.now() - new Date(u.fecha)) / 6e4);
+  return min >= ESPERA_MIN && min < 24 * 60 ? min : 0;
+}
+const CARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
+const EMOJIS = ['😊', '🙂', '😄', '😉', '🙌', '👏', '👍', '👌', '🙏', '🤝', '👋', '✅', '❌', '⚠️', '⏰', '📅', '📍', '📞', '💳', '💵', '📦', '🚚', '🎉', '💚'];
 /** El canal de un chat: id, nombre e ícono. */
 const canalInfo = c => { const id = db.canalDe(c); return { id, ...db.CANALES[id] }; };
 const marcaCanal = (k, clase = '') => `<span class="canal-marca canal-marca--${k.id}${clase ? ' ' + clase : ''}" title="${esc(k.nombre)}">${I[k.ico]}</span>`;
@@ -679,11 +697,21 @@ function filaConversacion(c, actual) {
   const nuevos = c !== actual && c.no_leidos ? `<b class="conv2__nuevos">${c.no_leidos}</b>` : '';
   const k = canalInfo(c);
   const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${k.nombre} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
+  // etiquetas: el canal, de dónde vino (si no es el mismo canal), quién atiende y si lleva rato esperando
+  const otroOrigen = x.origen && !Object.values(db.CANALES).some(v => v.nombre === x.origen) && x.origen !== 'Página web' ? x.origen : '';
+  const etiquetas = [
+    `<span class="etq etq--${k.id}">${esc(k.nombre)}</span>`,
+    otroOrigen ? `<span class="etq">${esc(otroOrigen)}</span>` : '',
+    pideAtencion(c) ? '<span class="etq etq--fallo">Pide atención</span>' : '',
+    atiendeUno(c) ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
+    esperando(c) ? `<span class="etq etq--espera">${I.reloj} Sin responder</span>` : '',
+  ].join('');
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
-      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) ? 1 : 0}" data-canal="${k.id}">
+      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-canal="${k.id}">
       <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
-      <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b>${porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : ''}<time>${cuandoCorto(u.fecha)}</time></span>
-        <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos}</span></span></a>`;
+      <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
+        <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos || (porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : '')}</span>
+        <span class="conv2__etqs">${etiquetas}</span></span></a>`;
 }
 
 function burbuja(m, previo, j) {
@@ -693,14 +721,19 @@ function burbuja(m, previo, j) {
     : m.origen === 'automatizacion' ? `<span class="burb__quien">${I.rayo} Automático</span>`
     : m.origen === 'portal' ? '<span class="burb__quien">Desde Enlaza</span>' : '';
   const estado = m.dir !== 'out' ? ''
+    : m.estado === 'enviando' ? '<span class="burb__enviando">Enviando…</span>'
+    : m.estado === 'sin_enviar' ? `<span class="burb__fallo">No se envió</span> <button type="button" class="enlace-btn" data-reintentar="${esc(m.client_key)}">Reintentar</button> <button type="button" class="enlace-btn" data-quitar-msj="${esc(m.client_key)}">Quitar</button>`
+    : m.estado === 'sin_confirmar' ? '<span class="burb__fallo">Sin confirmar: revisa antes de reenviar</span>'
     : m.estado === 'fallido' ? '<span class="burb__fallo" title="Meta no entregó este mensaje">No se entregó</span>'
     : `<span class="burb__visto${m.estado === 'leido' ? ' burb__visto--leido' : ''}" title="${{ enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído' }[m.estado] || 'Enviado'}">${m.estado === 'entregado' || m.estado === 'leido' ? '✓✓' : '✓'}</span>`;
-  const clases = ['burb', `burb--${m.dir}`, m.origen === 'bot' ? 'burb--bot' : '', m.estado === 'fallido' ? 'burb--fallo' : '', junto ? 'burb--junto' : ''].filter(Boolean).join(' ');
+  const clases = ['burb', `burb--${m.dir}`, m.origen === 'bot' ? 'burb--bot' : '', ['fallido', 'sin_enviar', 'sin_confirmar'].includes(m.estado) ? 'burb--fallo' : '', junto ? 'burb--junto' : ''].filter(Boolean).join(' ');
   // los botones con que le llegó (cotización o cobro enviados desde el portal): así los ve el cliente
   const botones = m.botones?.length ? `<span class="burb__botones" aria-label="Botones del mensaje">${m.botones.map(b => `<span>${esc(b)}</span>`).join('')}</span>` : '';
   // el comprobante que mandó el cliente: «📎 Comprobante · factura #0007» con su enlace «Ver»
   // (lo que escribió junto a la foto va debajo)
-  const parrafo = t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`;
+  // la ubicación que mandó el cliente llega con su enlace al mapa: se puede abrir desde el chat
+  const conMapa = h => h.replace(/https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+/g, u => `<a href="${u}" target="_blank" rel="noopener">Ver en el mapa</a>`);
+  const parrafo = t => `<p>${conMapa(esc(t)).replace(/\n/g, '<br>')}</p>`;
   let cuerpo = parrafo(m.texto);
   if (m.comprobante) {
     const lineas = String(m.texto).split('\n');
@@ -708,7 +741,8 @@ function burbuja(m, previo, j) {
     const pie = lineas.join('\n').trim();
     cuerpo = `<p class="burb__adjunto">${esc(titulo)} <button type="button" class="enlace-btn" data-ver-msj="${j}">Ver</button></p>${pie ? parrafo(pie) : ''}`;
   }
-  return `<div class="${clases}">${junto ? '' : quien}${cuerpo}${botones}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
+  const motivo = m.dir === 'out' && m.fallo ? `<span class="burb__motivo">${esc(m.fallo)}</span>` : '';
+  return `<div class="${clases}">${junto ? '' : quien}${cuerpo}${botones}${motivo}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
 }
 
 function hiloDe(c) {
@@ -725,6 +759,7 @@ function hiloDe(c) {
 function rapidas() {
   const r = db.filasBot().flatMap(f => f.tipo === 'submenu' ? f.hijos : f.tipo === 'texto' ? [f] : []).map(f => [f.titulo, f.respuesta]);
   const pagos = db.textoPagos(); if (pagos) r.push(['Formas de pago', pagos]);
+  r.push(['Pedir ubicación', '¿Me compartes tu ubicación, por favor? Así coordinamos bien.']);   // texto: sirve en todos los canales
   return r;
 }
 
@@ -746,6 +781,12 @@ V.conversaciones = (abierta) => {
   const x = db.contacto(actual.contacto_id);
   const sinLeer = convs.filter(c => c !== actual && c.no_leidos).length;
   const responder = convs.filter(porResponder).length;
+  const conPersona = convs.filter(atiendeUno).length;
+  if (notaDeChat && notaDeChat !== actual.id) notaDeChat = null;
+  const nota = notaDeChat === actual.id;
+  // el que más lleva esperando (sin contar el que ya se está viendo ni los pospuestos)
+  const urgente = convs.filter(c => c !== actual && esperando(c) && !(pospuestos[c.id] > Date.now()))
+    .sort((a, b) => esperando(b) - esperando(a))[0];
   // el canal del chat abierto: la ventana de 24 h y las plantillas son solo de WhatsApp
   const canal = canalInfo(actual), esWa = canal.id === 'whatsapp';
   // Messenger e Instagram (Meta) también: 24 h para escribir; después, esperar a que el cliente vuelva a escribir
@@ -773,7 +814,7 @@ V.conversaciones = (abierta) => {
     canal: `Escribe un mensaje… (le llega por ${canal.id === 'web' ? 'el chat de tu página' : canal.nombre})`,
     cerrado: `Pasaron más de 24 h: ${canal.nombre} no deja escribirle hasta que te vuelva a escribir.`,
     plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
-    demo: 'Escribe un mensaje… (demostración: se queda en este chat)',
+    demo: 'Escribe un mensaje de prueba…',
     'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
   };
   const u = ultimoDe(actual);
@@ -789,16 +830,18 @@ V.conversaciones = (abierta) => {
   return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
     <div class="bandeja2">
       <nav class="lista2" aria-label="Conversaciones">
-        <div class="lista2__cab">${waLista}
-          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar chat o mensaje" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
+        <div class="lista2__cab"><h2 class="lista2__titulo" aria-hidden="true">Conversaciones</h2>${waLista}
+          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar un chat o teléfono" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
+          ${filtrosCanal(convs)}
           <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
             <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
             <button role="tab" aria-selected="${filtroChat === 'sinleer'}" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
             <button role="tab" aria-selected="${filtroChat === 'responder'}" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'persona'}" data-filtro="persona" title="Chats donde el bot está callado y contestas tú">Atiendes tú <span>${conPersona}</span></button>
           </div>
         </div>
-        ${filtrosCanal(convs)}
         <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
+        ${urgente ? avisoResponder(urgente) : ''}
       </nav>
       <section class="chat2">
         <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
@@ -811,59 +854,121 @@ V.conversaciones = (abierta) => {
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
         ${retomar}
-        <form class="chat2__escribir" id="escribir">
-          ${r.length ? `<details class="rapidas"><summary title="Respuestas rápidas">${I.rayo}<span>Rápidas</span></summary>
-            <div class="rapidas__menu">${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}"><b>${esc(t)}</b><small>${esc(txt.split('\n')[0])}</small></button>`).join('')}</div></details>` : ''}
-          <textarea name="texto" rows="1" maxlength="4096" placeholder="${esc(PISTA[chatModo])}" title="${esc(PISTA[chatModo])}" aria-label="Mensaje"></textarea>
-          <button class="chat2__enviar" aria-label="Enviar">${I.flecha}</button>
+        <form class="chat2__escribir${nota ? ' chat2__escribir--nota' : ''}" id="escribir">
+          ${r.length && !nota ? `<div class="rapidas2" role="group" aria-label="Respuestas rápidas">${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}" title="${esc(txt)}"${j > 4 && !todasRapidas ? ' hidden' : ''}>${I.rayo}<span>${esc(t)}</span></button>`).join('')}${r.length > 5 ? `<button type="button" class="rapidas2__mas" data-mas-rapidas aria-expanded="${todasRapidas}">${todasRapidas ? 'Ver menos' : `+${r.length - 5} más`}</button>` : ''}</div>` : ''}
+          <div class="chat2__pestanas" role="tablist" aria-label="Qué vas a escribir">
+            <button type="button" role="tab" aria-selected="${!nota}" data-escribe="mensaje">Mensaje</button>
+            <button type="button" role="tab" aria-selected="${nota}" data-escribe="nota">Nota interna</button></div>
+          <div class="chat2__fila">
+            <details class="emojis"><summary class="chat2__herr" title="Caritas" aria-label="Poner una carita">${CARITA}</summary>
+              <div class="emojis__menu">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></details>
+            <textarea name="texto" rows="1" maxlength="${nota ? 500 : 4096}" placeholder="${esc(nota ? 'Nota para tu equipo: el cliente no la ve' : PISTA[chatModo])}" title="${esc(nota ? 'Se guarda en la ficha del cliente' : PISTA[chatModo])}" aria-label="${nota ? 'Nota interna' : 'Mensaje'}"></textarea>
+            <button class="chat2__enviar" aria-label="${nota ? 'Guardar nota' : 'Enviar'}" title="${nota ? 'Guardar en la ficha' : 'Enviar'}">${nota ? I.check : I.enviar}</button>
+          </div>
         </form>
         <input type="hidden" id="chat-tel" value="${esc(x.telefono)}"><input type="hidden" id="chat-id" value="${esc(actual.id)}"><input type="hidden" id="chat-contacto" value="${esc(x.id)}">
         <input type="hidden" id="chat-modo" value="${chatModo}">
       </section>
-      ${fichaCliente(x, canal)}</div>`;
+      ${fichaCliente(x, canal, { conv: actual, conBot: B.activo })}
+      </div>`;
 };
 
-/** Pestañas por canal arriba de la lista (solo si hay chats de más de un canal). */
+/** «Recuerda responder»: el chat que más lleva esperando. */
+function avisoResponder(c) {
+  const x = db.contacto(c.contacto_id), min = esperando(c);
+  const rato = min < 60 ? `${min} minutos` : `${Math.floor(min / 60)} ${min < 120 ? 'hora' : 'horas'}`;
+  return `<aside class="recordar" role="status">
+      <span class="recordar__ico">${I.reloj}</span>
+      <div class="recordar__txt"><b>Recuerda responder</b><p><strong>${esc(x.nombre)}</strong> lleva ${rato} esperando respuesta.</p>
+        <span class="recordar__acc"><a class="btn btn--mini recordar__abrir" href="#/conversaciones/${encodeURIComponent(c.id)}">Abrir chat</a><button type="button" class="btn btn--mini btn--suave" data-posponer="${esc(c.id)}">Ahora no</button></span></div>
+      <button type="button" class="icono-btn recordar__x" data-posponer="${esc(c.id)}" aria-label="Cerrar el aviso">${I.cerrar}</button>
+    </aside>`;
+}
+
+/** El canal que se ve en la lista (solo si hay chats de más de un canal). */
 function filtrosCanal(convs) {
   const cuenta = {};
   convs.forEach(c => { const k = db.canalDe(c); cuenta[k] = (cuenta[k] || 0) + 1; });
   const ids = Object.keys(db.CANALES).filter(k => cuenta[k]);
   if (ids.length < 2) { filtroCanal = 'todos'; return ''; }
   if (filtroCanal !== 'todos' && !cuenta[filtroCanal]) filtroCanal = 'todos';
-  return `<div class="lista2__canales" role="group" aria-label="Filtrar por canal">
-      <button type="button" data-filtro-canal="todos" aria-pressed="${filtroCanal === 'todos'}">Todos los canales</button>
-      ${ids.map(k => `<button type="button" data-filtro-canal="${k}" aria-pressed="${filtroCanal === k}" title="${esc(db.CANALES[k].nombre)}">${marcaCanal({ id: k, ...db.CANALES[k] }, 'canal-marca--suelta')}<span>${cuenta[k]}</span></button>`).join('')}
-    </div>`;
+  return `<label class="lista2__canal-sel"><span>Canal</span><select id="filtro-canal">
+      <option value="todos"${filtroCanal === 'todos' ? ' selected' : ''}>Todos los canales</option>
+      ${ids.map(k => `<option value="${k}"${filtroCanal === k ? ' selected' : ''}>${esc(db.CANALES[k].nombre)} (${cuenta[k]})</option>`).join('')}
+    </select></label>`;
 }
 
-/** Panel derecho de la bandeja: quién es, qué cotizaciones y cobros tiene, y acciones con un toque. */
-function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp' }) {
-  const qs = db.cotizaciones().filter(q => q.contacto_id === x.id && !['perdido', 'ganado'].includes(q.etapa)).sort((a, b) => b.creada.localeCompare(a.creada));
-  const cbs = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado !== 'pagado');
-  const pagado = db.cobros().filter(cb => cb.contacto_id === x.id && cb.estado === 'pagado').reduce((s, cb) => s + cb.monto, 0);
+/** Panel derecho de la bandeja: quién es, qué toca hacer ahora, y lo demás plegado. */
+const PASOS = ['nuevo', 'contactado', 'cotizado', 'agendado', 'ganado'];
+function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp' }, { conv = null, conBot = false } = {}) {
+  const qs = db.cotizaciones().filter(q => q.contacto_id === x.id);
+  const cbs = db.cobros().filter(cb => cb.contacto_id === x.id);
+  const pagado = cbs.filter(cb => cb.estado === 'pagado').reduce((s, cb) => s + cb.monto, 0);
   const etapa = id => db.ETAPAS.find(e => e.id === id)?.nombre ?? id;
+  const { caso, sigue, otros } = loDeAhora({ cotizaciones: qs, cobros: cbs, pideAtencion: !!conv && pideAtencion(conv), porResponder: !!conv && porResponder(conv) });
+
+  const alChat = (tipo, id, texto, suave = false) => `<button type="button" class="btn btn--mini ${suave ? 'btn--suave' : 'btn--tinta'}" data-${tipo === 'cobro' ? 'cob' : 'cot'}-chat="${id}" title="Se le manda al cliente con botones para responder">${I[canal.ico]} ${texto}</button>`;
+  const boton = ({ tipo, doc }) => {
+    if (tipo === 'cobro') return doc.estado === 'por_confirmar' ? botonesComprobante(doc) : alChat('cobro', doc.id, 'Enviar al chat');
+    if (doc.etapa === 'agendado') return `<button type="button" class="btn btn--mini btn--tinta" data-cobro-para="${esc(x.id)}">${I.pago} Crear cobro</button>`;
+    if (!(doc.monto > 0)) return `<button type="button" class="btn btn--mini btn--tinta" data-editar-cot="${doc.id}">${I.lapiz} Poner precio</button>`;
+    return alChat('cotizacion', doc.id, doc.etapa === 'cotizado' ? 'Volver a enviar' : 'Enviar al chat', doc.etapa === 'cotizado');
+  };
+  const titulo = ({ tipo, doc }) => tipo === 'cobro' ? `Cobro ${db.numFactura(doc.numero)}` : `Cotización #${doc.numero}`;
+  const chip = ({ tipo, doc }) => {
+    if (tipo !== 'cobro') return `<span class="pill pill--etapa-${doc.etapa}">${etapa(doc.etapa)}</span>`;
+    const e = db.estadoCobro(doc);
+    return `<span class="pill${['vencido', 'pronto', 'por_confirmar'].includes(e.id) ? ` pill--${e.id}` : ''}">${e.texto}</span>`;
+  };
+  // la cotización avanza con un toque en su barra de pasos
+  const pasos = q => `<div class="ahora__pasos" role="group" aria-label="Etapa: ${etapa(q.etapa)}">${PASOS.map((p, n) => `<button type="button" data-etapa-ficha="${q.id}" data-etapa="${p}" class="${n <= PASOS.indexOf(q.etapa) ? 'hecho' : ''}" aria-pressed="${p === q.etapa}" title="Pasar a ${etapa(p)}" aria-label="Pasar a ${etapa(p)}"><i></i></button>`).join('')}</div>
+    <small class="ahora__paso">${etapa(q.etapa)} · paso ${PASOS.indexOf(q.etapa) + 1} de ${PASOS.length}: toca la barra para cambiarlo</small>
+    <button type="button" class="enlace-btn ahora__perdida" data-etapa-ficha="${q.id}" data-etapa="perdido">Marcar como perdida</button>`;
+
+  const ahora = `<section class="ahora ahora--${sigue.tono}">
+      <h5>Lo de ahora</h5>
+      ${caso ? `<span class="ficha2__fila"><b>${titulo(caso)}</b>${chip(caso)}</span>
+        <span class="ficha2__fila"><span>${esc(caso.tipo === 'cobro' ? caso.doc.concepto : caso.doc.servicio)}</span><b class="ahora__monto">${caso.doc.monto > 0 ? dinero(caso.doc.monto) : 'Sin precio'}</b></span>` : ''}
+      <p class="ahora__sigue">${esc(sigue.texto)}</p>
+      <span class="ficha2__botones">${caso ? boton(caso) : `<button type="button" class="btn btn--mini btn--suave" data-cot-para="${esc(x.id)}">${I.factura} Cotizarle algo</button>`}</span>
+      ${caso?.tipo === 'cotizacion' ? pasos(caso.doc) : ''}
+    </section>`;
+
+  const item = o => `<li><span class="ficha2__fila"><b>${titulo(o)}</b>${chip(o)}</span>
+      <span class="ficha2__fila"><span>${esc(o.tipo === 'cobro' ? o.doc.concepto : o.doc.servicio)}</span><b>${dinero(o.doc.monto)}</b></span>
+      <span class="ficha2__botones">${boton(o)}</span></li>`;
+  const cerradas = [...qs.filter(q => ['ganado', 'perdido'].includes(q.etapa)).map(doc => ({ tipo: 'cotizacion', doc, cuando: doc.ultimo_contacto || doc.creada })),
+    ...cbs.filter(c => c.estado === 'pagado').map(doc => ({ tipo: 'cobro', doc, cuando: doc.pagado_el || doc.vence }))]
+    .sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 5);
+  // la última ubicación que mandó el cliente (canales.ts la guarda con su enlace al mapa)
+  const mapa = conv?.mensajes.findLast(m => m.dir === 'in' && m.texto?.includes('https://maps.google.com/?q='))?.texto.match(/https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+/)?.[0];
+  const u = conv?.mensajes[conv.mensajes.length - 1]?.fecha || conv?.ultimo_mensaje;
+  const desde = x.creado ? new Date(x.creado).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const datos = [desde && `Cliente desde ${desde}`, u && `último mensaje ${hace(u) === 'ahora' || hace(u) === 'ayer' ? hace(u) : `hace ${hace(u)}`}`].filter(Boolean).join(' · ');
+  const avisos = [
+    conv && conBot && atiendeUno(conv) ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
+    x.origen && x.origen !== canal.nombre ? `<span class="etq">Vino por ${esc(x.origen)}</span>` : '',
+    pagado > 0 ? `<span class="etq">Te ha pagado ${dinero(pagado)}</span>` : '',
+  ].join('');
+
   return `<aside class="ficha2" id="ficha-cliente" aria-label="Ficha de ${esc(x.nombre)}">
       <button type="button" class="icono-btn ficha2__cerrar" data-cerrar-ficha aria-label="Cerrar la ficha">${I.cerrar}</button>
-      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b>${x.telefono ? `<small class="mono">${esc(telTexto(x.telefono))}</small>` : `<small class="ficha2__canal">${I[canal.ico]} ${esc(canal.nombre)}</small>`}</div>
-      <dl class="ficha2__datos">
-        <div><dt>Origen</dt><dd>${esc(x.origen || '—')}</dd></div>
-        <div><dt>Cliente desde</dt><dd>${x.creado ? new Date(x.creado).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</dd></div>
-        <div><dt>Te ha pagado</dt><dd>${dinero(pagado)}</dd></div>
-      </dl>
-      ${x.nota ? `<p class="ficha2__nota">${esc(x.nota)}</p>` : ''}
-      <h5>Cotizaciones abiertas <span>${qs.length}</span></h5>
-      ${qs.length ? `<ul class="ficha2__lista">${qs.slice(0, 4).map(q => `<li><span class="ficha2__fila"><b class="mono">#${q.numero}</b><span class="pill pill--etapa-${q.etapa}">${etapa(q.etapa)}</span></span><span class="ficha2__fila"><span>${esc(q.servicio)}</span><b>${dinero(q.monto)}</b></span>
-          <button type="button" class="btn btn--mini ficha2__enviar" data-cot-chat="${q.id}" title="Se la manda al cliente con los botones Aceptar, Rechazar y Tengo una duda">${I[canal.ico]} ${['cotizado', 'agendado'].includes(q.etapa) ? 'Volver a enviar' : 'Enviar al chat'}</button></li>`).join('')}</ul>`
-        : '<p class="ficha2__vacio">Sin cotizaciones abiertas.</p>'}
-      <h5>Cobros pendientes <span>${cbs.length}</span></h5>
-      ${cbs.length ? `<ul class="ficha2__lista">${cbs.slice(0, 4).map(cb => { const e = db.estadoCobro(cb); return `<li><span class="ficha2__fila"><b class="mono">${db.numFactura(cb.numero)}</b><span class="pill${['vencido', 'pronto', 'por_confirmar'].includes(e.id) ? ` pill--${e.id}` : ''}">${e.texto}</span></span><span class="ficha2__fila"><span>${esc(cb.concepto)}</span><b>${dinero(cb.monto)}</b></span>
-          ${cb.estado === 'por_confirmar' ? `<span class="ficha2__botones">${botonesComprobante(cb)}</span>`
-            : `<button type="button" class="btn btn--mini ficha2__enviar" data-cob-chat="${cb.id}" title="Se lo manda al cliente con los botones Formas de pago, Ya pagué y Tengo una duda">${I[canal.ico]} Enviar al chat</button>`}</li>`; }).join('')}</ul>`
-        : '<p class="ficha2__vacio">Al día: no debe nada.</p>'}
-      <div class="ficha2__acciones">
-        <button class="btn btn--tinta btn--ancho" data-cot-para="${esc(x.id)}">${I.mas} Nueva cotización</button>
-        <button class="btn btn--suave btn--ancho" data-cobro-para="${esc(x.id)}">${I.mas} Nuevo cobro</button>
+      <div class="ficha2__quien">${avatar(x.nombre, 'av--lg')}<b>${esc(x.nombre)}</b><small class="ficha2__canal">${I[canal.ico]} ${x.telefono ? `<span class="mono">${esc(telTexto(x.telefono))}</span>` : esc(canal.nombre)}</small></div>
+      ${datos ? `<p class="ficha2__desde">${datos}</p>` : ''}
+      ${avisos ? `<div class="ficha2__etqs">${avisos}</div>` : ''}
+      ${x.baja ? `<p class="ficha2__nota">No quiere mensajes automáticos. <button type="button" class="enlace-btn" data-quitar-baja="${esc(x.id)}">Quitar</button></p>` : ''}
+      <div class="ficha2__rapidas">
+        <button type="button" data-cot-para="${esc(x.id)}">${I.factura}<span>Cotizar</span></button>
+        <button type="button" data-cobro-para="${esc(x.id)}">${I.pago}<span>Cobrar</span></button>
+        ${conv && db.textoPagos() ? `<button type="button" data-insertar-pagos title="Escribir formas de pago">${I.rayo}<span>Formas de pago</span></button>` : ''}
+        ${conv && conBot ? `<button type="button" data-pausar-bot="${conv.id}" data-pausado="${atiendeUno(conv) ? 1 : 0}" title="${atiendeUno(conv) ? 'Devolver el chat al bot' : 'Atender yo este chat'}">${atiendeUno(conv) ? I.bot : I.usuario}<span>${atiendeUno(conv) ? 'Al bot' : 'Atender yo'}</span></button>` : ''}
       </div>
+      ${ahora}
+      ${mapa ? `<div class="ficha2__ubicacion"><span>📍 Ubicación que mandó</span><a class="btn btn--mini btn--suave" href="${esc(mapa)}" target="_blank" rel="noopener">Mapa</a><button type="button" class="btn btn--mini btn--suave" data-copiar-mapa="${esc(mapa)}">Copiar</button></div>` : ''}
+      ${otros.length ? `<details class="ficha2__mas" id="ficha-otros"><summary>Otros pendientes <span>${otros.length}</span></summary><ul class="ficha2__lista">${otros.map(item).join('')}</ul></details>` : ''}
+      <h5><label for="ficha-nota">Notas</label> <em class="ficha2__guardado" id="nota-estado" role="status"></em></h5>
+      <textarea id="ficha-nota" class="ficha2__notas" data-contacto="${esc(x.id)}" rows="3" maxlength="2000" placeholder="Algo que tu equipo deba recordar de este cliente">${esc(x.nota || '')}</textarea>
+      ${cerradas.length ? `<details class="ficha2__mas" id="ficha-historia"><summary>Historial <span>${cerradas.length}</span></summary><ul class="ficha2__historia">${cerradas.map(o => `<li><span>${titulo(o)} · ${o.tipo === 'cobro' ? 'Pagado' : etapa(o.doc.etapa)}</span><b>${dinero(o.doc.monto)}</b></li>`).join('')}</ul></details>` : ''}
     </aside>`;
 }
 
@@ -1739,7 +1844,7 @@ function enlazarCanales(raiz) {
     if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
     // la misma burbuja que w.js, servida desde el portal (así se prueba también antes de publicar)
     const nuevo = document.createElement('script');
-    nuevo.src = 'js/chat-web.js?v=4';
+    nuevo.src = 'js/chat-web.js?v=5';
     if (db.enModoReal()) Object.assign(nuevo.dataset, { clave: claveWeb(), servidor: db.urlServidor() });
     else Object.assign(nuevo.dataset, { demo: '1', nombre: db.negocio().nombre });
     document.body.append(nuevo);
@@ -1828,7 +1933,7 @@ function chatSuelto(clave) {
   document.body.innerHTML = '<noscript>Este chat necesita JavaScript.</noscript>';
   document.title = 'Chat';
   const s = document.createElement('script');
-  s.src = 'js/chat-web.js?v=4';
+  s.src = 'js/chat-web.js?v=5';
   s.dataset.pantalla = 'completa';
   if (clave === 'demo' || !db.hayConexion()) Object.assign(s.dataset, { demo: '1', nombre: 'Acarreos Demo' });
   else Object.assign(s.dataset, { clave, servidor: db.urlServidor() });
@@ -2191,7 +2296,13 @@ function render({ siCambio = false } = {}) {
  *  el scroll (página, lista de chats, ficha), con los menús que estaban abiertos y sin perder lo que se estaba
  *  escribiendo (búsquedas y el borrador del chat, este solo si sigue abierto el mismo chat). Si nada visible cambió
  *  (soloSiCambio, para los avisos en tiempo real: p. ej. un «leído»), no toca la pantalla. */
-const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea'];
+/** Al terminar un envío de la bandeja: se avisa si falló y la burbuja queda con su estado. */
+function alSalir(r, contactoId) {
+  if (r.error) aviso(r.error, true);
+  else if (r.ok) db.escribioCliente(contactoId, { soloLocal: true });   // el servidor ya lo guardó y lo anotó
+  if ($('.bandeja2')) redibujar();
+}
+const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea', '#ficha-nota'];
 const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel'];
 const claveDetalle = d => d.id || d.querySelector('summary')?.textContent.trim() || '';
 function redibujar({ soloSiCambio = false } = {}) {
@@ -2213,12 +2324,15 @@ function redibujar({ soloSiCambio = false } = {}) {
   for (const c of campos) {
     const el = $(c.s); if (!el) continue;
     if (c.s === '#escribir textarea' && !mismoChat) continue;   // el borrador era de otro chat
+    if (c.s === '#ficha-nota' && (!c.foco || !mismoChat)) continue;   // sin el cursor, manda lo guardado
     if (el.value !== c.valor) { el.value = c.valor; el.dispatchEvent(new Event('input', { bubbles: true })); }
     if (c.foco) { el.focus(); try { el.setSelectionRange(c.ini, c.fin); } catch (_) { /* este campo no tiene cursor */ } }
   }
   // si estaba leyendo mensajes viejos, no se le salta al final
   const nuevo = $('#hilo'); if (nuevo && mismoChat && !alFondo) nuevo.scrollTop = arriba;
 }
+// El aviso «Recuerda responder» aparece aunque no llegue nada nuevo: se mira cada minuto.
+setInterval(() => { if ($('.bandeja2') && document.visibilityState === 'visible' && puedeRedibujar() && !document.querySelector('.bandeja2 details[open]')) redibujar({ soloSiCambio: true }); }, 60e3);
 /** ¿Se puede redibujar sin estorbar? No con un diálogo abierto. */
 const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dialog[open]');
 /** Salir del editor del bot con cambios sin guardar: se pregunta. */
@@ -2383,6 +2497,14 @@ function enlazar(vista) {
   $$('[data-ver-comprobante]').forEach(b => b.addEventListener('click', () => {
     const cb = db.cobros().find(x => x.id === b.dataset.verComprobante); if (cb) verComprobante(cb.comprobante_ruta, cb);
   }));
+  // lo que no salió desde la bandeja: reintentar (con la misma clave, no se duplica) o quitarlo
+  $$('[data-reintentar]').forEach(b => b.addEventListener('click', async () => {
+    const contactoId = $('#chat-contacto')?.value;
+    const envio = db.reintentarMensaje(b.dataset.reintentar);
+    redibujar();
+    alSalir(await envio, contactoId);
+  }));
+  $$('[data-quitar-msj]').forEach(b => b.addEventListener('click', () => { db.quitarMensaje(b.dataset.quitarMsj); redibujar(); }));
   $$('[data-ver-msj]').forEach(b => b.addEventListener('click', () => {
     const conv = db.conversaciones().find(c => c.id === $('#chat-id')?.value);
     const m = conv?.mensajes[+b.dataset.verMsj]; if (!m?.comprobante) return;
@@ -2425,13 +2547,32 @@ function enlazar(vista) {
     campoTexto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); escribir.requestSubmit(); } });
     $$('[data-rapida]', escribir).forEach(b => b.addEventListener('click', () => {
       campoTexto.value = rapidas()[+b.dataset.rapida][1]; crecer(); campoTexto.focus();
-      b.closest('details').open = false;
+    }));
+    $('[data-mas-rapidas]', escribir)?.addEventListener('click', () => { todasRapidas = !todasRapidas; redibujar(); });
+    $$('[data-escribe]', escribir).forEach(b => b.addEventListener('click', () => {
+      notaDeChat = b.dataset.escribe === 'nota' ? $('#chat-id').value : null;
+      redibujar(); $('#escribir textarea')?.focus();
+    }));
+    $$('[data-emoji]', escribir).forEach(b => b.addEventListener('click', () => {
+      const i = campoTexto.selectionStart ?? campoTexto.value.length, j = campoTexto.selectionEnd ?? i;
+      campoTexto.value = campoTexto.value.slice(0, i) + b.dataset.emoji + campoTexto.value.slice(j);
+      b.closest('details').open = false; crecer(); campoTexto.focus();
+      campoTexto.setSelectionRange(i + b.dataset.emoji.length, i + b.dataset.emoji.length);
     }));
     escribir.addEventListener('submit', async e => {
       e.preventDefault();
       const texto = campoTexto.value.trim();
       if (!texto) return;
       const modoChat = $('#chat-modo').value, contactoChat = $('#chat-contacto').value;
+      // Nota interna: va a la ficha del cliente y termina aquí; nunca se le manda.
+      if (notaDeChat === $('#chat-id').value) {
+        const antes = db.contacto(contactoChat).nota || '';
+        const cuando = new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
+        db.guardarNota(contactoChat, `${antes}${antes ? '\n' : ''}${cuando}: ${texto}`.slice(-2000));
+        campoTexto.value = ''; notaDeChat = null;
+        aviso('Nota guardada en la ficha del cliente');
+        return redibujar();
+      }
       // Demostración: el mensaje se agrega al chat (simulado), sin abrir WhatsApp.
       if (modoChat === 'demo') {
         const { movio } = db.simularEnvio(contactoChat, 'texto', null, texto);
@@ -2450,19 +2591,11 @@ function enlazar(vista) {
       }
       // Messenger e Instagram fuera de las 24 h: no hay mensaje aprobado para retomar; el borrador se queda
       if (modoChat === 'cerrado') return aviso('Pasaron más de 24 h desde su último mensaje: no se le puede escribir hasta que te vuelva a escribir.', true);
-      const chat = $('#chat-id').value, contactoId = contactoChat;
-      const boton = $('.chat2__enviar', escribir); boton.disabled = true; campoTexto.disabled = true;
-      const r = await db.enviarMensaje(chat, texto);
-      if (r.error) {
-        if (boton.isConnected) { boton.disabled = false; campoTexto.disabled = false; }
-        return aviso(r.error, true);
-      }
-      // solo si de verdad salió: su cotización pasa a Contactado (el servidor ya lo guardó y lo anotó)
-      db.escribioCliente(contactoId, { soloLocal: true });
-      // el texto enviado no se queda en la caja (aunque mientras tanto se haya redibujado la pantalla)
-      const caja = $('#escribir textarea');
-      if (caja && $('#chat-id')?.value === chat && caja.value.trim() === texto) caja.value = '';
-      redibujar();
+      const chat = $('#chat-id').value;
+      const envio = db.escribirMensaje(chat, texto);
+      campoTexto.value = ''; crecer(); redibujar();   // la burbuja aparece ya, con «Enviando…»
+      const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+      alSalir(await envio, contactoChat);
     });
   }
   // Fuera de las 24 h: el mensaje aprobado para retomar la conversación (plantilla retomar_conversacion)
@@ -2478,6 +2611,31 @@ function enlazar(vista) {
     redibujar();
   });
   const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+  const notas = $('#ficha-nota');
+  if (notas) {
+    let espera;
+    const estado = t => { const e = $('#nota-estado'); if (e) e.textContent = t; };
+    const guardarla = () => { clearTimeout(espera); db.guardarNota(notas.dataset.contacto, notas.value); estado('Guardado'); };
+    notas.addEventListener('input', () => { estado('Guardando…'); clearTimeout(espera); espera = setTimeout(guardarla, 800); });
+    notas.addEventListener('change', guardarla);
+  }
+  $$('[data-etapa-ficha]').forEach(b => b.addEventListener('click', () => {
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    db.moverCotizacion(b.dataset.etapaFicha, b.dataset.etapa);
+    aviso(b.dataset.etapa === 'perdido' ? 'Cotización marcada como perdida' : `Cotización en ${db.ETAPAS.find(e => e.id === b.dataset.etapa).nombre}`);
+    redibujar();
+  }));
+  $('[data-copiar-mapa]')?.addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(e.currentTarget.dataset.copiarMapa); aviso('Enlace copiado'); } catch (_) { aviso('No se pudo copiar. Ábrelo en el mapa y cópialo de ahí.', true); }
+  });
+  $('[data-quitar-baja]')?.addEventListener('click', e => { db.quitarBaja(e.currentTarget.dataset.quitarBaja); aviso('Vuelve a recibir recordatorios'); redibujar(); });
+  $('[data-insertar-pagos]')?.addEventListener('click', () => {
+    const caja = $('#escribir textarea'); if (!caja) return;
+    if (notaDeChat) { notaDeChat = null; redibujar(); }
+    const c = $('#escribir textarea'); c.value = db.textoPagos(); c.dispatchEvent(new Event('input', { bubbles: true }));
+    document.body.classList.remove('ficha-abierta'); c.focus();
+  });
+  $$('[data-posponer]').forEach(b => b.addEventListener('click', () => { pospuestos[b.dataset.posponer] = Date.now() + 30 * 6e4; redibujar(); }));
   const chatId = $('#chat-id');
   if (chatId) {
     const id = chatId.value;
@@ -2494,14 +2652,14 @@ function enlazar(vista) {
       const q = buscarChat.value.trim().toLowerCase();
       let vistos = 0;
       $$('#lista-chats .conv2').forEach(a => {
-        const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || (filtroChat === 'sinleer' && a.dataset.sinleer === '1') || (filtroChat === 'responder' && a.dataset.responder === '1'))
+        const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || a.dataset[filtroChat] === '1')
           && (filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
         a.hidden = !ok; if (ok) vistos++;
       });
       $('.lista2__nada').hidden = vistos > 0;
       // los números de Todos / Sin leer / Pendientes cuentan solo el canal elegido
       const delCanal = $$('#lista-chats .conv2').filter(a => filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
-      const cuenta = { todos: delCanal.length, sinleer: delCanal.filter(a => a.dataset.sinleer === '1').length, responder: delCanal.filter(a => a.dataset.responder === '1').length };
+      const cuenta = { todos: delCanal.length, ...Object.fromEntries(['sinleer', 'responder', 'persona'].map(f => [f, delCanal.filter(a => a.dataset[f] === '1').length])) };
       $$('[data-filtro]').forEach(b => { const n = $('span', b); if (n) n.textContent = cuenta[b.dataset.filtro]; });
     };
     buscarChat.addEventListener('input', aplicar);
@@ -2510,11 +2668,7 @@ function enlazar(vista) {
       $$('[data-filtro]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
       aplicar();
     }));
-    $$('[data-filtro-canal]').forEach(b => b.addEventListener('click', () => {
-      filtroCanal = b.dataset.filtroCanal;
-      $$('[data-filtro-canal]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      aplicar();
-    }));
+    $('#filtro-canal')?.addEventListener('change', e => { filtroCanal = e.target.value; aplicar(); });
     aplicar();
   }
   // ficha del cliente como cajón (pantallas medianas y celular): se abre desde la cabecera del chat

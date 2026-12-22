@@ -45,10 +45,10 @@
   const URL_FN = `${servidor}/functions/v1/chat-web`;
   const TX = ingles ? {
     abrir: 'Open chat', cerrar: 'Close chat', sub: 'We reply right here', escribe: 'Type your message…', enviar: 'Send',
-    enviando: 'Sending…', fallo: 'Not sent', con: 'Chat with', hola: 'Hi! 👋 Write to us and we will reply right here.', error: 'Could not send. Try again.',
+    enviando: 'Sending…', fallo: 'Not sent', miUbicacion: '📍 My location', sinUbicacion: 'We could not get your location. Please type your address.', con: 'Chat with', hola: 'Hi! 👋 Write to us and we will reply right here.', error: 'Could not send. Try again.',
   } : {
     abrir: 'Abrir el chat', cerrar: 'Cerrar el chat', sub: 'Te respondemos por aquí', escribe: 'Escribe tu mensaje…', enviar: 'Enviar',
-    enviando: 'Enviando…', fallo: 'No se envió', con: 'Chat con', hola: '¡Hola! 👋 Escríbenos y te respondemos por aquí.', error: 'No se pudo enviar. Inténtalo otra vez.',
+    enviando: 'Enviando…', fallo: 'No se envió', miUbicacion: '📍 Mi ubicación', sinUbicacion: 'No pudimos obtener tu ubicación. Escríbenos la dirección.', con: 'Chat con', hola: '¡Hola! 👋 Escríbenos y te respondemos por aquí.', error: 'No se pudo enviar. Inténtalo otra vez.',
   };
 
   // ---------- quién es el visitante (queda en su navegador; solo él ve su chat) ----------
@@ -161,7 +161,7 @@
       const caja = document.createElement('div'); caja.className = 'opciones';
       ultimo.botones.forEach(b => {
         const x = document.createElement('button'); x.type = 'button'; x.textContent = b.title;
-        x.addEventListener('click', () => mandar({ boton: b, texto: b.title }));
+        x.addEventListener('click', () => b.id === 'ubicacion' ? mandarUbicacion() : mandar({ boton: b, texto: b.title }));
         caja.append(x);
       });
       hilo.append(caja);
@@ -203,7 +203,16 @@
 
   // datos del visitante que dio la página (Enlaza.cliente): viajan con su primer mensaje, o al momento si ya escribió
   const clientePendiente = () => (guardado.cliente && !guardado.clienteEnviado ? { cliente: guardado.cliente } : {});
-  async function mandar({ texto, boton } = {}) {
+  // «Enviar mi ubicación»: la pide el navegador (con permiso del visitante) y va como mensaje.
+  function mandarUbicacion() {
+    const sin = () => { $('.error').textContent = TX.sinUbicacion; $('.error').hidden = false; };
+    if (demo || !navigator.geolocation) return sin();
+    navigator.geolocation.getCurrentPosition(
+      p => mandar({ texto: TX.miUbicacion, ubicacion: { lat: p.coords.latitude, lng: p.coords.longitude } }),
+      sin, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+
+  async function mandar({ texto, boton, ubicacion } = {}) {
     texto = String(texto || '').trim();
     if (!texto || enviando) return;
     if ($('[name=web]').value) return;                         // trampa para bots
@@ -214,7 +223,7 @@
       if (demo) { await new Promise(r => setTimeout(r, 500)); juntar(respuestaDemo(id, texto, boton)); }
       else {
         const extra = clientePendiente();
-        const d = await llamar({ accion: 'enviar', id, ...(boton ? { boton } : { texto }), ...extra });
+        const d = await llamar({ accion: 'enviar', id, ...(ubicacion ? { ubicacion } : boton ? { boton } : { texto }), ...extra });
         if (extra.cliente) guardar({ clienteEnviado: true });
         juntar(d.mensajes);
       }

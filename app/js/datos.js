@@ -76,6 +76,14 @@ const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const hoyPanama = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
 export const promoVencida = m => m?.tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') && m.vence < hoyPanama();
 const txt = (v, n) => String(v ?? '').slice(0, n);
+const HORA_HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function normalizarLimites(l) {
+  const h = l?.horario ?? {};
+  return { rubro: ['comida', 'salud', 'otro'].includes(l?.rubro) ? l.rubro : '', palabras: txt(l?.palabras, 400),
+    atento: l?.atento !== false, porChat: [15, 30, 50, 100].includes(Number(l?.porChat)) ? Number(l.porChat) : 30,
+    horario: { activo: h.activo === true, dias: (Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6]).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
+      desde: HORA_HM.test(h.desde) ? h.desde : '08:00', hasta: HORA_HM.test(h.hasta) ? h.hasta : '18:00' } };
+}
 export function normalizarConocimiento(k) {
   const lista = (v, max, f) => (Array.isArray(v) ? v : []).slice(0, max).map(f);
   const d = k?.delivery ?? {};
@@ -89,6 +97,11 @@ export function normalizarConocimiento(k) {
       return { tipo, texto: txt(m?.texto, 400), vence: tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') ? m.vence : '' };
     }),
     tono: k?.tono === 'formal' ? 'formal' : 'cercano',
+    giro: ['comida', 'salud', 'belleza', 'tienda', 'servicios', 'otro'].includes(k?.giro) ? k.giro : '',   // tipo de negocio (el asistente)
+    // lo que la IA puede hacer en el chat; ubicacion null: según si el negocio hace entregas (igual que ia.ts)
+    chat: { botones: k?.chat?.botones !== false, ubicacion: typeof k?.chat?.ubicacion === 'boolean' ? k.chat.ubicacion : null },
+    // qué cuidar y cuándo contesta el bot (igual que seguridad.ts)
+    limites: normalizarLimites(k?.limites),
   };
 }
 /** Todo lo que sabe la IA en texto (para la demostración y para ver si ya le enseñó algo). Igual que en el servidor (ia.ts). */
@@ -718,9 +731,11 @@ async function leerConOpcionales(leer, columnas, ...nuevas) {
 const COL_MSJ = 'conversacion_id, direccion, origen, tipo, texto, estado, fecha';
 const COL_MSJ_NUEVAS = 'comprobante_ruta';   // migración 005
 const COL_MSJ_CANALES = 'botones';           // migración 007
+const COL_MSJ_ENVIO = 'client_key, fallo';   // migración 012
 const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha, ...(m.comprobante_ruta ? { comprobante: m.comprobante_ruta } : {}),
   // las opciones o botones con que salió (chat de la página, Telegram): se muestran como en WhatsApp
-  ...(Array.isArray(m.botones) && m.botones.length ? { botones: m.botones.map(b => b?.title ?? String(b)) } : {}) });
+  ...(Array.isArray(m.botones) && m.botones.length ? { botones: m.botones.map(b => b?.title ?? String(b)) } : {}),
+  ...(m.client_key ? { client_key: m.client_key } : {}), ...(m.fallo ? { fallo: m.fallo } : {}) });
 // Mensajes que se traen al cargar: los más recientes del negocio. Los chats más viejos se completan al abrirlos.
 const TOPE_MENSAJES = 3000;
 
@@ -733,17 +748,18 @@ async function cargarReal() {
   const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans] = await Promise.all([
     leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
       'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta', 'pagado_hasta'),
-    traerTodo((a, b) => sb.from('contactos').select('id, nombre, telefono, origen, nota, creado').eq('negocio_id', n).order('creado').order('id').range(a, b)),
+    leerConOpcionales(cols => traerTodo((a, b) => sb.from('contactos').select(cols).eq('negocio_id', n).order('creado').order('id').range(a, b)),
+      'id, nombre, telefono, origen, nota, creado', 'baja'),   // baja: migración 013
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
       'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
-      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id'),
+      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion'),
     // los mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('mensajes').select(cols).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
-      COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES),
+      COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO),
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
@@ -784,6 +800,7 @@ async function cargarReal() {
       return { id: clave, ...AUTOS[clave], activa: a ? a.activa : false, canal: a?.canal ?? (clave === 'resumen' ? 'correo' : 'whatsapp') };
     }),
   };
+  D.conversaciones.forEach(ponerPendientes);
   modo = 'real';
   // (la regla de «15 días sin respuesta → Perdido» la aplica el servidor cada hora; aquí solo en la demostración)
   escucharCambios();
@@ -850,11 +867,12 @@ export async function cargarMensajes(cid) {
   const conv = modo === 'real' && D?.conversaciones.find(c => c.id === cid);
   if (!conv || conv.cargada) return false;
   conv.cargada = true;   // una sola vez (si falla, no se reintenta en bucle)
-  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES);
+  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO);
   if (error) { console.error('[portal] no se pudieron cargar los mensajes', error); conv.error_mensajes = true; revisarSesion(error); return true; }
   const actual = D?.conversaciones.find(c => c.id === cid); if (!actual) return false;
   actual.cargada = true;
   actual.mensajes = data.reverse().map(aMensaje);
+  ponerPendientes(actual);
   return true;
 }
 
@@ -900,7 +918,7 @@ export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }) 
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
   if (modo !== 'real') return { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
   const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });
-  return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona };
+  return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona, opciones: r.opciones ?? [], pedirUbicacion: !!r.pedirUbicacion };
 }
 // Demostración (sin servidor): busca en la información del negocio la línea que más se parece a la pregunta.
 function respuestaDemoIA(pregunta, info) {
@@ -1044,6 +1062,55 @@ export async function enviarMensaje(conversacion_id, texto, { retomar = false } 
   const conv = D.conversaciones.find(c => c.id === conversacion_id);
   if (conv) conv.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', tipo: r.plantilla ? 'template' : 'text', texto: r.texto ?? texto, fecha: new Date().toISOString(), local: true });
   return { ok: true, plantilla: !!r.plantilla };
+}
+
+// ---------- lo que se escribe en la bandeja ----------
+// La burbuja aparece al instante («Enviando…») y en cada chat salen en orden. Cada mensaje lleva su clave: reintentar
+// no lo duplica. Lo que no salió se queda en el chat hasta reintentarlo o quitarlo.
+const porSalir = new Map();   // clave → mensaje sin confirmar (cada uno sabe su chat)
+const colas = new Map();      // chat → el último envío
+
+function ponerPendientes(conv) {
+  for (const m of porSalir.values()) if (m.chat === conv.id && !conv.mensajes.some(x => x.client_key === m.client_key)) conv.mensajes.push(m);
+}
+export function escribirMensaje(chat, texto) {
+  return mandarPendiente({ chat, client_key: uuid(), dir: 'out', origen: 'portal', tipo: 'text', texto, local: true });
+}
+export function reintentarMensaje(clave) {
+  const m = porSalir.get(clave);
+  return m?.estado === 'sin_enviar' ? mandarPendiente(m) : Promise.resolve({});
+}
+export function quitarMensaje(clave) {
+  porSalir.delete(clave);
+  for (const c of D.conversaciones) c.mensajes = c.mensajes.filter(m => !(m.local && m.client_key === clave));
+}
+function mandarPendiente(m) {
+  Object.assign(m, { estado: 'enviando', fallo: '', fecha: new Date().toISOString() });
+  porSalir.set(m.client_key, m);
+  const conv = D.conversaciones.find(c => c.id === m.chat);
+  if (conv) { conv.mensajes = conv.mensajes.filter(x => x !== m); ponerPendientes(conv); }
+  const turno = (colas.get(m.chat) ?? Promise.resolve()).then(() => entregar(m));
+  colas.set(m.chat, turno);
+  return turno;
+}
+async function entregar(m) {
+  const porCanal = canalDe(D.conversaciones.find(c => c.id === m.chat)) !== 'whatsapp';
+  let r;
+  try { r = await llamar(porCanal ? 'canal-enviar' : 'whatsapp-enviar', { conversacion_id: m.chat, texto: m.texto, client_key: m.client_key }); }
+  catch (_) { r = { error: 'No se pudo hablar con el servidor. Revisa tu conexión.' }; }
+  if (!r.ok) {
+    const error = r.requiere_plantilla ? FUERA_24H : errorDeEnvio(r, 'No se pudo enviar el mensaje. Inténtalo otra vez.');
+    Object.assign(m, { estado: r.codigo === 'sin_confirmar' ? 'sin_confirmar' : 'sin_enviar', fallo: error });
+    return { error };
+  }
+  m.estado = 'enviado';
+  porSalir.delete(m.client_key);
+  const conv = D.conversaciones.find(c => c.id === m.chat);
+  if (conv) {
+    const ya = conv.mensajes.find(x => x.client_key === m.client_key);
+    if (!ya) conv.mensajes.push(m); else if (ya.estado === 'enviando') ya.estado = 'enviado';
+  }
+  return { ok: true };
 }
 
 /**
@@ -1566,6 +1633,20 @@ export function editarContacto(cid, { nombre, telefono, origen, nota }) {
   Object.assign(x, { nombre, telefono, origen, nota });
   enSupabase(sb?.from('contactos').update({ nombre, telefono, wa_id: waNumero(telefono) || null, origen, nota }).eq('id', cid));
   guardar(); return x;
+}
+/** Solo la nota del cliente (desde el chat y su ficha). */
+/** El cliente vuelve a recibir recordatorios y seguimientos (lo había pedido dejar). */
+export function quitarBaja(cid) {
+  const x = D.contactos.find(c => c.id === cid); if (!x?.baja) return;
+  x.baja = null;
+  enSupabase(sb?.from('contactos').update({ baja: null }).eq('id', cid));
+  guardar();
+}
+export function guardarNota(cid, nota) {
+  const x = D.contactos.find(c => c.id === cid); if (!x || (x.nota || '') === nota) return;
+  x.nota = nota;
+  enSupabase(sb?.from('contactos').update({ nota }).eq('id', cid));
+  guardar();
 }
 /** Avisa a la pantalla cuando la base asigna el número definitivo (cotización o factura). */
 let alNumerar = () => {};
