@@ -46,11 +46,46 @@ def _primera_pantalla(html):
 
 
 
+# «Del chat al pago»: una sola conversación que avanza con cada paso, en vez de tres tarjetas sueltas.
+def _msg(paso, lado, espera, texto, hora, quien=""):
+    firma = f"<em>{quien}</em>" if quien else ""
+    return f'<div class="hist__m hist__m--{lado}" data-p="{paso}" style="--d:{espera}s">{firma}<span>{texto}</span><time>{hora}</time></div>'
+
+
+HISTORIA = """<div class="vista hist" id="hist">
+        <div class="hist__chat">
+          <div class="hist__cab"><span class="hist__av" aria-hidden="true">MR</span><span class="hist__quien"><b>María Rodríguez</b><small>WhatsApp</small></span>
+            <span class="hist__estados"><i data-e="1">Nueva consulta</i><i data-e="2">Esperando</i><i data-e="3">Aceptada</i><i data-e="4">Cobrada</i></span></div>
+          <div class="hist__msgs">
+""" + _msg(1, "c", .1, "¿Hacen pastel para 30 personas? Es para el sábado.", "9:41") \
+    + _msg(1, "n", 1.0, "¡Hola, María! Sí hacemos. ¿Lo quieres con entrega a domicilio?", "9:41", "Respondió el bot") \
+    + _msg(1, "c", 2.0, "Sí, por favor.", "9:42") + """
+            <div class="hist__m hist__m--n hist__cot" data-p="2" style="--d:.2s"><strong>Cotización #128</strong>
+              <span><i>Pastel para 30 personas</i><i>$75.00</i></span><span><i>Entrega a domicilio</i><i>$10.00</i></span>
+              <span class="hist__total"><i>Total</i><b>$85.00</b></span><span class="hist__btns"><i class="hist__ok">Aceptar</i><i>Tengo dudas</i></span></div>
+""" + _msg(2, "c", 2.2, "Acepto, gracias.", "10:15") \
+    + _msg(3, "n", .3, "¡Gracias! Puedes pagar por Yappy o transferencia.", "10:15") \
+    + _msg(3, "c", 1.5, "Listo, ya pagué por Yappy.", "10:32") + """
+            <div class="hist__aviso" data-p="3" style="--d:2.6s"><span>✓ Cobro marcado como pagado · $85.00</span></div>
+          </div>
+        </div>
+        <p class="hist__pie">Conversación de ejemplo.</p>
+      </div>"""
+
+
+def _del_chat_al_pago(html):
+    html = html.replace(portada_principal._elemento(html, "div", "vista"), HISTORIA, 1)
+    for i in range(3):
+        html = html.replace(f'aria-controls="vp-{i}"', 'aria-controls="hist"', 1)
+    return html
+
+
 def aplicar(html):
+    html = _del_chat_al_pago(html)
     html = _primera_pantalla(html)
     # Los dos sistemas se presentan arriba, justo después de «Funciona con», y no a mitad de la página.
     servicios = portada_principal._elemento(html, "section", "home-services")
     funciona = portada_principal._elemento(html, "section", "con")
     html = html.replace(servicios, "", 1)
     html = html.replace(funciona, funciona + "\n  " + servicios, 1)
-    return html.replace("</head>", '<link rel="stylesheet" href="/css/empresa.css?v=8">\n</head>', 1)
+    return html.replace("</head>", '<link rel="stylesheet" href="/css/empresa.css?v=9">\n</head>', 1)

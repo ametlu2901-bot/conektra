@@ -172,3 +172,68 @@ html:not(#z) body .hero.enc .enc-form__nota span::before { color: var(--luz); }
   .emp-nota--3 { left: -6px; right: auto; top: auto; bottom: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .emp-nota, html:not(#z) body .hero.enc .enc__titulo em { animation: none; } }
+
+/* --- del chat al pago: los tres pasos a la vista, unidos por una línea que se llena, y una sola conversación --- */
+html:not(#z) body #producto { padding-top: 56px; padding-bottom: 64px; }
+html:not(#z) body #producto .pasos { margin-top: 0; }
+html:not(#z) body #producto .pasos__izq h2 { font-size: clamp(30px, 3vw, 42px); }
+html:not(#z) body #producto .tabs { margin-top: 24px; gap: 6px; }
+html:not(#z) body #producto .tab { position: relative; align-items: start; }
+html:not(#z) body #producto .tab .tab__n { grid-row: 1 / span 2; }
+html:not(#z) body #producto .tab b { align-self: center; }
+html:not(#z) body #producto .tab span { max-height: none; overflow: visible; opacity: 1; margin-top: 4px; }
+html:not(#z) body #producto .tab:not(:last-child)::before, html:not(#z) body #producto .tab:not(:last-child)::after { content: ""; position: absolute; left: 36px; top: 60px; bottom: -17px; width: 2px; border-radius: 2px; }
+html:not(#z) body #producto .tab:not(:last-child)::after { background: var(--borde); }
+html:not(#z) body #producto .tab:not(:last-child)::before { z-index: 1; background: var(--acento); transform: scaleY(0); transform-origin: 0 0; }
+html:not(#z) body #producto .tab:not(:last-child)[aria-selected="true"]::before { animation: hist-llena 7s linear forwards; }
+html:not(#z) body #producto .tab:has(~ .tab[aria-selected="true"])::before { transform: none; }
+html:not(#z) body #producto .tab:has(~ .tab[aria-selected="true"]) .tab__n { background: color-mix(in srgb, var(--acento) 18%, transparent); color: var(--acento); }
+
+html:not(#z) body #producto .vista.hist { --fondo: #101815; --suyo: #222d29; --mio: #0f4a35; --letra: #e9f2ee; --suave: #9db0a8; --firma: #6ee7b0; display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; padding: 26px; border: 1px solid var(--borde); border-radius: 22px; background: var(--banda); }
+html:not(#z)[data-tema="claro"] body #producto .vista.hist { --fondo: #efece5; --suyo: #fff; --mio: #d9fdd3; --letra: #11201a; --suave: #66756e; --firma: #0b7a50; }
+.hist__chat { display: flex; flex-direction: column; width: 100%; max-width: 440px; overflow: hidden; border-radius: 18px; background: var(--fondo); color: var(--letra); box-shadow: 0 34px 60px -38px rgba(6, 30, 22, .6), 0 0 0 1px rgba(10, 40, 28, .1); text-align: left; }
+.hist__cab { display: flex; align-items: center; gap: 11px; padding: 12px 14px; background: var(--suyo); border-bottom: 1px solid rgba(120, 140, 130, .2); }
+.hist__av { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #e08a4f; color: #fff; font-size: 13px; font-weight: 700; }
+.hist__quien { flex: 1; min-width: 0; line-height: 1.25; } .hist__quien b { display: block; font-size: 14.5px; } .hist__quien small { display: block; font-size: 12px; color: var(--suave); }
+.hist__estados { display: grid; justify-items: end; }
+.hist__estados i { grid-area: 1 / 1; display: none; padding: 4px 11px; border-radius: 99px; font-size: 12px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.hist__estados [data-e="1"] { background: #e3edff; color: #1f4fbf; }
+.hist__estados [data-e="2"] { background: #fff0c9; color: #7a5200; }
+.hist__estados [data-e="3"] { background: #e8e7ff; color: #37348f; }
+.hist__estados [data-e="4"] { background: #cdf3df; color: #0b6b45; }
+.hist__msgs { display: flex; flex-direction: column; justify-content: flex-end; height: 430px; padding: 0 14px 14px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 34px); mask-image: linear-gradient(transparent, #000 34px); }
+.hist__m { flex: none; max-width: 84%; margin-top: 8px; padding: 8px 12px 6px; overflow: hidden; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 1px 1px rgba(0, 0, 0, .12); }
+.hist__m--c { align-self: flex-start; background: var(--suyo); border-top-left-radius: 4px; }
+.hist__m--n { align-self: flex-end; background: var(--mio); border-top-right-radius: 4px; }
+.hist__m em { display: block; font-size: 11.5px; font-style: normal; font-weight: 700; color: var(--firma); }
+.hist__m time { display: block; text-align: right; font-size: 10.5px; color: var(--suave); }
+.hist__cot { width: 84%; background: var(--suyo); }
+.hist__cot strong { display: block; margin-bottom: 4px; }
+.hist__cot span { display: flex; justify-content: space-between; gap: 12px; } .hist__cot i { font-style: normal; }
+.hist__cot .hist__total { align-items: baseline; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(120, 140, 130, .35); } .hist__total b { font-size: 19px; }
+.hist__cot .hist__btns { gap: 8px; margin-top: 8px; padding-bottom: 3px; }
+.hist__btns i { flex: 1; padding: 6px 0; border: 1px solid rgba(120, 140, 130, .35); border-radius: 9px; text-align: center; font-weight: 700; color: var(--firma); }
+.hist__btns .hist__ok { background: #0b7a50; border-color: #0b7a50; color: #fff; }
+.hist__aviso { flex: none; align-self: center; margin-top: 10px; overflow: hidden; border-radius: 99px; background: #cdf3df; color: #0b5c3b; font-size: 12.5px; font-weight: 700; }
+.hist__aviso span { display: block; padding: 5px 14px; }
+.hist__pie { margin: 0; font-size: 12.5px; opacity: .65; }
+
+/* qué se ve en cada paso (lo marca la pestaña seleccionada) */
+.hist__msgs > [data-p="2"], .hist__msgs > [data-p="3"] { display: none; }
+.pasos:has(#tab-1[aria-selected="true"]) .hist__msgs > [data-p="2"], .pasos:has(#tab-2[aria-selected="true"]) .hist__msgs > [data-p="2"], .pasos:has(#tab-2[aria-selected="true"]) .hist__msgs > [data-p="3"] { display: block; }
+.pasos:has(#tab-0[aria-selected="true"]) [data-p="1"], .pasos:has(#tab-1[aria-selected="true"]) [data-p="2"], .pasos:has(#tab-2[aria-selected="true"]) [data-p="3"] { animation: hist-sube .55s ease-out var(--d) both; }
+.pasos:has(#tab-0[aria-selected="true"]) [data-e="1"], .pasos:has(#tab-1[aria-selected="true"]) [data-e="2"], .pasos:has(#tab-2[aria-selected="true"]) [data-e="3"] { display: block; }
+.pasos:has(#tab-1[aria-selected="true"]) [data-e="2"] { animation: hist-sale .3s 2.6s forwards; }
+.pasos:has(#tab-2[aria-selected="true"]) [data-e="3"] { animation: hist-sale .3s 2.9s forwards; }
+.pasos:has(#tab-1[aria-selected="true"]) [data-e="3"] { display: block; animation: hist-aparece .3s 2.6s both; }
+.pasos:has(#tab-2[aria-selected="true"]) [data-e="4"] { display: block; animation: hist-aparece .3s 2.9s both; }
+@keyframes hist-sube { from { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; translate: 0 10px; } to { opacity: 1; max-height: 260px; } }
+@keyframes hist-sale { to { opacity: 0; visibility: hidden; } }
+@keyframes hist-aparece { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
+@keyframes hist-llena { to { transform: none; } }
+@media (max-width: 860px) { html:not(#z) body #producto .vista.hist { padding: 14px; } .hist__msgs { height: 400px; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(#z) body #producto .tab::before, .pasos [data-p] { animation: none !important; }
+  .pasos:has(#tab-1[aria-selected="true"]) [data-e="2"], .pasos:has(#tab-2[aria-selected="true"]) [data-e="3"] { display: none; }
+  .pasos [data-e] { animation: none !important; }
+}
