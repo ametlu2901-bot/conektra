@@ -699,10 +699,9 @@ function filaConversacion(c, actual) {
   const nuevos = c !== actual && c.no_leidos ? `<b class="conv2__nuevos">${c.no_leidos}</b>` : '';
   const k = canalInfo(c);
   const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${k.nombre} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
-  // etiquetas: el canal, de dónde vino (si no es el mismo canal), quién atiende y si lleva rato esperando
+  // etiquetas: de dónde vino (si no es el canal), quién atiende y si lleva rato esperando; el canal va en el avatar
   const otroOrigen = x.origen && !Object.values(db.CANALES).some(v => v.nombre === x.origen) && x.origen !== 'Página web' ? x.origen : '';
   const etiquetas = [
-    `<span class="etq etq--${k.id}">${esc(k.nombre)}</span>`,
     otroOrigen ? `<span class="etq">${esc(otroOrigen)}</span>` : '',
     pideAtencion(c) ? '<span class="etq etq--fallo">Pide atención</span>' : '',
     atiendeUno(c) ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
@@ -1124,14 +1123,24 @@ V.reportes = () => {
   const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
   const tab = leerTablero(), ed = editandoTablero;
   const visibles = tab.orden.filter(id => !tab.ocultas.includes(id));
-  const tarjeta = id => {
+  const tarjeta = (id, n) => {
     const t = TARJETAS[id], esKpi = t.tam === 1 && id !== 'consejos';
     const ctl = ed ? `<div class="tj__ctl" role="group" aria-label="Mover u ocultar ${esc(t.nombre)}"><span class="tj__asa" title="Arrastra para mover" aria-hidden="true">⠿</span>
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">${I.arriba}</button>
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">${I.abajo}</button>
         <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">${I.cerrar}</button></div>` : '';
-    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary aria-label="Cómo se calcula ${esc(t.nombre)}" title="${esc(t.calc)}">i</summary><p>${t.calc}</p></details>` : ''}</section>`;
+    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}" style="order:${n}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary aria-label="Cómo se calcula ${esc(t.nombre)}" title="${esc(t.calc)}">i</summary><p>${t.calc}</p></details>` : ''}</section>`;
   };
+  // las tarjetas anchas van en dos columnas independientes (izquierda, derecha, izquierda…): una corta no deja hueco.
+  // En pantallas angostas las columnas se disuelven y «order» devuelve el orden del tablero.
+  const trozos = [];
+  let anchas = [], desde = 0;   // «desde»: el lugar del bloque entre las demás tarjetas
+  const cerrar = () => {
+    if (anchas.length) trozos.push(`<div class="rtab__par" style="order:${desde}">${[0, 1].map(col => `<div class="rtab__col">${anchas.filter((_, i) => i % 2 === col).join('')}</div>`).join('')}</div>`);
+    anchas = [];
+  };
+  visibles.forEach((id, n) => { if (TARJETAS[id].tam === 2) { if (!anchas.length) desde = n; anchas.push(tarjeta(id, n)); } else { cerrar(); trozos.push(tarjeta(id, n)); } });
+  cerrar();
   const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
   const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar tarjetas <small>Toca una para ponerla en tu tablero · arrastra las de abajo para ordenarlas</small></h4>
       ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
@@ -1141,7 +1150,7 @@ V.reportes = () => {
       <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
         <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
     ${bandeja}
-    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${visibles.map(tarjeta).join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>`;
+    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${trozos.join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>`;
 };
 
 /** Botones del tablero: personalizar, mover (arrastrando o con ↑ ↓), quitar, agregar y volver al de siempre. */
@@ -2371,6 +2380,20 @@ function subirCabecera() {
   sitio.replaceWith(cab);
 }
 
+// En Conversaciones no hay barra arriba (solo repetía el nombre del negocio): con el menú al lado, la cuenta se abre
+// desde el nombre del negocio, al pie del menú. En el celular la barra se queda: ahí está el botón del menú.
+const MENU_AL_LADO = window.matchMedia('(min-width: 861px)');
+MENU_AL_LADO.addEventListener('change', () => { if (puedeRedibujar()) redibujar(); });
+function quitarBarraEnChat() {
+  const cuenta = $('#cuenta'), negocio = $('.lado__negocio');
+  const quitar = document.body.classList.contains('en-chat') && MENU_AL_LADO.matches && !!cuenta && !!negocio;
+  document.body.classList.toggle('sin-barra', quitar);
+  if (!quitar) return;
+  $('.micuenta__nom', cuenta).replaceWith(negocio.lastElementChild);
+  cuenta.classList.add('micuenta--lado');
+  negocio.replaceWith(cuenta);
+}
+
 function render({ siCambio = false } = {}) {
   // con la cuenta real, primero se revisa que sea del equipo de Enlaza
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
@@ -2389,6 +2412,7 @@ function render({ siCambio = false } = {}) {
   document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
+  quitarBarraEnChat();
   enlazar(vista);
   hashMostrado = location.hash;
   return true;
@@ -2457,6 +2481,13 @@ function enlazar(vista) {
     document.addEventListener('click', e => { if (cuenta.open && !cuenta.contains(e.target)) cuenta.open = false; });
     cuenta.addEventListener('keydown', e => { if (e.key === 'Escape') { cuenta.open = false; $('summary', cuenta).focus(); } });
     $$('.micuenta__item', cuenta).forEach(x => x.addEventListener('click', () => { cuenta.open = false; }));
+    // al pie del menú se abre pegado al botón: hacia abajo si cabe y, si no, hacia arriba
+    cuenta.addEventListener('toggle', () => {
+      if (!cuenta.open || !cuenta.classList.contains('micuenta--lado')) return;
+      const b = $('summary', cuenta).getBoundingClientRect(), m = $('.micuenta__menu', cuenta), cabe = innerHeight - b.bottom > m.offsetHeight + 12;
+      m.style.top = cabe ? `${b.bottom + 6}px` : 'auto';
+      m.style.bottom = cabe ? 'auto' : `${innerHeight - b.top + 6}px`;
+    });
   }
   // En la demostración de la portada, salir o crear cuenta abre el panel completo en la página entera.
   if (db.INCRUSTADA) {

@@ -3432,3 +3432,104 @@ body .portal .vista .rtab > .tj[data-tarjeta="consejos"] { padding: 6px 12px; }
 .rep-can li.rep-can__cab + li { border-top: 1px solid var(--linea); }
 .rep-et li.rep-et--perdido .rep-et__barra i { background: #e0a097; }
 @media (max-width: 640px) { .rep-can li.rep-can__cab span:nth-child(3) { display: none; } }
+
+/* reportes: dos columnas independientes para las tarjetas anchas */
+.rtab__par { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; min-width: 0; }
+.rtab__col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-width: 0; }
+@media (max-width: 1000px) { .rtab__par, .rtab__col { display: contents; } }
+
+/* Conversaciones sin barra arriba: la cuenta vive al pie del menú */
+body.sin-barra .portal .barra { display: none; }
+body .portal .lado .micuenta--lado { padding-top: 4px; }
+body .portal .lado .micuenta--lado > summary { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px; border-radius: 8px; font-size: .84rem; }
+body .portal .lado .micuenta--lado > summary > span:nth-child(2) { display: block; min-width: 0; flex: 1; }
+body .portal .lado .micuenta--lado > summary b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
+body .portal .lado .micuenta--lado > summary > svg { display: block; flex: none; transform: rotate(180deg); }
+body .portal .lado .micuenta--lado[open] > summary > svg { transform: none; }
+body.sin-barra .portal .lado { z-index: 30; }
+body .portal .lado .micuenta--lado .micuenta__menu { position: fixed; left: 8px; right: auto; }
+body.lado-mini .portal .lado .micuenta--lado > summary { justify-content: center; padding: 6px 0; }
+body.lado-mini .portal .lado .micuenta--lado > summary > span:nth-child(2), body.lado-mini .portal .lado .micuenta--lado > summary > svg { display: none; }
+
+/* ===== Conversaciones: tres paneles sobre fondo suave (dic 2026) ===== */
+body .portal .bandeja2 { gap: 10px; padding: 10px; border: 0; background: #e9eee9; }
+body .portal .bandeja2 > .lista2, body .portal .bandeja2 > .chat2 { overflow: hidden; border: 1px solid #dfe5e0; border-radius: 12px; background: var(--papel); box-shadow: 0 1px 2px rgba(16, 40, 30, .05); }
+body .portal .bandeja2 .av { background: color-mix(in srgb, var(--av) 16%, #fff); color: color-mix(in srgb, var(--av) 78%, #000); font-weight: 700; }
+
+/* lista */
+body .portal .bandeja2 .lista2__cab { gap: 8px; padding: 14px 12px 10px; border-bottom: 1px solid #edf0ed; }
+body .portal .bandeja2 .lista2__titulo { font-size: 1.15rem; letter-spacing: -.02em; }
+body .portal .bandeja2 .lista2__buscar { padding: 8px 12px; border-radius: 10px; background: #f2f5f2; box-shadow: none; }
+body .portal .bandeja2 .lista2__buscar:focus-within { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+body.en-chat .portal .vista .bandeja2 .lista2__canal-sel select { padding: 6px 8px; border-radius: 10px; background: #f2f5f2; box-shadow: none; }
+body .portal .bandeja2 .lista2__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px; border: 0; border-radius: 10px; background: #f2f5f2; }
+body .portal .bandeja2 .lista2__tabs button { flex-direction: column; justify-content: center; gap: 0; min-width: 0; padding: 5px 2px; border-radius: 8px; background: none; box-shadow: none; color: var(--gris); font-size: .68rem; font-weight: 600; }
+body .portal .bandeja2 .lista2__tabs button span { order: -1; color: var(--tinta); font-size: .98rem; font-weight: 700; }
+body .portal .bandeja2 .lista2__tabs button[aria-selected="true"] { background: #fff; color: var(--esmeralda); box-shadow: 0 1px 3px rgba(16, 40, 30, .14); }
+body .portal .bandeja2 .lista2__tabs button[aria-selected="true"] span { color: var(--esmeralda); }
+body .portal .bandeja2 .lista2__items { padding: 6px; }
+body .portal .bandeja2 .conv2 { gap: 11px; margin-bottom: 2px; padding: 10px; border: 0; border-radius: 10px; }
+body .portal .bandeja2 .conv2:hover { background: #f4f7f4; }
+body .portal .bandeja2 .conv2.activo { background: #e5f3eb; }
+body .portal .bandeja2 .conv2.activo::before { display: none; }
+body .portal .bandeja2 .conv2.activo .av-canal > .canal-marca { box-shadow: 0 0 0 2px #e5f3eb; }
+body .portal .bandeja2 .conv2 .av { width: 42px; height: 42px; }
+body .portal .bandeja2 .conv2__etqs { margin-top: 1px; }
+body .portal .bandeja2 .conv2__etqs:empty { display: none; }
+body .portal .bandeja2 .etq--espera { padding: 0; background: none; }
+
+/* conversación */
+body .portal .bandeja2 .chat2__cab { padding: 10px 16px; border-bottom: 1px solid #edf0ed; background: #fff; }
+body.en-chat .portal .vista .bandeja2 .chip2 { border-radius: 8px; }
+body .portal .bandeja2 .chat2__hilo { gap: 2px; padding: 14px 16px 16px; background: #eef2ee; }
+body .portal .bandeja2 .chat2__hilo > :first-child { margin-top: auto; }   /* con pocos mensajes, pegados a la caja */
+body .portal .bandeja2 .burb { max-width: min(74%, 580px); padding: 8px 12px 5px; border: 1px solid transparent; border-radius: 14px; box-shadow: 0 1px 2px rgba(16, 40, 30, .13); }
+body .portal .bandeja2 .burb--in { border-top-left-radius: 4px; background: #fff; }
+body .portal .bandeja2 .burb--out { border-top-right-radius: 4px; background: #cdecda; }
+body .portal .bandeja2 .burb--bot { background: #ddf2e6; }
+body .portal .bandeja2 .burb--junto { border-radius: 14px; }
+body .portal .bandeja2 .burb--fallo { border-color: rgba(214, 69, 69, .45); }
+body .portal .bandeja2 .burb--bot .burb__quien { color: var(--esmeralda); }
+body .portal .bandeja2 .burb__botones span { border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px #d3e3d9; color: var(--esmeralda); }
+body .portal .bandeja2 .hilo__dia span { padding: 3px 12px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(16, 40, 30, .1); }
+
+/* escribir */
+body .portal .bandeja2 .chat2__escribir { gap: 8px; padding: 10px 16px 14px; border-top: 1px solid #edf0ed; background: #fff; }
+/* si cabe, «Mensaje | Nota» y las respuestas rápidas van en la misma fila */
+body .portal .bandeja2 .chat2 { container-type: inline-size; }
+@container (min-width: 700px) {
+  body .portal .bandeja2 .chat2__escribir { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; }
+  body .portal .bandeja2 .chat2__pestanas { grid-area: 1 / 1; }
+  body .portal .bandeja2 .rapidas2 { grid-area: 1 / 2; justify-content: flex-end; }
+  body .portal .bandeja2 .chat2__fila { grid-column: 1 / -1; }
+}
+body.en-chat .portal .vista .bandeja2 .rapidas2 button { flex: none; padding: 6px 10px; border-radius: 8px; background: #eef6f1; box-shadow: none; color: #17583d; }
+body.en-chat .portal .vista .bandeja2 .rapidas2 button:hover { background: #dff0e6; }
+body .portal .bandeja2 .chat2__fila { gap: 4px; padding: 4px; border: 1px solid #d8e0da; border-radius: 12px; background: #fff; }
+body .portal .bandeja2 .chat2__fila:focus-within { border-color: var(--esmeralda); box-shadow: 0 0 0 3px rgba(54, 201, 138, .15); }
+body.en-chat .portal .vista .bandeja2 .chat2__fila textarea { border: 0; border-radius: 8px; background: transparent; box-shadow: none; }
+body.en-chat .portal .vista .bandeja2 .chat2__enviar { width: 38px; height: 38px; border-radius: 9px; background: #17734c; color: #fff; }
+body .portal .bandeja2 .chat2__escribir--nota { background: #fffaf0; }
+body .portal .bandeja2 .chat2__escribir--nota .chat2__fila { border-color: #ecd392; background: #fff6de; }
+body.en-chat .portal .vista .bandeja2 .chat2__escribir--nota .chat2__enviar { background: #f2c25b; color: #3b2604; }
+
+/* ficha (en pantallas angostas sigue siendo un cajón: ahí no se toca su caja) */
+@media (min-width: 1100px) {
+  body .portal .bandeja2 > .ficha2 { gap: 12px; padding: 20px 14px 16px; border: 1px solid #dfe5e0; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(16, 40, 30, .05); }
+}
+body .portal .bandeja2 .ficha2__quien { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 3px; text-align: center; }
+body .portal .bandeja2 .ficha2__quien .av { grid-row: auto; width: 60px; height: 60px; margin: 0 0 4px; font-size: 1.15rem; }
+body .portal .bandeja2 .ficha2__quien b { font-size: 1.02rem; }
+body .portal .bandeja2 .ficha2__desde { text-align: center; }
+body .portal .bandeja2 .ficha2__etqs { justify-content: center; }
+body .portal .bandeja2 .ficha2__rapidas { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; border: 0; }
+body .portal .bandeja2 .ficha2__rapidas button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: #f2f6f3; font-size: .72rem; line-height: 1.2; text-align: center; }
+body .portal .bandeja2 .ficha2__rapidas button:hover { background: #e3f2e9; }
+body .portal .bandeja2 .ficha2__rapidas svg { width: 18px; height: 18px; }
+body .portal .bandeja2 .ahora { padding: 14px; border: 1px solid #e3e8e4; border-radius: 12px; box-shadow: 0 6px 18px -14px rgba(16, 40, 30, .4); }
+body .portal .bandeja2 .ahora h5::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sigue); }
+body .portal .bandeja2 .ahora__sigue { padding: 9px 11px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--sigue) 11%, #fff); }
+body.en-chat .portal .vista .bandeja2 .ahora .ficha2__botones .btn { flex: 1; justify-content: center; border-radius: 8px; }
+body.en-chat .portal .vista .bandeja2 .ficha2__notas { border-radius: 10px; background: #f4f7f4; box-shadow: none; }
+body.en-chat .portal .vista .bandeja2 .ficha2__notas:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+
