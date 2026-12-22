@@ -1,16 +1,17 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=643eab7b';
-import { cuentaActual } from './banco.js?v=42239c3e';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=42239c3e';
-import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab } from './comun.js?v=1594cfc6';
-import { dialogoFactura } from './conexiones.js?v=0b1b402a';
-import { panelInventario } from './inventario.js?v=42239c3e';
+import { cuentaActual } from './banco.js?v=0a0e9ac4';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=0a0e9ac4';
+import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, panelFiltros, quitarFiltros } from './comun.js?v=0e3cb9d4';
+import { dialogoFactura } from './conexiones.js?v=644cefa9';
+import { panelInventario } from './inventario.js?v=0a0e9ac4';
 
 let gastosTab = 'gastos';
+export const verGastos = tab => { gastosTab = tab; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
 /** Cómo va una venta a crédito: por cobrar (con su vencimiento), vencida o cobrada. */
 export function estadoCobro(v, deuda = new Map(db.porCobrar().map(x => [x.venta.id, x]))) {
   const x = deuda.get(v.id);
@@ -29,15 +30,24 @@ V.ventas = () => {
   if (ventasTab === 'clientes') return `<div class="cab-vista"><div><h1>Ventas</h1><p>Tus clientes, lo que te deben y cuándo vence. Se arma solo con tus ventas a crédito.</p></div><div class="cu-cab">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="venta-credito">${I.mas} Venta a crédito</button>`}</div></div>` + tabs + panelClientes();
   const R = db.mes(mes), deuda = new Map(db.porCobrar().map(x => [x.venta.id, x]));
   const origen = v => v.origen === 'manual' ? '<span class="pill pill--neutro">A mano</span>' : v.origen === 'canales' ? '<span class="pill pill--info">Enlaza canales</span>' : v.origen === 'archivo' ? '<span class="pill pill--neutro">De archivo</span>' : `<span class="pill pill--pagado">${esc(SISTEMA[v.origen] || v.origen)}</span>`;
-  const filas = [...R.ventas].reverse().map(v => `<tr><td class="tenue">${fechaCorta(v.fecha)}</td><td><b>${esc(v.cliente || v.concepto || 'Venta')}</b>${v.cliente && v.concepto ? `<small>${esc(v.concepto)}</small>` : ''}${v.referencia ? `<small class="mono">${esc(v.referencia)}</small>` : ''}</td>
+  // filtros que salen solos de las ventas del mes: cliente, sucursal y forma de pago
+  const delCliente = new Map(); for (const c of db.clientes()) for (const v of c.compras) delCliente.set(v.id, c);
+  const FV = [
+    filtroAutomatico('ventas.cliente', 'Cliente', R.ventas, v => { const c = delCliente.get(v.id); return c ? [c.clave, c.nombre] : v.cliente ? [v.cliente.trim().toLowerCase(), v.cliente.trim()] : ['_sin', 'Sin nombre']; }, v => v.monto, 'Más clientes', 'usuario'),
+    filtroAutomatico('ventas.sucursal', 'Sucursal', R.ventas, v => v.sucursal ? [v.sucursal, v.sucursal] : ['_sin', 'Sin sucursal'], v => v.monto, 'Más sucursales', 'tienda'),
+    filtroAutomatico('ventas.forma', 'Forma', R.ventas, v => { const t = v.forma === 'credito' ? 'A crédito' : FORMA[v.forma] || 'Otro'; return [t, t]; }, v => v.monto, 'Más formas', 'pago'),
+  ];
+  const lista = R.ventas.filter(v => FV.every(f => f.pasa(v))), elegidos = FV.map(f => f.elegido?.nombre).filter(Boolean);
+  const filas = [...lista].reverse().map(v => `<tr><td class="tenue">${fechaCorta(v.fecha)}</td><td><b>${esc(v.cliente || v.concepto || 'Venta')}</b>${v.cliente && v.concepto ? `<small>${esc(v.concepto)}</small>` : ''}${v.referencia ? `<small class="mono">${esc(v.referencia)}</small>` : ''}</td>
       <td>${esc(v.sucursal) || '<span class="tenue">—</span>'}</td><td>${origen(v)}</td><td class="tenue">${v.forma === 'credito' ? estadoCobro(v, deuda) : esc(FORMA[v.forma] || 'Otro')}</td><td class="num"><b>${dinero(v.monto)}</b>${notaTxt(v.id)}</td>
       <td class="acciones">${v.origen === 'manual' ? `<button type="button" class="icono-btn" data-editar-venta="${esc(v.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-venta="${esc(v.id)}" aria-label="Anular" title="Anular">${I.basura}</button>` : ''}${v.origen === 'canales' ? '' : `<button type="button" class="icono-btn" data-nota-venta="${esc(v.id)}" aria-label="Nota de crédito" title="Nota de crédito (devolución o descuento)">${I.deshacer}</button>`}${v.origen === 'canales' ? '' : (() => { const f = db.facturasDe(v.id).at(-1); return `<button type="button" class="icono-btn${f ? ' cu-fe-hecha' : ''}" data-factura-venta="${esc(v.id)}" aria-label="Factura electrónica" title="${f ? `Factura electrónica ${esc(f.punto)}-${String(f.numero).padStart(10, '0')}${f.estado === 'demo' ? ' (demostración: no va a la DGI)' : ''}` : 'Emitir factura electrónica (DGI)'}">${I.factura}</button>${f?.estado === 'demo' ? '<small class="cu-fe-demo">demo</small>' : ''}`; })()}</td></tr>`).join('');
-  return cabecera('Ventas', 'Todo lo que entra: lo que registras aquí, lo que llega de tus sistemas conectados y los cobros de Enlaza canales.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nueva-venta">${I.mas} Agregar venta</button>`) + tabs + cerrado() + (db.mesCerrado(mes) ? '' : zona('ventas')) + `
+  return cabecera('Ventas', 'Todo lo que entra: lo que registras aquí, lo que llega de tus sistemas conectados y los cobros de Enlaza canales.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nueva-venta">${I.mas} Agregar venta</button>`) + tabs + cerrado() + (db.mesCerrado(mes) ? '' : zona('ventas')) + panelFiltros(FV, 'ventas.', `Viendo <b>${lista.length} de ${R.ventas.length}</b> ventas · <b>${dinero(lista.reduce((t, v) => t + v.monto, 0))}</b>`) + `
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Venta</th><th>Sucursal</th><th>De dónde</th><th>Forma</th><th class="num">Total</th><th></th></tr></thead>
-      <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay ventas en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.ventas().filter(v => !v.anulado_el), 'venta', 'ventas') || 'Agrégalas a mano o conecta tu sistema de cobros en Conexiones.'}</td></tr>`}</tbody>
-      ${R.ventas.length ? `<tfoot><tr><td colspan="5">Total del mes</td><td class="num"><b>${dinero(R.entro)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
+      <tbody>${filas || (elegidos.length ? `<tr><td colspan="7" class="vacio">Nada con esos filtros. <button type="button" class="btn btn--mini btn--tinta" data-quitar-filtros="ventas.">Quitar filtros</button></td></tr>` : `<tr><td colspan="7" class="vacio">No hay ventas en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.ventas().filter(v => !v.anulado_el), 'venta', 'ventas') || 'Agrégalas a mano o conecta tu sistema de cobros en Conexiones.'}</td></tr>`)}</tbody>
+      ${R.ventas.length ? `<tfoot><tr><td colspan="5">${elegidos.length ? `Total de ${esc(elegidos.join(' · '))} <span class="tenue">· ${plural(lista.length, 'venta', 'ventas')} de ${R.ventas.length}</span>` : 'Total del mes'}</td><td class="num"><b>${dinero(elegidos.length ? lista.reduce((t, v) => t + v.monto, 0) : R.entro)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
-export const zona = tipo => `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
+/** `mini`: solo el botón, para cuando ya hay datos y la zona grande estorba. */
+export const zona = (tipo, mini = false) => mini && !leyendo ? `<div class="subir4 subir4--mini" id="zona" data-tipo="${tipo}"><label class="btn btn--mini btn--tinta" for="archivo">${I.subir} Subir extracto</label><input type="file" id="archivo" accept=".xlsx,.xls,.csv,.json,.pdf,.txt" multiple hidden></div>` : `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
     <label class="subir4__zona" for="archivo">${I.subir}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : tipo === 'bandeja' ? 'O sube documentos aquí' : tipo === 'gastos' ? 'Sube tus facturas y recibos' : tipo === 'ventas' ? 'Importa ventas de otro sistema' : 'Sube el extracto del banco'}</b>
       <small>${leyendo ? 'Puede tardar unos segundos.' : tipo === 'bandeja' ? `PDF, fotos, Word o Excel, hasta ${MAX_ARCHIVOS} a la vez: facturas, extractos, comprobantes de pago, notas de crédito. La IA ve qué es cada uno y lo pone en su sección.` : tipo === 'ventas' ? 'Excel, CSV o JSON exportado de tu punto de venta o tienda. Antes de importar ves cómo quedará cada fila. Si tu caja separa la tarjeta de débito, escribe «Clave» o «débito» en el concepto de esas ventas: así el banco las cuadra aparte.' : tipo === 'gastos' ? `Fotos, PDF, Word, Excel o JSON; hasta ${MAX_ARCHIVOS} a la vez. La IA saca proveedor, fecha, total e ITBMS, y tú eliges qué guardar.` : 'Excel, CSV o JSON del estado de cuenta (el PDF se lee con IA). Cada movimiento se cuadra con tus ventas y gastos.'}</small></span>
       ${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
@@ -53,13 +63,17 @@ V.gastos = () => {
   if (gastosTab === 'inventario' && !db.permite('inventario')) return `<div class="cab-vista"><div><h1>Gastos</h1><p>Tus gastos del mes y, con el plan Negocio, el inventario.</p></div></div>${tabsG}${bloqueado('inventario')}`;
   if (gastosTab === 'inventario') return `<div class="cab-vista"><div><h1>Gastos</h1><p>El inventario se cuenta al cierre del mes: Enlaza Cuentas ajusta solo el costo de ventas (inventario inicial + compras − inventario final).</p></div></div>` + tabsG + panelInventario();
   const R = db.mes(mes), deuda = new Map(db.porPagar().map(x => [x.gasto.id, x]));
-  const filas = [...R.gastos].reverse().map(g => `<tr><td class="tenue">${fechaCorta(g.fecha)}</td><td><b>${esc(g.proveedor || g.concepto)}</b>${g.proveedor && g.concepto ? `<small>${esc(g.concepto)}</small>` : ''}</td>
+  // se agrupa como Proveedores (mismo RUC o nombre parecido): una factura sin RUC no queda aparte
+  const delProveedor = new Map(); for (const p of db.proveedores()) for (const g of p.compras) delProveedor.set(g.id, p);
+  const F = filtroAutomatico('gastos.proveedor', 'Proveedor', R.gastos, g => { const p = delProveedor.get(g.id); return p ? [p.clave, p.nombre] : ['_sin', 'Sin proveedor']; }, g => g.monto, 'Más proveedores', 'tienda');
+  const lista = R.gastos.filter(F.pasa), suma = k => lista.reduce((s, g) => s + (g[k] || 0), 0);
+  const filas = [...lista].reverse().map(g => `<tr><td class="tenue">${fechaCorta(g.fecha)}</td><td><b>${esc(g.proveedor || g.concepto)}</b>${g.proveedor && g.concepto ? `<small>${esc(g.concepto)}</small>` : ''}</td>
       <td>${esc(g.categoria)}</td><td class="tenue">${g.forma === 'credito' ? estadoCredito(g, deuda) : esc(FORMA[g.forma] || 'Otro')}</td><td class="num tenue">${g.itbms ? dinero(g.itbms) : '—'}</td><td class="num"><b>${dinero(g.monto)}</b>${notaTxt(g.id)}</td>
       <td class="acciones"><button type="button" class="icono-btn" data-editar-gasto="${esc(g.id)}" aria-label="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-anular-gasto="${esc(g.id)}" aria-label="Anular" title="Anular">${I.basura}</button><button type="button" class="icono-btn" data-nota-gasto="${esc(g.id)}" aria-label="Nota de crédito" title="Nota de crédito del proveedor (devolución o descuento)">${I.deshacer}</button></td></tr>`).join('');
-  return cabecera('Gastos', 'Lo que sale: facturas y recibos con su ITBMS y su categoría.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" id="nuevo-gasto">${I.mas} Agregar a mano</button>`) + tabsG + cerrado() + (db.mesCerrado(mes) ? '' : zona('gastos')) + `
+  return cabecera('Gastos', 'Lo que sale: facturas y recibos con su ITBMS y su categoría.', db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" id="nuevo-gasto">${I.mas} Agregar a mano</button>`) + tabsG + cerrado() + (db.mesCerrado(mes) ? '' : zona('gastos')) + panelFiltros([F], 'gastos.', `Viendo <b>${lista.length} de ${R.gastos.length}</b> gastos · <b>${dinero(suma('monto'))}</b>`) + `
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Categoría</th><th>Forma</th><th class="num">ITBMS</th><th class="num">Total</th><th></th></tr></thead>
       <tbody>${filas || `<tr><td colspan="7" class="vacio">No hay gastos en ${esc(mesSolo(mes))}. ${irAlMesConDatos(db.gastos().filter(g => !g.anulado_el), 'gasto', 'gastos') || 'Sube tus facturas o agrega uno a mano.'}</td></tr>`}</tbody>
-      ${R.gastos.length ? `<tfoot><tr><td colspan="4">Total del mes</td><td class="num">${dinero(R.itbmsPagado)}</td><td class="num"><b>${dinero(R.salio)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
+      ${R.gastos.length ? `<tfoot><tr><td colspan="4">${F.elegido ? `Total de ${esc(F.elegido.nombre)} <span class="tenue">· ${plural(lista.length, 'gasto', 'gastos')} de ${R.gastos.length}</span>` : 'Total del mes'}</td><td class="num">${dinero(F.elegido ? suma('itbms') : R.itbmsPagado)}</td><td class="num"><b>${dinero(F.elegido ? suma('monto') : R.salio)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
 // ------------------------------------------------------------------ formularios
 export const hoy = () => db.hoyPanama();
@@ -125,16 +139,18 @@ export async function procesar(tipo, lista) {
     for (const a of conIa) notas.push(`«${a.name}»: ${tipo === 'banco' ? 'los PDF y TXT del banco' : 'las fotos, PDF y Word'} se leen con IA, y ahora no se puede (${sinIa}). ${tipo === 'banco' ? 'Sube el Excel o CSV que te da tu banco.' : 'Regístralo a mano o sube un Excel.'}`);
     archivos = archivos.filter(esTabla);
   }
+  let sinCupo = false;
   try {
     for (const [k, archivo] of archivos.entries()) {
       fijar.leyendo(`«${archivo.name.slice(0, 34)}»${archivos.length > 1 ? ` (${k + 1} de ${archivos.length})` : ''}`); render();
       let leido; try { leido = await leerArchivoBot(archivo); } catch (e) { notas.push(e.message); continue; }
       if (leido.tipo === 'tabla') { tablas.push(leido); continue; }
+      if (sinCupo) { notas.push(`«${leido.nombre}» quedó sin leer.`); continue; }
       if (tipo === 'ventas') { notas.push(`«${leido.nombre}»: para importar ventas sube un Excel, CSV o JSON.`); continue; }
       try {
         const r = await db.leerConIA(tipo, leido);
         if (r.demo) notas.push(`«${leido.nombre}»: en la demostración solo se leen tablas (Excel, CSV, JSON); con tu cuenta la IA lee fotos, PDF y Word.`);
-        else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); if (r.codigo === 'ia_apagada') iaNoDisponible = 'la lectura con IA no está activada'; else if (r.codigo === 'plan_vencido') iaNoDisponible = 'tu plan venció'; }
+        else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); if (r.codigo === 'tope_documentos') sinCupo = true; if (r.codigo === 'ia_apagada') iaNoDisponible = 'la lectura con IA no está activada'; else if (r.codigo === 'plan_vencido') iaNoDisponible = 'tu plan venció'; }
         else { const l = (tipo === 'gastos' ? r.gastos : r.movimientos) ?? []; filas.push(...l); if (!l.length) notas.push(`«${leido.nombre}»: ${tipo === 'gastos' && NO_ES_GASTO[r.que_es] || `la IA no encontró ${tipo === 'gastos' ? 'facturas ni recibos' : 'movimientos del banco'} en este archivo. Si es un reporte o un estado de cuenta, súbelo en Excel o regístralo a mano.`}`); }
       } catch (e) { console.error('[cuadre]', e); notas.push(`«${leido.nombre}»: no se pudo leer.`); }
     }

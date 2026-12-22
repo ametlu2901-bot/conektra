@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import { I } from '../iconos.js?v=9978ac99';
 
 let numCampo = 0;
@@ -77,7 +77,7 @@ export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   document.body.append(d); d.showModal();
   $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
   d.addEventListener('close', () => d.remove());
-  $('form', d).addEventListener('submit', e => { const error = enviar(Object.fromEntries(new FormData(e.target))); if (error) { e.preventDefault(); $('.dialogo__error', d).textContent = error; } });
+  $('form', d).addEventListener('submit', e => { const error = enviar(Object.fromEntries(new FormData(e.target))); if (error) { e.preventDefault(); const p = $('.dialogo__error', d); p.textContent = error; p.scrollIntoView({ block: 'center' }); } });
   $('input:not([type=hidden]):not([type=checkbox]), select, textarea', d)?.focus();
   return d;
 }
@@ -99,6 +99,37 @@ const ALIAS = { clientes: ['ventas', () => { ventasTab = 'clientes'; }], histori
 export const cerrado = () => db.mesCerrado(mes) ? `<div class="caja cu-cerrado">${I.check}<span><b>${esc(nombreMes(mes))} está cerrado.</b> No se puede agregar ni cambiar nada de este mes. ${db.rol() === 'contador' || db.rol() === 'dueno' ? '<a href="#/cierre">Reabrirlo</a>' : ''}</span></div>` : '';
 export const cabecera = (titulo, ayuda, extra = '') => `<div class="cab-vista"><div><h1>${titulo}</h1><p>${ayuda}</p></div><div class="cu-cab">${extra}
     <div class="cu-mes" aria-label="Mes"><button type="button" class="icono-btn" data-mes="-1" aria-label="Mes anterior">‹</button><b>${esc(nombreMes(mes))}</b><button type="button" class="icono-btn" data-mes="1" aria-label="Mes siguiente"${mes >= hoyMes() ? ' disabled' : ''}>›</button></div></div></div>`;
+
+// ------------------------------------------------------------------ filtros automáticos de las listas
+export const filtros = {};   // lo elegido en cada uno: { 'gastos.proveedor': clave, … } ('' = todos)
+const TOPE_FILTRO = 8;       // los que salen como botón; los demás, en la lista «Más»
+/** Los botones salen solos de lo que hay en la lista (los de más monto primero). `grupoDe(x)` da [clave, nombre].
+    Devuelve la barra, el grupo elegido (o null) y `pasa(x)` para quedarse con lo que toca. Con un solo grupo no se muestra. */
+export function filtroAutomatico(id, etiqueta, lista, grupoDe, montoDe, mas = 'Más', icono = 'lupa') {
+  const G = new Map(), de = new Map();
+  for (const x of lista) {
+    const [clave, nombre] = grupoDe(x);
+    const g = G.get(clave) ?? G.set(clave, { clave, nombre, n: 0, total: 0 }).get(clave);
+    g.n++; g.total += montoDe(x); de.set(x, clave);
+  }
+  const L = [...G.values()].sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
+  const elegido = (L.length > 1 && G.get(filtros[id])) || null; if (!elegido) filtros[id] = '';
+  const pasa = x => !elegido || de.get(x) === elegido.clave;
+  if (L.length < 2) return { barra: '', elegido, pasa };
+  const arriba = L.slice(0, TOPE_FILTRO); if (elegido && !arriba.includes(elegido)) arriba.push(elegido);
+  const resto = L.filter(g => !arriba.includes(g)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const chip = (clave, nombre, n, title = '') => `<button type="button" class="cu-filtro" data-filtro="${id}" data-valor="${esc(clave)}" aria-pressed="${filtros[id] === clave}"${title ? ` title="${esc(title)}"` : ''}>${esc(nombre)} <b>${n}</b></button>`;
+  const barra = `<div class="cu-filtros__fila" role="group" aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><span class="cu-filtros__et"><i>${I[icono]}</i>${esc(etiqueta)}</span><div class="cu-filtros__chips">${chip('', 'Todos', lista.length)}${arriba.map(g => chip(g.clave, g.nombre, g.n, `${g.nombre}: ${dinero(g.total)}`)).join('')}
+    ${resto.length ? `<select class="cu-filtro" data-filtro-mas="${id}" aria-label="${esc(mas)}"><option value="">${esc(mas)} (${resto.length})…</option>${resto.map(g => `<option value="${esc(g.clave)}">${esc(g.nombre)} · ${g.n} · ${dinero(g.total)}</option>`).join('')}</select>` : ''}</div></div>`;
+  return { barra, elegido, pasa };
+}
+/** La tarjeta con todos los filtros de una pantalla; si hay algo elegido, dice cuánto se está viendo y deja quitarlo. */
+export function panelFiltros(filtrosDe, prefijo, viendo) {
+  const barras = filtrosDe.map(f => f.barra).join('');
+  if (!barras) return '';
+  return `<section class="caja cu-filtros">${barras}${filtrosDe.some(f => f.elegido) ? `<div class="cu-filtros__resumen" role="status"><span>${viendo}</span><button type="button" class="btn btn--mini btn--suave" data-quitar-filtros="${prefijo}">${I.cerrar} Quitar filtros</button></div>` : ''}</section>`;
+}
+export const quitarFiltros = prefijo => { for (const k of Object.keys(filtros)) if (k.startsWith(prefijo)) filtros[k] = ''; };
 
 // ------------------------------------------------------------------ vistas
 export const V = {};

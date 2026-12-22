@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=5b09d555';
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=2d554d22';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=2d554d22';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=2d554d22';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=2d554d22';
-import { notas } from './notas.js?v=2d554d22';
+import { banco, cuadrar, cuadrarSolos } from './banco.js?v=ac529b23';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=ac529b23';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=ac529b23';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=ac529b23';
+import { notas } from './notas.js?v=ac529b23';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);

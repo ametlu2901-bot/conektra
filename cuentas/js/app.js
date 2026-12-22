@@ -1,24 +1,24 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=60cad612';
+import * as db from './datos.js?v=ca4c363d';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=42239c3e';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=ce9b11e7';
-import { enlazarBanco } from './vistas/banco.js?v=42239c3e';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=b4e920cd';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=b4e920cd';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=42239c3e';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=42239c3e';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual } from './vistas/comun.js?v=1594cfc6';
-import { enlazarConexiones } from './vistas/conexiones.js?v=0b1b402a';
-import { enlazarDespacho } from './vistas/despacho.js?v=45724eee';
-import { enlazarEstados } from './vistas/estados.js?v=c791340b';
-import { enlazarInventario } from './vistas/inventario.js?v=42239c3e';
-import { enlazarLibros } from './vistas/libros.js?v=42239c3e';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=42239c3e';
-import { enlazarPlanilla } from './vistas/planilla.js?v=bf8c29b8';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=42239c3e';
-import { enlazarResumen } from './vistas/resumen.js?v=0de84df0';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=0a0e9ac4';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=72889485';
+import { enlazarBanco } from './vistas/banco.js?v=0a0e9ac4';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=b4410042';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=b4410042';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=0a0e9ac4';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=0a0e9ac4';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=0e3cb9d4';
+import { enlazarConexiones } from './vistas/conexiones.js?v=644cefa9';
+import { enlazarDespacho } from './vistas/despacho.js?v=17147c48';
+import { enlazarEstados } from './vistas/estados.js?v=d34e5a9f';
+import { enlazarInventario } from './vistas/inventario.js?v=0a0e9ac4';
+import { enlazarLibros } from './vistas/libros.js?v=0a0e9ac4';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=0a0e9ac4';
+import { enlazarPlanilla } from './vistas/planilla.js?v=14d6af58';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=0a0e9ac4';
+import { enlazarResumen } from './vistas/resumen.js?v=80524f63';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -119,10 +119,13 @@ function enlazar() {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.mes) { fijar.mes(moverMes(mes, +d.mes)); return render(); }
     if (d.guiaAccion === 'apertura') return dialogoApertura();
+    if (d.filtro) { filtros[d.filtro] = d.valor; return render(); }
+    if (d.quitarFiltros) { quitarFiltros(d.quitarFiltros); return render(); }
     if (d.irMes) { fijar.mes(d.irMes); fijar.periodoBanco('mes'); fijar.limiteBanco(100); if (d.irConc) fijar.bancoTab('conciliacion'); render(); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
   });
   v.addEventListener('change', e => {
     const t = e.target;
+    if (t.dataset.filtroMas && t.value) { filtros[t.dataset.filtroMas] = t.value; return render(); }
     if (t.id === 'archivo' && t.files?.length) return $('#zona')?.dataset.tipo === 'bandeja' ? procesarBandeja(t.files) : procesar($('#zona')?.dataset.tipo || 'gastos', t.files);
   });
 }
@@ -341,7 +344,7 @@ function vigilarInactividad() {
   }, 30000);
 }
 
-// al bajar por la página, el botón del asistente se achica a un círculo para no tapar nada
+// al bajar por la página, se esconde el globo de ayuda del asistente para no tapar nada
 addEventListener('scroll', () => document.body.classList.toggle('asis-mini', scrollY > 160), { passive: true });
 
 // ------------------------------------------------------------------ arranque

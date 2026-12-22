@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «plan» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { mes } from './ajustes.js?v=2d554d22';
-import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=2d554d22';
-import { equipo } from './libros.js?v=2d554d22';
-import { proveedores } from './proveedores.js?v=2d554d22';
+import { mes } from './ajustes.js?v=ac529b23';
+import { D, dia, modo, negocio, nid, rol, sb } from './base.js?v=ac529b23';
+import { equipo } from './libros.js?v=ac529b23';
+import { proveedores } from './proveedores.js?v=ac529b23';
 // ------------------------------------------------------------------ el asistente con IA (todos los planes: básica, intermedia o avanzada)
 // prueba local con Claude de verdad: se pide con ?asistente=local y se recuerda en la pestaña (la demo limpia la dirección)
 export const asistenteLocal = (() => { try { if (new URLSearchParams(location.search).get('asistente') === 'local') sessionStorage.setItem('cuadre-asistente-local', '1'); return sessionStorage.getItem('cuadre-asistente-local') === '1'; } catch (_) { return false; } })();
 // ------------------------------------------------------------------ el plan del negocio y lo que trae
-import { ORDEN_PLAN, PLANES } from '../planes.js?v=c8e43229';   // precios, IA y preguntas de cada plan: un solo sitio (la misma copia que usa el servidor)
+import { ORDEN_PLAN, PLANES } from '../planes.js?v=b798b326';   // precios, IA y preguntas de cada plan: un solo sitio (la misma copia que usa el servidor)
 /** Qué plan hace falta para cada cosa (lo demás viene en todos). */
 export const FUNCION_PLAN = { planilla: 'negocio', inventario: 'negocio', proveedores: 'negocio', credito: 'negocio', equipo: 'negocio' };
 let planDemo = (() => { try { return sessionStorage.getItem('cuadre-plan-demo') || 'completo'; } catch (_) { return 'completo'; } })();
@@ -63,11 +63,12 @@ export const nivelIA = () => PLANES[plan()].ia.nombre;
 /** Preguntas al asistente que trae cada plan: [al mes, al día] (los mismos números que usa el servidor). */
 export const PREGUNTAS_PLAN = Object.fromEntries(Object.entries(PLANES).map(([k, p]) => [k, [p.ia.preguntasMes, p.ia.preguntasDia]]));
 export const preguntasDelPlan = () => PREGUNTAS_PLAN[plan()] ?? PREGUNTAS_PLAN.esencial;
-/** Cuántas preguntas lleva el negocio este mes y hoy: { mes, dia } (o null en la demostración o sin la migración 028). */
+/** Cuántas preguntas lleva el negocio este mes y hoy y cuántos documentos leyó la IA este mes: { mes, dia, documentos }
+    (o null en la demostración o sin la migración 028; documentos es null sin la 040). */
 export async function preguntasUsadas() {
   if (modo !== 'real') return null;
   const { data, error } = await sb.rpc('cuadre_preguntas_usadas', { p_negocio: nid() });
-  return error || !data ? null : { mes: Number(data.mes) || 0, dia: Number(data.dia) || 0 };
+  return error || !data ? null : { mes: Number(data.mes) || 0, dia: Number(data.dia) || 0, documentos: data.documentos == null ? null : Number(data.documentos) };
 }
 /** Una vuelta de la conversación con el asistente (función cuadre-asistente). En la demostración: { demo: true }. */
 export async function pedirAsistente(mensajes, contexto = '') {

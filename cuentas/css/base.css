@@ -2206,6 +2206,10 @@ a.kpi:hover { transform: none; border-color: var(--borde-2); box-shadow: var(--s
 .dialogo__error:empty { display: none; }
 .dialogo--peligro footer .btn--tinta { background: var(--error-t); }
 .dialogo--peligro footer .btn--tinta:hover { background: #8f2a22; }
+/* en una ventana larga, Cancelar y Guardar se quedan pegados abajo (en una laptop quedaban cortados) */
+.dialogo { scroll-padding-bottom: 96px; }
+.dialogo form { background: inherit; }
+.dialogo form > footer { position: sticky; bottom: 0; z-index: 1; background: inherit; margin: 0 calc(-1 * var(--e-6)) calc(-1 * var(--e-6)); padding: var(--e-3) var(--e-6) var(--e-6); box-shadow: 0 -10px 12px -12px rgba(9, 22, 17, .28); }
 .aviso { border-radius: var(--r-md); padding: 11px 14px 11px 16px; font-size: 14px; box-shadow: var(--sombra-flota); }
 
 /* ---------- estados vacíos y de carga ---------- */
@@ -2238,6 +2242,7 @@ a.kpi:hover { transform: none; border-color: var(--borde-2); box-shadow: var(--s
   .icono-btn { width: 40px; height: 40px; }
   .dialogo { width: calc(100% - 20px); max-height: calc(100dvh - 20px); }
   .dialogo form, .dialogo__cuerpo { padding: var(--e-5); }
+  .dialogo form > footer { margin: 0 calc(-1 * var(--e-5)) calc(-1 * var(--e-5)); padding: var(--e-3) var(--e-5) var(--e-5); }
   .dialogo footer .btn { flex: 1; }
 }
 

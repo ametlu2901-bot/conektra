@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=88325711';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=b91b5f23';
-import { cobraItbms } from './ajustes.js?v=2d554d22';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=2d554d22';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=2d554d22';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=2d554d22';
-import { aplicarReglas } from './conciliacion.js?v=2d554d22';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=2d554d22';
-import { facturaDe, notas } from './notas.js?v=2d554d22';
-import { cobro } from './plan.js?v=2d554d22';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=2d554d22';
+import { cobraItbms } from './ajustes.js?v=ac529b23';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=ac529b23';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=ac529b23';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=ac529b23';
+import { aplicarReglas } from './conciliacion.js?v=ac529b23';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=ac529b23';
+import { facturaDe, notas } from './notas.js?v=ac529b23';
+import { cobro } from './plan.js?v=ac529b23';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=ac529b23';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -269,11 +269,17 @@ function ponerPartes(m, partes) {
   anotar('movimientos_banco', m.id, 'cambiar', { ...antes, descripcion: m.descripcion }, { cuadra_tipo: 'varios', partes: partes.length });
   guardarCuadreBanco(m); guardar();
 }
-/** Un movimiento que salió del banco sin factura cargada → gasto, y quedan cuadrados. */
-export function gastoDesdeMovimiento(mid) {
+/** Lo que se sabe de un gasto con solo el movimiento del banco: para proponerlo en la ventana antes de guardarlo.
+    La categoría queda vacía salvo que sea un cargo del banco: la elige quien registra. */
+export function propuestaGasto(mid) {
   const m = banco().find(x => x.id === mid); if (!m || m.monto >= 0) return null;
   const comision = /comisi|cargo|manejo|intereses/i.test(m.descripcion);
-  const [g] = agregarGastos([{ fecha: m.fecha, proveedor: m.descripcion, concepto: comision ? 'Cargo del banco' : '', categoria: comision ? 'Comisiones y bancos' : 'Otros', monto: -m.monto, forma: 'transferencia' }]);
+  return { fecha: m.fecha, proveedor: m.descripcion, concepto: comision ? 'Cargo del banco' : '', categoria: comision ? 'Comisiones y bancos' : '', monto: -m.monto, forma: 'transferencia' };
+}
+/** Un movimiento que salió del banco sin factura cargada → gasto, y quedan cuadrados. `datos` es lo que se completó en la ventana. */
+export function gastoDesdeMovimiento(mid, datos = {}) {
+  const p = propuestaGasto(mid); if (!p) return null;
+  const [g] = agregarGastos([{ ...p, ...datos }]);
   if (g) cuadrar(mid, 'gasto', g.id); return g;
 }
 /** Un depósito sin venta registrada (p. ej. efectivo del día) → venta, y quedan cuadrados. */

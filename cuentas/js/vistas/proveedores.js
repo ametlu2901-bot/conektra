@@ -1,36 +1,68 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import { I } from '../iconos.js?v=9978ac99';
-import { estadoDeCuenta } from './clientes.js?v=42239c3e';
-import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, hoyMes, nombreMes, plural, render } from './comun.js?v=1594cfc6';
-import { camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=42239c3e';
+import { estadoDeCuenta } from './clientes.js?v=0a0e9ac4';
+import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=0e3cb9d4';
+import { camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=0a0e9ac4';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
 export const filaDeuda = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
     <span class="cu-fijo__txt">${conNombre ? `<b>${esc(x.gasto.proveedor)}</b> ` : ''}<em>${dinero(x.saldo)}</em><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''} · ${venceTxt(x)}${x.pagado ? ` · ya abonaste ${dinero(x.pagado)} de ${dinero(x.gasto.monto)}` : ''}</small></span>
     <span class="cu-acc-min"><button type="button" class="btn btn--mini ${x.estado === 'vencida' ? 'btn--tinta' : 'btn--suave'}" data-pagar="${esc(x.gasto.id)}">${I.pago} Registrar pago</button></span></li>`;
+let verUrgencia = '';        // '' (todo) | 'vencida' | 'por_vencer'
+let verTodosProv = false;
+const TOPE_PROV = 12, TOPE_TRAMO = 6;
+/** Las iniciales del proveedor, siempre del mismo color. */
+const avatar = nombre => {
+  const p = String(nombre).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w && !/^(de|del|la|las|los|el|y|s|sa)$/i.test(w));
+  let h = 0; for (const c of String(nombre)) h = (h * 31 + c.charCodeAt(0)) % 5;
+  return `<i class="cu-ava cu-ava--${h}" aria-hidden="true">${esc(((p[0]?.[0] ?? '?') + (p[1]?.[0] ?? '')).toUpperCase())}</i>`;
+};
+const cuando = x => x.estado === 'vencida' ? `Venció hace ${plural(-x.dias, 'día', 'días')}` : x.dias === 0 ? 'Vence hoy' : x.dias === 1 ? 'Vence mañana' : `Vence en ${x.dias} días`;
+const tarjetaDeuda = x => `<li class="cu-deuda cu-deuda--${x.estado}">${avatar(x.gasto.proveedor)}
+    <div class="cu-deuda__quien"><b>${esc(x.gasto.proveedor)}</b><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''}${x.pagado ? ` · abonaste ${dinero(x.pagado)} de ${dinero(x.gasto.monto)}` : ''}</small></div>
+    <div class="cu-deuda__vence"><span class="pill${x.estado === 'vencida' ? ' pill--vencido' : x.estado === 'por_vencer' ? ' pill--pronto' : ''}">${cuando(x)}</span><small>${fechaCorta(x.vence)}</small></div>
+    <b class="cu-deuda__monto">${dinero(x.saldo)}</b>
+    <button type="button" class="btn btn--mini ${x.estado === 'vencida' ? 'btn--tinta' : 'btn--suave'}" data-pagar="${esc(x.gasto.id)}">${I.pago} Registrar pago</button></li>`;
+const suma = (l, k = 'saldo') => l.reduce((s, x) => s + x[k], 0);
+function porPagarPorUrgencia(D) {
+  const venc = D.filter(x => x.estado === 'vencida'), pronto = D.filter(x => x.estado === 'por_vencer'), luego = D.filter(x => x.estado === 'al_dia');
+  if ((verUrgencia === 'vencida' && !venc.length) || (verUrgencia === 'por_vencer' && !pronto.length)) verUrgencia = '';
+  const boton = (id, t, monto, sub, icono) => `<button type="button" class="cu-resumen cu-resumen--${id || 'total'}${monto ? ' cu-resumen--hay' : ''}" data-urgencia="${id}" aria-pressed="${verUrgencia === id}"${id && !monto ? ' disabled' : ''}><i>${icono}</i><span><small>${t}</small><b>${dinero(monto)}</b><em>${sub}</em></span></button>`;
+  const deudores = new Set(D.map(x => x.gasto.proveedor)).size;
+  const resumen = `<div class="cu-resumenes" role="group" aria-label="Lo que debes">${boton('', 'Le debes a proveedores', suma(D), `${plural(D.length, 'factura', 'facturas')} · ${plural(deudores, 'proveedor', 'proveedores')}`, I.pago)}
+    ${boton('vencida', 'Vencido', suma(venc), venc.length ? 'Págalo cuanto antes' : 'Nada vencido', I.alerta)}${boton('por_vencer', 'Vence en 7 días', suma(pronto), pronto.length ? 'Para planificar la semana' : 'Nada esta semana', I.reloj)}</div>`;
+  const filas = l => `<ul class="cu-deudas">${l.map(tarjetaDeuda).join('')}</ul>`;
+  const titulo = (id, texto, l) => `<h4 class="cu-tramo cu-tramo--${id}">${texto} <span>· ${l.length}</span><b>${dinero(suma(l))}</b></h4>`;
+  const tramo = (id, texto, l) => !l.length || (verUrgencia && verUrgencia !== id) ? ''
+    : `${titulo(id, texto, l)}${filas(l.slice(0, TOPE_TRAMO))}${l.length > TOPE_TRAMO ? `<details class="cu-mas-deudas"><summary>Ver ${l.length - TOPE_TRAMO} más</summary>${filas(l.slice(TOPE_TRAMO))}</details>` : ''}`;
+  // lo que vence lejos se guarda plegado cuando ya hay muchas facturas
+  const despues = luego.length && !verUrgencia && D.length > TOPE_TRAMO && (venc.length || pronto.length)
+    ? `<details class="cu-luego"><summary>${titulo('al_dia', 'Más adelante', luego)}</summary>${filas(luego)}</details>`
+    : tramo('al_dia', 'Más adelante', luego);
+  return `${resumen}<section class="caja cu-caja cu-porpagar">${tramo('vencida', 'Vencidas', venc)}${tramo('por_vencer', 'Vencen en 7 días', pronto)}${despues}
+    <p class="nota">Cuando el pago sale del banco, se cuadra solo con el extracto. También puedes elegir «Pago a…» en Banco.</p></section>`;
+}
 V.proveedores = () => {
   const P = db.proveedores(), D = db.porPagar();
-  const tot = D.reduce((s, x) => s + x.saldo, 0), venc = D.filter(x => x.estado === 'vencida').reduce((s, x) => s + x.saldo, 0), pronto = D.filter(x => x.estado === 'por_vencer').reduce((s, x) => s + x.saldo, 0);
-  const deber = `<section class="caja cu-caja"><h3>Por pagar ${D.length ? `<span class="pill ${venc ? 'pill--vencido' : 'pill--aviso'}">${dinero(tot)}</span>` : ''}</h3>${D.length ? `
-      <div class="kpis kpis--3 cu-kpis-mini"><div class="kpi"><small>Le debes a proveedores</small><b>${dinero(tot)}</b><span>${plural(D.length, 'factura', 'facturas')}</span></div>
-        <div class="kpi"><small>Vencido</small><b class="${venc ? 'rojo' : ''}">${dinero(venc)}</b><span>${venc ? 'Págalo cuanto antes' : 'Nada vencido'}</span></div>
-        <div class="kpi"><small>Vence en 7 días</small><b>${dinero(pronto)}</b><span>Para planificar la semana</span></div></div>
-      <ul class="cu-fijos">${D.map(x => filaDeuda(x)).join('')}</ul>`
-    : `<p class="cu-al-dia">${I.check}<span><b>No le debes nada a ningún proveedor.</b> Las compras a crédito aparecen aquí hasta que se pagan.</span></p>`}
-    <p class="nota">Cuando el pago sale del banco, se cuadra solo con el extracto. También puedes elegir «Pago a…» en Banco.</p></section>`;
+  const deber = D.length ? porPagarPorUrgencia(D)
+    : `<section class="caja cu-caja"><p class="cu-al-dia">${I.check}<span><b>No le debes nada a ningún proveedor.</b> Las compras a crédito aparecen aquí hasta que se pagan.</span></p></section>`;
   const anio = hoy().slice(0, 4);
-  const filas = P.map(x => `<tr class="cu-fila-link" data-ver-proveedor="${esc(x.clave)}" tabindex="0" data-buscar="${esc(`${x.nombre} ${x.ruc} ${x.categoria}`.toLowerCase())}">
-      <td><b>${esc(x.nombre)}</b><small>${x.ruc ? `RUC ${esc(x.ruc)}` : '<span class="ambar">Sin RUC</span>'}${x.credito ? ` · a crédito${x.dias_credito ? ` (${x.dias_credito} días)` : ''}` : ''}</small></td>
-      <td class="tenue">${esc(x.categoria)}</td><td class="num">${x.delMes ? dinero(x.delMes) : '<span class="tenue">—</span>'}</td><td class="num"><b>${dinero(x.delAnio)}</b></td>
-      <td class="tenue">${fechaCorta(x.ultima.fecha)} · ${dinero(x.ultima.monto)}</td><td class="num">${x.porPagar ? `<b class="${x.vencido ? 'rojo' : ''}">${dinero(x.porPagar)}</b>` : '<span class="tenue">—</span>'}</td></tr>`).join('');
+  const F = filtroAutomatico('prov.categoria', 'Categoría', P, x => [x.categoria, x.categoria], x => x.delAnio, 'Más categorías', 'tienda');
+  const L = P.filter(F.pasa), mayor = Math.max(1, ...L.map(x => x.delAnio));
+  const filas = L.map((x, i) => `<tr class="cu-fila-link" data-ver-proveedor="${esc(x.clave)}" tabindex="0" data-buscar="${esc(`${x.nombre} ${x.ruc} ${x.categoria}`.toLowerCase())}"${!verTodosProv && i >= TOPE_PROV ? ' data-extra hidden' : ''}>
+      <td><div class="cu-prov-quien">${avatar(x.nombre)}<span><b>${esc(x.nombre)}</b><small>${x.ruc ? `RUC ${esc(x.ruc)}` : '<span class="ambar">Sin RUC</span>'}${x.credito ? ` · a crédito${x.dias_credito ? ` (${x.dias_credito} días)` : ''}` : ''}</small></span></div></td>
+      <td><span class="cu-cat">${esc(x.categoria)}</span></td><td class="num">${x.delMes ? dinero(x.delMes) : '<span class="tenue">—</span>'}</td><td class="num"><b>${dinero(x.delAnio)}</b><span class="cu-barrita"><i style="width:${Math.round(x.delAnio / mayor * 100)}%"></i></span></td>
+      <td class="tenue">${fechaCorta(x.ultima.fecha)} · ${dinero(x.ultima.monto)}</td><td class="num">${x.porPagar ? `<span class="pill ${x.vencido ? 'pill--vencido' : 'pill--pronto'}">${dinero(x.porPagar)}</span>` : '<span class="tenue">—</span>'}</td></tr>`).join('');
   return `<div class="cab-vista"><div><h1>Proveedores</h1><p>A quién le compras, cuánto y qué les debes. Se arma solo con tus facturas: no tienes que registrar a nadie aparte.</p></div>
       <div class="cu-cab">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="compra-credito">${I.mas} Compra a crédito</button>`}</div></div>
     ${deber}
-    <section class="caja caja--tabla"><div class="cu-tabla-cab"><h3>Tus proveedores <span class="tenue">(${P.length})</span></h3><input type="search" id="buscar-prov" placeholder="Buscar por nombre o RUC" aria-label="Buscar proveedor"></div>
-      <table class="tabla cu-tabla"><thead><tr><th>Proveedor</th><th>Categoría</th><th class="num">Este mes</th><th class="num">En ${anio}</th><th>Última compra</th><th class="num">Le debes</th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="6" class="vacio">Todavía no hay proveedores. Aparecen solos cuando registras gastos o llegan facturas a la Bandeja.</td></tr>'}</tbody></table></section>`;
+    ${panelFiltros([F], 'prov.', `Viendo ${plural(L.length, 'proveedor', 'proveedores')} · ${dinero(suma(L, 'delAnio'))} en ${anio}`)}
+    <section class="caja caja--tabla"><div class="cu-tabla-cab"><h3>Tus proveedores <span class="tenue">(${L.length})</span></h3><input type="search" id="buscar-prov" placeholder="Buscar por nombre o RUC" aria-label="Buscar proveedor"></div>
+      <table class="tabla cu-tabla cu-provs"><thead><tr><th>Proveedor</th><th>Categoría</th><th class="num">Este mes</th><th class="num">En ${anio}</th><th>Última compra</th><th class="num">Le debes</th></tr></thead>
+      <tbody>${filas || '<tr><td colspan="6" class="vacio">Todavía no hay proveedores. Aparecen solos cuando registras gastos o llegan facturas a la Bandeja.</td></tr>'}</tbody></table>
+      ${L.length > TOPE_PROV ? `<div class="cu-mas-banco"><span class="tenue">${verTodosProv ? `Viendo los ${L.length}.` : `Viendo los ${TOPE_PROV} a los que más les compras, de ${L.length}.`}</span><button type="button" class="btn btn--suave" data-todos-prov>${verTodosProv ? 'Ver menos' : `Ver todos (${L.length})`}</button></div>` : ''}</section>`;
 };
 export function verProveedor(clave) {
   const x = db.proveedores().find(p => p.clave === clave); if (!x) return;
@@ -81,9 +113,11 @@ function anularPagoDialogo(pid) {
 export function enlazarProveedores(v) {
   if (!v) return;
   $('#compra-credito')?.addEventListener('click', () => dialogo('Compra a crédito', camposGasto({ forma: 'credito', categoria: 'Compras e insumos' }), d => { const e = validar(d); if (e) return e; const [g] = db.agregarGastos([d]); render(); aviso(`Compra registrada: vence el ${fechaCorta(g.vence)}`); }, 'Registrar'));
-  $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q && !tr.dataset.buscar.includes(q); }); });
+  $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q ? !tr.dataset.buscar.includes(q) : tr.dataset.extra !== undefined; }); });
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.pagar) return dialogoPago(d.pagar);
+    if (d.urgencia !== undefined) { verUrgencia = verUrgencia === d.urgencia ? '' : d.urgencia; return render(); }
+    if (d.todosProv !== undefined) { verTodosProv = !verTodosProv; return render(); }
   });
 }

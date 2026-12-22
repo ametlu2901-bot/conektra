@@ -1,9 +1,9 @@
 // El asistente con IA (el panel flotante).
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=88e19fe1';
-import { $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=1594cfc6';
+import { $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=0e3cb9d4';
 
 let preguntasPedidas = false;
 let preguntasIA = null;
@@ -39,7 +39,7 @@ export function contextoAsistente() {
 export function panelAsistente() {
   // la primera vez (hasta que lo abre) el botón invita con una burbuja; después queda solo el botón
   let visto = true; try { visto = localStorage.getItem('cuadre-asistente-visto') === '1'; } catch (_) {}
-  const boton = `<div class="cu-asis-lanzador${asistenteAbierto ? ' abierto' : ''}">${visto ? '' : '<span class="cu-asis-burbuja" aria-hidden="true">¿Dudas? Pregúntame cómo vas, qué te falta o regístralo conmigo</span>'}<button type="button" class="cu-asis-boton" id="abrir-asistente" aria-expanded="${asistenteAbierto}" aria-controls="panel-asistente" aria-label="Abrir el asistente con IA"><i class="cu-asis-boton__ic">${I.estrella}</i><span>Asistente <b>IA</b></span></button></div>`;
+  const boton = `<div class="cu-asis-lanzador${asistenteAbierto ? ' abierto' : ''}">${visto || !/^(#\/resumen)?$/.test(location.hash) ? '' : '<span class="cu-asis-burbuja" aria-hidden="true">¿Dudas? Pregúntame cómo vas, qué te falta o regístralo conmigo</span>'}<button type="button" class="cu-asis-boton" id="abrir-asistente" aria-expanded="${asistenteAbierto}" aria-controls="panel-asistente" aria-label="Abrir el asistente con IA"><i class="cu-asis-boton__ic">${I.estrella}</i><span>Asistente <b>IA</b></span></button></div>`;
   if (!asistenteAbierto) return boton;
   if (!db.asistenteActivo()) return boton + `<aside class="cu-asis" id="panel-asistente" aria-label="Asistente"><header><b>${I.estrella} Asistente</b><button type="button" class="icono-btn" id="cerrar-asistente" aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="cu-asis__vacio"><p><b>Un asistente que conoce tu contabilidad.</b> Le preguntas cómo vas, qué te falta o cuánto ITBMS pagas, y te responde con tus números; registra gastos y ventas contigo y te guía por Enlaza Cuentas.</p><p class="tenue">Viene en el plan más completo de Enlaza Cuentas. Escríbenos para activarlo.</p></div></aside>`;

@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=60cad612';
-import { PLANES, queTrae } from '../planes.js?v=c8e43229';
+import * as db from '../datos.js?v=ca4c363d';
+import { PLANES } from '../planes.js?v=b798b326';
 import { I } from '../iconos.js?v=9978ac99';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=1594cfc6';
-import { hoy } from './movimientos.js?v=42239c3e';
+import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=0e3cb9d4';
+import { hoy } from './movimientos.js?v=0a0e9ac4';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -143,20 +143,49 @@ async function activarDosPasos() {
 
 /** Las plantillas de asientos que se repiten cada mes: verlas, crear y detener. */
 // ------------------------------------------------------------------ tu plan y cómo pagarlo (función cuadre-plan)
+let usoPlan = null;
 function cargarPlan() {
   if (planCargando) return; planCargando = true;
+  db.preguntasUsadas().then(u => { usoPlan = u; if (u) render(); });
   db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); db.cobro('admin_errores').then(e => { planErrores = e?.errores ?? []; render(); }); } render(); });
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
+// lo que se lee en cada tarjeta: para quién es y qué suma sobre el plan anterior (los cupos salen de planes.js)
+const PLAN_TARJETA = {
+  esencial: { para: 'Para llevar tus ventas, gastos y banco en orden.', lista: ['Ventas y gastos', 'Banco que cuadra solo', 'ITBMS del mes', 'Libros y estados financieros', 'La IA lee tus facturas', 'Asistente con IA básica'] },
+  negocio: { para: 'Para llevar toda la contabilidad con tu contador.', desde: 'Todo lo de Esencial, y además:', lista: ['Planilla de Panamá', 'Inventario', 'Proveedores y clientes a crédito', 'Acceso para tu contador y roles', 'Asistente con IA intermedia'] },
+  completo: { para: 'Con la IA más avanzada y todo armado desde el inicio.', desde: 'Todo lo de Negocio, y además:', lista: ['Asistente con la IA más avanzada', 'Te dejamos armados los saldos iniciales, el banco y el correo'] },
+};
 function tarjetasPlanes(info) {
   // los precios los manda el servidor (los mismos de js/planes.js); si no llegan, los de aquí
   const P = info?.planes || Object.fromEntries(Object.entries(PLANES).map(([k, x]) => [k, { nombre: x.nombre, precio: x.precio }]));
-  const que = Object.fromEntries(Object.keys(PLANES).map(k => [k, queTrae(k)]));
-  return `<div class="cu-planes">${Object.entries(P).map(([k, x]) => `<button type="button" class="cu-plan${planElegido === k ? ' elegido' : ''}${db.plan() === k && db.habilitado() ? ' actual' : ''}" data-elegir-plan="${k}">
-    <b>${esc(x.nombre)}</b><span class="cu-plan__precio">$${Number.isInteger(x.precio) ? x.precio : x.precio.toFixed(2)}<small>/mes</small></span><span class="cu-plan__que">${que[k]}</span>${db.plan() === k && db.habilitado() ? '<em>Tu plan</em>' : ''}</button>`).join('')}</div>`;
+  const demo = !db.enModoReal();
+  return `<div class="cu-planes">${Object.entries(P).map(([k, x]) => {
+    const t = PLAN_TARJETA[k], ia = PLANES[k]?.ia, actual = db.plan() === k && db.habilitado(), elegido = !demo && planElegido === k;
+    const marca = actual ? '<em class="cu-plan__marca cu-plan__marca--tuyo">Tu plan</em>' : k === 'negocio' ? '<em class="cu-plan__marca">Recomendado</em>' : '';
+    const accion = demo ? (actual ? 'Así ves la app ahora' : `Ver la app como ${esc(x.nombre)}`) : elegido ? 'Elegido · paga abajo' : actual ? 'Renovar' : `Elegir ${esc(x.nombre)}`;
+    return `<button type="button" class="cu-plan${elegido ? ' elegido' : ''}${actual ? ' actual' : ''}" data-elegir-plan="${k}">
+    <span class="cu-plan__cab"><b>${esc(x.nombre)}</b>${marca}</span>
+    <span class="cu-plan__para">${t?.para ?? ''}</span>
+    <span class="cu-plan__precio">$${Number.isInteger(x.precio) ? x.precio : x.precio.toFixed(2)}<small>/mes</small></span>
+    ${ia ? `<span class="cu-plan__cupos"><span><b>${ia.documentosMes}</b>documentos leídos al mes</span><span><b>${ia.preguntasMes}</b>preguntas al asistente al mes</span></span>` : ''}
+    <span class="cu-plan__lista">${t?.desde ? `<span class="cu-plan__desde">${t.desde}</span>` : ''}${(t?.lista ?? []).map(l => `<span class="cu-plan__li">${l}</span>`).join('')}</span>
+    <span class="cu-plan__accion">${accion}</span></button>`;
+  }).join('')}</div>`;
+}
+/** Lo gastado del mes contra lo que trae el plan, en dos barras (avisa desde el 80 %). */
+function consumoPlan(plan, uso, ejemplo = false) {
+  const ia = PLANES[plan]?.ia; if (!ia || !uso) return '';
+  const barra = (titulo, va, tope) => {
+    const v = Math.min(1, va / tope), nivel = v >= 1 ? ' cu-uso__c--lleno' : v >= .8 ? ' cu-uso__c--poco' : '';
+    return `<div class="cu-uso__c${nivel}"><span>${titulo}</span><p><b>${va}</b> de ${tope}</p><i style="--v:${v.toFixed(3)}"></i><small>${va >= tope ? 'Se acabaron por este mes' : `Quedan ${tope - va}`}</small></div>`;
+  };
+  const [a, m] = hoy().split('-').map(Number), vuelve = new Date(a, m, 1).toLocaleDateString('es-PA', { month: 'long' });
+  return `<div class="cu-uso"><p class="cu-uso__t"><b>Lo que llevas este mes</b><span>${ejemplo ? 'Cifras de ejemplo · ' : ''}Se renueva el 1 de ${vuelve}</span></p>
+    <div class="cu-uso__g">${uso.documentos == null ? '' : barra('Documentos leídos', uso.documentos, ia.documentosMes)}${barra('Preguntas al asistente', uso.mes, ia.preguntasMes)}</div></div>`;
 }
 function panelPlan() {
-  if (!db.enModoReal()) return `<section class="caja cu-caja"><h3>Tu plan</h3><p class="tenue">En la demostración puedes ver la app como cada plan con el selector «Plan» de arriba. Con tu cuenta, aquí eliges tu plan y lo pagas con tarjeta o Yappy.</p>${tarjetasPlanes(null)}</section>`;
+  if (!db.enModoReal()) return `<section class="caja cu-caja"><h3>Tu plan</h3><p class="tenue">En la demostración, toca un plan para ver la app como la vería. Con tu cuenta, aquí lo eliges y lo pagas con tarjeta o Yappy.</p>${consumoPlan(db.plan(), { documentos: 86, mes: 34 }, true)}${tarjetasPlanes(null)}</section>`;
   if (!planInfo) { cargarPlan(); return '<section class="caja cu-caja"><p class="tenue">Cargando tu plan…</p></section>'; }
   if (planInfo.error) return `<section class="caja cu-caja"><p class="rojo">${esc(planInfo.error)}</p></section>`;
   const i = planInfo, P = i.planes;
@@ -179,7 +208,7 @@ function panelPlan() {
     ${E.filas.length ? `<ul class="cu-pagos">${E.filas.map(f => `<li><span><b>${esc(f.negocio)}</b> · ${esc(f.nombre)} · ${esc(f.pais)}${f.tipo ? ` · ${esc(f.tipo)}` : ''}${f.como ? ` · nos conoció por ${esc(f.como)}` : ''}${f.telefono ? ` · ${esc(f.telefono)}` : ''}</span><small class="tenue">${fechaCorta(f.creado.slice(0, 10))}</small><em class="cu-pago cu-pago--${f.pago ? 'confirmado' : f.registros ? 'por_confirmar' : 'rechazado'}">${f.pago ? 'Pagó' : f.registros ? `${f.registros} registros` : 'Sin registrar nada'}</em></li>`).join('')}</ul>` : '<p class="tenue">Todavía nadie ha llenado la bienvenida.</p>'}</section>` : '';
   // errores del navegador que reportó la app (migración 037): para saber qué le falló a quién, sin pedírselo
   const err = i.es_admin && planErrores ? `<section class="caja cu-caja"><h3>Errores en la app (últimos ${planErrores.length})</h3>${planErrores.length ? `<ul class="cu-pagos">${planErrores.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? 'sin negocio')}</b> · ${esc(x.ruta)} · ${esc(x.mensaje)}</span><small class="tenue" title="${esc(x.navegador)}">${fechaCorta(x.creado.slice(0, 10))} · v${esc(x.version || '?')}</small></li>`).join('')}</ul>` : '<p class="tenue">Ninguno reportado. Qué bueno.</p>'}</section>` : '';
-  return `<section class="caja cu-caja"><h3>Tu plan</h3>${estado}${tarjetasPlanes(i)}${pagar}${pagos}</section>${adm}${emb}${err}`;
+  return `<section class="caja cu-caja"><h3>Tu plan</h3>${estado}${consumoPlan(i.plan, usoPlan)}${tarjetasPlanes(i)}${pagar}${pagos}</section>${adm}${emb}${err}`;
 }
 /** Sin plan activo: en vez de la app, la pantalla para elegir y pagar el plan. */
 export function pantallaSinPlan() {
@@ -242,7 +271,11 @@ export function enlazarAjustes(v) {
   $('#descargar-excel')?.addEventListener('click', descargarExcel);
   if (rutaActual() === 'ajustes' && db.enModoReal() && !cargoEquipo) { cargoEquipo = true; db.cargarEquipo().then(() => { if (rutaActual() === 'ajustes') render(); }); }
   if (!v) return;
-  $$('[data-elegir-plan]').forEach(b => b.addEventListener('click', () => { planElegido = b.dataset.elegirPlan; render(); }));
+  $$('[data-elegir-plan]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.elegirPlan;
+    if (db.enModoReal()) planElegido = k; else if (k !== db.plan()) { db.verPlanDemo(k); aviso(`Ahora ves Enlaza Cuentas con el plan ${PLANES[k].nombre}.`); }
+    render();
+  }));
   $('#plan-meses')?.addEventListener('change', e => { planMeses = Number(e.target.value) || 1; render(); });
   $$('[data-pagar-con]').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true; const r = await db.cobro('pagar_en_linea', { plan: planElegido, meses: planMeses, metodo: b.dataset.pagarCon });

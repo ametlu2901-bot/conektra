@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { NOMBRE_SECCION } from '../destino.js?v=b03ed64b';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=b4e920cd';
-import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=1594cfc6';
-import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=42239c3e';
+import { rutaDe } from './campana.js?v=b4410042';
+import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=0e3cb9d4';
+import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=0a0e9ac4';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -160,7 +160,12 @@ export async function procesarBandeja(lista) {
       let leido; try { leido = await leerArchivoBot(archivo); } catch (e) { notas.push(e.message); continue; }
       const r = await db.leerConIA('auto', leido).catch(() => ({ error: 'no se pudo leer.' }));
       if (r.demo) { notas.push('En la demostración la IA no lee archivos: mira las facturas de ejemplo. Con tu cuenta, lee lo que subas o reenvíes.'); continue; }
-      if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); continue; }
+      if (r.error) {
+        notas.push(`«${leido.nombre}»: ${r.error}`);
+        if (r.codigo !== 'tope_documentos') continue;
+        if (k + 1 < archivos.length) notas.push(`${plural(archivos.length - k - 1, 'archivo quedó', 'archivos quedaron')} sin leer.`);
+        break;
+      }
       const x = r.documento ? await db.aLaBandejaDoc(leido.nombre, r.documento, archivo) : await db.aLaBandeja(leido.nombre, r.gastos ?? [], archivo);
       solos += x.solos; revisar += x.revisar; for (const f of x.filas ?? []) if (f.estado !== 'para_revisar') notas.push(db.avisoDe(f));
     }

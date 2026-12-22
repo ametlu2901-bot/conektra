@@ -1,12 +1,12 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=60cad612';
+import * as db from '../datos.js?v=ca4c363d';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=42239c3e';
-import { panelActivos } from './cierre.js?v=42239c3e';
-import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render } from './comun.js?v=1594cfc6';
-import { hoy } from './movimientos.js?v=42239c3e';
+import { dentro, tablaCategorias } from './ajustes.js?v=0a0e9ac4';
+import { panelActivos } from './cierre.js?v=0a0e9ac4';
+import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=0e3cb9d4';
+import { hoy } from './movimientos.js?v=0a0e9ac4';
 
 let periodoTipo = 'mes';
 // ------------------------------------------------------------------ contabilidad (vista del contador)
@@ -37,17 +37,19 @@ V.libros = () => {
   else if (libroTab === 'activos') cuerpo = panelActivos(hasta);
   else if (libroTab === 'diario') {
     const del = A.filter(a => a.fecha >= desde && a.fecha <= hasta);
-    const td = c2 => C.cuenta(c2).nombre;
-    const filas = del.map(a => { const [cl, t] = ORIGEN_ASIENTO[a.origen];
+    const td = c2 => C.cuenta(c2).nombre, debe = a => a.lineas.reduce((y, l) => y + l.debe, 0);
+    const F = filtroAutomatico('diario.tipo', 'Tipo', del, a => [a.origen, ORIGEN_ASIENTO[a.origen][1]], debe, 'Más tipos', 'hoja');
+    const vistos = del.filter(F.pasa);
+    const filas = vistos.map(a => { const [cl, t] = ORIGEN_ASIENTO[a.origen];
       const borrar = a.origen === 'manual' && !db.mesCerrado(a.fecha) ? `<button type="button" class="icono-btn" data-anular-asiento="${esc(a.ref)}" aria-label="Anular el asiento ${a.numero}" title="Anular">${I.basura}</button>` : '';
       return `<tbody class="cu-diario__asiento"><tr class="cu-diario__cab"><td class="mono">${a.numero}</td><td class="tenue">${fechaCorta(a.fecha)}</td><td colspan="2"><b>${esc(a.descripcion)}</b> <span class="pill ${cl}">${t}</span></td><td></td><td class="acciones">${borrar}</td></tr>
         ${a.lineas.map(l => `<tr><td></td><td></td><td class="mono">${esc(l.cuenta)}</td><td class="${l.haber ? 'cu-haber' : ''}">${esc(td(l.cuenta))}</td><td class="num">${montoCelda(l.debe)}</td><td class="num">${montoCelda(l.haber)}</td></tr>`).join('')}</tbody>`; }).join('');
-    const sd = del.reduce((x, a) => x + a.lineas.reduce((y, l) => y + l.debe, 0), 0), sh = del.reduce((x, a) => x + a.lineas.reduce((y, l) => y + l.haber, 0), 0);
+    const sd = vistos.reduce((x, a) => x + debe(a), 0), sh = vistos.reduce((x, a) => x + a.lineas.reduce((y, l) => y + l.haber, 0), 0);
     const RC = db.recurrentes(), activas = RC.filter(r => !r.hasta);
-    cuerpo = `<div class="cu-acc">${db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nuevo-asiento">${I.mas} Asiento de ajuste</button>`}<button type="button" class="btn btn--suave" id="ver-recurrentes">${I.reloj} Asientos que se repiten${activas.length ? ` (${activas.length})` : ''}</button>${db.apertura() || db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" data-guia-accion="apertura">${I.calculadora || I.mas} Saldos iniciales</button>`}<span class="tenue">Los asientos de ventas, cobros y gastos se hacen solos. Los de ajuste (provisiones, préstamos, aportes) los escribe el contador.</span></div>
+    cuerpo = `<div class="cu-acc">${db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--tinta" id="nuevo-asiento">${I.mas} Asiento de ajuste</button>`}<button type="button" class="btn btn--suave" id="ver-recurrentes">${I.reloj} Asientos que se repiten${activas.length ? ` (${activas.length})` : ''}</button>${db.apertura() || db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--suave" data-guia-accion="apertura">${I.calculadora || I.mas} Saldos iniciales</button>`}<span class="tenue">Los asientos de ventas, cobros y gastos se hacen solos. Los de ajuste (provisiones, préstamos, aportes) los escribe el contador.</span></div>${panelFiltros([F], 'diario.', `Viendo <b>${vistos.length} de ${del.length}</b> asientos`)}
       <div class="caja caja--tabla"><table class="tabla cu-tabla cu-diario"><thead><tr><th>N.º</th><th>Fecha</th><th>Cuenta</th><th>Descripción</th><th class="num">Debe</th><th class="num">Haber</th></tr></thead>
       ${filas || '<tbody><tr><td colspan="6" class="vacio">No hay asientos en este periodo.</td></tr></tbody>'}
-      ${del.length ? `<tfoot><tr><td colspan="4">Sumas iguales · ${plural(del.length, 'asiento', 'asientos')}</td><td class="num"><b>${dinero(sd)}</b></td><td class="num"><b>${dinero(sh)}</b></td></tr></tfoot>` : ''}</table></div>`;
+      ${del.length ? `<tfoot><tr><td colspan="4">${F.elegido ? `Solo ${esc(F.elegido.nombre)} · ${plural(vistos.length, 'asiento', 'asientos')} de ${del.length}` : `Sumas iguales · ${plural(del.length, 'asiento', 'asientos')}`}</td><td class="num"><b>${dinero(sd)}</b></td><td class="num"><b>${dinero(sh)}</b></td></tr></tfoot>` : ''}</table></div>`;
   } else if (libroTab === 'mayor') {
     const M = C.mayor(A, cuentaMayor, desde, hasta);
     const usadas = [...new Set([...A.flatMap(a => a.lineas.map(l => l.cuenta)), cuentaMayor])].sort();
