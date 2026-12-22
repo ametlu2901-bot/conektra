@@ -68,7 +68,7 @@ html:not(#z) body .bot2--ia .bot2__tag small, html:not(#z) body .bot2--ia li i {
   html:not(#z) body .bot2, html:not(#z) body .bot2--ia { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 28px; margin-top: 24px; padding: 34px 34px 28px; }
   html:not(#z) body .bot2--ia .bot2__txt { order: 1; }
   html:not(#z) body .bot2--ia .bot2__tel { order: 2; }
-  html:not(#z) body .bot2__tel .tel { max-width: 300px; }
+  html:not(#z) body .bot2__tel .tel { max-width: 360px; }
 }
 
 /* --- prueba, precios y confianza --- */
@@ -97,3 +97,22 @@ html:not(#z) body #servicios > div:first-child { margin-inline: auto; text-align
 html:not(#z) body .demo-vivo__boton { border-radius: 8px; box-shadow: none; background: var(--acento); color: var(--acento-texto); }
 html:not(#z) body .hero-tabs em, html:not(#z) body .hero-tabs small, html:not(#z) body .home-sistema em { border-radius: 4px; }
 html:not(#z) body .enc__titulo { max-width: none; }
+/* teléfonos de los bots: sin el resplandor morado, solo el borde del aparato y una sombra neutra */
+html:not(#z) body .ia .tel__bisel { box-shadow: inset 0 0 0 1.5px #4a514d, inset 0 0 0 4px #1d2220, 0 0 0 2px #7d8781, 0 0 0 3.5px #2b302d, 0 26px 44px -30px rgba(6, 30, 22, .5); }
+
+/* --- primera pantalla: texto centrado y debajo el sistema --- */
+html:not(#z) body .hero.enc { display: flex; flex-direction: column; align-items: center; gap: 48px; min-height: 0; padding-top: 72px; text-align: center; }
+html:not(#z) body .hero.enc .enc__escena { display: none; }
+html:not(#z) body .hero.enc .enc__texto { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 880px; }
+html:not(#z) body .hero.enc .enc__titulo { font-size: clamp(2.3rem, 4.6vw, 3.9rem); text-wrap: balance; }
+html:not(#z) body .hero.enc .enc__sub { max-width: 60ch; margin-inline: auto; }
+html:not(#z) body .hero.enc .enc-form { width: 100%; max-width: 520px; }
+html:not(#z) body .hero.enc .enc-form__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(#z) body .hero.enc .enc-form__nota { justify-content: center; }
+.emp-vista { width: 100%; max-width: 1120px; margin: 0; overflow: hidden; border: 1px solid var(--borde); border-radius: 14px; background: var(--caja); box-shadow: 0 40px 80px -52px rgba(6, 30, 22, .55); }
+.emp-vista__barra { display: flex; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+.emp-vista__barra i { width: 10px; height: 10px; border-radius: 50%; background: rgba(125, 140, 133, .35); }
+.emp-vista picture:not([hidden]) { display: block; }
+.emp-vista img { display: block; width: 100%; height: auto; }
+.emp-vista figcaption { padding: 10px; border-top: 1px solid var(--borde); font-size: 12.5px; opacity: .65; text-align: center; }
+@media (max-width: 700px) { html:not(#z) body .hero.enc { gap: 32px; padding-top: 36px; } .emp-vista { max-width: 420px; } }
