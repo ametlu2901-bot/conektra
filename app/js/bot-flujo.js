@@ -1,6 +1,6 @@
 /* Bot de WhatsApp: una sola página en tres pasos, de arriba abajo, con el celular de prueba siempre al lado.
      1. ¿Cómo contesta tu bot? (con menú o con IA)
-     2. Saludo (con menú) o lo que sabe la IA (con IA)
+     2. Saludo (con menú). Con IA: la lista «Lo que sabe tu bot», un tema abierto a la vez
      3. Opciones del menú: una tarjeta por botón que se abre ahí mismo para editarla.
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
@@ -8,7 +8,7 @@
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
 import { menuAFlujo } from './flujo-motor.js?v=3';
 import * as L from './bot-lienzo.js?v=4';     // el lienzo del bot con flujo (modo «menu»)
-import * as G from './bot-guia.js?v=1';       // «Configura tu bot»: una pregunta a la vez (modo «ia»)
+import * as G from './bot-guia.js?v=2';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -20,10 +20,11 @@ let intro = false;          // primera configuración guiada (plantillas)
 let abierto = false;        // el editor ya está en pantalla: un redibujo (p. ej. al guardar el borrador) no borra la prueba ni el deshacer
 let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
 const conFlujo = () => !intro && B?.modo !== 'ia';
-const abiertos = new Set(['productos']);   // «Lo que sabe tu bot»: secciones abiertas
-let tema = null;                           // la pregunta abierta del asistente (null: la primera que falte)
-const saltados = new Set(), borrador = {};   // las que se saltó y lo escrito sin guardar
-const seguirGuia = () => { tema = G.siguiente(G.temas(B.conocimiento, !!C.db.textoPagos()), tema, saltados); };
+const abiertos = new Set();                // modo IA: el tema abierto (uno a la vez)
+const abrir = id => { abiertos.clear(); abiertos.add(id); };
+const borrador = {};                       // lo escrito en «Cuéntalo con tus palabras», sin guardar
+// una fila en blanco de cada lista: se ve lista para escribir y solo se guarda cuando se escribe
+const VACIOS = { productos: { nombre: '', precio: '', detalle: '' }, sucursales: { nombre: '', direccion: '', horario: '', mapa: '' }, preguntas: { pregunta: '', respuesta: '' }, memoria: { tipo: 'dato', texto: '', vence: '' } };
 let leyendo = '';                          // lo que la IA está leyendo («Enséñale a tu bot»), p. ej. «menu.pdf» (1 de 3)
 let uso = null;                    // { usadas, tope } del bot con IA este mes
 const cifra = n => Number(n).toLocaleString('en-US');
@@ -112,7 +113,7 @@ function problemas() {
   const { db } = C, P = [], b = db.normalizarBot(B);
   const corchete = t => /\[[^\]]{2,40}\]/.test(t || '');
   if (b.modo === 'ia') {
-    if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, sel: 'ia', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
+    if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, vacio: true, sel: 'ia', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
     if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
     if (corchete(b.info_ia)) P.push({ sel: 'ia', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
     const vencidas = b.conocimiento.memoria.filter(m => m.texto.trim() && db.promoVencida(m)).length;
@@ -151,7 +152,7 @@ export function vista() {
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
   if (!B.flujo) B.flujo = menuAFlujo(B);
-  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; tema = null; saltados.clear(); }
+  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); }
   if (!elegido()) sel = '';
   abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
@@ -209,11 +210,15 @@ function guion() {
     </ul></details>`;
   const n = B.opciones.length, max = db.BOT_MAX_OPCIONES;
   if (ia) {
-    return `<div class="guion4">
-      ${pasoBot(1, 'modo', '¿Cómo contesta tu bot?', '', modo)}
-      ${pasoBot(2, 'ia', 'Enséñale de tu negocio', 'La IA contesta solo con esto y tus formas de pago. Si le preguntan algo que no está aquí, te pasa el chat.', avisos('ia') + editorIA())}
-      ${pasoBot(3, 'cotizar', 'Cotizar y cobrar', 'Cuando un cliente quiere comprar, la IA le arma la cotización con tus precios.', editorCotizar())}
-      ${pasoBot(4, 'limites', 'Atención y gasto', 'Cuándo está pendiente, qué no contesta solo y cuánto puede gastar.', `<p class="sabe4">${resumenLimites()}</p><button type="button" class="btn btn--mini btn--suave" data-limites>${I.lapiz} Cambiar</button>`)}
+    const { hechos, total } = avance();
+    return `<div class="guion4 ia4">
+      <section class="paso4 ia4__modo" id="paso-modo">${modo.replace('class="modo-bot"', 'class="modo-bot modo-bot--mini"')}</section>
+      <section class="paso4" id="paso-ia">
+        <header class="ia4__cab"><div><h3>Lo que sabe tu bot</h3><p>Contesta solo con esto. Lo que no esté aquí, te lo pasa a ti.</p></div>
+          <div class="ia4__avance"><b id="ia4-cuenta">${hechos} de ${total}</b><span role="progressbar" aria-label="Temas listos" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
+        ${avisos('ia', true)}${editorIA()}
+      </section>
+      <section class="paso4 ia4__mas" id="paso-cotizar">${filasExtra()}</section>
       ${reglas}</div>`;
   }
   return `<div class="guion4">
@@ -317,7 +322,7 @@ function editorCotizar() {
     : `<p class="cot4__burbuja">¡Listo! Estamos preparando tu cotización y te la mandamos por aquí.</p>
        <p class="ent__ayuda">A ti te sale en «Hoy toca» con los productos y el total, lista para mandar.</p>`;
   return `${activo}
-    ${prod ? '' : '<p class="cot4__falta">Primero agrega productos con su precio en el paso 2. Sin precios, la IA no puede cotizar.</p>'}
+    ${prod ? '' : '<p class="cot4__falta">Primero agrega productos con su precio en «Qué vendes y precios». Sin precios, la IA no puede cotizar.</p>'}
     ${elegir('envio', 'Antes de que le llegue al cliente', c.envio, [
       ['revisar', 'Yo la reviso', 'Te la deja lista y tú la mandas.'],
       ['sola', 'Se manda sola', 'El cliente la recibe al momento.']])}
@@ -334,62 +339,91 @@ function editorCotizar() {
     <p class="ent__ayuda">El total lo suma el sistema con tus precios. Si algo no cuadra (un descuento o un precio que no está en tu lista), no se manda: te la deja para revisar.</p>`;
 }
 
-/** «Lo que sabe tu bot» (modo IA): productos, sucursales, delivery, preguntas, tono y otros datos. */
+// ------------------------------------------------------------------ modo IA: una lista de temas, uno abierto a la vez
+const temasIA = () => G.temas(B.conocimiento, { pagos: C.db.pagos().map(p => p.titulo), info: B.info_ia });
+function avance() {
+  const T = temasIA().filter(t => !t.opcional);
+  return { hechos: T.filter(t => t.listo).length, total: T.length };
+}
+const resumenCotizar = () => { const c = B.conocimiento.cotizar; return c.activo ? `Encendido · ${c.envio === 'sola' ? 'se manda sola' : 'la revisas antes de que salga'}` : 'Apagado: las cotizaciones las haces tú'; };
+const resumenEstilo = () => { const K = B.conocimiento; return `${K.tono === 'formal' ? 'Trata de usted' : 'Tutea, cercano'} · ${K.chat?.botones === false ? 'solo texto' : 'con botones'}`; };
+/** Una fila de la lista: marca de listo, nombre, lo que sabe (o qué falta) y, al abrir, ahí mismo se llena. */
+function filaIA(id, nombre, resumen, cuerpo, marcaFila) {
+  return `<details class="ia4__fila" data-ent="${id}" name="ia4"${abiertos.has(id) ? ' open' : ''}>
+    <summary><i class="ia4__marca${marcaFila === true ? ' ia4__marca--listo' : ''}" data-marca="${id}" aria-hidden="true">${marcaFila === true ? C.I.check : typeof marcaFila === 'string' ? marcaFila : ''}</i><span class="ia4__txt"><b>${nombre}</b><small data-resumen="${id}">${resumen}</small></span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
+    <div class="ia4__cuerpo">${cuerpo}</div></details>`;
+}
+/** Mientras se escribe, sin redibujar: los resúmenes y el avance. */
+function pintarResumenes() {
+  const textos = [...temasIA().map(t => [t.id, t.resumen, t.listo]), ['cotizar', resumenCotizar()], ['estilo', resumenEstilo()]];
+  for (const [id, texto, listo] of textos) {
+    const r = C.$(`[data-resumen="${id}"]`); if (r) r.textContent = texto;
+    const m = listo === undefined ? null : C.$(`[data-marca="${id}"]`);
+    if (m) { m.classList.toggle('ia4__marca--listo', listo); m.innerHTML = listo ? C.I.check : ''; }
+  }
+  const { hechos, total } = avance(), c = C.$('#ia4-cuenta'), b = C.$('#ia4-barra');
+  if (c) c.textContent = `${hechos} de ${total}`;
+  if (b) b.style.width = `${Math.round(hechos / total * 100)}%`;
+}
+
+/** «Lo que sabe tu bot»: subir un documento (o contarlo) y los temas. */
 function editorIA() {
   const { db, I, esc } = C;
   const K = B.conocimiento, d = K.delivery;
-  const campo = (k, n, f, ph, max, clase = '') => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(K[k][n][f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
-  const quitar = (k, n) => `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${I.cerrar}</button>`;
-  const seccion = (id, titulo, cuenta, cuerpo) => `<details class="ent" data-ent="${id}"${abiertos.has(id) ? ' open' : ''}><summary><b>${titulo}</b>${cuenta ? `<small>${cuenta}</small>` : ''}</summary><div class="ent__cuerpo">${cuerpo}</div></details>`;
-  const nProd = K.productos.filter(p => p.nombre.trim()).length, nSuc = K.sucursales.filter(s => s.nombre.trim() || s.direccion.trim()).length, nPreg = K.preguntas.filter(q => q.pregunta.trim()).length;
-  const prods = K.productos.map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', 'Producto o servicio', 80)}${campo('productos', n, 'precio', 'Precio', 20, ' ent__precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
-  const sucs = K.sucursales.map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'nombre', 'Nombre (ej.: Obarrio)', 60)}${campo('sucursales', n, 'direccion', 'Dirección', 200)}${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps (opcional)', 300)}${quitar('sucursales', n)}</div>`).join('');
-  const pregs = K.preguntas.map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
-  const nMem = K.memoria.filter(m => m.texto.trim()).length;
-  const mems = K.memoria.map((m, n) => `<div class="ent__fila ent__fila--mem">
+  const filas = k => (K[k].length ? K[k] : [VACIOS[k]]);
+  const campo = (k, n, f, ph, max, clase = '') => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(filas(k)[n][f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
+  const quitar = (k, n) => K[k].length ? `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${I.cerrar}</button>` : '';
+  const mas = (k, texto, max) => `<button type="button" class="btn btn--mini btn--suave" data-k-mas="${k}"${K[k].length >= max ? ' disabled' : ''}>${I.mas} ${texto}</button>`;
+  const prods = filas('productos').map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', 'Producto o servicio', 80)}${campo('productos', n, 'precio', 'Precio', 20, ' ent__precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
+  const sucs = filas('sucursales').map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'direccion', 'Dirección, o «solo por WhatsApp»', 200)}${campo('sucursales', n, 'nombre', 'Nombre de la sucursal (opcional)', 60)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps (opcional)', 300)}${quitar('sucursales', n)}</div>`).join('');
+  const pregs = filas('preguntas').map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
+  const mems = filas('memoria').map((m, n) => `<div class="ent__fila ent__fila--mem">
       <select class="ed__input ent__tipo" data-k="memoria" data-n="${n}" data-f="tipo" aria-label="Tipo">${db.TIPOS_MEMORIA.map(([v, t]) => `<option value="${v}"${m.tipo === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
       ${campo('memoria', n, 'texto', m.tipo === 'regla' ? 'Ej.: Los pasteles se piden con 2 días de anticipación' : m.tipo === 'promocion' ? 'Ej.: 2x1 en croissants los martes' : 'Ej.: Tenemos estacionamiento para clientes', 400)}
       ${m.tipo === 'promocion' ? `<label class="ent__vence"><span>Hasta</span><input type="date" class="ed__input" data-k="memoria" data-n="${n}" data-f="vence" value="${esc(m.vence)}" aria-label="Válida hasta">${db.promoVencida(m) ? '<b class="ent__vencida">Vencida</b>' : ''}</label>` : ''}${quitar('memoria', n)}</div>`).join('');
-  // lo que ya sabe, en una línea (las promociones vencidas no cuentan)
-  const vig = K.memoria.filter(m => m.texto.trim() && !db.promoVencida(m));
-  const cuenta = (n, uno, varios) => n ? `<b>${n} ${n === 1 ? uno : varios}</b>` : '';
-  const sabe = [cuenta(nProd, 'producto', 'productos'), cuenta(vig.filter(m => m.tipo === 'regla').length, 'regla', 'reglas'), cuenta(vig.filter(m => m.tipo === 'promocion').length, 'promoción', 'promociones'),
-    cuenta(vig.filter(m => m.tipo === 'dato').length, 'dato', 'datos'), cuenta(nPreg, 'pregunta', 'preguntas'), cuenta(nSuc, 'sucursal', 'sucursales'), d.hay !== null ? '<b>delivery</b>' : ''].filter(Boolean);
-  const subir = `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
-      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Enséñale a tu bot con tus documentos'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : `Catálogo, lista de precios, menú, reglas o promociones. PDF, Word, Excel, CSV, JSON, fotos o texto; hasta ${MAX_ARCHIVOS} archivos a la vez. Tú eliges qué guardar.`}</small></span>${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
+  const subir = `<div class="subir4${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
+      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Llénalo solo: sube tu menú, catálogo o lista de precios'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : 'PDF, foto, Excel o Word. Tú revisas antes de guardar.'}</small></span></label>
       <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
-    <p class="sabe4">${sabe.length ? `Tu bot ya sabe: ${sabe.join(' · ')}` : 'Todavía no sabe nada de tu negocio. Sube un documento o escríbelo abajo.'}</p>`;
+    <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${I.rayo} O cuéntalo con tus palabras</summary>
+      <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
+      <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Que la IA lo ordene'}</button></details>`;
   const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
-  const pideUbicacion = typeof K.chat?.ubicacion === 'boolean' ? K.chat.ubicacion : d.hay === true;
-  const delivery = `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
-    ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`;
-  const hayPagos = !!db.textoPagos();
-  tema ??= G.siguiente(G.temas(K, hayPagos));
-  return `${G.asistente(K, { C, tema, hayPagos, borrador, leyendo })}
-    <p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p>
-    <details class="ent ent--todo" data-ent="todo"${abiertos.has('todo') ? ' open' : ''}><summary><b>Ver y editar todo a mano</b></summary><div class="ent__cuerpo">${subir}
-    ${seccion('productos', 'Productos y precios', nProd ? `${nProd}` : '', `<div class="ent__lista">${prods}</div>
-      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="productos"${K.productos.length >= db.BOT_MAX_PRODUCTOS ? ' disabled' : ''}>${I.mas} Agregar producto</button><button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button>
-        <label class="btn btn--mini btn--suave ent__catalogo${leyendo ? ' ent__catalogo--no' : ''}" title="PDF, Word, Excel, CSV o JSON">${I.subir} Subir catálogo<input type="file" id="bot-catalogo" accept="${ACEPTA_CATALOGO}" multiple hidden${leyendo ? ' disabled' : ''}></label></div>
-      <p class="ent__ayuda">Sube tu catálogo en PDF, Word, Excel, CSV o JSON: sacamos los productos con su precio y tú eliges cuáles agregar.</p>`)}
-    ${seccion('sucursales', 'Sucursales y horario', nSuc ? `${nSuc}` : '', `<div class="ent__lista">${sucs}</div>
-      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="sucursales"${K.sucursales.length >= db.BOT_MAX_SUCURSALES ? ' disabled' : ''}>${I.mas} Agregar sucursal</button></div>`)}
-    ${seccion('delivery', 'Delivery', d.hay === true ? 'Sí' : d.hay === false ? 'No' : '', delivery)}
-    ${seccion('preguntas', 'Preguntas frecuentes', nPreg ? `${nPreg}` : '', `<div class="ent__lista">${pregs}</div>
-      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="preguntas"${K.preguntas.length >= db.BOT_MAX_PREGUNTAS ? ' disabled' : ''}>${I.mas} Agregar pregunta</button></div>`)}
-    ${seccion('memoria', 'Memoria del negocio', nMem ? `${nMem}` : '', `<p class="ent__ayuda">Reglas, promociones y datos que la IA debe recordar al contestar. Las promociones con fecha dejan de usarse solas cuando vencen.</p>
-      <div class="ent__lista">${mems}</div>
-      <div class="ent__acc"><button type="button" class="btn btn--mini btn--suave" data-k-mas="memoria"${K.memoria.length >= db.BOT_MAX_MEMORIA ? ' disabled' : ''}>${I.mas} Agregar a la memoria</button></div>`)}
-    <div class="ed__campo"><span class="ed__etq">Cómo habla con tus clientes</span>
-      <div class="ent__si-no" role="radiogroup" aria-label="Tono"><button type="button" role="radio" data-tono="cercano" aria-checked="${K.tono === 'cercano'}">Cercano: tutea, cálido</button><button type="button" role="radio" data-tono="formal" aria-checked="${K.tono === 'formal'}">Formal: trata de usted</button></div></div>
-    <div class="ed__campo"><span class="ed__etq">Botones para que el cliente elija</span>
-      <div class="ent__si-no" role="radiogroup" aria-label="Botones para elegir"><button type="button" role="radio" data-chat="botones:si" aria-checked="${K.chat?.botones !== false}">Sí, con botones</button><button type="button" role="radio" data-chat="botones:no" aria-checked="${K.chat?.botones === false}">No, solo texto</button></div></div>
-    <div class="ed__campo"><span class="ed__etq">Pedir la ubicación con botón</span>
-      <div class="ent__si-no" role="radiogroup" aria-label="Pedir la ubicación con botón"><button type="button" role="radio" data-chat="ubicacion:si" aria-checked="${pideUbicacion}">Sí</button><button type="button" role="radio" data-chat="ubicacion:no" aria-checked="${!pideUbicacion}">No</button></div>
-      <p class="ent__ayuda">Para entregas o visitas. Sale en WhatsApp, Telegram y el chat de tu página.</p></div>
-    <label class="ed__campo"><span class="ed__etq">Otros datos (políticas, garantías, citas, lo que no cabe arriba)</span>
-      <textarea class="ed__texto ed__texto--alto" id="ed-ia" data-campo="info_ia" rows="5" maxlength="6000" placeholder="Ej.: Los pedidos de pasteles se hacen con 2 días de anticipación. Aceptamos devoluciones hasta 7 días con factura.">${esc(B.info_ia)}</textarea></label>
-    <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div></div></details>`;
+  const pagos = db.pagos();
+  const frecuentes = G.frecuentes(K);
+  const CUERPO = {
+    productos: () => `<div class="ent__lista">${prods}</div>
+      <div class="ent__acc">${mas('productos', 'Agregar otro', db.BOT_MAX_PRODUCTOS)}<button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`,
+    sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
+    delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
+      ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`,
+    pagos: () => `${pagos.length ? `<ul class="ia4__pagos">${pagos.map(p => `<li><b>${esc(p.titulo)}</b> ${esc(p.detalle)}</li>`).join('')}</ul>` : '<p class="ent__ayuda">Agrega Yappy, transferencia o efectivo: tu bot y tus cobros los usan.</p>'}
+      <a class="btn btn--mini ${pagos.length ? 'btn--suave' : 'btn--tinta'}" href="#/ajustes">${pagos.length ? 'Cambiar en Ajustes' : 'Agregar formas de pago'}</a>`,
+    preguntas: () => `${frecuentes.length ? `<div class="ia4__chips">${frecuentes.map(p => `<button type="button" data-preg-add="${esc(p)}">${I.mas} ${esc(p)}</button>`).join('')}</div>` : ''}
+      <div class="ent__lista">${pregs}</div><div class="ent__acc">${mas('preguntas', 'Agregar otra', db.BOT_MAX_PREGUNTAS)}</div>`,
+    memoria: () => `<div class="ent__lista">${mems}</div><div class="ent__acc">${mas('memoria', 'Agregar otra', db.BOT_MAX_MEMORIA)}</div>
+      <label class="ed__campo"><span class="ed__etq">Otros datos (lo que no cabe arriba)</span>
+        <textarea class="ed__texto" id="ed-ia" data-campo="info_ia" rows="4" maxlength="6000" placeholder="Ej.: Aceptamos devoluciones hasta 7 días con factura.">${esc(B.info_ia)}</textarea></label>
+      <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>`,
+  };
+  return `${subir}<div class="ia4__lista">${temasIA().map(t => filaIA(t.id, t.nombre, esc(t.resumen), CUERPO[t.id](), t.listo)).join('')}</div>`;
+}
+
+/** Lo que no es «lo que sabe»: cómo habla, cotizar y cuánto gasta. */
+function filasExtra() {
+  const { I, esc } = C;
+  const K = B.conocimiento;
+  const pideUbicacion = typeof K.chat?.ubicacion === 'boolean' ? K.chat.ubicacion : K.delivery.hay === true;
+  const dos = (etiqueta, botones) => `<div class="ed__campo"><span class="ed__etq">${etiqueta}</span><div class="ent__si-no" role="radiogroup" aria-label="${etiqueta}">${botones}</div></div>`;
+  const radio = (dato, marcado, texto) => `<button type="button" role="radio" ${dato} aria-checked="${marcado}">${texto}</button>`;
+  const estilo = `${dos('Cómo habla con tus clientes', radio('data-tono="cercano"', K.tono === 'cercano', 'Cercano: tutea, cálido') + radio('data-tono="formal"', K.tono === 'formal', 'Formal: trata de usted'))}
+    ${dos('Botones para que el cliente elija', radio('data-chat="botones:si"', K.chat?.botones !== false, 'Sí, con botones') + radio('data-chat="botones:no"', K.chat?.botones === false, 'No, solo texto'))}
+    ${dos('Pedir la ubicación con botón (entregas o visitas)', radio('data-chat="ubicacion:si"', pideUbicacion, 'Sí') + radio('data-chat="ubicacion:no"', !pideUbicacion, 'No'))}
+    <div class="ed__campo"><span class="ed__etq">Tipo de negocio</span><div class="ia4__chips">${G.GIROS.map(([v, t]) => `<button type="button" data-guia-giro="${v}" aria-pressed="${K.giro === v}">${esc(t)}</button>`).join('')}</div></div>`;
+  return `<div class="ia4__lista">
+    ${filaIA('estilo', 'Cómo contesta', resumenEstilo(), estilo, I.chat)}
+    ${filaIA('cotizar', 'Cotizar y cobrar', resumenCotizar(), `<p class="ent__ayuda">Cuando un cliente quiere comprar, la IA le arma la cotización con tus precios.</p>${editorCotizar()}`, I.pago)}
+    ${filaIA('limites', 'Atención y gasto', resumenLimites(), `<p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p><button type="button" class="btn btn--mini btn--suave" data-limites>${I.lapiz} Cambiar cuándo atiende y cuánto gasta</button>`, I.reloj)}
+  </div>`;
 }
 
 // ------------------------------------------------------------------ la primera vez: plantillas
@@ -468,6 +502,7 @@ const refrescarLuego = () => { clearTimeout(espera); espera = setTimeout(mostrar
 function cambio(estructura = true) {
   guardarBorrador();
   if (estructura) dibujar();
+  else if (B.modo === 'ia') pintarResumenes();
 }
 /** Ir a un paso o abrir una opción. alternar: si ya estaba abierta, se cierra. */
 function elegir(s, alternar = false) {
@@ -600,13 +635,18 @@ export function iniciar() {
       campo.setRangeText(d.insertar, a, campo.selectionEnd ?? a, 'end'); campo.dispatchEvent(new Event('input', { bubbles: true })); return campo.focus();
     }
     if (d.kMas) {
-      const k = d.kMas, vacio = { productos: { nombre: '', precio: '', detalle: '' }, sucursales: { nombre: '', direccion: '', horario: '', mapa: '' }, preguntas: { pregunta: '', respuesta: '' }, memoria: { tipo: 'dato', texto: '', vence: '' } }[k];
-      if (!vacio) return; foto(); B.conocimiento[k].push(vacio); abiertos.add(k); cambio();
+      const k = d.kMas, vacio = VACIOS[k] && { ...VACIOS[k] };
+      if (!vacio) return; foto(); if (!B.conocimiento[k].length) B.conocimiento[k].push({ ...vacio }); B.conocimiento[k].push(vacio); abrir(k); cambio();
       if (k === 'memoria') return C.$(`[data-k="memoria"][data-n="${B.conocimiento.memoria.length - 1}"][data-f="texto"]`)?.focus();
-      const filas = C.$$(`[data-k="${k}"][data-f]`); return filas.length && filas[filas.length - (k === 'productos' ? 3 : k === 'sucursales' ? 4 : 2)]?.focus();
+      return C.$(`[data-k="${k}"][data-n="${B.conocimiento[k].length - 1}"][data-f]`)?.focus();
     }
     if (d.kQuitar) { const [k, n] = d.kQuitar.split(':'); foto(); B.conocimiento[k]?.splice(+n, 1); return cambio(); }
-    if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abiertos.add('delivery'); return cambio(); }
+    if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abrir('delivery'); return cambio(); }
+    if (d.pregAdd) {
+      foto(); const K = B.conocimiento;
+      K.preguntas = [...K.preguntas.filter(q => q.pregunta.trim() || q.respuesta.trim()), { pregunta: d.pregAdd, respuesta: '' }]; cambio();
+      return C.$(`textarea[data-k="preguntas"][data-n="${K.preguntas.length - 1}"]`)?.focus();
+    }
     if (d.cotizar) {
       const [k, v] = d.cotizar.split(':'); foto();
       B.conocimiento.cotizar[k] = k === 'envio' ? v : v === 'si'; return cambio();
@@ -615,24 +655,17 @@ export function iniciar() {
     if (d.chat) { const [k, v] = d.chat.split(':'); foto(); (B.conocimiento.chat ||= { botones: true, ubicacion: null })[k] = v === 'si'; return cambio(); }
     if (t.hasAttribute('data-pegar-productos')) return pegarProductos();
     if (t.hasAttribute('data-limites')) return cuidado();
-    if (d.guia) { tema = d.guia; saltados.delete(d.guia); return dibujarLienzo(); }
     if (d.guiaGiro) {
       foto(); B.conocimiento.giro = d.guiaGiro;
       if (!B.conocimiento.limites.rubro && ['comida', 'salud'].includes(d.guiaGiro)) B.conocimiento.limites.rubro = d.guiaGiro;   // lo que se cuida, según el negocio
-      seguirGuia(); return cambio();
+      return cambio();
     }
-    if (t.hasAttribute('data-guia-saltar')) { saltados.add(tema); seguirGuia(); return dibujarLienzo(); }
-    if (t.hasAttribute('data-guia-seguir')) return guiaSeguir();
-    if (d.guiaPreg) { borrador.pregunta = d.guiaPreg; dibujarLienzo(); return C.$('[data-guia-campo="respuesta"]')?.focus(); }
-    if (t.hasAttribute('data-guia-guardar-preg')) return guiaPregunta(borrador.pregunta, borrador.respuesta) && (borrador.pregunta = borrador.respuesta = '', cambio(), aviso('Aprendido. Puedes agregar otra.'));
     if (t.hasAttribute('data-guia-contar')) {
       const texto = String(borrador.contar ?? '').trim();
       if (texto.length < 15) return aviso('Cuéntale un poco más de tu negocio.', true);
       // una frase por línea: así también se entiende sin IA (la demostración)
       return procesarArchivos([new File([texto.replace(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/g, '\n')], 'lo que escribiste.txt', { type: 'text/plain' })]);
     }
-    if (t.hasAttribute('data-guia-publicar')) return C.$('#bot-publicar')?.click();
-    if (d.probarQ) { document.body.classList.add('panel4-abierto'); return preguntarIA(d.probarQ); }
     if (d.modo && t.closest('.modo-bot')) {
       if (t.disabled || B.modo === d.modo) return;
       foto(); B.modo = d.modo; sel = ''; paso = {};
@@ -667,11 +700,11 @@ export function iniciar() {
     if (t.hasAttribute('data-reiniciar')) { paso = {}; nuevaCharla(); return pintarCelular(); }
   });
   raiz.addEventListener('toggle', e => {
-    const ent = e.target.dataset?.ent; if (ent) { if (e.target.open) abiertos.add(ent); else abiertos.delete(ent); }
+    const ent = e.target.dataset?.ent; if (ent) { if (e.target.open) { abiertos.add(ent); C.$$('textarea', e.target).forEach(crecer); } else abiertos.delete(ent); }
   }, true);
   // «Sube tu catálogo»: elegir el archivo o soltarlo encima de la zona
   raiz.addEventListener('change', e => {
-    if ((e.target.id === 'bot-archivo' || e.target.id === 'bot-catalogo' || e.target.hasAttribute?.('data-guia-archivo')) && e.target.files?.length) procesarArchivos(e.target.files);
+    if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
   });
   raiz.addEventListener('dragover', e => { const z = e.target.closest?.('#subir-zona'); if (!z || leyendo) return; e.preventDefault(); z.classList.add('subir4--encima'); });
@@ -686,21 +719,12 @@ export function iniciar() {
   raiz.addEventListener('input', e => {
     const t = e.target, k = t.dataset.k;
     if (conFlujo() && t.closest('#panel') && L.entrada(t)) return;
-    if (t.dataset.guiaCampo) {
-      borrador[t.dataset.guiaCampo] = t.value;
-      if (t.dataset.guiaCampo === 'productos') verProductos();
-      return;
-    }
-    if (t.dataset.guiaSuc) {
-      foto(true);
-      (B.conocimiento.sucursales[0] ??= { nombre: '', direccion: '', horario: '', mapa: '' })[t.dataset.guiaSuc] = t.value;
-      return cambio(false);
-    }
+    if (t.dataset.guiaCampo) { borrador[t.dataset.guiaCampo] = t.value; return; }
     if (k && !t.closest('#cel')) {
       foto(true);
       if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
       else if (k === 'cotizar') B.conocimiento.cotizar[t.dataset.f] = t.dataset.f === 'tope' ? Math.max(0, Number(t.value) || 0) : t.value;
-      else { const fila = B.conocimiento[k]?.[+t.dataset.n]; if (fila) fila[t.dataset.f] = t.value; }
+      else { const lista = B.conocimiento[k], fila = lista && (lista[+t.dataset.n] ??= { ...VACIOS[k] }); if (fila) fila[t.dataset.f] = t.value; }
       if (t.tagName === 'TEXTAREA') crecer(t);
       // el tipo y la fecha cambian lo que se ve en la fila (la fecha, «Vencida»)
       if (k === 'memoria' && (t.dataset.f === 'tipo' || t.dataset.f === 'vence')) {
@@ -807,33 +831,6 @@ function guiaPregunta(pregunta, respuesta) {
   K.preguntas = [...K.preguntas.filter(q => q.pregunta.trim() || q.respuesta.trim()), { pregunta: p, respuesta: r }];
   return true;
 }
-/** «Seguir» en el asistente: guarda lo de la tarjeta y abre la que sigue. */
-function guiaSeguir() {
-  const K = B.conocimiento, { db, aviso } = C;
-  if (tema === 'productos') {
-    const nuevos = leerLista(borrador.productos ?? '');
-    if (!nuevos.length && !K.productos.some(p => p.nombre.trim())) return aviso('Escribe al menos un producto, o toca Saltar.', true);
-    if (nuevos.length) {
-      foto();
-      K.productos = K.productos.filter(p => p.nombre.trim());
-      for (const p of nuevos) {
-        const igual = K.productos.find(x => x.nombre.trim().toLowerCase() === p.nombre.trim().toLowerCase());
-        if (igual) Object.assign(igual, { precio: p.precio || igual.precio, detalle: p.detalle || igual.detalle });
-        else if (K.productos.length < db.BOT_MAX_PRODUCTOS) K.productos.push(p);
-      }
-      borrador.productos = '';
-    }
-  }
-  if (tema === 'preguntas' && borrador.pregunta && borrador.respuesta) { if (!guiaPregunta(borrador.pregunta, borrador.respuesta)) return; borrador.pregunta = borrador.respuesta = ''; }
-  saltados.add(tema);   // ya se vio: no vuelve a salir sola
-  seguirGuia(); cambio();
-}
-/** Debajo de la lista pegada: lo que se va reconociendo, mientras se escribe. */
-function verProductos() {
-  const v = C.$('#guia-vista'); if (!v) return;
-  const L = leerLista(borrador.productos ?? '');
-  v.innerHTML = L.length ? `<small>Reconocidos: ${L.length}</small>${L.slice(0, 12).map(p => `<span>${C.esc(p.nombre)}${p.precio ? ` <b>${C.esc(p.precio)}</b>` : ''}</span>`).join('')}` : '';
-}
 /** «¿No contestó bien?»: la respuesta correcta queda como pregunta frecuente. */
 function ensenar(i) {
   const antes = paso.hist.slice(0, i).reverse().find(m => m.lado === 'out')?.texto ?? '';
@@ -855,7 +852,7 @@ function pegarProductos() {
     foto();
     // las filas vacías del final se reemplazan
     while (B.conocimiento.productos.length && !B.conocimiento.productos[B.conocimiento.productos.length - 1].nombre.trim()) B.conocimiento.productos.pop();
-    B.conocimiento.productos.push(...nuevos.slice(0, lugar)); abiertos.add('productos'); cambio();
+    B.conocimiento.productos.push(...nuevos.slice(0, lugar)); abrir('productos'); cambio();
     C.aviso(`${Math.min(nuevos.length, lugar)} ${nuevos.length === 1 ? 'producto agregado' : 'productos agregados'}`);
   }, 'Agregar');
 }
@@ -933,9 +930,6 @@ function agregarLectura(L, datos) {
   }
   for (const m of mems) if (K.memoria.length < db.BOT_MAX_MEMORIA && !K.memoria.some(x => x.texto.trim().toLowerCase() === m.texto.trim().toLowerCase())) { K.memoria.push({ ...m }); cuenta.memoria++; }
   for (const q of pregs) if (K.preguntas.length < db.BOT_MAX_PREGUNTAS && !K.preguntas.some(x => x.pregunta.trim().toLowerCase() === q.pregunta.trim().toLowerCase())) { K.preguntas.push({ ...q }); cuenta.preguntas++; }
-  if (cuenta.nuevos || cuenta.actualizados) abiertos.add('productos');
-  if (cuenta.memoria) abiertos.add('memoria');
-  if (cuenta.preguntas) abiertos.add('preguntas');
   cambio();
   const partes = [cuenta.nuevos && `${cuenta.nuevos} ${cuenta.nuevos === 1 ? 'producto nuevo' : 'productos nuevos'}`, cuenta.actualizados && `${cuenta.actualizados} ${cuenta.actualizados === 1 ? 'producto actualizado' : 'productos actualizados'}`,
     cuenta.memoria && `${cuenta.memoria} en la memoria`, cuenta.preguntas && `${cuenta.preguntas} ${cuenta.preguntas === 1 ? 'pregunta' : 'preguntas'}`].filter(Boolean);

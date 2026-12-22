@@ -3287,31 +3287,6 @@ body.en-chat .bandeja2 .rapidas2 button { padding-left: 8px; padding-right: 8px;
 .ficha2__ubicacion span { margin-right: auto; }
 
 /* bot: «Configura tu bot», una pregunta a la vez */
-.guia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.guia__avance { display: grid; gap: 6px; font-size: .9rem; }
-.guia__avance > span { height: 8px; overflow: hidden; border-radius: 999px; background: var(--fondo-2); }
-.guia__avance i { display: block; height: 100%; background: var(--esmeralda); transition: width var(--medio) var(--curva); }
-.guia__temas { display: flex; flex-wrap: wrap; gap: 6px; }
-.guia__temas button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border: 1px solid var(--borde); border-radius: 999px; background: var(--papel); color: var(--gris); font: inherit; font-size: .8rem; font-weight: 500; cursor: pointer; }
-.guia__temas button svg { width: 13px; height: 13px; color: var(--esmeralda); }
-.guia__temas .listo { color: var(--tinta); }
-.guia__temas [aria-pressed="true"] { border-color: var(--esmeralda); background: #e7f6ee; color: #0e6a43; }
-.guia__tarjeta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 16px; border: 1px solid var(--borde); border-radius: 12px; background: var(--papel); animation: guia-entra .25s var(--curva); }
-.guia__tarjeta h4 { margin: 0; font-size: 1.05rem; letter-spacing: -.02em; }
-.guia__tarjeta p, .guia__todo p { margin: 0; color: var(--gris); font-size: .84rem; }
-.guia__opciones, .guia__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.guia__opciones button, .guia__chips button { padding: 9px 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--tinta); font: inherit; font-size: .84rem; font-weight: 600; text-align: left; cursor: pointer; }
-.guia__opciones button:hover, .guia__chips button:hover { border-color: var(--esmeralda); }
-.guia__opciones [aria-pressed="true"] { border-color: var(--esmeralda); background: #e7f6ee; color: #0e6a43; }
-.guia__vista { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .78rem; }
-.guia__vista:empty { display: none; }
-.guia__vista small { width: 100%; color: var(--esmeralda); font-weight: 600; }
-.guia__vista span { padding: 4px 9px; border-radius: 8px; background: var(--fondo-2); }
-.guia__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.guia__todo { padding: 12px 16px; border: 1px dashed var(--borde); border-radius: 12px; }
-.guia__todo summary { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .88rem; cursor: pointer; }
-.guia__todo summary svg { width: 16px; height: 16px; color: var(--esmeralda); }
-.guia__todo[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
 .cel__corregir { align-self: flex-start; margin: -2px 0 4px; padding: 0; border: 0; background: none; color: #0e6a43; font: inherit; font-size: .72rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
 @keyframes guia-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .guia__tarjeta { animation: none; } }
@@ -3329,3 +3304,47 @@ body.en-chat .bandeja2 .rapidas2 button { padding-left: 8px; padding-right: 8px;
 .cot4__botones { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .cot4__botones span { padding: 5px 12px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--linea-2, #dfe4e1) inset; font-size: .8rem; font-weight: 600; color: #0e6a43; }
 
+/* Bot con IA: «Lo que sabe tu bot» es una lista de temas; se abre uno y se llena ahí mismo */
+.flujo4:has(.ia4) .flujo4__barra [data-limites] { display: none; }
+.ia4 .ia4__modo { display: flex; justify-content: center; padding: 8px; }
+.ia4 .modo-bot--mini .modo-bot__op span { display: none; }
+.ia4__cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 18px; margin-bottom: 14px; }
+.ia4__cab h3 { margin: 0 0 2px; font-size: 1.15rem; letter-spacing: -.02em; }
+.ia4__cab p { margin: 0; font-size: .86rem; color: var(--gris); }
+.ia4__avance { display: grid; gap: 4px; justify-items: end; min-width: 130px; font-size: .84rem; }
+.ia4__avance span { width: 130px; height: 8px; overflow: hidden; border-radius: 99px; background: var(--fondo-2); }
+.ia4__avance i { display: block; height: 100%; background: var(--esmeralda); transition: width .3s; }
+.ia4 #paso-ia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ia4 #paso-ia .ia4__cab { margin-bottom: 4px; }
+.ia4__contar > summary { display: flex; align-items: center; gap: 6px; width: fit-content; cursor: pointer; list-style: none; color: var(--esmeralda); font-size: .86rem; font-weight: 600; }
+.ia4__contar > summary::-webkit-details-marker { display: none; }
+.ia4__contar > summary svg { width: 15px; height: 15px; }
+.ia4__contar[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; }
+.ia4__contar textarea { width: 100%; }
+.ia4__lista { border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+.ia4__fila + .ia4__fila { border-top: 1px solid var(--borde); }
+.ia4__fila > summary { display: flex; align-items: center; gap: 12px; padding: 13px 14px; cursor: pointer; list-style: none; }
+.ia4__fila > summary::-webkit-details-marker { display: none; }
+.ia4__fila > summary:hover { background: #f6faf8; }
+.ia4__marca { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed #c3d3cb; color: var(--gris); }
+.ia4__marca svg { width: 14px; height: 14px; }
+.ia4__marca--listo { border: 0; background: var(--esmeralda); color: #fff; }
+.ia4__mas .ia4__marca { border: 0; background: var(--fondo-2); }
+.ia4__txt { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.ia4__txt b { font-size: .94rem; color: var(--tinta); }
+.ia4__txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; color: var(--gris); }
+.ia4__txt small b { font-size: inherit; color: var(--tinta-2); font-weight: 600; }
+.ia4__flecha { flex: none; display: grid; color: var(--gris); transition: transform .2s; }
+.ia4__flecha svg { width: 18px; height: 18px; }
+.ia4__fila[open] > summary { background: #f3f9f6; }
+.ia4__fila[open] .ia4__flecha { transform: rotate(180deg); }
+.ia4__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+.ia4__cuerpo > .btn { justify-self: start; }
+.ia4 .paso4.ia4__mas { padding: 0; border: 0; background: transparent; }
+.ia4 .ia4__mas .ia4__lista { background: #fff; }
+.ia4__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ia4__chips button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border: 1px solid var(--borde); border-radius: 99px; background: var(--papel); color: var(--tinta); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; text-align: left; }
+.ia4__chips button svg { width: 13px; height: 13px; color: var(--esmeralda); }
+.ia4__chips button:hover, .ia4__chips [aria-pressed="true"] { border-color: var(--esmeralda); background: #e7f6ee; }
+.ia4__pagos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .88rem; }
+@media (max-width: 600px) { .ia4__avance { width: 100%; justify-items: start; } .ia4__avance span { width: 100%; } .ia4__txt small { white-space: normal; } }
