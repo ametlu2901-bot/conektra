@@ -2894,93 +2894,97 @@ html[data-tema="oscuro"] .pronto-etiqueta { background: #3b2f17; color: #f3c56b;
 html[data-tema="oscuro"] .pronto-aviso { background: #2a2418; color: #ecd29a; }
 html[data-tema="oscuro"] .pronto-motivo { background: #16271f; color: #8fe0b6; }
 
-/* ---------------------------------------------------------------- Entrada moderna (verde bosque, cristal y la escena de la persona)
-   Siempre oscura; las variables se redefinen solo dentro de .entrar, así el resto del portal no cambia. */
-.entrar { --tinta: #f1f8f4; --tinta-2: #dcebe2; --gris: #a7beb2; --gris-2: #86a093; --linea-2: rgba(255, 255, 255, .16); --papel: rgba(255, 255, 255, .05); --fondo: rgba(255, 255, 255, .05);
-  position: relative; isolation: isolate; color: var(--tinta); grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-  background: radial-gradient(720px 520px at 76% 6%, rgba(54, 201, 138, .22), transparent 62%), radial-gradient(620px 460px at 2% 104%, rgba(54, 201, 138, .12), transparent 62%), linear-gradient(160deg, #051a13 0%, #082b20 55%, #0b3626 100%); }
-.entrar__caja { width: min(430px, calc(100% - 48px)); gap: 13px; padding: 34px 0 26px; }
-.entrar__caja .lado__marca { padding: 0 0 14px; color: #fff; font-size: 1.15rem; font-weight: 700; }
-.entrar svg path:first-child, .entrar__caja .lado__marca svg path:first-child { stroke: var(--verde); }
-.entrar h1 { color: #fff; font-size: 2.8rem; }
-.entrar h1 em { font-style: normal; background: linear-gradient(90deg, #a8e6c3, #36c98a 70%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-.entrar__caja > p { color: var(--gris); }
-.entrar .campo > span:first-child { color: #e8f4ec; font-weight: 600; }
-.entrar .campo__caja { position: relative; display: block; }
-.entrar .campo__caja > svg:first-child { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--gris-2); pointer-events: none; }
-.entrar .campo__caja input { padding-left: 46px; }
-.entrar .campo__caja input[name=clave] { padding-right: 48px; }
-.entrar .campo__ojo { position: absolute; right: 8px; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; transform: translateY(-50%); border: 0; border-radius: 10px; background: none; color: var(--gris-2); cursor: pointer; }
-.entrar .campo__ojo:hover { color: #fff; }
-.entrar .campo__ojo svg { width: 20px; height: 20px; }
-.entrar .campo input { min-height: 52px; border-radius: 16px; color: #fff; background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset; }
-.entrar .campo input::placeholder { color: #6f8b7d; }
-.entrar .campo input:focus { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1.5px var(--verde) inset, 0 0 0 4px rgba(54, 201, 138, .16); }
-.entrar .campo input:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: 0 0 0 40px #0e3a2a inset; }
-.entrar .btn { min-height: 52px; font-size: .98rem; }
-.entrar .btn--tinta { color: #04170f; font-weight: 750; background: linear-gradient(90deg, #1f9e66, #36c98a 55%, #a8e6c3); box-shadow: 0 14px 32px -14px rgba(54, 201, 138, .75); }
-.entrar .btn--tinta:hover { background: linear-gradient(90deg, #25b074, #46dc9c 55%, #bdf0d4); }
-.entrar #boton-entrar::after { content: "→"; font-size: 1.15em; margin-left: 2px; }
-.entrar .btn--suave { color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, .24); box-shadow: none; }
-.entrar .btn--suave:hover { background: rgba(255, 255, 255, .08); }
-.entrar .btn--suave svg { width: 18px; height: 18px; }
-.entrar .btn-google { min-height: 52px; color: #e3e3e3; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .24); box-shadow: none; }
-.entrar .btn-google:hover { background: rgba(255, 255, 255, .09); box-shadow: none; }
-.entrar .dialogo__error { color: #ff9a92; }
-.entrar__olvide { color: var(--menta); }
-.entrar__registro { background: none; padding: 6px 0 0; color: var(--gris); }
-.entrar__registro a { color: var(--menta); }
-.entrar__seguro { align-items: flex-start; margin-top: 18px; color: var(--gris); font-size: .86rem; line-height: 1.35; }
-.entrar__seguro svg { flex: none; width: 34px; height: 34px; color: var(--verde); }
-.entrar .nota, .entrar .nota a { color: var(--gris); }
-.entrar .pronto-aviso { color: var(--tinta-2); }
+/* ---------------------------------------------------------------- Entrada (dic 2026): la misma línea de la portada.
+   Formulario claro y, al lado, un escenario con el hilo de Enlaza que recorre una historia de ejemplo. */
+html body .entrar { --tinta: #0c1a14; --tinta-2: #22332b; --gris: #55655d; --gris-2: #86938c; --linea: #e3e8e4; --linea-2: #d5ddd7; --papel: #fff; --fondo: #f6f8f4;
+  display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: 100vh; background: #f6f8f4; color: var(--tinta); }
+html body .entrar .entrar__caja { width: min(420px, calc(100% - 44px)); margin: auto; display: grid; gap: 13px; padding: 30px 0 24px; }
+html body .entrar .entrar__caja .lado__marca { padding: 0 0 10px; color: var(--tinta); font-size: 1.1rem; font-weight: 700; }
+html body .entrar .entrar__caja .lado__marca svg path:first-child { stroke: #16a366; }
+html body .entrar h1 { margin: 4px 0 0; color: var(--tinta); font-family: "Plus Jakarta Sans", sans-serif; font-size: 2.45rem; font-weight: 750; letter-spacing: -.045em; line-height: 1.04; }
+html body .entrar h1 em { display: block; padding-bottom: 24px; font-family: "Instrument Serif", Georgia, serif; font-size: 1.27em; font-style: italic; font-weight: 400; letter-spacing: -.01em; line-height: 1.02;
+  color: #0c7a4c; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20320%2034%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M3%2021C52%209%2096%2027%20141%2019c22-4%2034-17%2022-19-13-2-17%2017-3%2026%2016%2010%2040-6%2066-9%2034-4%2062%206%2091-2%27%20stroke%3D%27%231fb873%27%20stroke-width%3D%273.4%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") left bottom / 236px 25px no-repeat; -webkit-text-fill-color: currentColor; }
+html body .entrar .entrar__caja > p { margin-top: -4px; color: var(--gris); }
+html body .entrar .entrar__caja > p.entrar__seguro { margin-top: 14px; }
+html body .entrar .ez-fijo { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 2px; padding: 0; list-style: none; color: var(--gris); font-size: .86rem; }
+html body .entrar .ez-fijo li::before { content: "✓"; margin-right: 6px; color: #16a366; font-weight: 800; }
+html body .entrar .campo > span:first-child { color: var(--tinta); font-weight: 650; }
+html body .entrar .campo__caja { position: relative; display: block; }
+html body .entrar .campo__caja > svg:first-child { position: absolute; left: 14px; top: 50%; width: 19px; height: 19px; transform: translateY(-50%); color: var(--gris-2); pointer-events: none; }
+html body .entrar .campo input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 52px; border: 1px solid var(--linea-2); border-radius: 14px; background: #fff; color: var(--tinta); box-shadow: 0 10px 22px -20px rgba(12, 26, 20, .5); }
+html body .entrar .campo__caja input:not([type=checkbox]) { padding-left: 45px; }
+html body .entrar .campo__caja input[name=clave]:not([type=checkbox]) { padding-right: 48px; }
+html body .entrar .campo input:not([type=checkbox]):not([type=radio]):not([type=range])::placeholder { color: #8b978f; }
+html body .entrar .campo input:not([type=checkbox]):not([type=radio]):not([type=range]):focus { border-color: #1fb873; background: #fff; box-shadow: 0 0 0 4px rgba(31, 184, 115, .18); outline: none; }
+html body .entrar .campo input:-webkit-autofill { -webkit-text-fill-color: var(--tinta); box-shadow: 0 0 0 40px #fff inset; }
+html body .entrar .campo__ojo { position: absolute; right: 8px; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; transform: translateY(-50%); border: 0; border-radius: 10px; background: none; color: var(--gris-2); cursor: pointer; }
+html body .entrar .campo__ojo:hover { color: var(--tinta); }
+html body .entrar .campo__ojo svg { width: 20px; height: 20px; }
+html body .entrar .btn.btn { min-height: 52px; border-radius: 14px; font-size: .98rem; }
+html body .entrar .btn.btn--tinta { border: 0; background: #12e07f; color: #04150c; font-weight: 750; box-shadow: 0 16px 28px -16px rgba(14, 160, 90, .75); transition: transform .18s, box-shadow .18s, background .18s; }
+html body .entrar .btn.btn--tinta:hover:not(:disabled) { background: #2cec92; transform: translateY(-1px); box-shadow: 0 20px 30px -16px rgba(14, 160, 90, .75); }
+html body .entrar .btn.btn--tinta:disabled { opacity: .65; }
+html body .entrar .btn.btn--tinta svg { color: inherit; }
+html body .entrar #boton-entrar::after { content: "→"; margin-left: 4px; font-size: 1.15em; }
+html body .entrar .btn.btn--suave { border: 1px solid var(--linea-2); background: transparent; color: var(--tinta); box-shadow: none; }
+html body .entrar .btn.btn--suave:hover { border-color: var(--tinta); background: #fff; }
+html body .entrar .btn.btn--suave svg { width: 18px; height: 18px; }
+/* la demostración es la puerta sin compromiso: se nota más que los otros botones secundarios */
+html body .entrar .btn.btn--suave#demo { border-color: transparent; background: #e4f4ea; color: #0b3b27; font-weight: 700; }
+html body .entrar .btn.btn--suave#demo:hover { border-color: #1fb873; }
+html body .entrar .btn-google { min-height: 52px; border: 1px solid var(--linea-2); border-radius: 14px; background: #fff; color: #1f2a25; box-shadow: 0 10px 22px -20px rgba(12, 26, 20, .5); }
+html body .entrar .btn-google:hover { border-color: var(--tinta); background: #fff; }
+html body .entrar .dialogo__error { color: #b3261e; }
+html body .entrar .entrar__olvide { color: #0c7a4c; }
+html body .entrar .entrar__registro { margin-top: 6px; padding: 4px 0 0; background: none; color: var(--gris); }
+html body .entrar .entrar__registro a { color: #0c7a4c; }
+html body .entrar .entrar__seguro { display: flex; align-items: center; gap: 9px; color: var(--gris); font-size: .83rem; line-height: 1.35; }
+html body .entrar .entrar__seguro svg { flex: none; width: 24px; height: 24px; color: #16a366; }
+html body .entrar .nota, html body .entrar .nota a { color: var(--gris); }
+html body .entrar .nota a b { color: #0c7a4c; }
+html body .entrar .separador { color: var(--gris-2); }
 
-/* panel de la derecha: borde curvo, la foto con su velo, avisos de cristal y una tarjeta de cobros */
-.entrar__arte { position: sticky; top: 0; align-self: start; height: 100vh; border-radius: 72px 0 0 72px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12); }
-.entrar__arte::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(165deg, rgba(54, 201, 138, .18), transparent 45%); }
-.entrar__lema b { font-size: 3.2rem; }
-.entrar__lema ul { gap: 9px; margin-top: 20px; }
-.entrar__lema li { padding: 7px 14px 7px 9px; border-radius: 999px; font-weight: 550; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.aviso-cel { background: linear-gradient(145deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .09)); color: #fff; border: 1px solid rgba(255, 255, 255, .3);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 24px 50px -22px rgba(2, 18, 12, .85), inset 0 1px 0 rgba(255, 255, 255, .25); }
-.aviso-cel p { color: #d3e6db; }
-.aviso-cel time { color: #b9d2c4; }
-.aviso-cel__ico--verde { background: rgba(54, 201, 138, .9); color: #04170f; }
-.aviso-cel__ico--ambar { background: rgba(232, 163, 58, .92); color: #2b1a02; }
-.entrar__cobrado { position: absolute; z-index: 3; left: 7%; bottom: 7%; width: min(220px, 36%); display: grid; gap: 2px; padding: 14px 16px 12px; border-radius: 20px; color: #fff; transform: rotate(-2.5deg);
-  background: linear-gradient(145deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)); border: 1px solid rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 50px -22px rgba(2, 18, 12, .85), inset 0 1px 0 rgba(255, 255, 255, .22); animation: flota 8s ease-in-out -3s infinite; }
-.entrar__cobrado small { font-size: .78rem; color: #cfe3d7; }
-.entrar__cobrado b { font-size: 1.45rem; letter-spacing: -.03em; font-weight: 700; }
-.entrar__cobrado em { font-style: normal; font-size: .8rem; font-weight: 700; color: #7ff0bf; }
-.entrar__cobrado svg { width: 100%; height: 30px; margin-top: 3px; overflow: visible; }
-@media (prefers-reduced-motion: reduce) { .entrar__cobrado { animation: none; } }
-@media (max-height: 780px) { .entrar__cobrado { display: none; } }
-@media (max-width: 860px) { .entrar { grid-template-columns: minmax(0, 1fr); } .entrar__arte { display: none; } .entrar__caja { margin-inline: auto; } }
-.entrar .aviso-cel__ico svg path:first-child { stroke: currentColor; }
-.entrar .aviso-cel { top: calc(45% + var(--k) * 84px); }
-@media (max-height: 780px) { .entrar .aviso-cel { top: calc(47% + var(--k) * 80px); } }
-
-/* ---- pulido de la columna izquierda del panel: ventajas en fila y avisos alineados, de cristal verde oscuro (sin el tinte marrón del escritorio) ---- */
-.entrar__lema { max-width: 30rem; }
-.entrar__lema > span { max-width: 23rem; }
-.entrar__lema ul { gap: 8px; margin-top: 18px; }
-.entrar__lema li { padding: 6px 13px 6px 8px; font-size: .84rem; background: rgba(8, 44, 31, .5); border-color: rgba(168, 230, 195, .22); }
-.entrar .aviso-cel, .entrar .aviso-cel:nth-of-type(2) { left: 6%; width: min(340px, 50%); gap: 12px; padding: 13px 15px; border-radius: 20px;
-  background: linear-gradient(145deg, rgba(9, 52, 37, .74), rgba(9, 52, 37, .52)); border: 1px solid rgba(168, 230, 195, .26);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25);
-  box-shadow: 0 22px 44px -22px rgba(1, 14, 9, .9), inset 0 1px 0 rgba(255, 255, 255, .16); }
-.entrar .aviso-cel b { font-size: .88rem; }
-.entrar .aviso-cel p { color: #c4dccf; }
-.entrar .aviso-cel time { color: #9fc0ae; }
-.entrar .aviso-cel__ico { width: 38px; height: 38px; border-radius: 12px; }
-.entrar .aviso-cel__ico--verde { background: linear-gradient(135deg, #46dc9c, #1f9e66); color: #04170f; }
-.entrar .aviso-cel__ico--verde svg { stroke-width: 2.6; }
-.entrar .aviso-cel__ico--wa { background: linear-gradient(135deg, #3ee57f, #1fb457); }
-.entrar .aviso-cel__ico--ambar { background: linear-gradient(135deg, #f1b552, #d98a1c); }
-.entrar__cobrado { left: 6%; width: min(340px, 50%); transform: none; padding: 14px 18px 12px; border-radius: 20px; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px;
-  background: linear-gradient(145deg, rgba(9, 52, 37, .74), rgba(9, 52, 37, .52)); border-color: rgba(168, 230, 195, .26); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); }
-.entrar__cobrado small { grid-column: 1 / -1; color: #9fc0ae; }
-.entrar__cobrado svg { grid-column: 1 / -1; height: 32px; }
-.entrar .aviso-cel { top: calc(44% + var(--k) * 92px); }
-@media (max-height: 780px) { .entrar .aviso-cel { top: calc(46% + var(--k) * 88px); } }
+/* el escenario */
+html body .entrar .ez-escenario { --mx: 0; --my: 0; position: sticky; top: 14px; align-self: start; height: calc(100vh - 28px); min-height: 540px; margin: 14px 14px 14px 0; overflow: hidden; border-radius: 34px; background: #08271e; color: #f2f8f4; }
+.ez-anillos { position: absolute; right: -150px; top: -100px; width: 620px; height: auto; pointer-events: none; }
+.ez-anillos circle { fill: none; stroke: #a8e6c3; stroke-width: 9; opacity: .09; }
+.ez-lema { position: absolute; z-index: 3; left: 38px; top: 36px; max-width: 22ch; margin: 0; font-size: clamp(1.9rem, 3.3vw, 3.1rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.06; }
+.ez-lema em { display: block; font-family: "Instrument Serif", Georgia, serif; font-size: 1.3em; font-style: italic; font-weight: 400; letter-spacing: -.01em; color: #4ee39a; }
+.ez-hilo { position: absolute; z-index: 3; left: 38px; bottom: max(46px, 9vh); width: min(296px, 48%); margin: 0; padding: 0; list-style: none; }
+.ez-hilo li { position: relative; display: flex; gap: 14px; padding-bottom: 13px; }
+.ez-hilo li:last-child { padding-bottom: 0; }
+.ez-hilo li > i { position: relative; z-index: 1; flex: none; width: 17px; height: 17px; margin-top: 15px; border: 3px solid #4ee39a; border-radius: 50%; background: #08271e; animation: ez-nudo 12s ease-out calc(var(--k) * 1.5s + .3s) infinite backwards; }
+.ez-hilo li:not(:last-child)::before, .ez-hilo li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 32px; bottom: -15px; width: 3px; border-radius: 3px; background: rgba(255, 255, 255, .14); }
+.ez-hilo li:not(:last-child)::after { background: #4ee39a; transform-origin: top; animation: ez-tramo 12s cubic-bezier(.6, 0, .2, 1) calc(var(--k) * 1.5s + .6s) infinite backwards; }
+.ez-hilo li > div { flex: 1; min-width: 0; padding: 10px 14px 11px; border-radius: 4px 16px 16px 16px; background: #fff; color: #0c1a14; box-shadow: 0 18px 30px -20px rgba(0, 0, 0, .75); animation: ez-ficha 12s cubic-bezier(.2, .8, .2, 1) calc(var(--k) * 1.5s + .3s) infinite backwards; }
+.ez-hilo small { display: block; color: #0c7a4c; font-size: .7rem; font-weight: 750; }
+.ez-hilo b { display: block; font-size: .9rem; line-height: 1.3; }
+.ez-hilo span { display: block; color: #65736c; font-size: .76rem; line-height: 1.35; }
+.ez-persona { position: absolute; z-index: 2; pointer-events: none; user-select: none; transform-origin: 60% 100%; translate: calc(var(--mx) * -10px) calc(var(--my) * -6px); transition: translate .35s ease-out; animation: ez-respira 6s ease-in-out infinite; right: 0; bottom: 0; height: 80%; width: auto; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .45)); }
+.ez-moneda { position: absolute; z-index: 3; bottom: 25%; left: var(--x); padding: 5px 11px; border-radius: 999px; background: #4ee39a; color: #04150c; font-size: .78rem; font-weight: 750; opacity: 0; pointer-events: none; animation: ez-sube 5s ease-out var(--d) infinite; }
+.ez-pie { position: absolute; z-index: 3; left: 38px; bottom: 15px; margin: 0; font-size: .7rem; opacity: .5; }
+@keyframes ez-nudo { 0% { background: #08271e; box-shadow: 0 0 0 0 transparent; } 4% { background: #4ee39a; box-shadow: 0 0 0 7px rgba(78, 227, 154, .22); } 12%, 84% { background: #4ee39a; box-shadow: 0 0 0 0 transparent; } 90%, 100% { background: #08271e; } }
+@keyframes ez-tramo { 0% { transform: scaleY(0); } 11%, 82% { transform: scaleY(1); opacity: 1; } 90%, 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes ez-ficha { 0% { opacity: .22; translate: -8px 0; } 6%, 84% { opacity: 1; translate: 0 0; } 92%, 100% { opacity: .22; translate: -8px 0; } }
+@keyframes ez-respira { 50% { scale: 1.005 1.012; } }
+@keyframes ez-sube { 0% { opacity: 0; translate: 0 0; scale: .7; } 14% { opacity: 1; scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -90px; } }
+@media (max-height: 760px) { .ez-hilo span { display: none; } .ez-lema { top: 26px; font-size: 1.85rem; } .ez-hilo li { padding-bottom: 9px; } }
+@media (max-width: 1100px) and (min-width: 861px) { .ez-hilo { width: 56%; left: 24px; } .ez-lema { left: 24px; } .ez-persona { opacity: .9; } }
+@media (max-width: 860px) { html body .entrar { grid-template-columns: minmax(0, 1fr); } html body .entrar .ez-escenario { display: none; } html body .entrar h1 { font-size: 2.2rem; } }
+@media (prefers-reduced-motion: reduce) { .ez-hilo li > i { animation: none; background: #4ee39a; } .ez-hilo li > div, .ez-hilo li::after, .ez-persona, .ez-moneda { animation: none !important; } .ez-moneda { display: none; } }
+/* pantallas de poca altura: todo más junto para que «Entrar» y «Crea tu cuenta» se vean sin bajar */
+@media (max-height: 960px) and (min-width: 861px) {
+  html body .entrar .entrar__caja { gap: 8px; padding: 14px 0; }
+  html body .entrar .entrar__caja .lado__marca { padding-bottom: 4px; }
+  html body .entrar .cu-logo { margin-bottom: 0; }
+  html body .entrar .cu-logo__svg { width: 42px; height: 42px; }
+  html body .entrar .cu-logo__txt b { font-size: 26px; }
+  html body .entrar h1 { margin-top: 0; font-size: 1.95rem; }
+  html body .entrar h1 em { padding-bottom: 17px; background-size: 190px 20px; }
+  html body .entrar form { gap: 8px; margin-top: 0; }
+  html body .entrar .campo input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 44px; }
+  html body .entrar .btn.btn, html body .entrar .btn-google { min-height: 43px; }
+  html body .entrar .entrar__caja > p.entrar__seguro { margin-top: 2px; }
+  html body .entrar .entrar__registro { margin-top: 0; }
+  html body .entrar .entrar__olvide { margin-top: 2px; }
+}

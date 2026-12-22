@@ -1836,29 +1836,23 @@ function chatSuelto(clave) {
 }
 
 // ---------------------------------------------------------------- entrada
-/* La bienvenida (lado derecho de entrar): una persona de negocio mirando su celular y, a su lado, los
-   avisos que le llegan con Enlaza (cliente nuevo, pago recibido, recordatorio enviado). Cercano, no técnico.
-   Es decorativa: aria-hidden. */
-const AVISOS = [
-  ['wa', 'wa', 'Nuevo cliente por WhatsApp', 'María R. quiere cotizar para el sábado', 'ahora'],
-  ['check', 'verde', 'Pago recibido', '$320 · Taller Díaz pagó con Yappy', '2 min'],
-  ['reloj', 'ambar', 'Recordatorio enviado', 'A Clínica Sonrisa, por su factura de mañana', '7:00 a. m.'],
+/* Al lado del formulario: la persona de negocio y el hilo de Enlaza, que va encendiendo una venta de ejemplo de
+   principio a fin (pregunta, cotización, «sí» y cobro). Es decorativo: aria-hidden. */
+const HISTORIA = [
+  ['Pregunta', '«¿Me cotizas para el sábado?»', 'María R. · por WhatsApp'],
+  ['Cotización', '$320, enviada con un toque', 'Sin salir del chat'],
+  ['Aceptada', 'María dijo que sí', 'Queda en su seguimiento'],
+  ['Cobrada', '$320 con Yappy', 'La ves en tus reportes'],
 ];
-const escena = () => `<div class="escena">
-    <span class="escena__sol"></span>
-    <span class="escena__sombra"></span>
-    <span class="escena__persona"><img src="img/bienvenida-persona.webp" alt="" width="357" height="900"><i class="escena__brillo"></i></span>
-    ${AVISOS.map(([ic, tono, t, d, h], k) => `<div class="aviso-cel" style="--k:${k}"><span class="aviso-cel__ico aviso-cel__ico--${tono}">${I[ic]}</span><div><b>${t}</b><p>${d}</p></div><time>${h}</time></div>`).join('')}
-  </div>`;
-
 const pantallaEntrada = cuerpo => `<main class="entrar">
     <div class="entrar__caja"><a class="lado__marca" href="#/">${LOGO}<span>Enlaza Studio</span></a>${cuerpo}
-      <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos.<br>Cada negocio ve solo lo suyo.</span></p></div>
-    <div class="entrar__arte" aria-hidden="true">${escena()}
-      <div class="entrar__lema"><b>Tu negocio, mejor <em>conectado.</em></b><span>Clientes, cotizaciones, cobros y WhatsApp en un solo lugar.</span>
-        <ul><li>${I.check} Cada cliente con su seguimiento</li><li>${I.check} Cobros que se recuerdan solos</li><li>${I.check} Hecho en Panamá</li></ul></div>
-      <div class="entrar__cobrado"><small>Cobrado esta semana</small><b>$4,860.00</b><em>↑ +18 %</em>
-        <svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="en-lin" x1="0" x2="1"><stop offset="0" stop-color="#36c98a"/><stop offset="1" stop-color="#a8e6c3"/></linearGradient></defs><path d="M2 30C16 30 18 14 34 16s22 12 38 4S96 4 118 6" fill="none" stroke="url(#en-lin)" stroke-width="3" stroke-linecap="round"/></svg></div></div></main>`;
+      <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos. Cada negocio ve solo lo suyo.</span></p></div>
+    <div class="ez-escenario" aria-hidden="true"><svg class="ez-anillos" viewBox="0 0 200 140" aria-hidden="true"><circle cx="72" cy="70" r="56"/><circle cx="128" cy="70" r="56"/></svg>
+      <p class="ez-lema">Tu negocio, mejor <em>conectado.</em></p>
+      <ol class="ez-hilo">${HISTORIA.map(([paso, que, mas], k) => `<li style="--k:${k}"><i></i><div><small>${paso}</small><b>${que}</b><span>${mas}</span></div></li>`).join('')}</ol>
+      <img class="ez-persona" src="img/bienvenida-persona.webp" alt="" width="357" height="900">
+      <p class="ez-pie">Ejemplo</p>
+    </div></main>`;
 
 /** Envía un formulario de entrada: apaga el botón mientras tanto y, si algo falla (sin red, el servidor no
  *  responde), lo vuelve a encender y dice qué pasó. `accion` devuelve el texto del error, o nada si siguió. */
@@ -2027,7 +2021,7 @@ function pedirCodigo(correo, tipo) {
 /** «¿Olvidaste tu contraseña?»: pide el correo y manda el código. */
 function olvide(correoInicial = '') {
   document.body.innerHTML = pantallaEntrada(`
-      <h1>Recupera tu contraseña</h1><p>Te enviamos un código a tu correo para poner una contraseña nueva.</p>
+      <h1>Recupera tu <em>contraseña</em></h1><p>Te enviamos un código a tu correo para poner una contraseña nueva.</p>
       <form id="form-olvide">${campo('Correo', `<input name="correo" type="email" required placeholder="tu@negocio.com" autocomplete="email" value="${esc(correoInicial)}">`)}
         <p class="dialogo__error" role="alert" id="error-olvide"></p>
         <button class="btn btn--tinta btn--ancho">Enviar código</button></form>
@@ -2049,7 +2043,7 @@ function olvide(correoInicial = '') {
 /** Después del código de «olvidé mi contraseña»: poner la nueva. */
 function claveNueva() {
   document.body.innerHTML = pantallaEntrada(`
-      <h1>Contraseña nueva</h1><p>Para <b>${esc(db.correoUsuario())}</b>.</p>
+      <h1>Contraseña <em>nueva</em></h1><p>Para <b>${esc(db.correoUsuario())}</b>.</p>
       <form id="form-clave">${campo('Contraseña nueva', '<input name="clave" type="password" required minlength="8" placeholder="Al menos 8 caracteres" autocomplete="new-password">')}
         <p class="dialogo__error" role="alert" id="error-clave"></p>
         <button class="btn btn--tinta btn--ancho">Guardar y entrar</button></form>
@@ -2069,14 +2063,18 @@ function claveNueva() {
   $('#cancelar-clave').addEventListener('click', async () => { await db.salir(); entrar(); });
 }
 
+// El nombre que el visitante escribió en la portada (enlazastudio.com), para no pedírselo dos veces.
+function negocioDeLaPortada() { try { return (sessionStorage.getItem('enlaza-negocio') || '').slice(0, 80); } catch (_) { return ''; } }
+
 /** Crear cuenta: correo, contraseña y el negocio, en un solo paso. */
 function registro() {
   if (!CANALES_ABIERTO) return proximamente();
   document.body.innerHTML = pantallaEntrada(`
-      <h1>Crea tu cuenta</h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
+      <h1>Crea tu <em>cuenta</em></h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
+      <ul class="ez-fijo"><li>Sin tarjeta</li><li>Tu día de prueba empieza al conectar WhatsApp</li></ul>
       ${botonGoogle('Continuar con Google')}
       <form id="form-registro">
-        ${campo('Nombre del negocio', '<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
+        ${campo('Nombre del negocio', `<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization" value="${esc(negocioDeLaPortada())}">`)}
         ${campo('Tu nombre', '<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name">')}
         ${campo('Correo', '<input name="correo" type="email" required placeholder="tu@negocio.com" autocomplete="email">')}
         ${campo('Contraseña', '<input name="clave" type="password" required minlength="8" placeholder="Al menos 8 caracteres" autocomplete="new-password">')}
@@ -2106,7 +2104,7 @@ function bienvenida() {
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) bienvenida(); }); return; }
   document.body.innerHTML = pantallaEntrada(`
       <h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Ahora crea tu negocio: es lo que verás en tu portal.</p>
-      <form id="form-negocio-nuevo">${campo('Nombre del negocio', '<input name="nombre" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization">')}
+      <form id="form-negocio-nuevo">${campo('Nombre del negocio', `<input name="nombre" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization" value="${esc(negocioDeLaPortada())}">`)}
         ${campo('Tu nombre', `<input name="dueno" maxlength="80" placeholder="Ej.: Amet" autocomplete="name" value="${esc(db.nombreUsuario())}">`)}
         <p class="dialogo__error" role="alert" id="error-negocio"></p>
         <button class="btn btn--tinta btn--ancho">Crear mi negocio</button></form>
