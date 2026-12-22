@@ -5,6 +5,7 @@ import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensaje
 import * as flujo from './bot-flujo.js?v=33';
 import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
+import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy } from './hoy.js?v=2';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -336,7 +337,7 @@ V.inicio = () => {
   const mesTxt = nombreMes(ahora);
 
   // 1. lo que pide una acción (lo mismo que «Hoy toca», lo más urgente primero)
-  const tareas = tareasDeHoy();
+  const { tareas } = pendientesDeHoy();
   const esVencido = t => t.orden === 2 && t.que.includes('pill--vencido');
   const urgencia = t => esVencido(t) ? 0.5 : ({ 1: 0, 2: 1.5, 0: 2, 4: 3, 3: 4 })[t.orden];
   const top = [...tareas].sort((a, b) => urgencia(a) - urgencia(b)).slice(0, 5);
@@ -459,13 +460,7 @@ V.clientes = (filtro = '') => {
       <tr class="sin-resultados" hidden><td colspan="7" class="vacio">No hay clientes que coincidan. <button type="button" class="enlace-btn" id="limpiar-filtros">Quitar filtros</button></td></tr></tbody></table></div>`;
 };
 
-// «Hoy toca»: en vez de un tablero con columnas para arrastrar, la lista de lo que hay que hacer hoy.
-// Las etapas siguen cambiando solas (le escribes → Contactado, envías → Cotizado, te paga → Ganado…);
-// aquí solo se ve el siguiente paso con cada cliente, con su «temperatura» según qué tan reciente va la conversación.
-const temperatura = fecha => {
-  const h = fecha ? (Date.now() - new Date(fecha)) / 36e5 : Infinity;
-  return h < 24 ? ['caliente', 'Caliente'] : h < 72 ? ['tibio', 'Tibio'] : ['frio', 'Frío'];
-};
+// Lo que hay por hacer hoy, sacado de los chats, los cobros y las cotizaciones.
 function tareasDeHoy() {
   const T = [];
   const ultimaDe = cid => {
@@ -475,7 +470,7 @@ function tareasDeHoy() {
   // 1. clientes que escribieron y esperan respuesta
   for (const c of db.conversaciones().filter(porResponder)) {
     const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1);
-    T.push({ orden: 0, cid: c.contacto_id, conv: c.id, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
+    T.push({ orden: 0, id: c.id, cid: c.contacto_id, desde: esperaDesde(c.mensajes) ?? c.ultimo_entrante, monto: db.cotizacionesAbiertas(c.contacto_id)[0]?.monto, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
       boton: `<a class="btn btn--mini btn--verde" href="#/conversaciones/${encodeURIComponent(c.id)}">${I.chat} Responder</a>` });
   }
   // 2. cobros vencidos, que vencen pronto o con comprobante por revisar
@@ -483,7 +478,7 @@ function tareasDeHoy() {
     const e = db.estadoCobro(cb), x = db.contacto(cb.contacto_id);
     if (!['vencido', 'pronto', 'por_confirmar'].includes(e.id)) continue;
     const revisar = e.id === 'por_confirmar';
-    T.push({ orden: revisar ? 1 : 2, cid: cb.contacto_id, accion: revisar ? 'Revisar el pago' : 'Cobrar', quien: x.nombre,
+    T.push({ orden: revisar ? 1 : 2, id: cb.id, desde: cb.vence, cid: cb.contacto_id, accion: revisar ? 'Revisar el pago' : 'Cobrar', quien: x.nombre,
       que: `${dinero(cb.monto)} · ${esc(cb.concepto)} · <span class="pill pill--${e.id}">${e.texto}</span>`, fecha: ultimaDe(cb.contacto_id), html: true,
       boton: `<a class="btn btn--mini ${revisar ? 'btn--tinta' : 'btn--suave'}" href="#/cobros">${I.pago} ${revisar ? 'Ver comprobante' : 'Ver cobro'}</a>` });
   }
@@ -491,60 +486,139 @@ function tareasDeHoy() {
   for (const q of db.cotizaciones()) {
     const x = db.contacto(q.contacto_id), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
     if (['nuevo', 'contactado'].includes(q.etapa)) {
-      T.push({ orden: 3, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
+      T.push({ orden: 3, id: q.id, desde: q.creada, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
         boton: q.monto ? botonWa(x.telefono, 'btn btn--mini btn--tinta', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Se envía con los botones Aceptar, Rechazar y Tengo una duda"`)
           : `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>` });
     } else if (q.etapa === 'cotizado' && dias >= 2) {
-      T.push({ orden: 4, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
+      T.push({ orden: 4, id: q.id, desde: q.ultimo_contacto, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
         boton: botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Le escribe para retomar la cotización"`) });
     }
   }
-  return T.sort((a, b) => a.orden - b.orden || String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
+  const chatDe = new Map();
+  for (const c of db.conversaciones()) if (!chatDe.has(c.contacto_id)) chatDe.set(c.contacto_id, c.id);
+  for (const t of T) { t.conv = t.orden === 0 ? t.id : chatDe.get(t.cid) ?? null; t.clave = `${t.orden}:${t.id}`; }
+  return T.sort((a, b) => a.orden - b.orden || masEsperaPrimero(a, b));
 }
 
-// Con muchos clientes la lista no puede ser infinita: una pestaña por tipo de tarea, primero los más calientes,
-// de 8 en 8 («Ver más»), y un filtro «Solo calientes». Lo elegido se recuerda mientras no se recargue.
-const HOY = { tab: null, cuantos: 8, calientes: false, todas: 15 };
-const POR_PAGINA = 8;
+// «Hoy toca» no es una lista por etapas: responde quién te espera, qué plata te deben y qué ventas puedes cerrar.
+// Cada cosa se resuelve ahí mismo y sale del tablero.
+const HOY = { parte: null, venta: 'mandar', todas: false, cuantas: 15, memoria: null };
+const EN_SALA = 30;
+
+// el avance del día se recuerda en este equipo (en la demostración, solo mientras no se recargue)
+const claveDia = () => (db.enModoReal() ? `enlaza-hoy-${db.negocio().id}` : null);
+function leerDia() {
+  const clave = claveDia();
+  if (!clave) return HOY.memoria;
+  try { return JSON.parse(localStorage.getItem(clave)); } catch (_) { return HOY.memoria; }
+}
+function guardarDia(dia) {
+  HOY.memoria = dia;
+  const clave = claveDia();
+  if (clave) try { localStorage.setItem(clave, JSON.stringify(dia)); } catch (_) { /* sin almacenamiento: dura hasta recargar */ }
+}
+/** Las tareas que faltan hoy y cuántas ya se resolvieron. */
+function pendientesDeHoy() {
+  const tareas = tareasDeHoy();
+  const r = avanceDelDia(leerDia(), new Date().toDateString(), tareas.map(t => t.clave));
+  guardarDia(r.guardado);
+  const faltan = new Set(r.pendientes);
+  return { tareas: tareas.filter(t => faltan.has(t.clave)), hechas: r.hechas, total: r.total };
+}
+
 V.cotizaciones = () => {
-  const todasLasTareas = tareasDeHoy();
-  const GRUPOS = [[0, 'Responder', 'chat'], [1, 'Revisar pagos', 'check'], [2, 'Cobrar', 'pago'], [3, 'Mandar cotización', 'factura'], [4, 'Dar seguimiento', 'reloj']];
-  const calor = t => ({ caliente: 0, tibio: 1, frio: 2 })[temperatura(t.fecha)[0]];
-  const tareas = HOY.calientes ? todasLasTareas.filter(t => calor(t) === 0) : todasLasTareas;
-  const cuenta = o => tareas.filter(t => t.orden === o).length;
-  // la pestaña elegida; si se quedó vacía, la primera que tenga algo
-  if (HOY.tab === null || !cuenta(HOY.tab)) HOY.tab = GRUPOS.find(([o]) => cuenta(o))?.[0] ?? 0;
-  const fila = t => {
-    const [tc, tt] = temperatura(t.fecha);
-    return `<li class="hoy__fila"><span class="mini-av">${esc(iniciales(t.quien))}</span>
-      <span class="hoy__txt"><b>${esc(t.quien)} <span class="temp temp--${tc}" title="Última conversación ${t.fecha ? hace(t.fecha) : 'hace tiempo'}"><i></i>${tt}</span></b><small>${t.html ? t.que : esc(t.que)}</small></span>
-      <span class="hoy__accion"><small>${t.accion}</small>${t.boton}</span></li>`;
+  const { tareas, hechas, total } = pendientesDeHoy();
+  const chats = new Map(db.conversaciones().map(c => [c.id, c]));
+  const nombre = t => (chats.has(t.conv) ? `<a href="#/conversaciones/${encodeURIComponent(t.conv)}" title="Abrir su chat">${esc(t.quien)}</a>` : esc(t.quien));
+
+  // 1. la sala de espera: quién escribió y no ha recibido respuesta (una sola fila, de lado)
+  const espera = tareas.filter(t => t.orden === 0);
+  const turno = t => {
+    const k = canalInfo(chats.get(t.conv));
+    return `<li><a class="sala__uno" href="#/conversaciones/${encodeURIComponent(t.conv)}" title="${esc(`${t.que} · ${k.nombre}`)}">
+      <b>${esc(t.quien)}</b><span class="sala__tiempo sala__tiempo--${tonoEspera(t.desde)}">${cuanto(t.desde) || 'Ahora'}</span>
+      <small>${marcaCanal(k, 'canal-marca--suelta')}<span>${esc(t.que.replace(/^«|»$/g, ''))}</span></small></a></li>`;
   };
-  const pestanas = GRUPOS.map(([o, titulo, ic]) => `<button type="button" class="hoy__tab" role="tab" data-hoy-tab="${o}" aria-selected="${o === HOY.tab}"${cuenta(o) ? '' : ' disabled'}>${I[ic]}<span>${titulo}</span><b>${cuenta(o)}</b></button>`).join('');
-  // en la pestaña: primero los calientes; entre iguales, lo más reciente
-  const lista = tareas.filter(t => t.orden === HOY.tab).sort((a, b) => calor(a) - calor(b) || String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
-  const quedan = lista.length - HOY.cuantos;
-  const grupo = `<section class="hoy__grupo"><ul>${lista.slice(0, HOY.cuantos).map(fila).join('')}</ul>
-      ${quedan > 0 ? `<button type="button" class="hoy__mas" data-hoy-mas>Ver ${Math.min(quedan, POR_PAGINA)} más <span>de ${quedan}</span></button>` : ''}</section>`;
-  const calientes = new Set(todasLasTareas.filter(t => calor(t) === 0).map(t => t.cid)).size;
-  const cots = [...db.cotizaciones()].sort((a, b) => b.creada.localeCompare(a.creada));
-  const todas = cots.slice(0, HOY.todas).map(q => {
-    const x = db.contacto(q.contacto_id);
-    return `<tr><td class="mono">#${q.numero}</td><td><b>${esc(x.nombre)}</b><small>${esc(q.servicio)}</small></td><td class="num"><b>${dinero(q.monto)}</b></td>
-      <td><select class="hoy__etapa pill pill--etapa-${q.etapa}" data-mover="${q.id}" aria-label="Etapa de la cotización #${q.numero}">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></td>
-      <td class="tenue">${hace(q.ultimo_contacto)}</td><td class="acciones"><button class="icono-btn" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></td></tr>`;
-  }).join('');
+
+  // 2. la plata: comprobantes por confirmar y cobros vencidos o por vencer
+  const plata = tareas.filter(t => t.orden === 1 || t.orden === 2);
+  const cobroDe = t => db.cobros().find(cb => cb.id === t.id);
+  const filaPlata = t => {
+    const cb = cobroDe(t), e = db.estadoCobro(cb), x = db.contacto(t.cid);
+    const accion = t.orden === 1
+      ? (cb.comprobante_ruta
+        ? `<button type="button" class="btn btn--mini btn--tinta" data-ver-comprobante="${esc(cb.id)}">${I.factura} Ver y confirmar</button>`
+        : `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente">${I.check} Confirmar</button>`)
+      : botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Le manda el cobro con los botones Formas de pago, Ya pagué y Tengo una duda"`);
+    return `<li class="hoyf"><span class="hoyf__txt"><b>${nombre(t)}</b><small>${esc(cb.concepto)} · <span class="pill pill--${e.id}">${e.texto}</span></small></span>
+      <b class="hoyf__monto">${dinero(cb.monto)}</b><span class="hoyf__acc">${accion}</span></li>`;
+  };
+
+  // 3. las ventas, en dos grupos: las que falta mandar y las que no responden
+  const ventas = tareas.filter(t => t.orden === 3 || t.orden === 4);
+  const cotDe = t => db.cotizaciones().find(q => q.id === t.id);
+  const porMandar = ventas.filter(t => t.orden === 3), sinRespuesta = ventas.filter(t => t.orden === 4);
+  if (HOY.venta === 'mandar' && !porMandar.length) HOY.venta = 'seguir';
+  if (HOY.venta === 'seguir' && !sinRespuesta.length) HOY.venta = 'mandar';
+  const filaVenta = t => {
+    const q = cotDe(t), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
+    const nota = t.orden === 4 ? ` · <span class="hoyf__nota hoyf__nota--ambar">${plural(dias, 'día', 'días')} sin responder</span>` : q.monto ? '' : ' · <span class="hoyf__nota">Falta ponerle precio</span>';
+    return `<li class="hoyf"><span class="hoyf__txt"><b>${nombre(t)}</b><small>${esc(q.servicio)}${nota}</small></span>
+      <b class="hoyf__monto">${q.monto ? dinero(q.monto) : '—'}</b><span class="hoyf__acc">${t.boton}</span></li>`;
+  };
+  const grupos = porMandar.length && sinRespuesta.length ? `<div class="hoyseg" role="group" aria-label="Qué ventas ver">
+      <button type="button" data-hoy-venta="mandar" aria-pressed="${HOY.venta === 'mandar'}">Falta mandar <b>${porMandar.length}</b></button>
+      <button type="button" data-hoy-venta="seguir" aria-pressed="${HOY.venta === 'seguir'}">Sin respuesta <b>${sinRespuesta.length}</b></button></div>` : '';
+
+  // en el celular se ve una parte a la vez
+  const partes = [['espera', 'Esperando', espera], ['plata', 'Plata', plata], ['ventas', 'Ventas', ventas]].filter(([, , l]) => l.length);
+  if (!partes.some(([id]) => id === HOY.parte)) HOY.parte = partes[0]?.[0] ?? null;
+  const clase = id => `hoyparte${HOY.parte === id ? ' is-activa' : ''}`;
+  const cambiaParte = partes.length > 1 ? `<div class="hoyseg hoyseg--partes" role="group" aria-label="Qué ver">${partes.map(([id, t, l]) => `<button type="button" data-hoy-parte="${id}" aria-pressed="${HOY.parte === id}">${t} <b>${l.length}</b></button>`).join('')}</div>` : '';
+
+  const suma = (lista, monto) => lista.reduce((s, t) => s + (monto(t) || 0), 0);
+  const bloque = (id, titulo, total$, extra, lista, fila) => `<section class="caja hoyb ${clase(id)}" aria-label="${titulo}">
+      <header class="hoyb__cab"><span><h2>${titulo}</h2><b>${dinero(total$)}</b></span>${extra}</header>
+      <ul id="hoy-${id}">${lista.map(fila).join('')}</ul></section>`;
+  const avance = total ? `<div class="hoyav"><span><b>Llevas ${hechas} de ${total}</b> hoy</span><progress max="${total}" value="${hechas}" aria-label="Avance de hoy"></progress><span>${tareas.length ? `Quedan ${tareas.length}` : '¡Terminaste!'}</span></div>` : '';
+
+  // la tabla con todas las cotizaciones, en lugar del tablero mientras se mira
+  const tabla = () => {
+    const cots = [...db.cotizaciones()].sort((a, b) => b.creada.localeCompare(a.creada));
+    const filas = cots.slice(0, HOY.cuantas).map(q => {
+      const x = db.contacto(q.contacto_id);
+      return `<tr><td class="mono">#${q.numero}</td><td><b>${esc(x.nombre)}</b><small>${esc(q.servicio)}</small></td><td class="num"><b>${dinero(q.monto)}</b></td>
+        <td><select class="hoy__etapa pill pill--etapa-${q.etapa}" data-mover="${q.id}" aria-label="Etapa de la cotización #${q.numero}">${db.ETAPAS.map(o => `<option value="${o.id}"${o.id === q.etapa ? ' selected' : ''}>${o.nombre}</option>`).join('')}</select></td>
+        <td class="tenue">${hace(q.ultimo_contacto)}</td><td class="acciones"><button class="icono-btn" data-editar-cot="${q.id}" title="Editar servicio y precio" aria-label="Editar cotización #${q.numero}">${I.lapiz}</button></td></tr>`;
+    }).join('');
+    return `<section class="caja hoyb hoyb--todas"><header class="hoyb__cab"><h2>Todas las cotizaciones</h2><small>La etapa cambia sola: le escribes → Contactado, le envías la cotización → Cotizado, te paga → Ganado, ${db.DIAS_PARA_PERDIDO} días sin respuesta → Perdido.</small></header>
+      <div class="hoyb__cuerpo" id="hoy-tabla">${filas ? `<div class="scroll-x"><table class="tabla tabla--todas"><thead><tr><th>#</th><th>Cliente</th><th class="num">Monto</th><th>Etapa</th><th>Última vez</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${cots.length > HOY.cuantas ? `<button type="button" class="hoy__mas" data-hoy-mas-cot>Ver ${Math.min(cots.length - HOY.cuantas, 15)} más <span>de ${cots.length - HOY.cuantas}</span></button>` : ''}` : '<p class="vacio">Todavía no hay cotizaciones.</p>'}</div></section>`;
+  };
+
+  const tablero = () => `${avance}
+      ${tareas.length ? cambiaParte : `<div class="caja hoy__vacio">${I.check}<b>Todo al día</b><p>Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.</p></div>`}
+      ${espera.length ? `<section class="caja sala ${clase('espera')}" aria-label="Te están esperando"><header class="hoyb__cab"><h2>Te están esperando <span>${espera.length}</span></h2><small>Primero quien más lleva. Toca uno para contestar.</small></header>
+        <ul id="hoy-sala">${espera.slice(0, EN_SALA).map(turno).join('')}${espera.length > EN_SALA ? `<li><a class="sala__uno sala__uno--mas" href="#/conversaciones">+${espera.length - EN_SALA} más en Conversaciones</a></li>` : ''}</ul></section>` : ''}
+      ${plata.length || ventas.length ? `<div class="hoycols">
+        ${plata.length ? bloque('plata', 'Plata por cobrar ahora', suma(plata, t => cobroDe(t).monto), '<a href="#/cobros">Ver cobros</a>', plata, filaPlata) : ''}
+        ${ventas.length ? bloque('ventas', 'Ventas que puedes cerrar', suma(ventas, t => cotDe(t).monto), grupos, HOY.venta === 'mandar' ? porMandar : sinRespuesta, filaVenta) : ''}</div>` : ''}`;
+
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · ${todasLasTareas.length ? `${plural(todasLasTareas.length, 'cosa por hacer', 'cosas por hacer')}${calientes ? ` · ${plural(calientes, 'cliente caliente', 'clientes calientes')}` : ''}` : 'todo al día'}</p></div><button class="btn btn--tinta" id="nueva-cot">${I.mas} Nueva cotización</button></div>
-    ${todasLasTareas.length ? `<div class="hoy">
-      <div class="hoy__barra"><div class="hoy__tabs" role="tablist" aria-label="Qué hacer">${pestanas}</div>
-        <button type="button" class="hoy__filtro" data-hoy-calientes aria-pressed="${HOY.calientes}"><i></i>Solo calientes${calientes ? ` <b>${calientes}</b>` : ''}</button></div>
-      ${tareas.length ? grupo : `<div class="caja hoy__vacio"><b>Ningún cliente caliente ahora</b><p>Quita el filtro para ver el resto.</p></div>`}</div>`
-      : `<div class="caja hoy__vacio">${I.check}<b>Todo al día</b><p>Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.</p></div>`}
-    <details class="caja hoy__todas"${tareas.length ? '' : ' open'}><summary><h3>Todas las cotizaciones <span>${db.cotizaciones().length}</span></h3><small>La etapa cambia sola: le escribes → Contactado, le envías la cotización → Cotizado, te paga → Ganado, ${db.DIAS_PARA_PERDIDO} días sin respuesta → Perdido.</small></summary>
-      ${todas ? `<div class="scroll-x"><table class="tabla tabla--todas"><thead><tr><th>#</th><th>Cliente</th><th class="num">Monto</th><th>Etapa</th><th>Última vez</th><th></th></tr></thead><tbody>${todas}</tbody></table></div>
-      ${cots.length > HOY.todas ? `<button type="button" class="hoy__mas" data-hoy-todas>Ver ${Math.min(cots.length - HOY.todas, 15)} más <span>de ${cots.length - HOY.todas}</span></button>` : ''}` : '<p class="vacio">Todavía no hay cotizaciones.</p>'}</details>`;
+  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · ${tareas.length ? plural(tareas.length, 'cosa por hacer', 'cosas por hacer') : 'todo al día'}</p></div>
+      <div class="hoy__botones"><button type="button" class="btn btn--suave" data-hoy-todas aria-pressed="${HOY.todas}">${HOY.todas ? '← Volver a hoy' : `${I.factura} <span>Cotizaciones (${db.cotizaciones().length})</span>`}</button><button class="btn btn--tinta" id="nueva-cot">${I.mas} <span>Nueva<span class="hoy__largo"> cotización</span></span></button></div></div>
+    <div class="hoyp">${HOY.todas ? tabla() : tablero()}</div>`;
 };
+
+/** En computadora, «Hoy toca» ocupa justo lo que queda de pantalla: cada bloque se desplaza por dentro. */
+function ajustarHoy() {
+  const p = $('.hoyp');
+  if (!p) return;
+  let arriba = 0;
+  for (let e = p; e; e = e.offsetParent) arriba += e.offsetTop;
+  p.style.setProperty('--hoy-alto', `${Math.max(430, innerHeight - arriba - 12)}px`);
+}
+addEventListener('resize', ajustarHoy);
 
 // Cobros en pestañas (como «Hoy toca»): lo que hay que revisar primero, de 8 en 8.
 const COB = { tab: null, cuantos: 8 };
@@ -695,8 +769,8 @@ const ESPERA_MIN = 5;        // minutos sin respuesta para avisar
 const atiendeUno = c => !!c.bot_pausado_hasta && new Date(c.bot_pausado_hasta) > new Date();
 /** Minutos que lleva el cliente esperando respuesta (0 si no espera, si es muy poco o si ya pasó un día). */
 function esperando(c) {
-  const u = ultimoDe(c); if (u.dir !== 'in' || !u.fecha) return 0;
-  const min = Math.floor((Date.now() - new Date(u.fecha)) / 6e4);
+  const desde = porResponder(c) ? esperaDesde(c.mensajes) : null; if (!desde) return 0;
+  const min = Math.floor((Date.now() - new Date(desde)) / 6e4);
   return min >= ESPERA_MIN && min < 24 * 60 ? min : 0;
 }
 const CARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
@@ -718,14 +792,17 @@ function filaConversacion(c, actual) {
     otroOrigen ? `<span class="etq">${esc(otroOrigen)}</span>` : '',
     pideAtencion(c) ? '<span class="etq etq--fallo">Pide atención</span>' : '',
     atiendeUno(c) ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
-    esperando(c) ? `<span class="etq etq--espera">${I.reloj} Sin responder</span>` : '',
   ].join('');
+  // cuánto lleva esperando respuesta (desde su primer mensaje sin contestar) y cuánto vale su cotización abierta
+  const desde = porResponder(c) ? esperaDesde(c.mensajes) : null;
+  const monto = desde ? db.cotizacionesAbiertas(c.contacto_id)[0]?.monto : 0;
+  const espera = desde ? `<span class="conv2__tiempo conv2__tiempo--${tonoEspera(desde)}" title="Lleva esperando tu respuesta">${I.reloj}${cuanto(desde)}</span>${monto > 0 ? `<b class="conv2__monto" title="Cotización abierta">${dinero(monto)}</b>` : ''}` : '';
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
-      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-canal="${k.id}">
+      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-canal="${k.id}" data-desde="${desde ? new Date(desde).getTime() : ''}" data-chat="${esc(c.id)}">
       <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
       <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos || (porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : '')}</span>
-        <span class="conv2__etqs">${etiquetas}</span></span></a>`;
+        <span class="conv2__etqs">${espera}${etiquetas}</span></span></a>`;
 }
 
 function burbuja(m, previo, j) {
@@ -777,6 +854,58 @@ function rapidas() {
   return r;
 }
 
+/** Cómo sale lo que se le escribe a este chat: canal, ventana de 24 h, modo de envío y el aviso para retomar.
+ *  'api' (dentro de las 24 h), 'plantilla' (fuera: solo el mensaje para retomar), 'demo' (se simula aquí) o
+ *  'sin-conectar' (hay que conectar el WhatsApp); en el chat de la página o en Telegram, 'canal'. Nunca se abre WhatsApp solo. */
+function datosDeEnvio(conv, x) {
+  const envio = db.modoEnvio(), real = envio === 'api';
+  // la ventana de 24 h y las plantillas son solo de WhatsApp
+  const canal = canalInfo(conv), esWa = canal.id === 'whatsapp';
+  // Messenger e Instagram (Meta) también: 24 h para escribir; después, esperar a que el cliente vuelva a escribir
+  const conVentana = !esWa && db.CON_VENTANA.includes(canal.id) && db.enModoReal();
+  const abierto24 = conVentana ? db.dentroDe24h(conv) : !real || !esWa || db.dentroDe24h(conv);
+  const quedan = ((real && esWa) || conVentana) && conv.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(conv.ultimo_entrante)) / 36e5)) : 0;
+  const chatModo = !esWa ? (db.enModoReal() ? (abierto24 ? 'canal' : 'cerrado') : 'demo') : real ? (abierto24 ? 'api' : 'plantilla') : envio;
+  const pista = {
+    api: 'Escribe un mensaje… (Enter para enviar)',
+    canal: `Escribe un mensaje… (le llega por ${canal.id === 'web' ? 'el chat de tu página' : canal.nombre})`,
+    cerrado: `Pasaron más de 24 h: ${canal.nombre} no deja escribirle hasta que te vuelva a escribir.`,
+    plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
+    demo: 'Escribe un mensaje de prueba…',
+    'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
+  }[chatModo];
+  const u = ultimoDe(conv);
+  const yaRetomado = u.dir === 'out' && u.tipo === 'template';   // ya le mandaste el mensaje para retomar: falta que responda
+  const retomar = chatModo !== 'plantilla' ? '' : `<div class="chat2__retomar" role="note">${I.reloj}
+      <span title="${yaRetomado ? '' : esc(`Le llegará: «${db.mensajeParaCliente('retomar', x.id).texto}»`)}"><b>${yaRetomado ? 'Ya le enviaste el mensaje para retomar el chat.' : 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla.'}</b>
+        <small>${yaRetomado ? 'Cuando te responda, podrás escribirle libremente por 24 h.' : `Le llegará: «${esc(db.mensajeParaCliente('retomar', x.id).texto)}» Cuando responda, podrás escribirle libremente.`}</small></span>
+      <button type="button" class="btn btn--verde btn--mini" id="retomar-chat">${yaRetomado ? 'Enviarlo otra vez' : 'Enviar mensaje para retomar el chat'}</button></div>`;
+  return { canal, esWa, conVentana, abierto24, quedan, chatModo, pista, retomar };
+}
+
+/** La columna de chats. En celular ocupa la pantalla y cada chat se abre aparte (actual = null). */
+function listaChats(convs, actual) {
+  const N = db.negocio();
+  const sinLeer = convs.filter(c => c !== actual && c.no_leidos).length;
+  const responder = convs.filter(porResponder).length;
+  const conPersona = convs.filter(atiendeUno).length;
+  const waLista = N.whatsapp_conectado
+    ? `<span class="lista2__wa" title="WhatsApp conectado">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>` : '';
+  return `<nav class="lista2" aria-label="Conversaciones">
+        <div class="lista2__cab"><h2 class="lista2__titulo" aria-hidden="true">Conversaciones</h2>${waLista}
+          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar un chat o teléfono" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
+          ${filtrosCanal(convs)}
+          <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
+            <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'sinleer'}" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'responder'}" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
+            <button role="tab" aria-selected="${filtroChat === 'persona'}" data-filtro="persona" title="Chats donde el bot está callado y contestas tú">Atiendes tú <span>${conPersona}</span></button>
+          </div>
+        </div>
+        <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
+      </nav>`;
+}
+
 V.conversaciones = (abierta) => {
   const convs = db.conversaciones();
   const N = db.negocio();
@@ -791,22 +920,20 @@ V.conversaciones = (abierta) => {
         <p>${real ? 'Tu WhatsApp ya está conectado. Cuando un cliente te escriba, el chat aparecerá aquí al instante.' : 'Cuando conectes el WhatsApp de tu negocio, cada chat aparecerá aquí con la ficha del cliente al lado. Mientras tanto, desde Clientes, Cotizaciones y Cobros puedes escribir por WhatsApp con un toque.'}</p>
         <p>También puedes recibir aquí los mensajes del <a href="#/ajustes">chat de tu página web y de Telegram</a>.</p></div></div>`;
   }
-  const actual = convs.find(c => c.id === abierta) || convs[0];
+  const movil = !MENU_AL_LADO.matches;
+  const elegido = convs.find(c => c.id === abierta);
+  if (movil && !elegido) {
+    return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
+      <div class="bandeja2 bandeja2--lista">${listaChats(convs, null)}</div>`;
+  }
+  const actual = elegido || convs[0];
   const x = db.contacto(actual.contacto_id);
-  const sinLeer = convs.filter(c => c !== actual && c.no_leidos).length;
-  const responder = convs.filter(porResponder).length;
-  const conPersona = convs.filter(atiendeUno).length;
   if (notaDeChat && notaDeChat !== actual.id) notaDeChat = null;
   const nota = notaDeChat === actual.id;
   // el que más lleva esperando (sin contar el que ya se está viendo ni los pospuestos)
   const urgente = Date.now() < calladoHasta ? null : convs.filter(c => c !== actual && esperando(c) && !(pospuestos[c.id] > Date.now()))
     .sort((a, b) => esperando(b) - esperando(a))[0];
-  // el canal del chat abierto: la ventana de 24 h y las plantillas son solo de WhatsApp
-  const canal = canalInfo(actual), esWa = canal.id === 'whatsapp';
-  // Messenger e Instagram (Meta) también: 24 h para escribir; después, esperar a que el cliente vuelva a escribir
-  const conVentana = !esWa && db.CON_VENTANA.includes(canal.id) && db.enModoReal();
-  const abierto24 = conVentana ? db.dentroDe24h(actual) : !real || !esWa || db.dentroDe24h(actual);
-  const quedan = ((real && esWa) || conVentana) && actual.ultimo_entrante ? Math.max(0, Math.ceil(24 - (Date.now() - new Date(actual.ultimo_entrante)) / 36e5)) : 0;
+  const { canal, esWa, conVentana, abierto24, quedan, chatModo, pista, retomar } = datosDeEnvio(actual, x);
 
   // estado del chat: ventana de 24 h de Meta y bot de este chat
   const B = db.bot();
@@ -819,46 +946,14 @@ V.conversaciones = (abierta) => {
   if (canal.id === 'web') chips.push(`<span class="chip2" title="Le llega en la burbuja de chat de tu página. Si ya cerró la página, lo verá cuando vuelva a entrar">${I.globo} Chat de tu página</span>`);
   if (B.activo) chips.push(`<button class="chip2 chip2--btn${pausado ? ' chip2--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? 'El bot no responde en este chat hasta ' + horaDe(actual.bot_pausado_hasta) : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot} ${pausado ? 'Bot pausado · reanudar' : 'Bot activo · pausar'}</button>`);
 
-  // cómo sale lo que se escribe: 'api' (dentro de las 24 h), 'plantilla' (fuera: solo el mensaje para retomar),
-  // 'demo' (se simula aquí) o 'sin-conectar' (hay que conectar el WhatsApp). Nunca se abre WhatsApp solo.
-  // en el chat de la página o en Telegram: 'canal' (siempre se puede escribir) o 'demo'
-  const chatModo = !esWa ? (db.enModoReal() ? (abierto24 ? 'canal' : 'cerrado') : 'demo') : real ? (abierto24 ? 'api' : 'plantilla') : envio;
-  const PISTA = {
-    api: 'Escribe un mensaje… (Enter para enviar)',
-    canal: `Escribe un mensaje… (le llega por ${canal.id === 'web' ? 'el chat de tu página' : canal.nombre})`,
-    cerrado: `Pasaron más de 24 h: ${canal.nombre} no deja escribirle hasta que te vuelva a escribir.`,
-    plantilla: 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla. Usa «Enviar mensaje para retomar el chat».',
-    demo: 'Escribe un mensaje de prueba…',
-    'sin-conectar': 'Conecta tu WhatsApp en Ajustes para escribirle desde aquí',
-  };
-  const u = ultimoDe(actual);
-  const yaRetomado = u.dir === 'out' && u.tipo === 'template';   // ya le mandaste el mensaje para retomar: falta que responda
-  const retomar = chatModo !== 'plantilla' ? '' : `<div class="chat2__retomar" role="note">${I.reloj}
-      <span title="${yaRetomado ? '' : esc(`Le llegará: «${db.mensajeParaCliente('retomar', x.id).texto}»`)}"><b>${yaRetomado ? 'Ya le enviaste el mensaje para retomar el chat.' : 'Pasaron más de 24 h: WhatsApp solo deja escribirle con una plantilla.'}</b>
-        <small>${yaRetomado ? 'Cuando te responda, podrás escribirle libremente por 24 h.' : `Le llegará: «${esc(db.mensajeParaCliente('retomar', x.id).texto)}» Cuando responda, podrás escribirle libremente.`}</small></span>
-      <button type="button" class="btn btn--verde btn--mini" id="retomar-chat">${yaRetomado ? 'Enviarlo otra vez' : 'Enviar mensaje para retomar el chat'}</button></div>`;
   const r = rapidas();
   // en computadora, con WhatsApp conectado, el título y el estado se esconden y el número va arriba de la lista
-  const waLista = N.whatsapp_conectado
-    ? `<span class="lista2__wa" title="WhatsApp conectado">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>` : '';
   return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
-    <div class="bandeja2">
-      <nav class="lista2" aria-label="Conversaciones">
-        <div class="lista2__cab"><h2 class="lista2__titulo" aria-hidden="true">Conversaciones</h2>${waLista}
-          <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar un chat o teléfono" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
-          ${filtrosCanal(convs)}
-          <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
-            <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
-            <button role="tab" aria-selected="${filtroChat === 'sinleer'}" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
-            <button role="tab" aria-selected="${filtroChat === 'responder'}" data-filtro="responder" title="El último mensaje es del cliente">Pendientes <span>${responder}</span></button>
-            <button role="tab" aria-selected="${filtroChat === 'persona'}" data-filtro="persona" title="Chats donde el bot está callado y contestas tú">Atiendes tú <span>${conPersona}</span></button>
-          </div>
-        </div>
-        <div class="lista2__items" id="lista-chats">${convs.map(c => filaConversacion(c, actual)).join('')}<p class="lista2__nada" hidden>No hay chats que coincidan.</p></div>
-      </nav>
+    <div class="bandeja2${movil ? ' bandeja2--chat' : ''}">
+      ${listaChats(convs, actual)}
       ${urgente ? avisoResponder(urgente) : ''}
       <section class="chat2">
-        <header class="chat2__cab">${avatar(x.nombre, 'av--md')}
+        <header class="chat2__cab">${movil ? `<a class="icono-btn chat2__volver" href="#/conversaciones" data-volver aria-label="Volver a los chats" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>` : ''}${avatar(x.nombre, 'av--md')}
           <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esc(canal.nombre)}${esWa && x.telefono ? ` · <span class="mono">${esc(telTexto(x.telefono))}</span>` : ''}</span></small></span>
           <span class="chat2__chips">${chips.join('')}</span>
           <span class="chat2__atajos">
@@ -876,7 +971,7 @@ V.conversaciones = (abierta) => {
           <div class="chat2__fila">
             <details class="emojis"><summary class="chat2__herr" title="Caritas" aria-label="Poner una carita">${CARITA}</summary>
               <div class="emojis__menu">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></details>
-            <textarea name="texto" rows="1" maxlength="${nota ? 500 : 4096}" placeholder="${esc(nota ? 'Nota para tu equipo: el cliente no la ve' : PISTA[chatModo])}" title="${esc(nota ? 'Se guarda en la ficha del cliente' : PISTA[chatModo])}" aria-label="${nota ? 'Nota interna' : 'Mensaje'}"></textarea>
+            <textarea name="texto" rows="1" maxlength="${nota ? 500 : 4096}" placeholder="${esc(nota ? 'Nota para tu equipo: el cliente no la ve' : pista)}" title="${esc(nota ? 'Se guarda en la ficha del cliente' : pista)}" aria-label="${nota ? 'Nota interna' : 'Mensaje'}"></textarea>
             <button class="chat2__enviar" aria-label="${nota ? 'Guardar nota' : 'Enviar'}" title="${nota ? 'Guardar en la ficha' : 'Enviar'}">${nota ? I.check : I.enviar}</button>
           </div>
         </form>
@@ -2426,6 +2521,7 @@ function render({ siCambio = false } = {}) {
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
   quitarBarraEnChat();
+  document.body.classList.toggle('chat-abierto', !!$('.bandeja2--chat'));   // celular: el chat a pantalla completa
   enlazar(vista);
   hashMostrado = location.hash;
   return true;
@@ -2442,7 +2538,7 @@ function alSalir(r, contactoId) {
   if ($('.bandeja2')) redibujar();
 }
 const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea', '#ficha-nota'];
-const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel'];
+const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel', '#hoy-plata', '#hoy-ventas', '#hoy-tabla'];
 const claveDetalle = d => d.id || d.querySelector('summary')?.textContent.trim() || '';
 function redibujar({ soloSiCambio = false } = {}) {
   const chat = $('#chat-id')?.value;
@@ -2546,7 +2642,7 @@ function enlazar(vista) {
 
   const sinClientes = () => { if (db.contactos().length) return false; aviso('Primero agrega un cliente'); location.hash = '#/clientes'; return true; };
   // Desde el chat: la cotización nueva se puede mandar de una vez con los botones Aceptar / Rechazar.
-  const enChat = () => !!$('#chat-id');
+  const enChat = () => !!$('#chat-id') && rutaDe(location.hash) === 'conversaciones';
   const abrirCot = sel => !sinClientes() && dialogo('Nueva cotización',
     campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
     campo('Servicio', '<input name="servicio" required placeholder="Ej.: mudanza de 2 recámaras">') + campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') +
@@ -2568,10 +2664,12 @@ function enlazar(vista) {
     const x = db.contacto(doc.contacto_id);
     // fuera del chat (tablero, Cobros), el aviso lleva a la conversación donde quedó el mensaje
     const verChat = cid => (!cid || enChat() ? null : { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(cid)}` });
+    const resuelto = () => { if (esCobro) guardarDia(resolverHoy(leerDia(), new Date().toDateString(), `2:${id}`)); };
     const botones = esCobro ? 'Formas de pago, Ya pagué y Tengo una duda' : 'Aceptar, Rechazar y Tengo una duda';
     const envio = db.modoEnvio(x.id);
     if (envio === 'demo') {
       const { conv } = db.simularEnvio(x.id, tipo, id);
+      resuelto();
       aviso(esSeguir ? 'Seguimiento enviado (demostración): ya aparece en su chat.'
         : `${esCobro ? 'Enviado' : 'Enviada'} (demostración): así le llega a tu cliente, con los botones ${botones}.`, false, null, verChat(conv));
       return redibujar();
@@ -2579,12 +2677,14 @@ function enlazar(vista) {
     if (envio === 'sin-conectar') {
       avisoSinConectar(x.telefono, textoCelular(tipo, doc, { recordar }), () => {
         if (esCobro) db.marcarRecordatorio(id); else if (esSeguir) db.marcarSeguimiento(id); else db.enviarCotizacion(id);
+        resuelto();
         redibujar();
       });
       return redibujar();
     }
     aviso(esCobro ? 'Enviando el cobro…' : esSeguir ? 'Enviando el seguimiento…' : 'Enviando la cotización…');
     const r = await db.enviarAlCliente(x.id, tipo, id);
+    if (!r.error) resuelto();
     redibujar();
     // plantilla en revisión o rechazada, número sin permiso, etc.: se explica aquí (no se abre WhatsApp)
     if (r.error) return aviso(r.error, true);
@@ -2678,10 +2778,18 @@ function enlazar(vista) {
     col.addEventListener('drop', e => { e.preventDefault(); db.moverCotizacion(e.dataTransfer.getData('text/plain'), col.dataset.etapa); render(); });
   });
   $$('[data-mover]').forEach(s => s.addEventListener('change', () => { db.moverCotizacion(s.dataset.mover, s.value); aviso('Cotización movida'); render(); }));
-  $$('[data-hoy-tab]').forEach(b => b.addEventListener('click', () => { HOY.tab = +b.dataset.hoyTab; HOY.cuantos = POR_PAGINA; render(); }));
-  $('[data-hoy-mas]')?.addEventListener('click', () => { HOY.cuantos += POR_PAGINA; render(); });
-  $('[data-hoy-todas]')?.addEventListener('click', () => { HOY.todas += 15; render(); $('.hoy__todas')?.setAttribute('open', ''); });
-  $('[data-hoy-calientes]')?.addEventListener('click', () => { HOY.calientes = !HOY.calientes; HOY.cuantos = POR_PAGINA; render(); });
+  // la flecha regresa a donde estaba (lista de chats u «Hoy toca»)
+  $('[data-volver]')?.addEventListener('click', e => {
+    if (!/#\/(conversaciones$|cotizaciones)/.test(veniaDe)) return;   // entró directo: va a la lista
+    e.preventDefault(); history.back();
+  });
+  const elegida = $('.hoy__tab[aria-selected="true"]');
+  if (elegida) elegida.parentElement.scrollLeft = elegida.offsetLeft - elegida.parentElement.offsetLeft - 8;
+  $$('[data-hoy-parte]').forEach(b => b.addEventListener('click', () => { HOY.parte = b.dataset.hoyParte; render(); }));
+  $$('[data-hoy-venta]').forEach(b => b.addEventListener('click', () => { HOY.venta = b.dataset.hoyVenta; render(); }));
+  $('[data-hoy-todas]')?.addEventListener('click', () => { HOY.todas = !HOY.todas; HOY.cuantas = 15; render(); });
+  $('[data-hoy-mas-cot]')?.addEventListener('click', () => { HOY.cuantas += 15; redibujar(); });
+  ajustarHoy();
 
   // ---- bandeja: escribir, respuestas rápidas, buscar, filtrar y pausar el bot del chat
   const escribir = $('#escribir');
@@ -2705,6 +2813,13 @@ function enlazar(vista) {
       b.closest('details').open = false; crecer(); campoTexto.focus();
       campoTexto.setSelectionRange(i + b.dataset.emoji.length, i + b.dataset.emoji.length);
     }));
+    // contestando desde «Pendientes»: se abre el que sigue (en celular se queda en el chat)
+    const siguientePendiente = () => {
+      if (filtroChat !== 'responder' || !MENU_AL_LADO.matches) return;
+      const actual = $('#chat-id')?.value;
+      const fila = $$('#lista-chats .conv2').find(a => !a.hidden && a.dataset.chat !== actual && a.dataset.desde);
+      if (fila) location.hash = `#/conversaciones/${encodeURIComponent(fila.dataset.chat)}`;
+    };
     escribir.addEventListener('submit', async e => {
       e.preventDefault();
       const texto = campoTexto.value.trim();
@@ -2724,7 +2839,8 @@ function enlazar(vista) {
         const { movio } = db.simularEnvio(contactoChat, 'texto', null, texto);
         campoTexto.value = ''; crecer();
         if (movio) aviso('Su cotización pasó a Contactado');
-        return redibujar();
+        redibujar();
+        return siguientePendiente();
       }
       // Cuenta real sin WhatsApp conectado: se explica; desde el celular solo si lo elige (el borrador se queda).
       if (modoChat === 'sin-conectar') {
@@ -2741,6 +2857,7 @@ function enlazar(vista) {
       const envio = db.escribirMensaje(chat, texto);
       campoTexto.value = ''; crecer(); redibujar();   // la burbuja aparece ya, con «Enviando…»
       const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+      siguientePendiente();
       alSalir(await envio, contactoChat);
     });
   }
@@ -2788,7 +2905,7 @@ function enlazar(vista) {
   if (chatId) {
     const id = chatId.value;
     // el chat abierto queda fijo en la dirección: si llega un mensaje de otro cliente y se redibuja, sigue este
-    if (decodificar(location.hash.split('/')[2] || '') !== id) history.replaceState(null, '', `#/conversaciones/${encodeURIComponent(id)}`);
+    if (rutaDe(location.hash) === 'conversaciones' && decodificar(location.hash.split('/')[2] || '') !== id) history.replaceState(null, '', `#/conversaciones/${encodeURIComponent(id)}`);
     // «leído» solo si de verdad se está viendo (no con la pestaña en segundo plano)
     if (db.enModoReal() && document.visibilityState === 'visible') db.leerConversacion(id);
     // un chat cuyos mensajes no entraron en la carga: se traen ahora
@@ -2804,6 +2921,13 @@ function enlazar(vista) {
           && (filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
         a.hidden = !ok; if (ok) vistos++;
       });
+      // en «Pendientes» va primero el que más lleva esperando; en las demás, lo más reciente
+      const caja = $('#lista-chats'), nada = $('.lista2__nada');
+      const filas = $$('#lista-chats .conv2');
+      filas.forEach((a, j) => { a.dataset.puesto ??= j; });
+      filas.sort(filtroChat === 'responder'
+        ? (a, b) => (Number(a.dataset.desde) || Infinity) - (Number(b.dataset.desde) || Infinity) || a.dataset.puesto - b.dataset.puesto
+        : (a, b) => a.dataset.puesto - b.dataset.puesto).forEach(a => caja.insertBefore(a, nada));
       $('.lista2__nada').hidden = vistos > 0;
       // los números de Todos / Sin leer / Pendientes cuentan solo el canal elegido
       const delCanal = $$('#lista-chats .conv2').filter(a => filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
@@ -2992,7 +3116,9 @@ async function arrancar() {
     if (/^[0-9a-f]{32}$/.test(orden)) verificarPagoEnLinea(orden);
   }
 }
-addEventListener('hashchange', () => {
+let veniaDe = '';   // la pantalla anterior, para la flecha de volver del chat en celular
+addEventListener('hashchange', e => {
+  veniaDe = new URL(e.oldURL).hash;
   // el enlace directo al chat abierto desde el mismo portal: se carga solo el chat
   if (/^#\/chat\//.test(location.hash)) return location.reload();
   if (!db.sesion.actual()) return;
