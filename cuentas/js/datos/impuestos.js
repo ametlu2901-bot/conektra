@@ -1,14 +1,15 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=1e764010';
 import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=dc2f2383';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=dc862411';
-import { mes } from './ajustes.js?v=be2c1a5d';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=be2c1a5d';
-import { cobranzas } from './clientes.js?v=be2c1a5d';
-import { cuentasBancarias } from './conciliacion.js?v=be2c1a5d';
-import { apertura } from './inicio.js?v=be2c1a5d';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=be2c1a5d';
-import { facturaDe, notas } from './notas.js?v=be2c1a5d';
+import { mes } from './ajustes.js?v=1e764010';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1e764010';
+import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=1e764010';
+import { cobranzas } from './clientes.js?v=1e764010';
+import { cuentasBancarias } from './conciliacion.js?v=1e764010';
+import { apertura } from './inicio.js?v=1e764010';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=1e764010';
+import { facturaDe, notas } from './notas.js?v=1e764010';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
@@ -53,7 +54,10 @@ export function darDeBaja(id, fecha) {
   a.baja_el = fecha; anotar('activos_fijos', id, 'cambiar', { baja_el: null }, { baja_el: fecha, nombre: a.nombre });
   enSupabase(sb?.from('activos_fijos').update({ baja_el: fecha }).eq('id', id)); guardar(); return { ok: true };
 }
-export const anularActivo = (id, motivo) => { const r = marcarAnulado(D?.activos ?? [], 'activos_fijos', id, motivo); if (!r.error) guardar(); return r; };
+export const anularActivo = (id, motivo) => {
+  const traba = trabaDeCuadre(`af-${id}`); if (traba) return { error: traba };
+  const r = marcarAnulado(D?.activos ?? [], 'activos_fijos', id, motivo); if (!r.error) { soltarCuadres(`af-${id}`); guardar(); } return r;
+};
 export const cuentasContables = () => D?.cuentasContables ?? [];
 export function guardarCuentaContable({ codigo, nombre, tipo }) {
   codigo = String(codigo ?? '').trim(); nombre = String(nombre ?? '').trim().slice(0, 80);

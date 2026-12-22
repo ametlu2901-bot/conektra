@@ -3,14 +3,14 @@ import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '..
 import { tasaDe } from '../impuestos.js?v=dc862411';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=a0350036';
 import { mismoProveedor } from '../revision.js?v=0768ea95';
-import { banco, cuadrar } from './banco.js?v=be2c1a5d';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=be2c1a5d';
-import { cobranzas } from './clientes.js?v=be2c1a5d';
-import { activos } from './impuestos.js?v=be2c1a5d';
-import { categorias } from './inicio.js?v=be2c1a5d';
-import { notas } from './notas.js?v=be2c1a5d';
-import { detalleProveedor, pagos } from './proveedores.js?v=be2c1a5d';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=1e764010';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1e764010';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=1e764010';
+import { cobranzas } from './clientes.js?v=1e764010';
+import { activos } from './impuestos.js?v=1e764010';
+import { categorias } from './inicio.js?v=1e764010';
+import { notas } from './notas.js?v=1e764010';
+import { detalleProveedor, pagos } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -34,22 +34,27 @@ export function agregarVentas(lista, origen = 'manual') {
   for (const v of nuevas) anotar('ventas', v.id, 'crear', null, v);
   guardar(); return nuevas;
 }
+/** ¿El cambio mueve dinero distinto del que el banco cuadró? (otro total, o ya no pasa por el banco) */
+const cambiaElDinero = (x, c) => (c?.monto !== undefined && Math.abs(centavos(c.monto)) !== x.monto) || (['credito', 'efectivo'].includes(c?.forma) && c.forma !== x.forma);
 export function editarVenta(vid, cambios) {
   const v = ventas().find(x => x.id === vid); if (!v || !['manual', 'archivo', 'correo'].includes(v.origen) || mesCerrado(v.fecha) || mesCerrado(cambios?.fecha)) return null;
   const ya = cobradoPorVenta(cobranzas()).get(vid) ?? 0;
   if (ya && ((cambios?.forma ?? v.forma) !== 'credito' || Math.abs(centavos(cambios?.monto ?? v.monto)) < ya)) return { error: `Esta venta ya tiene cobros (${dineroTexto(ya)}): sigue a crédito y el total no puede ser menor.` };
+  const suelta = cambiaElDinero(v, cambios), traba = suelta && trabaDeCuadre(vid);
+  if (traba) return { error: traba };
   const antes = { ...v };
   Object.assign(v, limpiarVenta({ ...v, ...cambios }));
   const dif = diferencia(antes, v); if (dif) anotar('ventas', vid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, origen: _o, referencia: _r, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = v;
-  enSupabase(sb?.from('ventas').update(datos).eq('id', vid)); guardar(); return v;
+  enSupabase(sb?.from('ventas').update(datos).eq('id', vid)); guardar(); if (suelta) soltarCuadres(vid); return v;
 }
 /** Anular una venta (no se borra: queda en la historia con su motivo). */
 export function anularVenta(vid, motivo) {
   if (cobranzas().some(c => c.venta_id === vid)) return { error: 'Esta venta tiene cobros: anula primero los cobros.' };
   if (notas().some(n => n.ref_id === vid)) return { error: 'Esta venta tiene notas de crédito: anúlalas primero.' };
+  const traba = trabaDeCuadre(vid); if (traba) return { error: traba };
   const r = marcarAnulado(D?.ventas ?? [], 'ventas', vid, motivo); if (r.error) return r;
-  for (const m of banco().filter(x => x.cuadra_tipo === 'venta' && x.cuadra_id === vid)) cuadrar(m.id, null);
+  soltarCuadres(vid);
   guardar(); return r;
 }
 
@@ -92,18 +97,21 @@ export function editarGasto(gid, cambios) {
   const g = gastos().find(x => x.id === gid); if (!g || mesCerrado(g.fecha) || mesCerrado(cambios?.fecha)) return null;
   const ya = pagadoPorFactura(pagos()).get(gid) ?? 0;
   if (ya && (formaGasto(cambios?.forma ?? g.forma) !== 'credito' || Math.abs(centavos(cambios?.monto ?? g.monto)) < ya)) return { error: `Esta factura ya tiene pagos (${dineroTexto(ya)}): sigue a crédito y el total no puede ser menor.` };
+  const suelta = cambiaElDinero(g, cambios), traba = suelta && trabaDeCuadre(gid);
+  if (traba) return { error: traba };
   const antes = { ...g };
   Object.assign(g, limpiarGasto({ ...g, ...cambios }));
   const dif = diferencia(antes, g); if (dif) anotar('gastos', gid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = g;
-  enSupabase(sb?.from('gastos').update(datos).eq('id', gid)); guardar(); return g;
+  enSupabase(sb?.from('gastos').update(datos).eq('id', gid)); guardar(); if (suelta) soltarCuadres(gid); return g;
 }
 /** Anular un gasto (no se borra: queda en la historia con su motivo). */
 export function anularGasto(gid, motivo) {
   if (pagos().some(p => p.gasto_id === gid)) return { error: 'Esta factura tiene pagos: anula primero los pagos.' };
   if (notas().some(n => n.ref_id === gid)) return { error: 'Esta factura tiene notas de crédito: anúlalas primero.' };
   if (activos().some(a => a.gasto_id === gid)) return { error: 'Con este gasto se registró un activo fijo: anula primero el activo (Libros → Activos fijos).' };
+  const traba = trabaDeCuadre(gid); if (traba) return { error: traba };
   const r = marcarAnulado(D?.gastos ?? [], 'gastos', gid, motivo); if (r.error) return r;
-  for (const m of banco().filter(x => x.cuadra_tipo === 'gasto' && x.cuadra_id === gid)) cuadrar(m.id, null);
+  soltarCuadres(gid);
   guardar(); return r;
 }

@@ -1,40 +1,76 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=e21d7ecd';
-import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=95c48d85';
-import { cobraItbms } from './ajustes.js?v=be2c1a5d';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=be2c1a5d';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=be2c1a5d';
-import { aplicarReglas } from './conciliacion.js?v=be2c1a5d';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=be2c1a5d';
-import { facturaDe, notas } from './notas.js?v=be2c1a5d';
-import { cobro } from './plan.js?v=be2c1a5d';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=be2c1a5d';
+import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=a4b76c9f';
+import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, nombraA, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=c7cfe077';
+import { cobraItbms } from './ajustes.js?v=1e764010';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=1e764010';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=1e764010';
+import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1e764010';
+import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=1e764010';
+import { apertura } from './inicio.js?v=1e764010';
+import { libro } from './libros.js?v=1e764010';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1e764010';
+import { facturaDe, notas } from './notas.js?v=1e764010';
+import { cobro } from './plan.js?v=1e764010';
+import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
   const clave = m => `${m.cuenta_id || ''}|${m.fecha}|${centavos(m.monto)}|${String(m.descripcion).trim().toLowerCase()}`;
   // cuántas veces ya estaba cada movimiento: dos «ACH 0.50» iguales el mismo día son dos cargos de verdad
   const ya = new Map(); for (const m of banco()) ya.set(clave(m), (ya.get(clave(m)) ?? 0) + 1);
-  const nuevos = [];
+  const nuevos = []; let cerrados = 0;
   for (const m of lista) {
     const x = { fecha: m.fecha, descripcion: String(m.descripcion ?? '').trim().slice(0, 160), monto: centavos(m.monto), referencia: String(m.referencia ?? '').trim().slice(0, 60), cuenta_id: cuentaId };
-    if (!FECHA.test(x.fecha) || !x.monto || mesCerrado(x.fecha)) continue;
+    if (!FECHA.test(x.fecha) || !x.monto) continue;
+    if (mesCerrado(x.fecha)) { cerrados++; continue; }
     const k = clave(x), n = ya.get(k) ?? 0; if (n) { ya.set(k, n - 1); continue; }
     nuevos.push({ id: uuid(), ...x, cuadra_tipo: null, cuadra_id: null });
   }
   if (nuevos.length) { D.banco.push(...nuevos); enSupabase(sb?.from('movimientos_banco').insert(nuevos.map(m => ({ ...m, negocio_id: nid() })))); anotar('movimientos_banco', '', 'crear', null, { movimientos: nuevos.length }); guardar(); }
-  return { nuevos: nuevos.length, repetidos: lista.length - nuevos.length };
+  return { nuevos: nuevos.length, repetidos: lista.length - nuevos.length - cerrados, cerrados };
 }
 export function borrarMovimiento(mid) {
-  if (mesCerrado(banco().find(x => x.id === mid)?.fecha)) return false;
-  const m = banco().find(x => x.id === mid);
+  const m = banco().find(x => x.id === mid); if (mesCerrado(m?.fecha)) return false;
+  const creados = m ? creadosPor(m) : [];
   D.banco = banco().filter(x => x.id !== mid);
   if (m) anotar('movimientos_banco', mid, 'borrar', m, null);
   enSupabase(sb?.from('movimientos_banco').delete().eq('id', mid)); guardar();
+  anularHuerfanos(creados);
 }
+// ------------------------------------------------------------------ lo que un cuadre creó y lo que un documento sostiene
+/** ¿Este pago o cobro lo creó este movimiento? Al crearlo desde el banco queda con su fecha y su descripción. */
+const creadoPor = (m, p) => !!m.descripcion && p.fecha === m.fecha && p.forma === 'transferencia' && p.nota === String(m.descripcion).trim().slice(0, 300);
+/** Los pagos a proveedores y cobros de clientes que nacieron de este movimiento y siguen vivos: [{ tipo, id }]. */
+export function creadosPor(m) {
+  const refs = [...(m?.cuadra_id ? [{ tipo: m.cuadra_tipo, id: m.cuadra_id }] : []), ...(m?.partes ?? [])].filter(r => r.id && (r.tipo === 'pago' || r.tipo === 'cobranza'));
+  return refs.filter(r => { const x = (r.tipo === 'pago' ? pagos() : cobranzas()).find(y => y.id === r.id); return x && creadoPor(m, x); }).map(r => ({ tipo: r.tipo, id: r.id }));
+}
+/** Anula los que ya no quedaron en ningún movimiento (se cambió o se quitó el cuadre): si no, el dinero sale dos veces. */
+export function anularHuerfanos(creados) {
+  if (!creados.length) return;
+  const enUso = new Set(banco().flatMap(x => [x.cuadra_id, ...(x.partes ?? []).map(p => p.id)]).filter(Boolean));
+  for (const c of creados) if (!enUso.has(c.id)) (c.tipo === 'pago' ? anularPago : anularCobro)(c.id, 'Se cambió el cuadre con el banco');
+}
+/** Los movimientos que cuadran con un documento (entero, como una parte o por el asiento que generó). */
+export function cuadresDe(id) {
+  const es = x => !!x && String(x).split('|')[0] === id;
+  return banco().filter(m => es(m.cuadra_id) || (m.partes ?? []).some(p => es(p.id) || es(p.venta)));
+}
+/** Por qué no se puede anular o cambiar un documento sin deshacer antes algo en Banco (o null). */
+export function trabaDeCuadre(id) {
+  for (const m of cuadresDe(id)) {
+    if (mesCerrado(m.fecha)) return 'Está cuadrado con un movimiento del banco de un mes cerrado: reábrelo primero.';
+    if ((m.partes?.length ?? 0) > 1 && creadosPor(m).some(c => c.id !== id)) return `Es parte de un movimiento del banco dividido con otros pagos (${m.fecha}). En Banco, toca «Cambiar» en ese movimiento, déjalo «Sin cuadrar» y vuelve aquí.`;
+  }
+  return null;
+}
+/** Deja sin cuadrar los movimientos de un documento que se anuló o cambió. */
+export function soltarCuadres(id) { for (const m of cuadresDe(id)) cuadrar(m.id, null); }
+/** Compras de activos y asientos pagados por banco: ya están en los libros, el movimiento solo se marca (no genera otro asiento). */
+const EN_LIBROS = ['activo', 'asiento', 'recurrente'];
 export function cuadrar(mid, tipo, refId = null) {
   const m = banco().find(x => x.id === mid); if (!m || mesCerrado(m.fecha)) return;
+  const creados = creadosPor(m);
   if (tipo === 'pagar') {   // pagar una factura a crédito con este movimiento
     const r = registrarPago({ gasto_id: refId, fecha: m.fecha, monto: -m.monto, forma: 'transferencia', nota: m.descripcion, sinCuadrar: true });
     if (r.error) { alFallar(r.error); return; }
@@ -46,11 +82,15 @@ export function cuadrar(mid, tipo, refId = null) {
     tipo = 'cobranza'; refId = r.cobranza.id;
   }
   const antes = { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id };
-  m.cuadra_tipo = ['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota', 'otro'].includes(tipo) ? tipo : null;
-  m.cuadra_id = m.cuadra_tipo && m.cuadra_tipo !== 'otro' ? refId : null;
-  m.contra_cuenta = null; m.partes = null;
+  if (EN_LIBROS.includes(tipo)) Object.assign(m, { cuadra_tipo: 'varios', cuadra_id: null, contra_cuenta: null, partes: [{ tipo, id: refId, monto: Math.abs(m.monto) }] });
+  else {
+    m.cuadra_tipo = ['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota', 'otro'].includes(tipo) ? tipo : null;
+    m.cuadra_id = m.cuadra_tipo && m.cuadra_tipo !== 'otro' ? refId : null;
+    m.contra_cuenta = null; m.partes = null;
+  }
   const dif = diferencia(antes, { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id }); if (dif) anotar('movimientos_banco', mid, 'cambiar', { ...dif.antes, descripcion: m.descripcion }, dif.despues);
   guardarCuadreBanco(m); guardar();
+  anularHuerfanos(creados);
 }
 const diasEntre = (a, b) => Math.abs(new Date(a + 'T00:00') - new Date(b + 'T00:00')) / DIA;
 /** Lo que Enlaza Cuentas aprendió de lo ya cuadrado: qué sucursal es cada número de comercio y cuánto cobra cada plataforma. */
@@ -86,7 +126,8 @@ function contextoCandidatos() {
     const usados = new Set(banco().flatMap(x => [...(x.cuadra_id ? [`${x.cuadra_tipo}:${x.cuadra_id}`] : []), ...(x.partes ?? []).filter(p => p.id).map(p => `${p.tipo}:${p.id}`)]));
     const porMonto = (l, monto) => { const M = new Map(); for (const x of l) { const k = Math.round(Math.abs(monto(x)) * 100); (M.get(k) ?? M.set(k, []).get(k)).push(x); } return M; };
     return { usados, ventas: porMonto(ventas(), v => v.monto), gastos: porMonto(gastos(), g => g.monto), cobrar: porMonto(porCobrar(), x => x.saldo), pagar: porMonto(porPagar(), x => x.saldo),
-      notas: porMonto(notas(), n => n.monto), cobranzas: porMonto(cobranzas(), c => c.monto), pagos: porMonto(pagos(), p => p.monto), cobros: porMonto(cobrosCanales(), c => c.monto) };
+      notas: porMonto(notas(), n => n.monto), cobranzas: porMonto(cobranzas(), c => c.monto), pagos: porMonto(pagos(), p => p.monto), cobros: porMonto(cobrosCanales(), c => c.monto),
+      libros: porMonto(asentadoEnBanco().filter(x => x.ref !== apertura()?.id), x => x.monto) };
   });
 }
 /** Con qué puede cuadrar: ventas y cobros (si entró) o gastos (si salió) del mismo monto; los de fecha más cercana primero. */
@@ -95,20 +136,25 @@ export function candidatos(m, ctx = contextoCandidatos()) {
   const libre = clave => !usados.has(clave) || false;
   const lista = m.monto > 0
     // lo cobrado o pagado en efectivo no pasa por el banco (un depósito de efectivo se clasifica: caja → banco)
-    ? [...de(ctx.cobrar).filter(x => libre(`cobrar:${x.venta.id}`)).map(x => ({ tipo: 'cobrar', id: x.venta.id, desde: x.venta.fecha, fecha: x.vence, texto: `Cobro a ${x.venta.cliente} (venta del ${x.venta.fecha})` })),
+    ? [...de(ctx.cobrar).filter(x => libre(`cobrar:${x.venta.id}`)).map(x => ({ tipo: 'cobrar', id: x.venta.id, nombre: x.venta.cliente, desde: x.venta.fecha, fecha: x.vence, texto: `Cobro a ${x.venta.cliente} (venta del ${x.venta.fecha})` })),
        ...de(ctx.notas).filter(n => n.tipo === 'compra' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución de ${facturaDe(n)?.proveedor || 'proveedor'} (nota de crédito)` })),
        ...de(ctx.cobranzas).filter(c => c.forma !== 'efectivo' && libre(`cobranza:${c.id}`)).map(c => ({ tipo: 'cobranza', id: c.id, fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}` })),
        ...de(ctx.ventas).filter(v => libre(`venta:${v.id}`) && ventaDelCanal(m, v, { hayClave: ctx.hayClave ?? hayClave() }) && delComercio(m, v, ctx.comercios)).map(v => ({ tipo: 'venta', id: v.id, fecha: v.fecha, dias: lejania(m, v), texto: `Venta · ${v.sucursal || v.cliente || v.concepto}` })).filter(c => c.dias !== Infinity),
        ...de(ctx.cobros).filter(c => libre(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el.slice(0, 10), texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
     : [...de(ctx.gastos).filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && libre(`gasto:${g.id}`)).map(g => ({ tipo: 'gasto', id: g.id, fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}` })),
        // facturas a crédito: el movimiento es su pago (se registra al elegirlo) o un pago ya registrado sin cuadrar
-       ...de(ctx.pagar).filter(x => libre(`pagar:${x.gasto.id}`)).map(x => ({ tipo: 'pagar', id: x.gasto.id, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),
+       ...de(ctx.pagar).filter(x => libre(`pagar:${x.gasto.id}`)).map(x => ({ tipo: 'pagar', id: x.gasto.id, nombre: x.gasto.proveedor, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),
        ...de(ctx.notas).filter(n => n.tipo === 'venta' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución a ${facturaDe(n)?.cliente || 'cliente'} (nota de crédito)` })),
        ...de(ctx.pagos).filter(p => p.forma !== 'efectivo' && libre(`pago:${p.id}`)).map(p => ({ tipo: 'pago', id: p.id, fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}` }))];
+  // compras de activos y asientos contra esta cuenta del banco
+  const cuenta = cuentaContableDe(m);
+  lista.push(...de(ctx.libros).filter(x => x.cuenta === cuenta && (x.monto > 0) === (m.monto > 0) && libre(`${x.tipo}:${x.id}`)).map(x => ({ tipo: x.tipo, id: x.id, fecha: x.fecha, texto: x.tipo === 'activo' ? x.texto : `Asiento · ${x.texto}` })));
   // una factura a crédito se puede pagar o cobrar en cualquier día entre su fecha y su vencimiento
   return lista.map(c => ({ ...c, dias: c.dias ?? (c.desde && m.fecha >= c.desde && m.fecha <= c.fecha ? 0 : diasEntre(c.fecha, m.fecha)) })).sort((a, b) => a.dias - b.dias);
 }
 export function textoCuadre(m) {
+  const solo = m.cuadra_tipo === 'varios' && m.partes?.length === 1 && m.partes[0];
+  if (solo && EN_LIBROS.includes(solo.tipo)) { const a = libro().find(x => x.id === String(solo.id).split('|')[0]); return !a ? 'Asiento' : solo.tipo === 'activo' ? a.descripcion : `Asiento · ${a.descripcion}`; }
   if (m.cuadra_tipo === 'otro') return 'Otro';
   if (m.cuadra_tipo === 'venta') { const v = ventas().find(x => x.id === m.cuadra_id); return v ? `Venta · ${v.sucursal || v.cliente || v.concepto}` : 'Venta'; }
   if (m.cuadra_tipo === 'cobro') { const c = cobrosCanales().find(x => x.id === m.cuadra_id); return c ? `Cobro · ${c.cliente}` : 'Cobro'; }
@@ -136,6 +182,10 @@ export function cuadrarSolos() {
       const empate = c.filter(x => x.dias === c[0].dias), hechos = empate.filter(x => x.tipo === 'cobranza' || x.tipo === 'pago');
       if (hechos.length === 1 && empate.every(x => x === hechos[0] || x.tipo === 'cobrar' || x.tipo === 'pagar')) elegido = hechos[0];
     }
+    // registrar un pago o un cobro nuevo solo por el monto no: la descripción tiene que nombrar al proveedor o cliente
+    const nuevo = x => x.tipo === 'pagar' || x.tipo === 'cobrar';
+    if (elegido && nuevo(elegido) && !nombraA(m.descripcion, elegido.nombre)) elegido = null;
+    if (!elegido) { const n = c.filter(x => nuevo(x) && nombraA(m.descripcion, x.nombre)); if (n.length === 1 && c.every(x => x === n[0] || nuevo(x))) elegido = n[0]; }
     if (elegido) {
       c[0] = elegido;
       cuadrar(m.id, c[0].tipo, c[0].id); ctx.usados.add(`${c[0].tipo}:${c[0].id}`); n++;

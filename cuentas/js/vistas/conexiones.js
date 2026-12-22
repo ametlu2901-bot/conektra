@@ -1,7 +1,7 @@
 // Conexiones: sistemas de cobro y factura electrónica.
-import * as db from '../datos.js?v=ba463d88';
+import * as db from '../datos.js?v=aa13a655';
 import { I } from '../iconos.js?v=9978ac99';
-import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, plural, render } from './comun.js?v=50ea3878';
+import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, plural, render } from './comun.js?v=d3f5e533';
 
 V.conexiones = () => {
   const estado = { pedida: ['pill--aviso', 'Pedida: te escribimos pronto'], conectada: ['pill--pagado', 'Conectada'], pausada: ['pill--neutro', 'Pausada'] };

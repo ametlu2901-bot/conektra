@@ -1,6 +1,6 @@
 // Enlaza Cuentas — datos: parte «catalogo» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { mesCerrado } from './movimientos.js?v=be2c1a5d';
+import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=1e764010';
+import { mesCerrado } from './movimientos.js?v=1e764010';
 // ------------------------------------------------------------------ catálogos
 export const FORMAS = [['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['yappy', 'Yappy'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
 export const CATEGORIAS = ['Compras e insumos', 'Alquiler', 'Planilla', 'Servicios (luz, agua, internet)', 'Transporte y combustible', 'Publicidad', 'Comisiones y bancos', 'Impuestos', 'Mantenimiento', 'Otros'];

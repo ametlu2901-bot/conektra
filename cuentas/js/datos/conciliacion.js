@@ -1,16 +1,15 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=95c48d85';
+import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=c7cfe077';
 import { mayor as mayorDe } from '../contabilidad.js?v=dc2f2383';
-import { mes } from './ajustes.js?v=be2c1a5d';
-import { banco } from './banco.js?v=be2c1a5d';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { anotar, diferencia } from './catalogo.js?v=be2c1a5d';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=be2c1a5d';
-import { activos } from './impuestos.js?v=be2c1a5d';
-import { asientosManuales, libro } from './libros.js?v=be2c1a5d';
-import { cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=be2c1a5d';
-import { facturaDe, notas } from './notas.js?v=be2c1a5d';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=be2c1a5d';
+import { mes } from './ajustes.js?v=1e764010';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=1e764010';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1e764010';
+import { anotar, diferencia } from './catalogo.js?v=1e764010';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1e764010';
+import { libro } from './libros.js?v=1e764010';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=1e764010';
+import { facturaDe, notas } from './notas.js?v=1e764010';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -60,11 +59,11 @@ export function quitarRegla(id) {
 /** Clasificar un movimiento en una cuenta contable (comisión, aporte, préstamo…); 'traspaso' = el lado que recibe un traspaso ya contado. */
 export function clasificar(mid, contra, reglaId = null) {
   const m = banco().find(x => x.id === mid); if (!m || mesCerrado(m.fecha)) return false;
-  const antes = { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: m.contra_cuenta ?? null };
+  const antes = { cuadra_tipo: m.cuadra_tipo, cuadra_id: m.cuadra_id, contra_cuenta: m.contra_cuenta ?? null }, creados = creadosPor(m);
   Object.assign(m, { cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: contra, partes: null, regla_id: reglaId });
   const dif = diferencia(antes, { cuadra_tipo: 'otro', cuadra_id: null, contra_cuenta: contra }); if (dif) anotar('movimientos_banco', mid, 'cambiar', { ...dif.antes, descripcion: m.descripcion }, dif.despues);
   guardarCuadreBanco(m);
-  guardar(); return true;
+  guardar(); anularHuerfanos(creados); return true;
 }
 /** Las reglas sobre lo que está sin cuadrar. Devuelve cuántos movimientos clasificó. */
 export function aplicarReglas() {
@@ -83,6 +82,12 @@ export function dividir(mid, partes) {
   if (Math.abs(total - Math.abs(m.monto)) > 0.004) return { error: `Las partes suman ${dineroTexto(total)} y el movimiento es de ${dineroTexto(Math.abs(m.monto))}.` };
   // primero se revisa todo; recién entonces se registra (si una parte falla, no queda un pago o un cobro a medias)
   const deudaP = new Map(porPagar().map(x => [x.gasto.id, x.saldo])), deudaC = new Map(porCobrar().map(x => [x.venta.id, x.saldo])), usado = new Map();
+  // lo que este movimiento ya había registrado se va a deshacer: esa deuda vuelve a estar disponible
+  const creados = creadosPor(m);
+  for (const c of creados) {
+    const x = (c.tipo === 'pago' ? pagos() : cobranzas()).find(y => y.id === c.id), deuda = c.tipo === 'pago' ? deudaP : deudaC, k = c.tipo === 'pago' ? x.gasto_id : x.venta_id;
+    deuda.set(k, centavos((deuda.get(k) ?? 0) + x.monto));
+  }
   for (const p of P) {
     if (p.tipo === 'cuenta' && !p.contra) return { error: 'Elige la cuenta de cada parte.' };
     if (p.tipo !== 'pagar' && p.tipo !== 'cobrar') continue;
@@ -90,7 +95,10 @@ export function dividir(mid, partes) {
     if (falta === undefined) return { error: p.tipo === 'pagar' ? 'Una de las facturas ya está pagada.' : 'Una de las ventas ya está cobrada.' };
     if (ya + p.monto > falta + 0.004) return { error: `Una parte es más de lo que falta por ${p.tipo === 'pagar' ? 'pagar' : 'cobrar'} (${dineroTexto(falta - ya)}).` };
     usado.set(p.id, ya + p.monto);
+    const doc = (p.tipo === 'pagar' ? gastosConApertura() : ventasConApertura()).find(x => x.id === p.id);
+    if (doc && m.fecha < doc.fecha) return { error: `Ese movimiento es anterior a una de las facturas (${doc.fecha}).` };
   }
+  if (creados.length) { Object.assign(m, { cuadra_tipo: null, cuadra_id: null, partes: null }); guardarCuadreBanco(m); anularHuerfanos(creados); }
   const listas = [];
   for (const p of P) {
     if (p.tipo === 'pagar') { const r = registrarPago({ gasto_id: p.id, fecha: m.fecha, monto: p.monto, forma: 'transferencia', nota: m.descripcion, sinCuadrar: true }); if (r.error) return r; listas.push({ tipo: 'pago', id: r.pago.id, monto: p.monto }); }
@@ -104,10 +112,12 @@ export function dividir(mid, partes) {
   guardarCuadreBanco(m);
   guardar(); return { ok: true };
 }
-/** Qué ventas, cobros, gastos y pagos ya están cuadrados con el banco (por cuadra_id o dentro de una división), y a qué cuenta. */
-export function cuadradosConBanco() {
+/** Qué ventas, cobros, gastos y pagos ya están cuadrados con el banco (por cuadra_id o dentro de una división), y a qué cuenta.
+    Con `hasta`, solo por movimientos hasta esa fecha. */
+export function cuadradosConBanco(hasta = '') {
   const M = new Map();
   for (const m of banco()) {
+    if (hasta && m.fecha > hasta) continue;
     const c = cuentaContableDe(m);
     if (m.cuadra_id && ['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota'].includes(m.cuadra_tipo)) M.set(m.cuadra_id, c);
     for (const p of m.partes ?? []) if (p.id) M.set(p.id, c);
@@ -116,14 +126,29 @@ export function cuadradosConBanco() {
 }
 /** Cuánto de cada venta ya llegó al banco: id → monto (Infinity si un depósito la cuadra entera). Una venta puede llegar
     en pedazos (repartida entre depósitos) o solo en parte (lo que la caja anotó de más de una plataforma). */
-export function cubiertoConBanco() {
-  return memo('cubierto', () => {
+export function cubiertoConBanco(hasta = '') {
+  return memo(`cubierto:${hasta}`, () => {
     const M = new Map();
     for (const m of banco()) {
+      if (hasta && m.fecha > hasta) continue;
       if (m.cuadra_id && m.cuadra_tipo === 'venta') M.set(m.cuadra_id, Infinity);
       for (const p of m.partes ?? []) if (p.id && p.tipo === 'venta' && M.get(p.id) !== Infinity) M.set(p.id, (M.get(p.id) ?? 0) + Math.abs(p.monto));
     }
     return M;
+  });
+}
+/** Lo que los libros ya movieron en una cuenta del banco sin venta ni gasto: compras de activos y asientos (también los que
+    se repiten). Un renglón por asiento y cuenta: { tipo, id: 'asiento|cuenta', ref, cuenta, fecha, monto, texto }. */
+export function asentadoEnBanco() {
+  return memo('asentado-banco', () => {
+    const TIPO = { activo: 'activo', manual: 'asiento', recurrente: 'recurrente' }, R = [];
+    for (const a of libro()) {
+      if (!TIPO[a.origen]) continue;
+      const por = new Map();
+      for (const l of a.lineas) if (l.cuenta.startsWith('1102')) por.set(l.cuenta, centavos((por.get(l.cuenta) ?? 0) + l.debe - l.haber));
+      for (const [cuenta, monto] of por) if (monto) R.push({ tipo: TIPO[a.origen], id: `${a.id}|${cuenta}`, ref: a.ref, cuenta, fecha: a.fecha, monto, texto: a.descripcion });
+    }
+    return R;
   });
 }
 /** La conciliación bancaria de una cuenta al cierre del mes m. */
@@ -135,26 +160,33 @@ function conciliacionSinMemo(codigo, m) {
   const A = libro(), saldoLibros = mayorDe(A, codigo, '', fin).saldo;
   const desde = movs.map(x => x.fecha).sort()[0] ?? `${m}-01`;
   const sinRegistrar = movs.filter(x => x.fecha <= fin && (!x.cuadra_tipo || (x.cuadra_tipo === 'otro' && !x.contra_cuenta))).map(x => ({ fecha: x.fecha, texto: x.descripcion, monto: x.monto, id: x.id }));
-  const hechos = cuadradosConBanco(), enTransito = [];
-  if (codigo === '1102') {   // lo que no está cuadrado se asentó en la cuenta principal
-    const en = f => f >= desde && f <= fin;
-    const cubierto = cubiertoConBanco();
-    for (const v of ventas()) {
-      if (v.forma === 'efectivo' || v.forma === 'credito' || !en(v.fecha)) continue;
-      const llego = cubierto.get(v.id) ?? (hechos.has(v.id) ? Infinity : 0), falta = centavos(v.monto - llego);
-      if (falta > 0.005) enTransito.push({ fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}${llego ? ' (lo que no llegó)' : ''}`, monto: falta });
-    }
-    for (const c of cobrosCanales()) { const f = c.pagado_el.slice(0, 10); if (en(f) && !hechos.has(c.id)) enTransito.push({ fecha: f, texto: `Cobro · ${c.cliente}`, monto: c.monto }); }
-    for (const g of gastos()) if (g.forma !== 'efectivo' && g.forma !== 'credito' && en(g.fecha) && !hechos.has(g.id)) enTransito.push({ fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}`, monto: -g.monto });
-    for (const n of notas()) if (!['credito', 'efectivo'].includes(n.forma) && en(n.fecha) && !hechos.has(n.id)) enTransito.push({ fecha: n.fecha, texto: `Nota de crédito · ${(n.tipo === 'venta' ? facturaDe(n)?.cliente : facturaDe(n)?.proveedor) || ''}`, monto: n.tipo === 'venta' ? -n.monto : n.monto });
-    for (const c of cobranzas()) if (c.forma !== 'efectivo' && en(c.fecha) && !hechos.has(c.id)) enTransito.push({ fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}`, monto: c.monto });
-    for (const p of pagos()) if (p.forma !== 'efectivo' && en(p.fecha) && !hechos.has(p.id)) enTransito.push({ fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}`, monto: -p.monto });
+  // al corte solo cuenta lo que el banco ya había movido ese día; lo que cuadró después sigue en tránsito en este mes
+  const hechos = cuadradosConBanco(fin), cubierto = cubiertoConBanco(fin), cuentaDe = cuadradosConBanco(), enTransito = [];
+  const aqui = id => (cuentaDe.get(id) ?? '1102') === codigo;   // en qué cuenta quedó asentado cada documento
+  const en = (f, id) => f <= fin && (f >= desde || cuentaDe.has(id)) && aqui(id);
+  for (const v of ventas()) {
+    if (v.forma === 'efectivo' || v.forma === 'credito' || !en(v.fecha, v.id)) continue;
+    const llego = cubierto.get(v.id) ?? (hechos.has(v.id) ? Infinity : 0), falta = centavos(v.monto - llego);
+    if (falta > 0.005) enTransito.push({ fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}${llego ? ' (lo que no llegó)' : ''}`, monto: falta });
   }
-  for (const a of activos()) if (!a.gasto_id && a.pagado_con === codigo && a.fecha >= desde && a.fecha <= fin) enTransito.push({ fecha: a.fecha, texto: `Compra de ${a.nombre}`, monto: -a.costo });
-  for (const a of asientosManuales()) if (a.fecha >= desde && a.fecha <= fin) for (const l of a.lineas) if (l.cuenta === codigo && (l.debe || l.haber)) enTransito.push({ fecha: a.fecha, texto: `Asiento · ${a.descripcion}`, monto: centavos(l.debe - l.haber) });
+  for (const c of cobrosCanales()) { const f = c.pagado_el.slice(0, 10); if (en(f, c.id) && !hechos.has(c.id)) enTransito.push({ fecha: f, texto: `Cobro · ${c.cliente}`, monto: c.monto }); }
+  for (const g of gastos()) if (g.forma !== 'efectivo' && g.forma !== 'credito' && en(g.fecha, g.id) && !hechos.has(g.id)) enTransito.push({ fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}`, monto: -g.monto });
+  for (const n of notas()) if (!['credito', 'efectivo'].includes(n.forma) && en(n.fecha, n.id) && !hechos.has(n.id)) enTransito.push({ fecha: n.fecha, texto: `Nota de crédito · ${(n.tipo === 'venta' ? facturaDe(n)?.cliente : facturaDe(n)?.proveedor) || ''}`, monto: n.tipo === 'venta' ? -n.monto : n.monto });
+  for (const c of cobranzas()) if (c.forma !== 'efectivo' && en(c.fecha, c.id) && !hechos.has(c.id)) enTransito.push({ fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}`, monto: c.monto });
+  for (const p of pagos()) if (p.forma !== 'efectivo' && en(p.fecha, p.id) && !hechos.has(p.id)) enTransito.push({ fecha: p.fecha, texto: `Pago a ${(D.gastos ?? []).find(g => g.id === p.gasto_id)?.proveedor || 'proveedor'}`, monto: -p.monto });
+  const asentado = asentadoEnBanco();
+  for (const a of asentado) if (a.cuenta === codigo && a.fecha <= fin && (a.fecha >= desde || cuentaDe.has(a.id)) && !hechos.has(a.id)) enTransito.push({ fecha: a.fecha, texto: a.tipo === 'activo' ? a.texto : `Asiento · ${a.texto}`, monto: a.monto });
+  // el banco ya lo movió, pero en los libros quedó con fecha posterior al corte
+  const fechaDe = new Map([...ventas(), ...gastos(), ...pagos(), ...cobranzas(), ...notas(), ...asentado].map(x => [x.id, x.fecha]));
+  for (const c of cobrosCanales()) fechaDe.set(c.id, c.pagado_el.slice(0, 10));
+  for (const x of movs) {
+    if (x.fecha > fin) continue;
+    const refs = x.cuadra_id ? [{ id: x.cuadra_id, monto: x.monto }] : (x.partes ?? []).filter(p => p.id && p.tipo !== 'cuenta');
+    for (const r of refs) { const f = fechaDe.get(r.id); if (f > fin) sinRegistrar.push({ fecha: x.fecha, texto: `${x.descripcion} (en los libros con fecha ${f})`, monto: Math.sign(x.monto) * Math.abs(r.monto), id: x.id }); }
+  }
   // los traspasos que salieron de otra cuenta hacia esta y todavía no aparecen aquí
   for (const x of banco()) if (cuentaContableDe(x) !== codigo && x.cuadra_tipo === 'otro' && x.contra_cuenta === codigo && x.fecha >= desde && x.fecha <= fin
-    && !movs.some(y => y.contra_cuenta === 'traspaso' && Math.abs(y.monto + x.monto) < 0.005)) enTransito.push({ fecha: x.fecha, texto: `Traspaso · ${x.descripcion}`, monto: -x.monto });
+    && !movs.some(y => y.fecha <= fin && y.contra_cuenta === 'traspaso' && Math.abs(y.monto + x.monto) < 0.005)) enTransito.push({ fecha: x.fecha, texto: `Traspaso · ${x.descripcion}`, monto: -x.monto });
   return { ...calcularConciliacion({ saldoBanco: S.final ?? S.calculado, saldoLibros, sinRegistrar, enTransito: enTransito.sort((a, b) => a.fecha.localeCompare(b.fecha)) }), saldos: S, fin };
 }
 /** Demo: los saldos del extracto de este mes, para que la conciliación muestre números reales. */

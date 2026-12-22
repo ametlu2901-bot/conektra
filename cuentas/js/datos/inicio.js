@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=dc2f2383';
-import { banco } from './banco.js?v=be2c1a5d';
-import { bandeja } from './bandeja.js?v=be2c1a5d';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=be2c1a5d';
-import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=be2c1a5d';
-import { clientes, cobranzas } from './clientes.js?v=be2c1a5d';
-import { extracto, guardarExtracto } from './conciliacion.js?v=be2c1a5d';
-import { activos, anularActivo } from './impuestos.js?v=be2c1a5d';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=be2c1a5d';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=be2c1a5d';
-import { notas } from './notas.js?v=be2c1a5d';
-import { pagos, proveedores } from './proveedores.js?v=be2c1a5d';
+import { banco, trabaDeCuadre } from './banco.js?v=1e764010';
+import { bandeja } from './bandeja.js?v=1e764010';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=1e764010';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=1e764010';
+import { clientes, cobranzas } from './clientes.js?v=1e764010';
+import { extracto, guardarExtracto } from './conciliacion.js?v=1e764010';
+import { activos, anularActivo } from './impuestos.js?v=1e764010';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=1e764010';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=1e764010';
+import { notas } from './notas.js?v=1e764010';
+import { pagos, proveedores } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
@@ -101,6 +101,8 @@ export function anularApertura(motivo) {
   const vs = (D.ventas ?? []).filter(v => v.apertura && !v.anulado_el), gs = (D.gastos ?? []).filter(g => g.apertura && !g.anulado_el), as = (D.activos ?? []).filter(x => x.apertura && !x.anulado_el);
   for (const v of vs) if (cobranzas().some(c => c.venta_id === v.id) || notas().some(n => n.ref_id === v.id)) return { error: `La factura de ${v.cliente} ya tiene cobros o notas de crédito: anúlalos primero.` };
   for (const g of gs) if (pagos().some(p => p.gasto_id === g.id) || notas().some(n => n.ref_id === g.id)) return { error: `La factura de ${g.proveedor} ya tiene pagos o notas de crédito: anúlalos primero.` };
+  // antes de anular nada: que ninguno quede a medias por estar cuadrado con el banco
+  for (const id of [...vs.map(v => v.id), ...gs.map(g => g.id), ...as.map(x => `af-${x.id}`)]) { const traba = trabaDeCuadre(id); if (traba) return { error: traba }; }
   for (const v of vs) { const r = anularVenta(v.id, motivo); if (r.error) return r; }
   for (const g of gs) { const r = anularGasto(g.id, motivo); if (r.error) return r; }
   for (const x of as) { const r = anularActivo(x.id, motivo); if (r.error) return r; }

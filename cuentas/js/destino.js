@@ -81,10 +81,13 @@ export function decidir(leido, ctx = {}) {
     let candidatas = n ? abiertas.filter(x => numero(x.numero_factura) === n) : [];
     if (!candidatas.length && !yaCobrada) candidatas = abiertas.filter(x => mismoNombre(x.cliente, p.cliente) && Math.abs(x.saldo - c2(p.monto)) < 0.01);
     if (!candidatas.length && !yaCobrada) candidatas = abiertas.filter(x => mismoNombre(x.cliente, p.cliente));
-    const una = candidatas.length === 1 ? candidatas[0] : null;
+    // si el comprobante dice una factura que no está pendiente, no se aplica solo a otra que tiene su propio número
+    const otra = n && candidatas.length === 1 && numero(candidatas[0].numero_factura) && numero(candidatas[0].numero_factura) !== n;
+    const una = candidatas.length === 1 && !otra ? candidatas[0] : null;
     if (repetido) avisos.push(aviso('repetido', `Parece repetido: ya registraste un cobro de ${usd(repetido.monto)} el ${repetido.fecha}${repetido.cliente ? ` de ${repetido.cliente}` : ''}.`, true));
     if (yaCobrada) avisos.push(aviso('cobrada', `La factura ${p.factura} ya está cobrada.`, true));
     else if (!candidatas.length) avisos.push(aviso('sin_factura', `No encontré una venta a crédito pendiente de ${p.cliente || 'ese cliente'}.`, true));
+    else if (otra) avisos.push(aviso('numero', `El comprobante dice factura ${p.factura}, que no está pendiente. Elige cuál paga.`, true));
     else if (!una) avisos.push(aviso('varias', `${p.cliente || 'El cliente'} tiene ${candidatas.length} facturas pendientes: elige cuál paga.`, true));
     else if (c2(p.monto) > una.saldo + 0.004) avisos.push(aviso('mayor', `Pagó ${usd(p.monto)} y la factura debe ${usd(una.saldo)}.`, true));
     if (!FECHA.test(p.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha del pago.', true));
@@ -103,10 +106,13 @@ export function decidir(leido, ctx = {}) {
     let candidatas = n ? abiertas.filter(f => numero(f.numero_factura) === n) : [];
     if (!candidatas.length && !yaPagada) candidatas = abiertas.filter(f => mismoNombre(f.proveedor, p.proveedor) && Math.abs(c2(f.saldo) - c2(p.monto)) < 0.01);
     if (!candidatas.length && !yaPagada) candidatas = abiertas.filter(f => mismoNombre(f.proveedor, p.proveedor));
-    const una = candidatas.length === 1 ? candidatas[0] : null;
+    // si el comprobante dice una factura que no está pendiente, no se aplica solo a otra que tiene su propio número
+    const otra = n && candidatas.length === 1 && numero(candidatas[0].numero_factura) && numero(candidatas[0].numero_factura) !== n;
+    const una = candidatas.length === 1 && !otra ? candidatas[0] : null;
     if (repetido) avisos.push(aviso('repetido', `Parece repetido: ya registraste un pago de ${usd(repetido.monto)} el ${repetido.fecha}${repetido.proveedor ? ` a ${repetido.proveedor}` : ''}.`, true));
     if (yaPagada) avisos.push(aviso('pagada', `La factura ${p.factura} ya está pagada.`, true));
     else if (!candidatas.length) avisos.push(aviso('sin_factura', `No encontré una factura por pagar de ${p.proveedor || 'ese proveedor'}. Si no la tienes registrada, sube la factura: el pago se cuadra después con el banco.`, true));
+    else if (otra) avisos.push(aviso('numero', `El comprobante dice factura ${p.factura}, que no está pendiente. Elige cuál pagaste.`, true));
     else if (!una) avisos.push(aviso('varias', `${p.proveedor || 'Ese proveedor'} tiene ${candidatas.length} facturas por pagar: elige cuál pagaste.`, true));
     else if (c2(p.monto) > c2(una.saldo) + 0.004) avisos.push(aviso('mayor', `Pagaste ${usd(p.monto)} y la factura debe ${usd(una.saldo)}.`, true));
     if (!FECHA.test(p.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha del pago.', true));

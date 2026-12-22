@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=be2c1a5d';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=be2c1a5d';
-import { porCobrar } from './clientes.js?v=be2c1a5d';
-import { mesCerrado } from './movimientos.js?v=be2c1a5d';
-import { porPagar } from './proveedores.js?v=be2c1a5d';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=1e764010';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1e764010';
+import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=1e764010';
+import { porCobrar } from './clientes.js?v=1e764010';
+import { mesCerrado } from './movimientos.js?v=1e764010';
+import { porPagar } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -40,7 +40,8 @@ export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero
   guardar(); return { nota: n };
 }
 export function anularNota(id, motivo) {
+  const traba = trabaDeCuadre(id); if (traba) return { error: traba };
   const r = marcarAnulado(D?.notas ?? [], 'notas_credito', id, motivo); if (r.error) return r;
-  for (const m of banco().filter(x => x.cuadra_tipo === 'nota' && x.cuadra_id === id)) cuadrar(m.id, null);
+  soltarCuadres(id);
   guardar(); return r;
 }

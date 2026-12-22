@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=e0840afa';
-import { banco, cuadrar, cuadrarSolos } from './banco.js?v=be2c1a5d';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=be2c1a5d';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=be2c1a5d';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=be2c1a5d';
-import { notas } from './notas.js?v=be2c1a5d';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=1e764010';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=1e764010';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=1e764010';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=1e764010';
+import { notas } from './notas.js?v=1e764010';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
@@ -46,7 +46,8 @@ export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia'
   guardar(); return { cobranza: c, saldo: centavos(deuda.saldo - monto - ret) };
 }
 export function anularCobro(cid, motivo) {
+  const traba = trabaDeCuadre(cid); if (traba) return { error: traba };
   const r = marcarAnulado(D?.cobranzas ?? [], 'cobranzas', cid, motivo); if (r.error) return r;
-  for (const m of banco().filter(x => x.cuadra_tipo === 'cobranza' && x.cuadra_id === cid)) cuadrar(m.id, null);
+  soltarCuadres(cid);
   guardar(); return r;
 }

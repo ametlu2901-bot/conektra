@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { decidir, textoAviso } from '../destino.js?v=b03ed64b';
+import { decidir, textoAviso } from '../destino.js?v=9599b7eb';
 import { candidatoBanco, revisar } from '../revision.js?v=0768ea95';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=be2c1a5d';
-import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=be2c1a5d';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=be2c1a5d';
-import { cuentasBancarias } from './conciliacion.js?v=be2c1a5d';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=be2c1a5d';
-import { notas, registrarNota } from './notas.js?v=be2c1a5d';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=be2c1a5d';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=1e764010';
+import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=1e764010';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1e764010';
+import { cuentasBancarias } from './conciliacion.js?v=1e764010';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=1e764010';
+import { notas, registrarNota } from './notas.js?v=1e764010';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=1e764010';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -80,7 +80,7 @@ const ctxDestino = () => {
 };
 /** Registra en su sección lo que se decidió. Devuelve { ok, registro_id } o { error }. */
 function ejecutar(tipo, d) {
-  if (tipo === 'extracto_banco') { if (!d.cuenta_id) return { error: 'Elige la cuenta del banco.' }; const r = agregarMovimientos(d.movimientos ?? [], d.cuenta_id); return r.nuevos ? { ok: true, registro_id: null } : { error: 'Esos movimientos ya estaban cargados.' }; }
+  if (tipo === 'extracto_banco') { if (!d.cuenta_id) return { error: 'Elige la cuenta del banco.' }; const r = agregarMovimientos(d.movimientos ?? [], d.cuenta_id); return r.nuevos ? { ok: true, registro_id: null } : { error: r.cerrados ? 'Esos movimientos son de un mes cerrado: reábrelo para cargarlos.' : 'Esos movimientos ya estaban cargados.' }; }
   if (tipo === 'factura_venta') { const [v] = agregarVentas([d.venta]); return v ? { ok: true, registro_id: v.id } : { error: 'Revisa la fecha y el monto (o el mes está cerrado).' }; }
   if (tipo === 'pago_cliente') { if (!d.venta_id) return { error: 'Elige qué factura paga.' }; const r = registrarCobro({ venta_id: d.venta_id, fecha: d.pago.fecha, monto: d.pago.monto, forma: d.pago.forma, nota: d.pago.referencia ? `Ref. ${d.pago.referencia}` : '' }); return r.error ? r : { ok: true, registro_id: r.cobranza.id }; }
   if (tipo === 'pago_proveedor') { if (!d.gasto_id) return { error: 'Elige qué factura pagaste.' }; const r = registrarPago({ gasto_id: d.gasto_id, fecha: d.pago.fecha, monto: d.pago.monto, forma: d.pago.forma, nota: d.pago.referencia ? `Ref. ${d.pago.referencia}` : '' }); return r.error ? r : { ok: true, registro_id: r.pago?.id ?? null }; }

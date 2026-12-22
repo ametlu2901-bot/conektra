@@ -265,6 +265,20 @@ const SOCIO_RE = /\bAPORTE\b|\bSOCIOS?\b|RETIRO DE CAPITAL|APORTE DE CAPITAL/;
 const SALARIO_RE = /PLANILLA|SALARIO|QUINCENA|\bNOMINA\b|\bSUELDO/;
 const CSS_RE = /\bCSS\b|SEGURO SOCIAL|CAJA DE SEGURO/;
 const IMPUESTO_RE = /\bDGI\b|\bIMPUESTO|PAGO.*\bITBMS\b|\bISR\b/;   // «renta» sola suele ser el alquiler
+const plano = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+// palabras que no distinguen a un proveedor o cliente de otro
+const GENERICAS = new Set('PANAMA PANAMENA DISTRIBUIDORA DISTRIBUIDOR COMERCIAL COMERCIALIZADORA INVERSIONES SERVICIOS GRUPO EMPRESA EMPRESAS COMPANIA CORPORACION SOCIEDAD ANONIMA RESTAURANTE CLINICA HOTEL TALLER SUPER ALMACEN FERRETERIA IMPORTADORA INDUSTRIAS CONSULTORES ASOCIADOS FUNDACION'.split(' '));
+// palabras del propio banco: cortadas, no cuentan como el comienzo de un nombre
+const DEL_BANCO = new Set('TRANS TRANSF TRANSFE TRANSFER BANCA PAGOS DEBITO CREDITO CUENTA COMPRA DEPOSITO'.split(' '));
+/** ¿La descripción del banco nombra a este proveedor o cliente? (el banco suele cortar los nombres largos) */
+export function nombraA(descripcion, nombre) {
+  const d = ` ${plano(descripcion)} `, n = plano(nombre);
+  if (n.length < 3) return false;
+  if (d.includes(` ${n} `)) return true;
+  const palabras = d.trim().split(' ');
+  return n.split(' ').filter(w => w.length >= 4 && !GENERICAS.has(w)).some(w => palabras.some(x => x === w
+    || (w.length >= 6 && x.startsWith(w.slice(0, 6))) || (x.length >= 5 && !DEL_BANCO.has(x) && w.startsWith(x))));
+}
 /** El tipo que se sabe sin IA (por cómo lo escribe el banco), o null. */
 export function tipoFijo(m) {
   const d = simple(m.descripcion);
