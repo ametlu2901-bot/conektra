@@ -475,7 +475,9 @@ if __name__ == "__main__":
         import portada_principal
         PORTADA = sitio.portada(portada_ajustes.aplicar(portada_oscura.pagina(CONFIG, wa_link)))
         PORTADA = portada_principal.aplicar(PORTADA)
-        f.write(PORTADA)
+        # la entrada con registro fácil es solo de la portada: las páginas que se arman a partir de ella no la llevan
+        import portada_encanto
+        f.write(portada_encanto.aplicar(PORTADA))
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))

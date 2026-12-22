@@ -710,6 +710,7 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
 </style>
 <link rel="stylesheet" href="/css/portada.css?v=40">
 <script src="/js/portada-sistemas.js?v=8" defer></script>
+<link rel="stylesheet" href="/css/encanto.css?v=1">
 
   <link rel="canonical" href="https://enlazastudio.com/">
   <link rel="alternate" hreflang="es" href="https://enlazastudio.com/">
@@ -734,16 +735,57 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
 
 <main>
 
-  <section class="w hero hero--portada" aria-labelledby="portada-titulo">
-    <div class="hero__copy">
-      <p class="hero__eyebrow">Dos sistemas, una cuenta</p>
-      <div class="hero__chips"><span class="sello"><svg class="pa-flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect x="15" width="15" height="10" fill="#d21034"/><rect y="10" width="15" height="10" fill="#005293"/><path d="M7.5 2.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#005293"/><path d="M22.5 12.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#d21034"/></svg> Hecho en Panamá</span></div>
-      <h1 class="hero__title hero__title--dos" id="portada-titulo">Tus ventas y <br>tus cuentas, <em>sin perder el hilo.</em></h1>
-      <p class="hero__sub"><b>Enlaza canales</b> atiende, cotiza y cobra por WhatsApp. <b>Enlaza Cuentas</b> lleva tu contabilidad con IA y cuadra tu banco. Usas uno o los dos, con una sola cuenta.</p>
-      <div class="hero__btns hero__btns--dos"><a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="btn btn--o btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div><a class="hero__conocer" href="#servicios">o conoce los dos sistemas <span aria-hidden="true">↓</span></a>
-
-      <p class="hero__nota hero__nota--dos"><span><i>✓</i>WhatsApp oficial</span><span><i>✓</i>Facturas con IA</span><span><i>✓</i>7 días gratis sin tarjeta</span></p>
+  
+  <section class="w hero enc" aria-labelledby="portada-titulo" data-enc="canales">
+    <div class="enc__texto">
+      <p class="enc__ojo">Hecho en Panamá · Dos sistemas, una cuenta</p>
+      <div class="enc__cambio" role="group" aria-label="¿Qué quieres resolver?">
+        <button type="button" data-enc-sistema="canales" aria-pressed="true">Atender clientes</button>
+        <button type="button" data-enc-sistema="cuentas" aria-pressed="false">Llevar mis cuentas</button>
+      </div>
+      <h1 class="enc__titulo" id="portada-titulo">
+        <span data-enc-de="canales">Tu negocio responde, <em>aunque estés ocupado.</em></span>
+        <span data-enc-de="cuentas" hidden>Tus cuentas al día, <em>sin desvelarte.</em></span>
+      </h1>
+      <p class="enc__sub" data-enc-de="canales"><b>Enlaza canales</b> contesta tu WhatsApp con tus precios y horarios, te ayuda a cotizar y a cobrar. Tú entras al chat cuando quieras.</p>
+      <p class="enc__sub" data-enc-de="cuentas" hidden><b>Enlaza Cuentas</b> lee tus facturas, cuadra tu banco y deja los libros listos para tu contador. Tú solo revisas lo dudoso.</p>
+      <form class="enc-form" data-enc-form>
+        <label class="enc-form__etq" for="enc-nombre">Escribe el nombre de tu negocio y míralo funcionando</label>
+        <div class="enc-form__caja">
+          <input id="enc-nombre" class="enc-form__campo" data-enc-nombre maxlength="60" autocomplete="organization" placeholder="Ej.: Panadería Rosa">
+          <a class="btn btn--v btn--real enc-form__btn" href="/app/#registro" data-real data-enc-ir><span>Probar gratis</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <p class="enc-form__nota" data-enc-de="canales"><span>Sin tarjeta</span><span>1 día de prueba, desde que conectas WhatsApp</span></p>
+        <p class="enc-form__nota" data-enc-de="cuentas" hidden><span>Sin tarjeta</span><span>7 días de prueba</span></p>
+      </form>
+      <a class="enc__ver" href="#demo-mira">o entra a la demostración sin registrarte <span aria-hidden="true">↓</span></a>
     </div>
+    <div class="enc__escena">
+      <div class="enc-tel" data-enc-de="canales">
+        <div class="enc-tel__marco">
+          <div class="enc-tel__barra"><span class="enc-tel__av" data-enc-iniciales>PR</span><span><b data-enc-titulo>Panadería Rosa</b><small>en línea</small></span></div>
+          <div class="enc-tel__chat" id="enc-chat" aria-live="off"></div>
+        </div>
+        <div class="enc-aviso" id="enc-aviso" hidden><i>✓</i><span><b></b><small></small></span></div>
+        <div class="enc-tipos" role="group" aria-label="Tipo de negocio"><button type="button" data-enc-tipo="comida" aria-pressed="true">Comida</button><button type="button" data-enc-tipo="tienda" aria-pressed="false">Tienda</button><button type="button" data-enc-tipo="salud" aria-pressed="false">Salud</button><button type="button" data-enc-tipo="belleza" aria-pressed="false">Belleza</button><button type="button" data-enc-tipo="servicios" aria-pressed="false">Servicios</button></div>
+      </div>
+      <div class="enc-libro" data-enc-de="cuentas" hidden>
+        <p class="enc-libro__cab"><b data-enc-titulo>Panadería Rosa</b><small>Datos de ejemplo</small></p>
+        <ol class="enc-libro__pasos" id="enc-libro"></ol>
+      </div>
+      <p class="enc__pie">Conversación y cifras de ejemplo.</p>
+    </div>
+  </section>
+
+
+
+  <section class="w con" aria-label="Funciona con">
+    <p>Funciona con lo que tu negocio ya usa, incluido Yappy</p>
+    <ul><li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> WhatsApp Business</li><li><img class="con__yappy" src="img/yappy.webp" alt="Yappy" width="42" height="38"></li><li>Transferencia ACH</li><li>Efectivo</li><li>Tu página web</li></ul>
+  </section>
+  <section class="w sec enc-mira" id="demo-mira" aria-labelledby="mira-titulo">
+    <header class="enc-cab"><p class="enc__ojo">Sin registrarte</p><h2 id="mira-titulo">Míralo por dentro</h2><p>Es el sistema de verdad con datos de ejemplo. Toca lo que quieras.</p></header>
+    <div class="hero--portada enc-mira__caja">
     <div class="hero__visual">
       <div class="hero-tabs" role="tablist" aria-label="Los dos sistemas">
         <button type="button" role="tab" id="tab-canales" aria-controls="panel-canales" aria-selected="true" data-sistema="canales"><i></i>Enlaza canales</button>
@@ -767,65 +809,21 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
         <p class="hero__visual-help">La IA lee lo que llega a tu correo de facturas y lo pone en su sección; tú solo miras lo dudoso.</p>
       </div>
     </div>
+    </div>
+  </section>
+
+  <section class="w sec enc-pasos" aria-labelledby="pasos-titulo">
+    <header class="enc-cab"><p class="enc__ojo">Empezar</p><h2 id="pasos-titulo">Listo en tres pasos</h2></header>
+    <ol>
+      <li data-revelar><b>1</b><h3>Crea tu cuenta</h3><p>Con Google o con tu correo. No pide tarjeta.</p></li>
+      <li data-revelar><b>2</b><h3>Súbele tu menú o tus precios</h3><p>PDF, Excel o una foto. La IA aprende tu negocio y tú eliges qué guardar.</p></li>
+      <li data-revelar><b>3</b><h3>Conecta tu WhatsApp</h3><p>Puedes seguir usando la app WhatsApp Business. Ahí empieza tu día de prueba.</p></li>
+    </ol>
+    <a class="btn btn--v btn--real" href="/app/#registro" data-real data-enc-ir="canales"><span>Crear mi cuenta</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </section>
 
 
-  <section class="w con" aria-label="Funciona con">
-    <p>Funciona con lo que tu negocio ya usa, incluido Yappy</p>
-    <ul><li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.56 11 11 0 0 0 4.22 3.73c1.57.68 2.19.74 2.98.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg> WhatsApp Business</li><li><img class="con__yappy" src="img/yappy.webp" alt="Yappy" width="42" height="38"></li><li>Transferencia ACH</li><li>Efectivo</li><li>Tu página web</li></ul>
-  </section>
-
-  <section class="w sec home-services" id="servicios" aria-labelledby="servicios-titulo">
-    <div class="home-services__intro">
-      <p class="home-services__eyebrow">Enlaza Studio · dos sistemas, una cuenta</p>
-      <h2 id="servicios-titulo">Atiende a tus clientes y lleva tus cuentas, en un solo lugar.</h2>
-      <p>Enlaza canales automatiza tus conversaciones, cotizaciones y cobros. Enlaza Cuentas lleva tu contabilidad. Entras a los dos con la misma cuenta y usas uno o los dos, según lo que necesite tu negocio.</p>
-    </div>
-    <div class="home-sistemas">
-      <article class="home-sistema home-sistema--canales" data-revelar>
-        <div class="home-sistema__cab"><span class="home-service__icon"><svg class="home-service__art home-service__art--chat" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4" y="6" width="22" height="17" rx="5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 12.5h11M9.5 16.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="27" cy="25" r="6" fill="#16a35c"/><path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><p class="home-service__tag">Automatizaciones</p><h3>Enlaza canales</h3></span></div>
-        <p class="home-sistema__lema">Atiende, cotiza y cobra con orden.</p>
-        <ul class="home-sistema__lista">
-          <li>WhatsApp, Messenger, chat web y correo en una sola bandeja</li>
-          <li>Un bot programable o con IA que responde por ti</li>
-          <li>Cotizaciones, cobros y el seguimiento de cada cliente</li>
-        </ul>
-        <div class="home-sistema__acc"><a href="/enlaza-canales/" class="btn home-sistema__btn">Conocer Enlaza canales <span aria-hidden="true">→</span></a><a href="/precios/" class="home-sistema__sec">Ver planes</a></div>
-      </article>
-      <article class="home-sistema home-sistema--cuentas" data-revelar>
-        <div class="home-sistema__cab"><span class="home-service__icon home-service__icon--cuentas"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="6" y="5" width="19" height="24" rx="4" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 12h10M10.5 16.5h10M10.5 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="25" r="6" fill="#7c3aed"/><path d="m26 21.8.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="#fff"/></svg></span><span><p class="home-service__tag">Contabilidad <b class="home-sistema__nuevo">Nuevo</b></p><h3>Enlaza Cuentas</h3></span></div>
-        <p class="home-sistema__lema">Tu contabilidad, cuadrada y al día.</p>
-        <ul class="home-sistema__lista">
-          <li>La IA lee las facturas y extractos que te llegan y los pone en su sección</li>
-          <li>El banco cuadra solo con tus ventas, gastos, cobros y pagos</li>
-          <li>ITBMS, planilla, inventario y libros listos para tu contador</li>
-        </ul>
-        <div class="home-sistema__acc"><a href="/cuentas/#demo" class="btn home-sistema__btn">Ver la demostración <span aria-hidden="true">→</span></a><a href="/enlaza-cuentas/" class="home-sistema__sec" data-abrir-precios="cuentas">Conocer Enlaza Cuentas</a></div>
-      </article>
-    </div>
-    <div class="home-services__grid home-services__grid--dos">
-      <article class="home-service" data-revelar>
-        <span class="home-service__icon home-service__icon--web"><svg class="home-service__art home-service__art--web" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="4" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h24" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="15.5" width="8" height="6.5" rx="1.5" fill="currentColor" fill-opacity=".28"/><circle cx="27" cy="25" r="6" fill="#0284c7"/><path d="M24.5 25h5M27 22.5v5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-        <p class="home-service__tag">Presencia digital</p>
-        <h3>Páginas web para tu negocio</h3>
-        <p>Presenta tus servicios con claridad y facilita que tus visitas te contacten desde cualquier dispositivo.</p>
-        <a href="/paginas-web-panama/" class="home-service__link">Ver páginas web <span aria-hidden="true">↗</span></a>
-      </article>
-      <article class="home-service" data-revelar>
-        <span class="home-service__icon home-service__icon--integra"><svg class="home-service__art home-service__art--integracion" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/><rect x="21.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/><path d="M14.5 11h7M18 11v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="25" r="6" fill="#d97706"/><path d="M18.6 22l-2.6 3.4h2l-.6 2.6 2.6-3.4h-2l.6-2.6Z" fill="#fff"/></svg></span>
-        <p class="home-service__tag">Procesos conectados</p>
-        <h3>Integraciones y software a medida</h3>
-        <p>Conectamos tus herramientas y automatizamos tareas repetitivas según cómo trabaja tu empresa.</p>
-        <a href="/integraciones/" class="home-service__link">Explorar integraciones <span aria-hidden="true">↗</span></a>
-        <a href="/software-a-medida-panama/" class="home-service__secondary">También desarrollamos software a medida</a>
-      </article>
-    </div>
-    <div class="home-services__fit">
-      <span class="home-services__fit-mark" aria-hidden="true">+</span>
-      <p><b>Para quien atiende por su cuenta y para equipos que necesitan coordinarse.</b> Te acompañamos desde la configuración hasta el uso diario.</p>
-      <a href="/como-trabajamos/">Así trabajamos <span aria-hidden="true">→</span></a>
-    </div>
-  </section>
+  
 
 
 
@@ -988,6 +986,57 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
       <span class="cuentas-asis__ico"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l2.4 6.2L24.6 13.6l-6.2 2.4L16 22.2l-2.4-6.2-6.2-2.4 6.2-2.4Z" fill="currentColor" fill-opacity=".2"/><circle cx="27" cy="25" r="6" fill="#7c3aed" stroke="none"/><path d="m27 22 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#fff" stroke="none"/></svg></span>
       <p><b>Y un asistente con IA que conoce tu contabilidad.</b> Pregúntale cómo vas o qué te falta, y registra contigo; siempre te pregunta antes. Viene en todos los planes: básica en Esencial, intermedia en Negocio y la más avanzada en Completo.</p>
       <div class="cuentas-asis__acc"><a class="btn cuentas-asis__btn" href="/cuentas/#demo">Ver la demostración <span aria-hidden="true">→</span></a><a class="cuentas-asis__sec" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20de%20Enlaza%20Cuentas%20para%20mi%20negocio." target="_blank" rel="noopener">Escríbenos</a></div>
+    </div>
+  </section>
+  <section class="w sec home-services" id="servicios" aria-labelledby="servicios-titulo">
+    <div class="home-services__intro">
+      <p class="home-services__eyebrow">Enlaza Studio · dos sistemas, una cuenta</p>
+      <h2 id="servicios-titulo">Atiende a tus clientes y lleva tus cuentas, en un solo lugar.</h2>
+      <p>Enlaza canales automatiza tus conversaciones, cotizaciones y cobros. Enlaza Cuentas lleva tu contabilidad. Entras a los dos con la misma cuenta y usas uno o los dos, según lo que necesite tu negocio.</p>
+    </div>
+    <div class="home-sistemas">
+      <article class="home-sistema home-sistema--canales" data-revelar>
+        <div class="home-sistema__cab"><span class="home-service__icon"><svg class="home-service__art home-service__art--chat" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4" y="6" width="22" height="17" rx="5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 12.5h11M9.5 16.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="27" cy="25" r="6" fill="#16a35c"/><path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><p class="home-service__tag">Automatizaciones</p><h3>Enlaza canales</h3></span></div>
+        <p class="home-sistema__lema">Atiende, cotiza y cobra con orden.</p>
+        <ul class="home-sistema__lista">
+          <li>WhatsApp, Messenger, chat web y correo en una sola bandeja</li>
+          <li>Un bot programable o con IA que responde por ti</li>
+          <li>Cotizaciones, cobros y el seguimiento de cada cliente</li>
+        </ul>
+        <div class="home-sistema__acc"><a href="/enlaza-canales/" class="btn home-sistema__btn">Conocer Enlaza canales <span aria-hidden="true">→</span></a><a href="/precios/" class="home-sistema__sec">Ver planes</a></div>
+      </article>
+      <article class="home-sistema home-sistema--cuentas" data-revelar>
+        <div class="home-sistema__cab"><span class="home-service__icon home-service__icon--cuentas"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="6" y="5" width="19" height="24" rx="4" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 12h10M10.5 16.5h10M10.5 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="25" r="6" fill="#7c3aed"/><path d="m26 21.8.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="#fff"/></svg></span><span><p class="home-service__tag">Contabilidad <b class="home-sistema__nuevo">Nuevo</b></p><h3>Enlaza Cuentas</h3></span></div>
+        <p class="home-sistema__lema">Tu contabilidad, cuadrada y al día.</p>
+        <ul class="home-sistema__lista">
+          <li>La IA lee las facturas y extractos que te llegan y los pone en su sección</li>
+          <li>El banco cuadra solo con tus ventas, gastos, cobros y pagos</li>
+          <li>ITBMS, planilla, inventario y libros listos para tu contador</li>
+        </ul>
+        <div class="home-sistema__acc"><a href="/cuentas/#demo" class="btn home-sistema__btn">Ver la demostración <span aria-hidden="true">→</span></a><a href="/enlaza-cuentas/" class="home-sistema__sec" data-abrir-precios="cuentas">Conocer Enlaza Cuentas</a></div>
+      </article>
+    </div>
+    <div class="home-services__grid home-services__grid--dos">
+      <article class="home-service" data-revelar>
+        <span class="home-service__icon home-service__icon--web"><svg class="home-service__art home-service__art--web" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="4" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h24" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="15.5" width="8" height="6.5" rx="1.5" fill="currentColor" fill-opacity=".28"/><circle cx="27" cy="25" r="6" fill="#0284c7"/><path d="M24.5 25h5M27 22.5v5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <p class="home-service__tag">Presencia digital</p>
+        <h3>Páginas web para tu negocio</h3>
+        <p>Presenta tus servicios con claridad y facilita que tus visitas te contacten desde cualquier dispositivo.</p>
+        <a href="/paginas-web-panama/" class="home-service__link">Ver páginas web <span aria-hidden="true">↗</span></a>
+      </article>
+      <article class="home-service" data-revelar>
+        <span class="home-service__icon home-service__icon--integra"><svg class="home-service__art home-service__art--integracion" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/><rect x="21.5" y="6" width="10" height="10" rx="3" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6"/><path d="M14.5 11h7M18 11v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="25" r="6" fill="#d97706"/><path d="M18.6 22l-2.6 3.4h2l-.6 2.6 2.6-3.4h-2l.6-2.6Z" fill="#fff"/></svg></span>
+        <p class="home-service__tag">Procesos conectados</p>
+        <h3>Integraciones y software a medida</h3>
+        <p>Conectamos tus herramientas y automatizamos tareas repetitivas según cómo trabaja tu empresa.</p>
+        <a href="/integraciones/" class="home-service__link">Explorar integraciones <span aria-hidden="true">↗</span></a>
+        <a href="/software-a-medida-panama/" class="home-service__secondary">También desarrollamos software a medida</a>
+      </article>
+    </div>
+    <div class="home-services__fit">
+      <span class="home-services__fit-mark" aria-hidden="true">+</span>
+      <p><b>Para quien atiende por su cuenta y para equipos que necesitan coordinarse.</b> Te acompañamos desde la configuración hasta el uso diario.</p>
+      <a href="/como-trabajamos/">Así trabajamos <span aria-hidden="true">→</span></a>
     </div>
   </section>
   <section class="w sec" id="prueba">
@@ -1349,6 +1398,7 @@ boton&&boton.addEventListener('click',function(){menu(!barra.classList.contains(
 movil.addEventListener&&movil.addEventListener('change',function(){menu(false)});
 })()</script>
 <script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>
+<script src="/js/encanto.js?v=1" defer></script>
 <style>.idioma-fijo{position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(12,26,20,.88);color:#f1f0e7;font:600 13px/1 system-ui,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px -12px rgba(0,0,0,.6);backdrop-filter:blur(6px)}.idioma-fijo:hover{background:#0c1a14}html[data-tema=claro] .idioma-fijo{background:rgba(255,255,255,.92);color:#0c1a14;border-color:rgba(0,0,0,.14)}.idioma-aviso{position:fixed;left:14px;right:14px;bottom:62px;z-index:61;max-width:420px;padding:14px 16px;border-radius:14px;background:#0c1a14;color:#f1f0e7;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 18px 40px -16px rgba(0,0,0,.7);display:none}.idioma-aviso b{display:block;margin-bottom:8px;font-weight:600}.idioma-aviso a{display:inline-block;margin-right:12px;padding:8px 14px;border-radius:999px;background:#36c98a;color:#04140d;font-weight:700;text-decoration:none}.idioma-aviso button{background:none;border:0;color:#f1f0e7;opacity:.75;cursor:pointer;font:inherit;text-decoration:underline}</style><a class="idioma-fijo" href="https://enlazastudio.com/en/" hreflang="en" lang="en" data-idioma="en" aria-label="View in English">EN</a><div class="idioma-aviso" id="idioma-aviso" role="status"><b>This page is also available in English.</b><a href="https://enlazastudio.com/en/" data-idioma="en">View in English</a><button type="button" id="idioma-no">No, thanks</button></div><script>(function(){try{var g=localStorage,p=g.getItem('enlaza-idioma');document.querySelectorAll('[data-idioma]').forEach(function(a){a.addEventListener('click',function(){g.setItem('enlaza-idioma',a.getAttribute('data-idioma'))})});if(location.search.indexOf('incrustada')>=0||self!==top)return;var l=(navigator.languages&&navigator.languages[0]||navigator.language||'').slice(0,2).toLowerCase(),enPagina=false;var distinto=enPagina?(l==='es'):(l&&l!=='es');if(p||!distinto)return;var v=document.getElementById('idioma-aviso');v.style.display='block';document.getElementById('idioma-no').addEventListener('click',function(){g.setItem('enlaza-idioma',enPagina?'en':'es');v.style.display='none'})}catch(e){}})()</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f73fd2eabb06473c89e649669961afca"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
