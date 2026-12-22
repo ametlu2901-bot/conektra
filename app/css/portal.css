@@ -3533,3 +3533,54 @@ body.en-chat .portal .vista .bandeja2 .ahora .ficha2__botones .btn { flex: 1; ju
 body.en-chat .portal .vista .bandeja2 .ficha2__notas { border-radius: 10px; background: #f4f7f4; box-shadow: none; }
 body.en-chat .portal .vista .bandeja2 .ficha2__notas:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
 
+/* ===== Barra izquierda (dic 2026): verde bosque, con aire ===== */
+body .portal .lado { background: #0f2a20; border-right: 0; color: #c3d7cc; }
+body .portal .lado a.lado__marca { gap: 12px; min-height: 40px; margin: 0 0 18px; padding: 0 8px; border: 0; color: #fff; font-size: 17px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; }
+body .portal .lado a.lado__marca:hover { background: none; }
+body .portal .lado a.lado__marca svg { width: 36px; height: 36px; padding: 7px; border-radius: 10px; background: rgba(255, 255, 255, .1); }
+body .portal .lado .lado__menu { gap: 5px; }
+body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a { gap: 14px; min-height: 44px; padding: 0 14px; border-radius: 10px; color: #c3d7cc; font-size: 14.5px; font-weight: 550; }
+body .portal .lado .lado__menu a > svg, body .portal .lado .lado__pie > a > svg { flex: none; width: 20px; height: 20px; color: #9dbcac; }
+body .portal .lado .lado__menu a:hover, body .portal .lado .lado__pie > a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+body .portal .lado .lado__menu a.activo, body .portal .lado .lado__pie > a.activo { background: rgba(80, 220, 155, .17); color: #fff; font-weight: 700; }
+body .portal .lado .lado__menu a.activo > svg, body .portal .lado .lado__pie > a.activo > svg { color: #5fe3aa; }
+body .portal .lado .lado__menu a.activo::before { content: none; }
+body .portal .lado .lado__menu a b { flex: none; min-width: 22px; height: 22px; margin-left: auto; padding: 0 7px; font-size: 11.5px; background: #fbdcd9; color: #8c241c; }
+body .portal .lado .lado__menu a b.lado__num--chat { background: #3fd394; color: #06251a; }
+/* los grupos se separan con aire y una línea muy suave */
+body .portal .lado .lado__grupo { height: 1px; min-height: 1px; margin: 12px 14px; overflow: hidden; background: rgba(255, 255, 255, .1); font-size: 0; }
+body .portal .lado .lado__menu > .lado__grupo:first-child { display: none; }
+body .portal .lado .lado__pie { gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .1); }
+body .portal .lado .lado__negocio, body .portal .lado .micuenta--lado > summary { gap: 11px; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); box-shadow: none; color: #fff; }
+body .portal .lado .micuenta--lado { padding: 0; }
+body .portal .lado .micuenta--lado > summary:hover, body .portal .lado .micuenta--lado[open] > summary { background: rgba(255, 255, 255, .1); box-shadow: none; }
+body .portal .lado .micuenta--lado > summary > svg { color: #9dbcac; }
+body .portal .lado .lado__negocio .avatar, body .portal .lado .micuenta--lado .micuenta__av:not(.micuenta__av--grande) { background: #3fd394; color: #06251a; }
+body .portal .lado .lado__modo { background: rgba(255, 196, 87, .18); color: #ffd48a; }
+body .portal .lado .lado__modo--real { background: rgba(80, 220, 155, .18); color: #8df0c2; }
+body .portal .lado a:focus-visible, body .portal .lado button:focus-visible, body .portal .lado summary:focus-visible { outline-color: #3fd394; }
+@media (max-height: 720px) {
+  body .portal .lado .lado__menu { gap: 2px; }
+  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a { min-height: 37px; }
+  body .portal .lado .lado__grupo { margin-top: 7px; margin-bottom: 7px; }
+  body .portal .lado a.lado__marca { margin-bottom: 8px; }
+  body .portal .lado .lado__pie { gap: 4px; padding-top: 8px; }
+}
+@media (max-height: 580px) { body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a { min-height: 32px; } }
+@media (min-width: 861px) {
+  body .portal.portal { grid-template-columns: 236px minmax(0, 1fr); }
+  body.lado-mini .portal.portal { grid-template-columns: 72px minmax(0, 1fr); }
+  body .portal .lado { padding: 18px 14px 14px; }
+  body.lado-mini .portal .lado { padding: 18px 10px 14px; }
+  body.lado-mini .portal .lado a.lado__marca { justify-content: center; padding: 0; }
+  body.lado-mini .portal .lado .lado__menu a b { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; }
+  body.lado-mini .portal .lado .lado__grupo { margin-left: 8px; margin-right: 8px; }
+  body.lado-mini .portal .lado .lado__negocio, body.lado-mini .portal .lado .micuenta--lado > summary { padding: 8px 0; justify-content: center; }
+  /* plegar: un botón pequeño arriba, junto al nombre */
+  body:not(.lado-mini) .portal .lado .lado__plegar { position: absolute; top: 24px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 8px; color: #9dbcac; }
+  body:not(.lado-mini) .portal .lado .lado__plegar:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  body:not(.lado-mini) .portal .lado .lado__plegar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body:not(.lado-mini) .portal .lado a.lado__marca { padding-right: 32px; }
+  body.lado-mini .portal .lado .lado__plegar { color: #9dbcac; }
+  body.lado-mini .portal .lado .lado__plegar:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+}
