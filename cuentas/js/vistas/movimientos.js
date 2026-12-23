@@ -1,14 +1,15 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=a11b2906';
+import * as db from '../datos.js?v=95da1e84';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=3a2f6d66';
-import { cuentaActual } from './banco.js?v=d4ded893';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=d4ded893';
-import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, panelFiltros, quitarFiltros } from './comun.js?v=520344ca';
-import { dialogoFactura } from './conexiones.js?v=e2706e07';
-import { panelInventario } from './inventario.js?v=d4ded893';
+import { fechaRara } from '../revision.js?v=3a018a7c';
+import { cuentaActual } from './banco.js?v=a4ca6834';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=a4ca6834';
+import { $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, panelFiltros, quitarFiltros } from './comun.js?v=0b781118';
+import { dialogoFactura } from './conexiones.js?v=939a2531';
+import { panelInventario } from './inventario.js?v=a4ca6834';
 
 let gastosTab = 'gastos';
 export const verGastos = tab => { gastosTab = tab; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
@@ -168,7 +169,7 @@ export async function procesar(tipo, lista) {
   if (deTablas.length) guardarImportados(tipo, deTablas);
   if (!filas.length) return tablas.length ? (notas.length && aviso(notas.join(' '), true)) : aviso(notas.join(' ') || 'No encontramos nada que agregar.', true);
   if (tipo === 'banco') return guardarImportados('banco', filas, notas);
-  const items = filas.map((g, n) => `<label class="lectura4__item"><input type="checkbox" name="g${n}" value="1" checked><span><b>${esc(g.proveedor || g.concepto)}</b> <em>${dinero(g.monto)}</em><small>${g.fecha ? esc(g.fecha) : '<b class="ambar">Sin fecha: se pone hoy</b>'} · ${esc(g.categoria || 'Otros')}${g.itbms ? ` · ITBMS ${dinero(g.itbms)}` : ''}</small></span></label>`).join('');
+  const items = filas.map((g, n) => `<label class="lectura4__item"><input type="checkbox" name="g${n}" value="1" checked><span><b>${esc(g.proveedor || g.concepto)}</b> <em>${dinero(g.monto)}</em><small>${g.fecha ? (fechaRara(g.fecha) ? `<b class="ambar">${esc(g.fecha)}: ${fechaRara(g.fecha)}, revísala</b>` : esc(g.fecha)) : '<b class="ambar">Sin fecha: se pone hoy</b>'} · ${esc(g.categoria || 'Otros')}${g.itbms ? ` · ITBMS ${dinero(g.itbms)}` : ''}</small></span></label>`).join('');
   dialogo(`Encontramos ${plural(filas.length, 'gasto', 'gastos')}`, `${notas.length ? `<p class="nota">${esc(notas.join(' '))}</p>` : ''}<p class="tenue">Desmarca lo que no quieras. Después puedes editar cada uno.</p><div class="lectura4">${items}</div>`, datos => {
     const elegidos = filas.filter((_, n) => datos[`g${n}`]); if (!elegidos.length) return 'Marca al menos uno.';
     guardarImportados('gastos', elegidos);

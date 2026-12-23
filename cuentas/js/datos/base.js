@@ -1,25 +1,25 @@
 // Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente } from '../clientes.js?v=e0840afa';
+import { claveCliente } from '../clientes.js?v=03245917';
 import { SUPABASE } from '../config.js?v=1a6f00d3';
-import { claveFijo } from '../fijos.js?v=97357e2d';
+import { claveFijo } from '../fijos.js?v=62462f19';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { revisar } from '../revision.js?v=0768ea95';
-import { integraciones, mes } from './ajustes.js?v=7aee1577';
-import { banco } from './banco.js?v=7aee1577';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=7aee1577';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=7aee1577';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=7aee1577';
-import { clientes, cobranzas } from './clientes.js?v=7aee1577';
-import { extractosDemo, reglas } from './conciliacion.js?v=7aee1577';
-import { activos, cuentasContables } from './impuestos.js?v=7aee1577';
-import { categorias } from './inicio.js?v=7aee1577';
-import { contar, conteos, productos } from './inventario.js?v=7aee1577';
-import { equipo } from './libros.js?v=7aee1577';
-import { llegadasDemo } from './llego.js?v=7aee1577';
-import { cierres, gastos, ventas } from './movimientos.js?v=7aee1577';
-import { notas } from './notas.js?v=7aee1577';
-import { empleados, planillas } from './planilla.js?v=7aee1577';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=7aee1577';
+import { revisar } from '../revision.js?v=3a018a7c';
+import { integraciones, mes } from './ajustes.js?v=15dd624f';
+import { banco } from './banco.js?v=15dd624f';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=15dd624f';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=15dd624f';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=15dd624f';
+import { clientes, cobranzas } from './clientes.js?v=15dd624f';
+import { extractosDemo, reglas } from './conciliacion.js?v=15dd624f';
+import { activos, cuentasContables } from './impuestos.js?v=15dd624f';
+import { categorias } from './inicio.js?v=15dd624f';
+import { contar, conteos, productos } from './inventario.js?v=15dd624f';
+import { equipo } from './libros.js?v=15dd624f';
+import { llegadasDemo } from './llego.js?v=15dd624f';
+import { cierres, gastos, ventas } from './movimientos.js?v=15dd624f';
+import { notas } from './notas.js?v=15dd624f';
+import { empleados, planillas } from './planilla.js?v=15dd624f';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=15dd624f';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra

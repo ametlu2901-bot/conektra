@@ -6,6 +6,8 @@
    puede registrar solo (seguro) o si queda en la Bandeja para que una persona lo mire. Las facturas de compra
    siguen pasando por revision.js (repetidas, montos raros, banco). */
 
+import { fechaRara } from './revision.js?v=3a018a7c';
+
 export const TIPOS = ['factura_compra', 'extracto_banco', 'factura_venta', 'pago_cliente', 'pago_proveedor', 'nota_credito', 'planilla', 'otro'];
 export const DESTINOS = { factura_compra: 'gastos', extracto_banco: 'banco', factura_venta: 'ventas', pago_cliente: 'cobros', pago_proveedor: 'proveedores', nota_credito: 'proveedores', planilla: 'planilla', otro: 'bandeja' };
 /** La sección de Enlaza Cuentas donde se ve cada destino (para el «Ver»). */
@@ -55,6 +57,8 @@ export function decidir(leido, ctx = {}) {
     if (!cuenta) avisos.push(aviso('cuenta', cuentas.length ? `No supe a cuál de tus ${cuentas.length} cuentas va${fin ? ` (el extracto dice …${fin})` : ''}: elígela.` : 'Primero agrega tu cuenta del banco en Banco.', true));
     if (repetidos) avisos.push(aviso('repetidos', `${repetidos} ${repetidos === 1 ? 'movimiento ya estaba cargado' : 'movimientos ya estaban cargados'}: no se repiten.`));
     if (nuevos.some(m => cerrado(m.fecha, cierres))) avisos.push(aviso('cerrado', 'Hay movimientos de un mes cerrado.', true));
+    const raros = nuevos.filter(m => fechaRara(m.fecha, ctx.hoy));
+    if (raros.length) avisos.push(aviso('fecha', `Hay ${raros.length === 1 ? 'un movimiento' : `${raros.length} movimientos`} con una fecha que no cuadra (${raros[0].fecha}): revisa antes de cargar.`, true));
     if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea un extracto del banco.', true));
     return [{ tipo, destino, seguro: !!cuenta && !duda && nuevos.length > 0 && !avisos.some(a => a.grave), yaEstaba: movs.length > 0 && !nuevos.length,
       datos: { movimientos: nuevos, cuenta_id: cuenta?.id ?? null, cuenta: cuenta?.nombre ?? '', repetidos, banco: leido.banco ?? '' }, avisos }];
@@ -68,6 +72,7 @@ export function decidir(leido, ctx = {}) {
     if (!v.cliente) avisos.push(aviso('cliente', 'No dice a quién se le vendió.', true));
     if (!FECHA.test(v.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha.', true));
     else if (cerrado(v.fecha, cierres)) avisos.push(aviso('cerrado', 'Es de un mes cerrado.', true));
+    else if (fechaRara(v.fecha, ctx.hoy)) avisos.push(aviso('fecha', `La fecha leída (${v.fecha}) ${fechaRara(v.fecha, ctx.hoy)}: revísala.`, true));
     if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea una factura que emitiste tú.', true));
     return { tipo, destino, seguro: !avisos.some(a => a.grave) && !!n, datos: { venta: v }, avisos };
   });
@@ -92,6 +97,7 @@ export function decidir(leido, ctx = {}) {
     else if (c2(p.monto) > una.saldo + 0.004) avisos.push(aviso('mayor', `Pagó ${usd(p.monto)} y la factura debe ${usd(una.saldo)}.`, true));
     if (!FECHA.test(p.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha del pago.', true));
     else if (cerrado(p.fecha, cierres)) avisos.push(aviso('cerrado', 'Es de un mes cerrado.', true));
+    else if (fechaRara(p.fecha, ctx.hoy)) avisos.push(aviso('fecha', `La fecha leída (${p.fecha}) ${fechaRara(p.fecha, ctx.hoy)}: revísala.`, true));
     if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea un pago de un cliente.', true));
     return { tipo, destino, seguro: !!una && !avisos.some(a => a.grave), datos: { pago: p, venta_id: una?.id ?? null, candidatas: candidatas.slice(0, 8).map(x => x.id) }, avisos };
   });
@@ -117,6 +123,7 @@ export function decidir(leido, ctx = {}) {
     else if (c2(p.monto) > c2(una.saldo) + 0.004) avisos.push(aviso('mayor', `Pagaste ${usd(p.monto)} y la factura debe ${usd(una.saldo)}.`, true));
     if (!FECHA.test(p.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha del pago.', true));
     else if (cerrado(p.fecha, cierres)) avisos.push(aviso('cerrado', 'Es de un mes cerrado.', true));
+    else if (fechaRara(p.fecha, ctx.hoy)) avisos.push(aviso('fecha', `La fecha leída (${p.fecha}) ${fechaRara(p.fecha, ctx.hoy)}: revísala.`, true));
     if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea un pago a un proveedor.', true));
     return { tipo, destino, seguro: !!una && !avisos.some(a => a.grave), datos: { pago: p, gasto_id: una?.id ?? null, candidatas: candidatas.slice(0, 8).map(f => f.id) }, avisos };
   });
@@ -131,6 +138,7 @@ export function decidir(leido, ctx = {}) {
     else if (f.forma !== 'credito' || c2(x.monto) > c2(f.saldo ?? f.monto) + 0.004) avisos.push(aviso('devolucion', f.forma !== 'credito' || !(f.saldo > 0.004) ? 'La factura ya estaba pagada: dime cómo te devolvieron el dinero.' : `A la factura solo le faltan ${usd(f.saldo)} por pagar: dime cómo te devolvieron lo demás.`, true));
     if (!FECHA.test(x.fecha ?? '')) avisos.push(aviso('fecha', 'No se ve la fecha.', true));
     else if (cerrado(x.fecha, cierres)) avisos.push(aviso('cerrado', 'Es de un mes cerrado.', true));
+    else if (fechaRara(x.fecha, ctx.hoy)) avisos.push(aviso('fecha', `La fecha leída (${x.fecha}) ${fechaRara(x.fecha, ctx.hoy)}: revísala.`, true));
     if (duda) avisos.push(aviso('duda', 'No estoy segura de que sea una nota de crédito.', true));
     return { tipo, destino, seguro: !!f && !avisos.some(a => a.grave), datos: { nota: x, ref_id: f?.id ?? null, candidatas: candidatas.slice(0, 8).map(c => c.id) }, avisos };
   });

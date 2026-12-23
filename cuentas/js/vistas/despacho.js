@@ -1,6 +1,6 @@
 // El panel del contador: todos sus clientes.
-import * as db from '../datos.js?v=a11b2906';
-import { $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, hoyMes, moverMes, nombreMes, plural, render, rutaActual } from './comun.js?v=520344ca';
+import * as db from '../datos.js?v=95da1e84';
+import { $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, hoyMes, moverMes, nombreMes, plural, render, rutaActual } from './comun.js?v=0b781118';
 
 let despachoCargado = false;
 let despachoLista = null;

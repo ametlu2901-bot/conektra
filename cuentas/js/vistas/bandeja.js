@@ -1,29 +1,29 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=a11b2906';
+import * as db from '../datos.js?v=95da1e84';
 import * as C from '../contabilidad.js?v=dc2f2383';
 import { I } from '../iconos.js?v=9978ac99';
-import { NOMBRE_SECCION } from '../destino.js?v=9599b7eb';
+import { NOMBRE_SECCION } from '../destino.js?v=864090a0';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=24bea7e0';
-import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=520344ca';
-import { camposGasto, conItbms, hoy, validar, zona } from './movimientos.js?v=d4ded893';
+import { rutaDe } from './campana.js?v=4e9bbb8e';
+import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=0b781118';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=a4ca6834';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
 const deDonde = b => b.origen === 'correo' ? `${I.correo} Por correo${b.remitente ? ` de ${esc(b.remitente)}` : ''}` : `${I.hoja} Subida${b.remitente ? ` por ${esc(b.remitente)}` : ''}`;
-const AVISO_CLASE = { repetida: 'cu-av--rojo', mes_cerrado: 'cu-av--rojo', cambio: 'cu-av--ambar', nuevo: 'cu-av--azul', sin_fecha: 'cu-av--ambar', itbms: 'cu-av--ambar', sin_ia: 'cu-av--ambar', sin_ruc: 'cu-av--gris', banco: 'cu-av--verde' };
+const AVISO_CLASE = { repetida: 'cu-av--rojo', mes_cerrado: 'cu-av--rojo', cambio: 'cu-av--ambar', nuevo: 'cu-av--azul', sin_fecha: 'cu-av--ambar', fecha_rara: 'cu-av--ambar', itbms: 'cu-av--ambar', sin_ia: 'cu-av--ambar', sin_ruc: 'cu-av--gris', banco: 'cu-av--verde' };
 function tarjetaRevisar(b) {
   if (b.tipo && b.tipo !== 'factura_compra') return tarjetaDoc(b);
-  const g = b.gasto, repetida = b.avisos.some(a => a.tipo === 'repetida');
+  const g = b.gasto, repetida = b.avisos.some(a => a.tipo === 'repetida'), rara = b.avisos.some(a => a.tipo === 'fecha_rara');
   const avisos = b.avisos.map(a => `<li class="cu-av ${AVISO_CLASE[a.tipo] || 'cu-av--gris'}">${a.tipo === 'banco' ? I.check : a.grave ? I.alerta : I.info}<span>${esc(a.texto)}</span></li>`).join('');
   const datos = g ? `<div class="cu-doc__gasto"><div><b>${esc(g.proveedor || 'Sin proveedor')}</b><small>${esc(g.concepto || '')}${g.proveedor_ruc ? ` · RUC ${esc(g.proveedor_ruc)}` : ''}</small></div>
       <dl><div><dt>Fecha</dt><dd>${g.fecha ? fechaCorta(g.fecha) : '<span class="ambar">Sin fecha</span>'}</dd></div><div><dt>Categoría</dt><dd>${esc(g.categoria || 'Otros')}</dd></div><div><dt>ITBMS</dt><dd>${dinero(g.itbms || 0)}</dd></div><div><dt>Total</dt><dd class="cu-doc__total">${dinero(g.monto)}</dd></div></dl></div>`
     : `<p class="tenue">${esc(b.archivo || b.asunto || 'Documento')}: sin leer todavía.</p>`;
   const principal = repetida ? `<button type="button" class="btn btn--tinta" data-descartar="${b.id}">Descartar: es repetida</button><button type="button" class="btn btn--suave" data-aprobar="${b.id}">Registrar igual</button>`
-    : g ? `<button type="button" class="btn btn--tinta" data-aprobar="${b.id}">${I.check} Registrar</button>` : '';
+    : g && !rara ? `<button type="button" class="btn btn--tinta" data-aprobar="${b.id}">${I.check} Registrar</button>` : '';
   return `<article class="caja cu-doc"><header><span class="cu-doc__de">${deDonde(b)} · ${haceCuanto(b.recibido)}</span>${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver factura</button>` : b.archivo ? `<span class="tenue cu-doc__archivo">${esc(b.archivo)}</span>` : ''}</header>
     ${datos}${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}
-    <footer>${principal}<button type="button" class="btn btn--suave" data-corregir="${b.id}">${I.lapiz} ${g ? 'Corregir y registrar' : 'Registrar a mano'}</button>${repetida ? '' : `<button type="button" class="btn btn--suave" data-descartar="${b.id}">Descartar</button>`}</footer></article>`;
+    <footer>${principal}<button type="button" class="btn btn--suave" data-corregir="${b.id}">${I.lapiz} ${rara && !repetida ? 'Corregir la fecha y registrar' : g ? 'Corregir y registrar' : 'Registrar a mano'}</button>${repetida ? '' : `<button type="button" class="btn btn--suave" data-descartar="${b.id}">Descartar</button>`}</footer></article>`;
 }
 const TIPO_DOC = { extracto_banco: 'Extracto del banco', factura_venta: 'Factura de venta', pago_cliente: 'Pago de un cliente', pago_proveedor: 'Pago a un proveedor', nota_credito: 'Nota de crédito de un proveedor', planilla: 'Documento de planilla', otro: 'Documento' };
 /** Un documento que no es factura de compra y necesita a la persona: qué es, dónde creo que va y qué falta decidir. */
@@ -151,9 +151,31 @@ V.bandeja = () => {
     + (filasSolos ? `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3><ul class="cu-solos">${filasSolos}</ul></section>` : '')
     + (filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '');
 };
+/** Un Excel o CSV se importa sin IA y no gasta documentos del plan: se pregunta qué trae. Devuelve lo elegido, o null. */
+function queEsLaTabla(nombre) {
+  const opciones = [['gastos', 'Gastos', 'compras y recibos que pagaste'], ['ventas', 'Ventas', 'lo que vendiste o facturaste'],
+    ...(db.permisos().contabilidad ? [['banco', 'Movimientos del banco', 'el archivo que te da tu banco']] : []),
+    ['ia', 'No sé: que la IA lo mire', 'gasta 1 documento de tu plan']];
+  return new Promise(listo => {
+    let elegido = null;
+    const d = dialogo(`¿Qué hay en «${nombre.slice(0, 40)}»?`, `<p class="tenue">Los Excel y CSV se importan sin IA y no gastan documentos de tu plan.</p>
+      <div class="lectura4">${opciones.map(([v, t, ayuda]) => `<label class="lectura4__item"><input type="radio" name="que" value="${v}"><span><b>${t}</b><small>${ayuda}</small></span></label>`).join('')}</div>`,
+    datos => { if (!datos.que) return 'Elige una opción.'; elegido = datos.que; }, 'Seguir');
+    d.addEventListener('close', () => listo(elegido));
+  });
+}
 export async function procesarBandeja(lista) {
   let archivos = [...lista]; const notas = []; let solos = 0, revisar = 0;
   if (archivos.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos.`); archivos = archivos.slice(0, MAX_ARCHIVOS); }
+  const tablas = [], paraLaIa = [];
+  for (const archivo of archivos) {
+    const que = /\.(xlsx|xls|csv)$/i.test(archivo.name || '') ? await queEsLaTabla(archivo.name) : 'ia';
+    if (que === 'ia') paraLaIa.push(archivo); else if (que) tablas.push([que, archivo]);
+  }
+  archivos = paraLaIa;
+  // las tablas, cada una con su vista previa en su sección (avisan solas cuánto entró)
+  for (const [que, archivo] of tablas) await procesar(que, [archivo]);
+  if (!archivos.length && !notas.length) return;
   try {
     for (const [k, archivo] of archivos.entries()) {
       fijar.leyendo(`«${archivo.name.slice(0, 34)}»${archivos.length > 1 ? ` (${k + 1} de ${archivos.length})` : ''}`); render();

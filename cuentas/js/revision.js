@@ -17,6 +17,17 @@ const usd = n => `$${plata(n).toFixed(2)}`;
 const dias = (a, b) => Math.abs((new Date(a + 'T12:00Z') - new Date(b + 'T12:00Z')) / 86400000);
 const fechaTexto = f => new Date(f + 'T12:00Z').toLocaleDateString('es-PA', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+const hoyPanama = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+/** ¿La fecha leída tiene sentido? '' si sí (o si no hay). Si no existe, es del futuro (hasta 3 días se aceptan) o de
+ *  hace más de 400 días (ahí ya no se puede ver si está repetida), dice qué le pasa. */
+export function fechaRara(fecha, hoy = hoyPanama()) {
+  if (!fecha) return '';
+  const t = Date.parse(fecha + 'T12:00Z');
+  if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== fecha) return 'no existe en el calendario';
+  const d = (t - Date.parse(hoy + 'T12:00Z')) / 86400000;
+  return d > 3 ? 'es del futuro' : d < -400 ? 'es de hace más de un año' : '';
+}
+
 /** Nombre de proveedor comparable: sin acentos, sin «S.A.», «Panamá», signos ni espacios de más. */
 export function normal(nombre) {
   return String(nombre ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -49,7 +60,7 @@ export function candidatoBanco(g, banco, usados = new Set()) {
  * Revisa un gasto leído. datos = { gastos, banco, cierres }.
  * Devuelve { sugerido, avisos: [{ tipo, texto, grave }], seguro, banco, repetidaDe }.
  */
-export function revisar(gasto, { gastos = [], banco = [], cierres = [] } = {}) {
+export function revisar(gasto, { gastos = [], banco = [], cierres = [], hoy } = {}) {
   const g = { ...gasto, monto: plata(gasto.monto), itbms: plata(gasto.itbms) };
   const avisos = [], aviso = (tipo, texto, grave = true) => avisos.push({ tipo, texto, grave });
   const antes = historial(g, gastos);
@@ -64,11 +75,13 @@ export function revisar(gasto, { gastos = [], banco = [], cierres = [] } = {}) {
     // si al proveedor se le compra a crédito, la nueva factura también (con los mismos días para pagar)
     if (ultimo.forma === 'credito' && (!g.forma || g.forma === 'otro' || g.forma === 'credito')) {
       sugerido.forma = 'credito';
-      if (!g.vence && g.fecha) { const d = ultimo.vence ? Math.max(1, Math.round(dias(ultimo.vence, ultimo.fecha))) : 30; sugerido.vence = new Date(Date.parse(g.fecha + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10); }
+      if (!g.vence && g.fecha && !fechaRara(g.fecha, hoy)) { const d = ultimo.vence ? Math.max(1, Math.round(dias(ultimo.vence, ultimo.fecha))) : 30; sugerido.vence = new Date(Date.parse(g.fecha + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10); }
     }
   }
 
+  const rara = fechaRara(g.fecha, hoy);
   if (!g.fecha) aviso('sin_fecha', 'No se ve la fecha de la factura.');
+  else if (rara) aviso('fecha_rara', `La fecha leída (${g.fecha}) ${rara}: revísala antes de registrar.`);
   else if (cierres.includes(g.fecha.slice(0, 7))) aviso('mes_cerrado', `Es de un mes cerrado (${g.fecha.slice(0, 7)}). Reábrelo para registrarla.`);
 
   if (g.negativo) aviso('negativo', 'Es un monto negativo (crédito o devolución), no una compra. Si es una nota de crédito, regístrala en su factura y descarta esto.');

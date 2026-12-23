@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=c7cfe077';
 import { mayor as mayorDe } from '../contabilidad.js?v=dc2f2383';
-import { mes } from './ajustes.js?v=7aee1577';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=7aee1577';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=7aee1577';
-import { anotar, diferencia } from './catalogo.js?v=7aee1577';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=7aee1577';
-import { libro } from './libros.js?v=7aee1577';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=7aee1577';
-import { facturaDe, notas } from './notas.js?v=7aee1577';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=7aee1577';
+import { mes } from './ajustes.js?v=15dd624f';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=15dd624f';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=15dd624f';
+import { anotar, diferencia } from './catalogo.js?v=15dd624f';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=15dd624f';
+import { libro } from './libros.js?v=15dd624f';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=15dd624f';
+import { facturaDe, notas } from './notas.js?v=15dd624f';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=15dd624f';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
