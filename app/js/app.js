@@ -217,7 +217,7 @@ function marco(ruta, contenido) {
       <nav class="lado__menu">${menu}</nav>
       <div class="lado__pie">
         <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="Ajustes y canales">${ICONO_MENU.ajustes}<span>Ajustes y canales</span></a>
-        <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg><span>Ocultar menú</span></button>
+        <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4.500"/><path d="M9.500 4v16"/><path class="lado__flecha" d="m16.500 9.500-2.500 2.500 2.500 2.500"/></svg><span>Ocultar menú</span></button>
         <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b>${db.enModoReal() ? `<span class="lado__modo lado__modo--real">Cuenta real</span>` : '<span class="lado__modo" title="Datos de ejemplo guardados solo en este navegador">Demostración</span>'}</span></div>
       </div>
     </aside>

@@ -3524,13 +3524,18 @@ body .portal .lado a:focus-visible, body .portal .lado button:focus-visible, bod
   body.lado-mini .portal .lado .lado__menu a b { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; }
   body.lado-mini .portal .lado .lado__grupo { margin-left: 8px; margin-right: 8px; }
   body.lado-mini .portal .lado .lado__negocio, body.lado-mini .portal .lado .micuenta--lado > summary { padding: 8px 0; justify-content: center; }
-  /* plegar: un botón redondo sobre el borde de la barra, arriba, a la misma altura abierta o plegada */
+  /* ocultar el menú: un icono discreto dentro de la barra, junto al logo; encogida, justo debajo */
   body .portal .lado { z-index: 30; }
-  body .portal .lado .lado__plegar, body.lado-mini .portal .lado .lado__plegar { position: fixed; top: 23px; left: 218px; z-index: 31; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #3fd394; color: #06251a; box-shadow: 0 3px 12px rgba(11, 31, 24, .35); transition: left .25s var(--curva), background-color .2s, color .2s; }
-  body.lado-mini .portal .lado .lado__plegar { left: 54px; }
-  body .portal .lado .lado__plegar:hover, body.lado-mini .portal .lado .lado__plegar:hover { background: #0f4d37; color: #fff; }
+  body .portal .lado a.lado__marca { gap: 8px; margin-right: 36px; font-size: 17px; }
+  body .portal .lado a.lado__marca svg { width: 40px; height: 40px; margin: -1px; }
+  body.lado-mini .portal .lado a.lado__marca { margin-right: 0; margin-bottom: 46px; }
+  body .portal .lado .lado__plegar, body.lado-mini .portal .lado .lado__plegar { position: fixed; top: 25px; left: 191px; z-index: 31; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: rgba(226, 250, 238, .5); box-shadow: none; transition: left .25s var(--curva), top .25s var(--curva), background-color .2s, color .2s; }
+  body.lado-mini .portal .lado .lado__plegar { top: 72px; left: 20px; }
+  body .portal .lado .lado__plegar:hover, body.lado-mini .portal .lado .lado__plegar:hover { background: rgba(255, 255, 255, .1); color: #4ef3a4; }
+  body .portal .lado .lado__plegar:focus-visible { outline: 2px solid #4ef3a4; outline-offset: 1px; }
   body .portal .lado .lado__plegar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  body .portal .lado .lado__plegar svg { width: 19px; height: 19px; stroke-width: 3; }
+  body .portal .lado .lado__plegar svg { width: 21px; height: 21px; stroke-width: 1.8; transform: none; }
+  body.lado-mini .portal .lado__flecha { transform-box: fill-box; transform-origin: center; transform: rotate(180deg); }
 }
 
 /* ===== Chats: cuánto lleva esperando cada cliente y cuánto vale su cotización ===== */
