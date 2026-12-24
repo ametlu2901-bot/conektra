@@ -3,7 +3,7 @@ import { I, LOGO } from './iconos.js?v=7';
 import * as db from './datos.js?v=65';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
-import { ICO_PAGO, dialogoPago } from './pagos.js?v=1';
+import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy } from './hoy.js?v=2';
 
@@ -152,7 +152,7 @@ const dolares = n => `$${Number(n).toFixed(2)}`;
 /** Aviso arriba del panel: la prueba (por empezar o corriendo) o el plan que vence o ya venció (con días de gracia). */
 function bandaPrueba() {
   const p = db.prueba();
-  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Messenger…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
+  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Telegram…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
   if (p.estado === 'activa') {
     const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
     return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="#/plan">Elegir plan</a></div>`;
@@ -265,7 +265,7 @@ function primerosPasos(N) {
   try { if (localStorage.getItem(CLAVE_PASOS) === '1') return ''; } catch { /* sin almacenamiento */ }
   const pasos = [
     [N.whatsapp_conectado || db.canales().some(c => c.activo), 'Conecta un canal', 'WhatsApp, el chat de tu página, Telegram o correo: los mensajes llegan a Conversaciones. Tu día de prueba empieza aquí.', '#/ajustes', I.chat],
-    [db.pagos().length > 0, 'Agrega tus formas de pago', 'Yappy, transferencia o efectivo: salen en los cobros.', '#/ajustes', I.pago],
+    [db.pagos().length > 0, 'Agrega tus formas de pago', 'Yappy, transferencia o efectivo: salen en los cobros.', '#/ajustes/pagos', I.pago],
     [db.bot().activo, 'Arma y enciende tu bot', 'Elige lo que responde cuando un cliente te escribe.', '#/bot', I.bot],
     [db.contactos().length > 0, 'Agrega tu primer cliente', 'O espera: quien te escriba por un canal conectado llega solo.', '#/clientes', I.crm],
   ];
@@ -1312,7 +1312,7 @@ V.automatizaciones = () => {
     const [estadoTxt, estadoCls] = pronto ? ['Próximamente', 'proximo'] : faltaWa ? ['No puede correr', 'vencido'] : faltaCorreo && a.activa ? ['Falta tu correo', 'por'] : activa ? ['Activa', 'pagado'] : ['Pausada', ''];
     const necesita = pronto ? 'Todavía no está disponible.'
       : a.canal === 'whatsapp' ? (faltaWa ? `<a href="#/ajustes">Conectar tu WhatsApp</a> y mensajes aprobados por Meta` : 'WhatsApp conectado y mensajes aprobados por Meta')
-      : faltaCorreo ? `<a href="#/ajustes">Poner tu correo</a> en Ajustes` : `Tu correo${N.correo ? ` (${esc(N.correo)})` : ''}`;
+      : faltaCorreo ? `<a href="#/ajustes/negocio">Poner tu correo</a> en Ajustes` : `Tu correo${N.correo ? ` (${esc(N.correo)})` : ''}`;
     const filas = pronto ? '' : `<dl class="auto__datos">
         <div><dt>Cuándo</dt><dd>${AUTO_CUANDO[a.id] ?? '—'}${a.canal === 'whatsapp' ? ', de 8:00 a. m. a 7:00 p. m.' : ''}</dd></div>
         <div><dt>Por dónde</dt><dd>${a.canal === 'whatsapp' ? `${I.wa} WhatsApp, al cliente` : `${I.correo} Correo, a ti`}</dd></div>
@@ -1329,40 +1329,101 @@ V.automatizaciones = () => {
 flujo.configurar({ db, I, esc, iniciales, aviso, dialogo, render, $, $$ });
 V.bot = () => flujo.vista();
 
-V.ajustes = () => {
-  const N = db.negocio(), pagos = db.pagos();
+/** El plan en pocas palabras, para la tarjeta de la barra y la de Ajustes.
+ *  tono: 'calmo' (todo al día), 'fuerte' (toca elegir plan) o 'urgente' (por vencer o vencido). */
+function planCorto() {
+  if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.inicial.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
+  const N = db.negocio(), p = db.prueba(), e = db.estadoPlan();
+  if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 24 horas', boton: 'Ver planes', tono: 'fuerte' };
+  if (p.estado === 'activa') return { texto: p.horas <= 24 ? `Prueba: ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Prueba: quedan ${p.dias} días`, boton: 'Elegir plan', tono: p.horas <= 24 ? 'urgente' : 'fuerte' };
+  if (p.estado === 'terminada') return { texto: 'Tu prueba terminó', boton: 'Elegir plan', tono: 'urgente' };
+  if (e.estado === 'vence-pronto') return { texto: e.dias === 1 ? 'Vence mañana' : `Vence en ${e.dias} días`, boton: 'Renovar', tono: 'urgente' };
+  if (e.estado === 'gracia' || e.estado === 'vencido') return { texto: 'Tu plan venció', boton: 'Renovar', tono: 'urgente' };
+  if (e.estado === 'al-dia') return { texto: `${db.nombrePlan(N.plan)} · al día`, boton: 'Ver plan', tono: 'calmo' };
+  return { texto: N.plan === 'activo' ? 'No vence' : db.nombrePlan(N.plan), boton: 'Ver planes', tono: 'calmo' };
+}
+
+/** El cobro con el Yappy de cada negocio todavía no está publicado: se anuncia sin botones. */
+function tarjetaYappy() {
+  return `<section class="caja yp"><h4>${marcaPago('yappy')} Integración con Yappy <span class="pill pill--proximo">Muy pronto</span></h4>
+    <p class="tenue">Pronto vas a poder cobrar a tus clientes con tu propio Botón de Yappy.</p></section>`;
+}
+
+/** Ajustes en pestañas, cada una cabe en una pantalla: #/ajustes (canales), #/ajustes/negocio y #/ajustes/pagos. */
+const PESTANAS_AJUSTES = [['canales', 'Canales', '#/ajustes'], ['negocio', 'Tu negocio', '#/ajustes/negocio'], ['pagos', 'Cómo te pagan', '#/ajustes/pagos']];
+V.ajustes = (extra) => {
+  const actual = PESTANAS_AJUSTES.some(p => p[0] === extra) ? extra : 'canales';
+  const plan = planCorto();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
-    ${tarjetasCanales()}
-    <div class="ajustes2">
-      <div class="ajustes2__col">
-      <section class="caja ajustes2__plan"><h4>${I.pago} Tu plan</h4><p>${textoPlan()}</p><a class="btn btn--suave" href="#/plan">Ver mi plan y pagar</a></section>
-      <section class="caja ajustes2__negocio"><h4>Tu negocio</h4><form class="form-ajustes" id="form-negocio">
-        ${campo('Nombre del negocio', `<input name="nombre" value="${esc(N.nombre)}" required>`)}${campo('Tu nombre', `<input name="dueno" value="${esc(N.dueno)}">`)}
-        ${campo('Correo para el resumen diario', `<input name="correo" type="email" value="${esc(N.correo)}">`)}${campo('Teléfono', `<input name="telefono" value="${esc(N.telefono)}">`)}
-        <button class="btn btn--tinta">Guardar</button></form></section>
-      ${db.enModoReal()
-        ? `<section class="caja"><h4>${I.web} Formulario de tu página web</h4>
-            <p class="tenue">Las solicitudes del formulario de tu página llegan solas a Clientes y Cotizaciones. Esta es la clave de tu formulario (te la pedimos al conectarlo):</p>
-            <p><code class="mono">${esc(N.clave_formulario || '')}</code></p></section>
-          <section class="caja"><h4>Tu cuenta</h4><p class="tenue">Entraste como <b>${esc(db.correoUsuario())}</b>.</p></section>`
-        : `<section class="caja"><h4>Datos de demostración</h4><p class="tenue">Todo lo que ves es de ejemplo y se guarda solo en este navegador: nada llega a Enlaza ni a clientes reales. Aquí vuelves a cargar los datos de ejemplo (se borra lo que agregaste).</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
-      </div>
-      <div class="ajustes2__col">
-      <section class="caja ajustes2__pagos"><h4>${I.pago} Formas de pago</h4>
-        <p class="tenue">Los datos que compartes para que te paguen (Yappy, transferencia, efectivo o un enlace). Salen en el bot («Formas de pago») y al final de los cobros y recordatorios, en este orden. Enlaza no cobra ni mueve dinero con ellos.</p>
-        ${pagos.length ? `<ul class="pagos">${pagos.map((p, k) => `<li><span class="pagos__ico">${I[ICO_PAGO[p.tipo]] ?? I.pago}</span><span class="crece"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span>
-            <span class="pagos__acc"><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="-1"${k === 0 ? ' disabled' : ''} aria-label="Subir ${esc(p.titulo)}" title="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="1"${k === pagos.length - 1 ? ' disabled' : ''} aria-label="Bajar ${esc(p.titulo)}" title="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-editar-pago="${esc(p.id)}" aria-label="Editar ${esc(p.titulo)}" title="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}" title="Quitar">${I.basura}</button></span></li>`).join('')}</ul>
-          <div class="pagos__vista"><span class="pagos__vista-t">${I.chat} Así lo recibe tu cliente</span><p class="pagos__burbuja">${esc(db.textoPagos()).replace(/\n/g, '<br>')}</p></div>`
-          : '<div class="vacio2 vacio2--caja">' + I.pago + '<b>Todavía no agregaste ninguna</b><p>Sin formas de pago, el botón «Formas de pago» del bot no tiene qué mostrar y tus cobros salen sin datos para pagar.</p></div>'}
-        <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
-      <section class="caja"><h4>${I.pago} Cobros en línea <span class="pill pill--proximo">Próximamente</span></h4>
-        <p class="tenue">Con TiloPay, cada factura tendrá su enlace de pago: tu cliente paga con tarjeta desde WhatsApp y el cobro se marca como pagado solo.</p>
-        <p class="nota">Todavía no está disponible: no hay nada que conectar y Enlaza no procesa pagos con tarjeta. Mientras tanto, tus clientes pagan con tus formas de pago y tú confirmas el pago en Cobros.</p></section>
-      <section class="caja"><h4>${I.enlace} API e integraciones <span class="pill pill--proximo">Próximamente</span></h4>
-        <p class="tenue">Usa los datos de tu negocio en otras herramientas: tu sistema contable, tu tienda en línea, hojas de cálculo o reportes propios. Tendrás una clave de acceso y avisos automáticos (webhooks) cuando entre un cliente, cambie una cotización o se registre un pago.</p></section>
-      </div>
+    <div class="aj">
+      <nav class="aj-tabs" aria-label="Secciones de Ajustes">
+        ${PESTANAS_AJUSTES.map(([id, nombre, href]) => `<a href="${href}"${id === actual ? ' class="activo" aria-current="page"' : ''}>${nombre}</a>`).join('')}
+        <a href="#/plan" class="aj-tabs__plan${plan.tono === 'urgente' ? ' aj-tabs__plan--urgente' : ''}">${I.pago} Tu plan <b>${plan.tono === 'calmo' ? 'Ver' : plan.boton}</b></a>
+      </nav>
+      ${{ canales: tarjetasCanales, negocio: ajustesNegocio, pagos: ajustesPagos }[actual]()}
     </div>`;
 };
+
+/** Iconos de las formas de pago: cada una con su color, para reconocerlas de un vistazo. */
+const trazoPago = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DIBUJO_PAGO = {
+  banco: trazoPago('<path d="M3 9.5 12 4l9 5.500z" fill="currentColor" fill-opacity=".35"/><path d="M5.500 10v7M10 10v7M14 10v7M18.500 10v7M3.500 20h17"/>'),
+  enlace: trazoPago('<path d="M10 14a4 4 0 0 0 6 .400l2.500-2.500a4 4 0 0 0-5.700-5.700l-1.300 1.300"/><path d="M14 10a4 4 0 0 0-6-.400l-2.500 2.500a4 4 0 0 0 5.700 5.700l1.300-1.300"/>'),
+  efectivo: trazoPago('<rect x="2.500" y="6" width="19" height="12" rx="2.500" fill="currentColor" fill-opacity=".25"/><circle cx="12" cy="12" r="2.800"/><path d="M6 12h.010M18 12h.010"/>'),
+  tarjeta: trazoPago('<rect x="2.500" y="5" width="19" height="14" rx="3" fill="currentColor" fill-opacity=".25"/><path d="M2.500 10h19M6 15h4"/>'),
+  otro: trazoPago('<path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H17v3"/><rect x="4" y="8" width="17" height="11" rx="2.500" fill="currentColor" fill-opacity=".25"/><path d="M16.500 13.500h.010"/>'),
+};
+const marcaPago = tipo => tipo === 'yappy'
+  ? '<span class="marca-pago marca-pago--yappy"><img src="img/pagos/yappy-marca.png" alt="" decoding="async"></span>'
+  : `<span class="marca-pago marca-pago--${DIBUJO_PAGO[tipo] ? tipo : 'otro'}">${DIBUJO_PAGO[tipo] ?? DIBUJO_PAGO.otro}</span>`;
+
+function ajustesNegocio() {
+  const N = db.negocio();
+  const conIcono = (etq, icono, html) => campo(etq, `<i class="aj-in">${icono}${html}</i>`);
+  return `<div class="aj-negocio">
+      <section class="caja aj-ficha">
+        <header class="aj-ficha__cab"><span class="aj-ficha__av">${esc(iniciales(N.nombre) || '?')}</span>
+          <div><h3>${esc(N.nombre)}</h3><p>Así aparece en tus cotizaciones, cobros y mensajes.</p></div></header>
+        <form class="form-ajustes aj-form" id="form-negocio">
+          ${conIcono('Nombre del negocio', I.tienda, `<input name="nombre" value="${esc(N.nombre)}" required>`)}${conIcono('Tu nombre', I.usuario, `<input name="dueno" value="${esc(N.dueno)}">`)}
+          ${conIcono('Correo para el resumen diario', I.correo, `<input name="correo" type="email" value="${esc(N.correo)}">`)}${conIcono('Teléfono', I.wa, `<input name="telefono" value="${esc(N.telefono)}">`)}
+          <button class="btn btn--tinta">${I.check} Guardar cambios</button></form></section>
+      <div class="aj-col">
+      ${db.enModoReal()
+        ? `<section class="caja"><h4>${I.usuario} Tu cuenta</h4><p class="tenue">Entraste como <b>${esc(db.correoUsuario())}</b>.</p></section>
+          <section class="caja"><h4>${I.web} Formulario de tu página web</h4>
+            <p class="tenue">Las solicitudes de tu página llegan solas a Clientes y Cotizaciones. La clave de tu formulario:</p>
+            <p><code class="mono">${esc(N.clave_formulario || '')}</code></p></section>`
+        : `<section class="caja"><h4>${I.play} Datos de demostración</h4><p class="tenue">Todo lo que ves es de ejemplo y se guarda solo en este navegador: nada llega a clientes reales.</p><button class="btn btn--suave" id="reiniciar">Restablecer datos de ejemplo</button></section>`}
+      <section class="aj-api">
+        <span class="aj-api__ico">${I.enlace}</span>
+        <h4>API e integraciones</h4>
+        <p>¿Quieres conectar tu tienda en línea, tu sistema contable o tus hojas de cálculo? Cuéntanos qué usas y lo vemos contigo.</p>
+        <a class="btn aj-api__btn" href="${waEnlaza(`Hola Enlaza Studio, soy de ${N.nombre}. Me interesa conectar mi sistema o tienda con Enlaza.`)}" target="_blank" rel="noopener">${I.wa} Contáctanos</a>
+      </section>
+      </div>
+    </div>`;
+}
+
+function ajustesPagos() {
+  const pagos = db.pagos();
+  return `<div class="aj-pagos">
+      <div class="aj-col">
+      <section class="caja"><h4>${I.pago} Formas de pago</h4>
+        <p class="tenue">Salen en el bot y al final de tus cobros, en este orden. Enlaza no cobra ni mueve dinero con ellas.</p>
+        ${pagos.length ? `<ul class="pagos">${pagos.map((p, k) => `<li>${marcaPago(p.tipo)}<span class="crece"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span>
+            <span class="pagos__acc"><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="-1"${k === 0 ? ' disabled' : ''} aria-label="Subir ${esc(p.titulo)}" title="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="1"${k === pagos.length - 1 ? ' disabled' : ''} aria-label="Bajar ${esc(p.titulo)}" title="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-editar-pago="${esc(p.id)}" aria-label="Editar ${esc(p.titulo)}" title="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}" title="Quitar">${I.basura}</button></span></li>`).join('')}</ul>`
+          : '<div class="vacio2 vacio2--caja">' + I.pago + '<b>Todavía no agregaste ninguna</b><p>Sin formas de pago, tus cobros salen sin datos para pagar.</p></div>'}
+        <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
+      ${pagos.length ? `<section class="aj-vista"><span class="aj-vista__t">${I.chat} Así lo recibe tu cliente</span><p class="pagos__burbuja">${esc(db.textoPagos()).replace(/\n/g, '<br>')}</p></section>` : ''}
+      </div>
+      <div class="aj-col">
+      ${tarjetaYappy()}
+      <section class="caja"><h4>${marcaPago('tarjeta')} Tarjeta de crédito <span class="pill pill--proximo">Próximamente</span></h4>
+        <p class="tenue">Con TiloPay, cada factura tendrá su enlace para pagar con tarjeta. Hoy Enlaza no procesa pagos con tarjeta.</p></section>
+      </div>
+    </div>`;
+}
 
 // ---------------------------------------------------------------- tu plan (cómo le pagas a Enlaza)
 // Dos formas de pago: tarjeta o Yappy en la página segura de TiloPay (se confirma solo al volver). Mientras TiloPay no
@@ -1760,13 +1821,18 @@ const DESC_CANAL = {
   messenger: 'Los mensajes de tu página de Facebook.',
   correo: 'Los correos de tus clientes, en la misma bandeja.',
 };
+// Instagram y Messenger salen como «Próximamente» hasta que Meta los apruebe (dueño, 2026-12-24). La cuenta «Meta
+// Review» es la excepción: el revisor tiene que poder tocar «Conectar» en Messenger o rechazan la solicitud.
+const CUENTA_REVISOR_META = 'e1c6ffe9-b65a-4367-bad2-83ec2639a1a9';
+const abiertoMeta = id => id === 'messenger' && db.enModoReal() && db.negocio().id === CUENTA_REVISOR_META;
 /** El estado de un canal para su tarjeta: pill (texto y tono), detalle y botón. */
 function estadoCanal(id) {
   const N = db.negocio(), real = db.enModoReal();
   if (db.CANALES[id].pronto) return { pill: ['Próximamente', 'pronto'], detalle: DESC_CANAL[id], boton: null };
   if (db.CANALES[id].meta) {
     const c = db.canalNegocio(id);
-    if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu cuenta está conectada.', boton: ['Administrar', 'suave'] };
+    if (real && c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu cuenta está conectada.', boton: ['Administrar', 'suave'] };
+    if (!abiertoMeta(id)) return { pill: ['Próximamente', 'pronto'], detalle: DESC_CANAL[id], boton: null };
     // sin la configuración de la app de Meta todavía no se puede conectar
     if (!mensajesListo(id)) return { pill: ['Muy pronto', 'pronto'], detalle: DESC_CANAL[id], boton: real ? null : ['Conectar', 'verde'] };
     return { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
@@ -1794,19 +1860,30 @@ function estadoCanal(id) {
   return tg?.activo ? { pill: ['Conectado', 'ok'], detalle: tg.nombre || 'Tu bot está conectado.', boton: ['Administrar', 'suave'] }
     : { pill: ['Sin conectar', ''], detalle: DESC_CANAL[id], boton: ['Conectar', 'verde'] };
 }
+/** La pestaña Canales: WhatsApp en grande, los demás en filas y lo que todavía no abre en una tira aparte. */
 function tarjetasCanales() {
-  const tarjetas = ORDEN_CANALES.map(id => {
-    const k = { id, ...db.CANALES[id] }, e = estadoCanal(id);
-    return `<article class="canal-tj${k.pronto ? ' canal-tj--pronto' : ''}">
-        <div class="canal-tj__cab">${marcaCanal(k, 'canal-marca--grande')}<span class="pill canal-tj__pill${e.pill[1] ? ' canal-tj__pill--' + e.pill[1] : ''}">${e.pill[0]}</span></div>
-        <b>${esc(k.nombre)}</b><p>${esc(e.detalle)}</p>
-        ${e.boton ? `<button type="button" class="btn btn--mini btn--${e.boton[1]}" data-abrir-canal="${id}">${e.boton[0]}</button>`
-          : '<span class="canal-tj__luego">Te avisamos cuando esté listo</span>'}
-      </article>`;
-  }).join('');
-  return `<section class="caja canales-aj"><h4>${I.chat} Canales <small>Todos tus mensajes llegan a Conversaciones, con el mismo bot y la misma ficha del cliente</small></h4>
-      <div class="canales-aj__grid">${tarjetas}</div>
-      ${mensajesListo('messenger') && mensajesListo('instagram') ? '' : '<p class="nota">Instagram y Messenger se conectan con tu Facebook; estamos terminando la configuración con Meta y te avisamos cuando estén listos.</p>'}</section>`;
+  const lista = ORDEN_CANALES.map(id => ({ k: { id, ...db.CANALES[id] }, e: estadoCanal(id) }));
+  const pill = e => `<span class="pill aj-pill${e.pill[1] ? ' aj-pill--' + e.pill[1] : ''}">${e.pill[0]}</span>`;
+  const boton = (k, e, extra = '') => `<button type="button" class="btn ${extra} btn--${e.boton[1]}" data-abrir-canal="${k.id}">${e.boton[0]}${extra && e.boton[0] === 'Conectar' ? ' ' + esc(k.nombre) : ''}</button>`;
+  const wa = lista.find(c => c.k.id === 'whatsapp');
+  const filas = lista.filter(c => c !== wa && c.e.boton);
+  const pronto = lista.filter(c => c !== wa && !c.e.boton);
+  return `<div class="aj-canales">
+      <article class="aj-wa">
+        <div class="aj-wa__cab">${marcaCanal(wa.k, 'canal-marca--grande')}${pill(wa.e)}</div>
+        <h3>${esc(wa.k.nombre)}</h3><p>${esc(wa.e.detalle)}</p>
+        <div class="aj-wa__chat" aria-hidden="true"><span>¿Tienen cupo hoy?</span><span class="aj-wa__bot">¡Hola! Sí. ¿A qué hora te queda bien?</span></div>
+        ${wa.e.boton ? boton(wa.k, wa.e, 'aj-wa__btn') : ''}
+      </article>
+      <div class="aj-filas">
+        ${filas.map(({ k, e }) => `<article class="aj-fila">${marcaCanal(k, 'canal-marca--grande')}
+          <div class="aj-fila__txt"><b>${esc(k.nombre)}</b><p>${esc(e.detalle)}</p></div>${pill(e)}${boton(k, e, '')}</article>`).join('')}
+        ${pronto.length ? `<div class="aj-pronto">
+          <span class="aj-pronto__marcas">${pronto.map(c => marcaCanal(c.k, 'canal-marca--grande')).join('')}</span>
+          <p><b>${pronto.map(c => esc(c.k.nombre)).join(' y ')}: próximamente.</b> ${pronto.length > 1 ? 'Se conectan' : 'Se conecta'} con tu Facebook. Estamos esperando la aprobación de Meta y te avisamos.</p></div>` : ''}
+      </div>
+      <p class="aj-pie">${I.chat} Todo lo que te escriban llega a Conversaciones, con el mismo bot y la misma ficha del cliente.</p>
+    </div>`;
 }
 
 /** Lo que va en la ventana del chat de la página (encendido: estado, pasos, código, enlace y opciones). */
@@ -2488,15 +2565,14 @@ function subirCabecera() {
   sitio.replaceWith(cab);
 }
 
-// En Conversaciones no hay barra arriba (solo repetía el nombre del negocio): con el menú al lado, la cuenta se abre
-// desde el nombre del negocio, al pie del menú. En el celular la barra se queda: ahí está el botón del menú.
+// La cuenta se abre en un solo sitio: el nombre del negocio, al pie del menú (dueño, 2026-12-24). En Conversaciones,
+// además, se quita la barra de arriba (solo repetía el nombre); en el celular se queda: ahí está el botón del menú.
 const MENU_AL_LADO = window.matchMedia('(min-width: 861px)');
 MENU_AL_LADO.addEventListener('change', () => { if (puedeRedibujar()) redibujar(); });
 function quitarBarraEnChat() {
   const cuenta = $('#cuenta'), negocio = $('.lado__negocio');
-  const quitar = document.body.classList.contains('en-chat') && MENU_AL_LADO.matches && !!cuenta && !!negocio;
-  document.body.classList.toggle('sin-barra', quitar);
-  if (!quitar) return;
+  document.body.classList.toggle('sin-barra', document.body.classList.contains('en-chat') && MENU_AL_LADO.matches && !!cuenta && !!negocio);
+  if (!cuenta || !negocio) return;
   $('.micuenta__nom', cuenta).replaceWith(negocio.lastElementChild);
   cuenta.classList.add('micuenta--lado');
   negocio.replaceWith(cuenta);

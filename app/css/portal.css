@@ -1336,8 +1336,6 @@ body { background: var(--fondo); }
 .tabla--todas td small { display: block; color: var(--gris); }
 .hoy__etapa { border: 0; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; padding: 3px 8px; border-radius: 99px; }
 .scroll-x { overflow-x: auto; margin-top: 12px; }
-@media (max-width: 640px) {
-}
 /* «Hoy toca» con pestañas: no crece sin fin con muchos clientes */
 .hoy__barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hoy__tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
@@ -1680,16 +1678,7 @@ body { background: var(--fondo); }
 .caja--tabla .hoy__mas { border-radius: 0 0 16px 16px; }
 @media (max-width: 640px) { .cob__tabs { flex-wrap: nowrap; overflow-x: auto; } }
 /* Ajustes en dos columnas que no dejan huecos: datos y cobros a la izquierda, conexiones a la derecha */
-.ajustes2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 18px; }
-.ajustes2__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
-@media (max-width: 900px) {
-  .ajustes2 { display: flex; flex-direction: column; }
-  .ajustes2__col { display: contents; }
-  .ajustes2__negocio { order: 1; }  .ajustes2__pagos { order: 3; }
-  .ajustes2 > .ajustes2__col > * { order: 4; }
-  .ajustes2 .ajustes2__negocio { order: 1; }  .ajustes2 .ajustes2__pagos { order: 3; }
-}
 
 /* ===================== Conversaciones a todo lo que da la pantalla (dic 2026) =====================
    En computadora: barra de arriba delgada, sin título «Conversaciones» cuando WhatsApp ya está conectado
@@ -1823,23 +1812,6 @@ body.chat-suelto { background: #eef0ea; }
 .ficha2__canal svg { width: 14px; height: 14px; flex: none; }
 
 /* Ajustes → Canales: tarjetas en cuadrícula y la ventana de cada canal */
-.canales-aj { margin-top: 18px; }
-.canales-aj h4 { flex-wrap: wrap; }
-.canales-aj h4 small { flex-basis: 100%; margin-left: 24px; }
-.canales-aj__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 1100px) { .canales-aj__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .canales-aj__grid { grid-template-columns: 1fr; } }
-.canal-tj { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea) inset; min-width: 0; }
-.canal-tj__cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.canal-tj b { font-size: .95rem; }
-.canal-tj p { flex: 1; margin: 0; color: var(--gris); font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
-.canal-tj .btn { align-self: flex-start; margin-top: 6px; }
-.canal-tj--pronto { opacity: .72; }
-.canal-tj__luego { margin-top: 6px; font-size: .76rem; color: var(--gris-2); }
-.canal-tj__pill { font-size: .7rem; }
-.canal-tj__pill--ok { background: #e3f6ec; color: var(--esmeralda); }
-.canal-tj__pill--aviso { background: rgba(232, 163, 58, .16); color: #7d4f06; }
-.canal-tj__pill--pronto { background: rgba(232, 163, 58, .15); color: #7d4f06; }
 .canal-marca--grande { width: 32px; height: 32px; }
 .canal-marca--grande svg { width: 17px; height: 17px; }
 .ventana-canal { width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 32px); }
@@ -3109,12 +3081,12 @@ body:not(.en-chat) .portal .vista { grid-template-columns: minmax(0, 1fr); gap: 
 body:not(.en-chat) .portal .cab-vista { margin: 0 -16px; background: var(--papel); }
 body:not(.en-chat) .portal .vista > :first-child:not(.cab-vista):not(.flujo4) { margin-top: 12px; }
 body:not(.en-chat) .portal .vista .caja, body:not(.en-chat) .portal .vista .kpi, body:not(.en-chat) .portal .vista .auto,
-body:not(.en-chat) .portal .vista .hoy__grupo, body:not(.en-chat) .portal .vista .canal-tj {
+body:not(.en-chat) .portal .vista .hoy__grupo {
   margin: 0; border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 1px 2px rgba(19, 34, 28, .05); }
 body:not(.en-chat) .portal .vista .kpis > .kpi:first-child { border-color: transparent; box-shadow: none; }
 body:not(.en-chat) .portal .vista a.kpi:hover, body:not(.en-chat) .portal .vista .kpi--ini:hover { border-color: var(--esmeralda); }
 body .portal .ini, body .portal .ini__kpis, body .portal .kpis, body .portal .rtab, body .portal .autos,
-body .portal .canales-aj__grid, body .portal .ajustes2, body .portal .ajustes2__col, body .portal .plan-pasos { gap: 12px; margin: 0; }
+ body .portal .plan-pasos { gap: 12px; margin: 0; }
 body .portal .vista .caja { padding: 18px; }
 body .portal .vista .caja--tabla { padding: 6px; }
 body .portal .vista .filtros-cli.caja { padding: 8px 14px; }
@@ -3605,8 +3577,6 @@ body .portal .lado a:focus-visible, body .portal .lado button:focus-visible, bod
 }
 
 /* celular: lo que se veía apretado o corrido en las demás secciones */
-@media (max-width: 899px) {
-}
 @media (max-width: 640px) {
   /* Clientes: el nombre junto a sus iniciales, no empujado a la derecha */
   body .portal tr[data-nombre] > td:first-child { justify-content: flex-start; gap: 10px; text-align: left; }
@@ -3688,3 +3658,110 @@ body .portal .vista .hoyp .hoyb { display: flex; flex-direction: column; min-wid
   .hoy__largo { display: none; }
 }
 
+/* ===== Ajustes en pestañas (cada una cabe en una pantalla) ===== */
+.aj { display: grid; gap: 14px; align-content: start; min-width: 0; margin-top: 4px; }
+.aj-tabs { display: flex; align-items: center; gap: 4px; padding: 5px; scrollbar-width: none; border-radius: 14px; background: var(--papel); border: 1px solid var(--borde); overflow-x: auto; }
+.aj-tabs a { padding: 9px 18px; border-radius: 10px; color: var(--gris); font-weight: 700; font-size: .92rem; white-space: nowrap; }
+.aj-tabs a:hover { background: var(--fondo); color: var(--tinta); }
+.aj-tabs a.activo { background: #08271e; color: #fff; }
+.aj-tabs a.aj-tabs__plan { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; color: var(--tinta); }
+.aj-tabs__plan svg { width: 17px; height: 17px; color: var(--esmeralda); }
+.aj-tabs__plan b { padding: 4px 12px; border-radius: 8px; background: #1bd98a; color: #05190f; font-size: .82rem; }
+.aj-tabs__plan--urgente b { background: #ffc43d; }
+
+.aj-canales { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; }
+.aj-wa { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 18px; color: #eafff4; background: radial-gradient(420px 320px at 90% 0%, #1b7a52, transparent 70%), #08271e; min-width: 0; }
+.aj-wa__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.aj-wa .canal-marca, .aj-fila .canal-marca, .aj-pronto .canal-marca { width: 42px; height: 42px; }
+.aj-wa .canal-marca svg, .aj-fila .canal-marca svg, .aj-pronto .canal-marca svg { width: 22px; height: 22px; }
+.aj-wa h3 { margin-top: 6px; color: #fff; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; }
+.aj-wa > p { color: #bfe6d3; font-size: .92rem; overflow-wrap: anywhere; }
+.aj-wa__chat { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 8px 0; min-height: 96px; }
+.aj-wa__chat span { align-self: flex-start; max-width: 85%; padding: 9px 14px; border-radius: 14px 14px 14px 4px; background: #fff; color: #08251a; font-size: .86rem; }
+.aj-wa__chat span.aj-wa__bot { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: #c9f7de; }
+.aj-wa .aj-wa__btn { justify-content: center; width: 100%; padding: 13px; font-size: .98rem; background: #4ef3a4; color: #05190f; border-color: transparent; }
+.aj-filas { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.aj-fila { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; background: var(--papel); border: 1px solid var(--borde); min-width: 0; }
+.aj-fila__txt { flex: 1; min-width: 0; }
+.aj-fila__txt b { font-size: 1rem; }
+.aj-fila__txt p { color: var(--gris); font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; }
+.aj-fila .btn { flex: none; min-width: 118px; justify-content: center; }
+.aj-pill { flex: none; font-size: .72rem; }
+.aj-pill--ok { background: #e3f6ec; color: var(--esmeralda); }
+.aj-pill--aviso, .aj-pill--pronto { background: rgba(232, 163, 58, .16); color: #7d4f06; }
+.aj-pronto { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 16px; border: 1.5px dashed #c5d3cb; }
+.aj-pronto__marcas { display: flex; gap: 6px; flex: none; opacity: .75; }
+.aj-pronto p { color: var(--gris); font-size: .84rem; line-height: 1.4; }
+.aj-pronto b { display: block; color: var(--tinta); }
+.aj-pie { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gris); font-size: .84rem; }
+.aj-pie svg { width: 15px; height: 15px; flex: none; color: var(--esmeralda); }
+
+.aj-negocio { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 14px; align-items: start; }
+.aj-pagos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.aj-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.aj-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.aj-form .btn { grid-column: 1 / -1; }
+.aj-pagos .pagos li { padding-top: 9px; padding-bottom: 9px; }
+.aj-vista { padding: 10px 14px; border-radius: 16px; background: #e9f3ee; }
+.aj-vista__t { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--gris); font-size: .8rem; font-weight: 700; }
+.aj-vista__t svg { width: 14px; height: 14px; }
+.aj-vista .pagos__burbuja { max-height: 124px; overflow-y: auto; margin: 0; }
+body:not(.en-chat) .portal .vista:has(> .aj) { padding-bottom: 8px; }
+body .portal .vista .aj-pagos .caja { padding: 14px 18px; }
+
+@media (max-width: 1040px) { .aj-canales, .aj-negocio, .aj-pagos { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .aj-form { grid-template-columns: minmax(0, 1fr); }
+  .aj-fila { flex-wrap: wrap; }
+  .aj-fila .btn { width: 100%; }
+  .aj-tabs { flex-wrap: wrap; }
+  .aj-tabs a { flex: 1; padding: 9px 8px; text-align: center; font-size: .86rem; }
+  .aj-tabs a.aj-tabs__plan { flex-basis: 100%; justify-content: center; margin-left: 0; }
+}
+
+/* «Tu negocio»: ficha con encabezado, campos con icono y la invitación a integrar */
+.aj-negocio { align-items: stretch; }
+body .portal .vista .aj-ficha { padding: 0; overflow: hidden; }
+.aj-ficha__cab { display: flex; align-items: center; gap: 18px; padding: 26px 24px; color: #fff; background: radial-gradient(360px 220px at 92% 0%, #1f8a5c, transparent 72%), #08271e; }
+.aj-ficha__av { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: 20px; background: linear-gradient(145deg, #5df7ae, #19c87c); color: #05190f; font-size: 1.5rem; font-weight: 800; box-shadow: 0 10px 24px rgba(27, 217, 138, .3); }
+.aj-ficha__cab h3 { color: #fff; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.aj-ficha__cab p { color: #bfe6d3; font-size: .86rem; }
+.aj-ficha .aj-form { gap: 16px; padding: 22px 24px 24px; }
+.aj-in { position: relative; display: block; font-style: normal; }
+.aj-in svg { position: absolute; left: 13px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--esmeralda); pointer-events: none; }
+.campo .aj-in input { padding-left: 40px; }
+.aj-form .btn { justify-self: start; grid-column: 1 / -1; padding-left: 22px; padding-right: 22px; }
+.aj-api { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; padding: 22px; border-radius: 18px; background: linear-gradient(150deg, #e4f9ee, #f4fcf8 70%); border: 1px solid #c4e9d6; }
+.aj-api__ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #08271e; color: #4ef3a4; }
+.aj-api__ico svg { width: 22px; height: 22px; }
+.aj-api h4 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
+.aj-api p { color: #3d5a4d; font-size: .9rem; line-height: 1.45; }
+.aj-api__btn { margin-top: auto; justify-content: center; align-self: stretch; padding: 12px; background: #08271e; color: #fff; }
+.aj-api__btn:hover { background: #0f3b2c; color: #fff; }
+
+/* «Cómo te pagan»: un icono de color para cada forma de pago */
+.marca-pago { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; color: #fff; }
+.marca-pago svg { width: 25px; height: 25px; }
+.marca-pago--yappy { background: #fff; box-shadow: inset 0 0 0 1px #d9e6f7, 0 6px 14px rgba(0, 120, 220, .14); }
+.marca-pago--yappy img { width: 36px; height: auto; }
+.marca-pago--banco { background: linear-gradient(145deg, #2f6fe0, #12337a); box-shadow: 0 6px 14px rgba(27, 72, 160, .28); }
+.marca-pago--enlace { background: linear-gradient(145deg, #9b6bf2, #5b2fc0); box-shadow: 0 6px 14px rgba(105, 62, 200, .28); }
+.marca-pago--efectivo { background: linear-gradient(145deg, #2ec985, #0d7a4c); box-shadow: 0 6px 14px rgba(18, 140, 88, .28); }
+.marca-pago--tarjeta { background: linear-gradient(145deg, #3c4a57, #151d26); box-shadow: 0 6px 14px rgba(20, 30, 40, .25); }
+.marca-pago--otro { background: linear-gradient(145deg, #8b9a93, #55645d); }
+.caja h4 .marca-pago { width: 38px; height: 38px; border-radius: 12px; }
+.caja h4 .marca-pago svg { width: 22px; height: 22px; padding: 0; border-radius: 0; background: none; color: #fff; }
+.caja h4 .marca-pago--yappy img { width: 30px; }
+.aj-pagos .yp__pasos { list-style: none; padding-left: 0; counter-reset: paso; }
+.aj-pagos .yp__pasos li { list-style: none; position: relative; padding-left: 32px; counter-increment: paso; }
+.aj-pagos .yp__pasos li::before { content: counter(paso); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e3f0fd; color: #0b57a4; font-size: .76rem; font-weight: 800; }
+
+@media (max-width: 560px) {
+  .aj-ficha__cab { padding: 18px; gap: 12px; }
+  .aj-ficha__av { width: 52px; height: 52px; border-radius: 15px; font-size: 1.15rem; }
+  .aj-ficha .aj-form { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .aj-pagos .pagos li { flex-wrap: wrap; }
+  .aj-pagos .pagos li .pagos__acc { margin-left: auto; }
+  .aj-pagos .pagos li .crece { flex: 1 1 170px; min-width: 0; }
+}
+.aj-negocio .aj-col .caja .btn { margin-top: 10px; }
