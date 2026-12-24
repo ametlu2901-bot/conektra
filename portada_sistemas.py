@@ -511,12 +511,17 @@ def aplicar(html):
     html = html[:i] + sec_nueva + html[f:]
     # el texto de Enlaza canales y el paquete Inicial nombran el bot programable
     html = html.replace('<li>Un bot con menú o con IA que responde por ti</li>', '<li>Un bot programable o con IA que responde por ti</li>', 1)
-    html = html.replace('Bandeja de WhatsApp, bot con menú, cotizaciones y cobros', 'Bandeja de WhatsApp, bot programable, cotizaciones y cobros', 1)
+    html = html.replace('Bandeja de WhatsApp, bot con menú, cotizaciones y cobros', 'Bandeja de WhatsApp, cotizaciones y cobros</li><li>Bot programable: respuestas sin límite al mes', 1)
 
     # cada sistema tiene su propia página (paginas_sistemas.py): la portada y el menú llevan a ellas
     html = re.sub(r'href="#producto"([^>]*>Conocer Enlaza canales)', r'href="/enlaza-canales/"\1', html, count=1)
     html = re.sub(r'href="#precios"([^>]*>)Ver planes', r'href="/enlaza-cuentas/"\1Conocer Enlaza Cuentas', html, count=1)
-    html = html.replace('<li>Bot con menú</li>', '<li>Bot programable</li>', 1)
+    html = html.replace('<li>Bot con menú</li>', '<li>Bot programable: respuestas sin límite al mes</li>', 1)
+    # el nivel del bot en cada plan de canales: tres barritas que suben de plan en plan
+    for lista, n, nombre in (('<ul><li>Bandeja de WhatsApp</li>', 1, 'Bot básico'),
+                             ('<ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>', 2, 'Bot inteligente'),
+                             ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li>', 3, 'Bot a tu medida')):
+        html = _rep(html, lista, f'<p class="plan__nivel plan__nivel--{n}"><span aria-hidden="true"><i></i><i></i><i></i></span><b>{nombre}</b></p>' + lista)
     html = html.replace('href="/#cuentas"', 'href="/enlaza-cuentas/"')
     m = re.search(r'<a class="mn__i" href="/enlaza-cuentas/">', html)
     if m:
