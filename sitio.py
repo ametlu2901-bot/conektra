@@ -516,6 +516,20 @@ def _precios(portada_html, wa_link, css_v):
     return _head(P["titulo"], P["meta"], P["ruta"], css_v, ld), cuerpo
 
 
+def _pagar(css_v):
+    """/pagar/: pagar el plan desde la web. La lógica vive en el portal (app/js/comprar.js), con la misma cuenta."""
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Paga tu plan de Enlaza"}
+    cuerpo = """<main class="w cp">
+  <div class="cp-cab"><h1>Paga tu plan</h1><p>Entra con tu cuenta, elige el plan y paga con Yappy. Se activa apenas confirmas en tu app.</p></div>
+  <div id="comprar"><p class="cp-nota cp-centro">Cargando…</p></div>
+  <noscript><p class="cp-nota cp-centro">Para pagar aquí hace falta JavaScript. También puedes <a href="/app/">pagar desde tu cuenta</a>.</p></noscript>
+</main>
+<link rel="stylesheet" href="/app/css/comprar.css?v=1">
+<script type="module" src="/app/js/comprar.js?v=1"></script>"""
+    head = _head("Paga tu plan | Enlaza Studio", "Paga tu plan de Enlaza con Yappy: entra con tu cuenta, elige el plan y confirma en tu app.", "pagar/", css_v, ld)
+    return head, cuerpo
+
+
 def _scripts_portada(portada_html):
     """El JS que las páginas toman de la portada: barra flotante, botón del tema y los botones «Probar» (data-real)."""
     flota = ("<script>(function(){var b=document.querySelector('.barra');function v(){b.classList.toggle('barra--flota',scrollY>24)}"
@@ -540,6 +554,7 @@ def generar(raiz, cfg, wa_link, portada_html):
     hechas = []
     paginas = [(_pagina(k, cfg, wa_link, css_v), TODAS[k][1]["ruta"]) for k in TODAS]
     paginas.append((_precios(portada_html, wa_link, css_v), T.PRECIOS["ruta"]))
+    paginas.append((_pagar(css_v), "pagar/"))
     for (head, cuerpo), ruta in paginas:
         carpeta = os.path.join(raiz, ruta)
         os.makedirs(carpeta, exist_ok=True)
