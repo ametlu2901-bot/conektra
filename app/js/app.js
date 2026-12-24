@@ -1480,8 +1480,8 @@ V.plan = (extra) => {
   // Yappy a mano (sin TiloPay): a qué Yappy pagar y el aviso «Ya pagué»
   const yappyDirecto = boton && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
       ${campo('Tu número de Yappy', `<input id="yappy-cel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="6000-0000" value="${esc(celularYappy)}">`)}
-      <p>Toca el botón y confirma el pago de <b>${dolares(total)}</b> en tu app de Yappy (tienes 5 minutos). Tu plan se activa solo.</p>
-      <div class="yappy-boton">${S.demo ? '<button type="button" class="btn btn--tinta" data-yappy-demo>Pagar con Yappy</button>' : '<btn-yappy theme="blue" rounded="true"></btn-yappy>'}</div>
+      <div class="yappy-boton">${S.demo ? '<button type="button" class="yappy-demo" data-yappy-demo>Pagar con Yappy</button>' : '<btn-yappy theme="blue" rounded="true"></btn-yappy>'}</div>
+      <p class="yappy-nota">Te llega la solicitud al celular por <b>${dolares(total)}</b>. Confírmala en tu app de Yappy (tienes 5 minutos) y tu plan se activa solo.</p>
     </div>` : '';
   const yappyMano = !boton && !enLinea && yappyAbierto ? `<div class="pagar-yappy" id="pagar-yappy">
       ${C.yappy ? `<p>1. Abre Yappy y págale <b>${dolares(total)}</b> a:</p>${datoCopiable('Yappy de Enlaza Studio', C.yappy)}${C.nota ? `<p class="nota">${esc(C.nota)}</p>` : ''}`

@@ -3289,7 +3289,14 @@ body.en-chat .bandeja2 .rapidas2 button { padding-left: 8px; padding-right: 8px;
 .flujo4--oscuro .pg .ia4__chips button:hover { background: var(--fondo-2); }
 
 /* Botón de Pago Yappy (pantalla «Tu plan») */
-.yappy-boton { display: flex; justify-content: center; min-height: 46px; }
+/* el botón oficial de Yappy a todo lo ancho: encogido al texto quedaba sin aire a los lados */
+.yappy-boton { display: block; min-height: 50px; margin-top: 12px; }
+.yappy-boton btn-yappy { display: block; width: 100%; }
+.yappy-boton .yappy-button.ecommerce { width: 100% !important; }
+.yappy-demo { display: block; width: 100%; height: 50px; border: 0; border-radius: 99px; background: #13a8ee; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.pagar-yappy > p.yappy-nota { margin: 10px 4px 0; text-align: center; font-size: .82rem; line-height: 1.45; color: var(--gris); }
+.yappy-nota b { color: var(--tinta); }
+#yappy-cel { min-height: 48px; font-size: 1.15rem; letter-spacing: .04em; }
 
 /* ===== Estructura base: una sola barra arriba e Inicio a todo el ancho ===== */
 /* el título y los botones de la sección, dentro de la barra */
