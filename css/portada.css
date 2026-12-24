@@ -999,3 +999,15 @@ html:not([data-tema="claro"]) .bc-chat__sug em { color: #c4b5fd; }
 .bot2__tel .escribe { min-width: 0; }
 .bot2__tel .escribe__campo { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: ltr; }
 .bot2__tel .escribe__campo.activo { text-overflow: clip; }
+
+/* ---------- nivel del bot en los planes de canales ---------- */
+.plan__nivel { display: flex; align-items: flex-end; gap: 10px; margin: 0; }
+.plan__nivel span { display: inline-flex; align-items: flex-end; gap: 3px; }
+.plan__nivel i { width: 7px; height: 8px; border-radius: 2px; background: rgba(127, 150, 140, .35); }
+.plan__nivel i:nth-child(2) { height: 13px; }
+.plan__nivel i:nth-child(3) { height: 18px; }
+.plan__nivel b { font-size: 15px; line-height: 1.1; color: #138a4e; }
+.plan__nivel--1 i:nth-child(-n+1) { background: #22b573; }
+.plan__nivel--2 i:nth-child(-n+2) { background: #22b573; }
+.plan__nivel--3 i:nth-child(-n+3) { background: #22b573; }
+html:not([data-tema="claro"]) .plan__nivel b { color: #63e9a1; }
