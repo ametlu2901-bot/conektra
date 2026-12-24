@@ -3841,3 +3841,10 @@ body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado_
   body.lado-mini .portal .lado .lado__pie > a.lado__plan { grid-template-columns: 30px; justify-content: center; padding: 8px 0; }
   body.lado-mini .portal .lado .lado__plan-txt, body.lado-mini .portal .lado .lado__plan-pie { display: none; }
 }
+
+/* «Planes» siempre a la vista arriba, con el menú abierto, encogido o en el celular */
+body .portal .barra > a.barra__planes { flex: none; order: 2; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: var(--r-md); background: #1bd98a; color: #05190f; font-weight: 800; font-size: 14px; white-space: nowrap; }
+body .portal .barra > a.barra__planes:hover { background: #3ee6a2; }
+.barra__planes svg { width: 17px; height: 17px; }
+.portal .barra > .buscar, .portal .barra > .micuenta { order: 3; }
+@media (max-width: 860px) { body .portal .barra > a.barra__planes { margin-left: auto; min-height: 36px; padding: 0 12px; font-size: 13px; } body.en-chat .portal .barra > a.barra__planes span { display: none; } }

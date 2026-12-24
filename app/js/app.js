@@ -228,6 +228,7 @@ function marco(ruta, contenido) {
       <header class="barra">
         <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
         <div class="barra__donde"><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
+        <a class="barra__planes" href="#/plan"${ruta === 'plan' ? ' aria-current="page"' : ''} title="Planes y pagos">${I.pago}<span>Planes</span></a>
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
         <details class="micuenta" id="cuenta">
           <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
