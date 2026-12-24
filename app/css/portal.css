@@ -3781,3 +3781,63 @@ body .portal .vista .aj-ficha { padding: 0; overflow: hidden; }
 .nivel__barras i.si { background: var(--esmeralda); }
 .nivel strong { font-size: .86rem; color: var(--esmeralda); }
 .nivel em { font-style: normal; font-size: .8rem; font-weight: 600; color: var(--tinta); }
+
+/* viene a pagar desde la web */
+.pago-camino { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; background: #eaf4ff; border: 1px solid #cfe3fb; color: #0b3a6b; font-size: .86rem; line-height: 1.4; text-align: left; }
+.pago-camino img { flex: none; width: 64px; height: auto; }
+
+/* Ajustes → Tu plan */
+.aj-tabs a.aj-tabs__plan.activo { background: #08271e; color: #fff; }
+.aj-planes { display: flex; flex-direction: column; gap: 16px; }
+.aj-planes__estado { margin: 0; }
+.aj-planes__estado a { margin-left: 8px; font-weight: 700; color: var(--esmeralda); text-decoration: underline; }
+.aj-planes__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 10px; }
+.aj-plan { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px 20px 18px; background: var(--papel); border: 1px solid var(--borde); border-radius: 16px; }
+.aj-plan h3 { margin: 0; font-size: 1.1rem; }
+.aj-plan__precio { margin: 0; color: var(--gris); }
+.aj-plan__precio b { font-size: 2.1rem; letter-spacing: -.03em; color: var(--tinta); }
+.aj-plan__txt { margin: 0; font-size: .86rem; color: var(--gris); line-height: 1.45; }
+.aj-plan--top, .aj-plan--suyo { border: 2px solid var(--esmeralda); }
+.aj-plan__sello { position: absolute; top: -12px; left: 18px; padding: 3px 12px; border-radius: 99px; background: #1bd98a; color: #05190f; font-size: .76rem; font-weight: 800; }
+.aj-plan__pagar { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; border-radius: 11px; background: #eaf4ff; border: 1.5px solid #5aa2f0; color: #0b3a6b; font-weight: 800; font-size: .9rem; }
+.aj-plan__pagar:hover { background: #d9ebff; border-color: #0a6cf5; }
+@media (max-width: 860px) { .aj-planes__lista { grid-template-columns: 1fr; } }
+
+/* ===== «Tu plan» a la vista: tarjeta en la barra lateral y en Ajustes ===== */
+body .portal .lado .lado__pie > a.lado__plan { position: relative; overflow: hidden; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 8px 10px; min-height: 0; padding: 11px; border-radius: 16px; text-decoration: none; color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(143, 240, 194, .35); }
+body .portal .lado .lado__pie > a.lado__plan:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.lado__plan-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #3fd394; color: #06251a; }
+.lado__plan-ico svg { width: 18px; height: 18px; }
+.lado__plan-txt { min-width: 0; line-height: 1.25; }
+body .portal .lado .lado__pie > a.lado__plan .lado__plan-txt b { display: block; position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font-size: 14.5px; font-weight: 800; line-height: 1.2; text-align: left; white-space: nowrap; }
+.lado__plan-txt small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 600; opacity: .75; }
+.lado__plan-pie { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; }
+.lado__plan-precio { display: flex; flex-direction: column; line-height: 1.05; }
+body .portal .lado .lado__pie > a.lado__plan .lado__plan-precio b { position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; background: none; box-shadow: none; color: inherit; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.lado__plan-precio small { font-size: 10.5px; font-weight: 700; opacity: .7; }
+.lado__plan-btn { position: relative; z-index: 1; flex: 1; display: block; padding: 8px 8px; white-space: nowrap; border-radius: 10px; text-align: center; font-style: normal; font-size: 13.5px; font-weight: 800; background: rgba(143, 240, 194, .16); color: #8df0c2; }
+/* toca pagar: tarjeta encendida, con un brillo que la cruza cada pocos segundos */
+body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover, body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { border: 0; color: #05251a; box-shadow: 0 14px 30px -14px rgba(127, 240, 150, .75); }
+body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover { background: linear-gradient(145deg, #4ff0b4 0%, #c9f76a 100%); }
+body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { background: linear-gradient(145deg, #ffd34d 0%, #ff9f45 100%); box-shadow: 0 14px 30px -14px rgba(255, 176, 60, .8); }
+.lado__plan--fuerte .lado__plan-ico, .lado__plan--urgente .lado__plan-ico { background: #05251a; color: #e6ff7a; }
+.lado__plan--fuerte .lado__plan-btn, .lado__plan--urgente .lado__plan-btn { background: #05251a; color: #fff; }
+.lado__plan--fuerte::after, .lado__plan--urgente::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: 0; width: 34px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-90px) rotate(18deg); animation: brillo-plan 4s ease-in-out infinite; pointer-events: none; }
+@keyframes brillo-plan { 0%, 62% { transform: translateX(-90px) rotate(18deg); } 85%, 100% { transform: translateX(300px) rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) { .lado__plan--fuerte::after, .lado__plan--urgente::after { display: none; } }
+/* pantallas bajas: la tarjeta se queda en una fila y los enlaces se aprietan, para que el menú entero quepa */
+@media (max-height: 880px) {
+  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan) { min-height: 38px; }
+  body .portal .lado .lado__grupo { margin-top: 8px; margin-bottom: 8px; }
+  body .portal .lado .lado__pie { gap: 5px; padding-top: 8px; }
+  body .portal .lado .lado__pie > a.lado__plan { padding: 9px; gap: 7px 9px; }
+}
+@media (max-height: 760px) {
+  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan) { min-height: 34px; }
+  body .portal .lado .lado__menu { gap: 1px; }
+  .lado__plan-pie { display: none; }
+}
+@media (min-width: 861px) {
+  body.lado-mini .portal .lado .lado__pie > a.lado__plan { grid-template-columns: 30px; justify-content: center; padding: 8px 0; }
+  body.lado-mini .portal .lado .lado__plan-txt, body.lado-mini .portal .lado .lado__plan-pie { display: none; }
+}

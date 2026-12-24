@@ -538,7 +538,8 @@ export async function iniciar() {
   const vieneDelCorreo = location.hash.includes('access_token=') || location.search.includes('code=');
   // ¿Es el enlace de «olvidé mi contraseña»? (se lee antes de que supabase-js borre la dirección)
   const esRecuperar = /type=recovery/.test(location.hash + location.search);
-  if (vieneDelCorreo) ponerMarcaDemo(false);
+  // Igual si viene a pagar desde la web (/app/?pagar=<plan>).
+  if (vieneDelCorreo || new URLSearchParams(location.search).has('pagar')) ponerMarcaDemo(false);
   // Solo la marca nueva ('1') cuenta: la versión anterior guardaba otra cosa con la misma clave.
   if (marcaDemo()) { cargarDemo(); return 'demo'; }
   ponerMarcaDemo(false);

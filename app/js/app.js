@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=67';
+import * as db from './datos.js?v=70';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
 import { dialogoPago } from './pagos.js?v=1';
@@ -218,6 +218,7 @@ function marco(ruta, contenido) {
       <a class="lado__marca" href="#/inicio">${LOGO}<span>Enlaza Studio</span></a>
       <nav class="lado__menu">${menu}</nav>
       <div class="lado__pie">
+        ${tarjetaPlan(ruta)}
         <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="Ajustes y canales">${ICONO_MENU.ajustes}<span>Ajustes y canales</span></a>
         <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4.500"/><path d="M9.500 4v16"/><path class="lado__flecha" d="m16.500 9.500-2.500 2.500 2.500 2.500"/></svg><span>Ocultar menú</span></button>
         <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b>${db.enModoReal() ? `<span class="lado__modo lado__modo--real">Cuenta real</span>` : '<span class="lado__modo" title="Datos de ejemplo guardados solo en este navegador">Demostración</span>'}</span></div>
@@ -1344,6 +1345,15 @@ function planCorto() {
   if (e.estado === 'al-dia') return { texto: `${db.nombrePlan(N.plan)} · al día`, boton: 'Ver plan', tono: 'calmo' };
   return { texto: N.plan === 'activo' ? 'No vence' : db.nombrePlan(N.plan), boton: 'Ver planes', tono: 'calmo' };
 }
+/** La entrada a «Tu plan», siempre a la vista en la barra lateral: cuando toca pagar, una tarjeta que llama la atención. */
+function tarjetaPlan(ruta) {
+  const t = planCorto(), calmo = t.tono === 'calmo';
+  const titulo = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renueva tu plan' : 'Activa tu plan';
+  const precio = calmo || t.boton === 'Renovar' ? '' : `<div class="lado__plan-precio"><b>${dolares(db.PLANES_PAGOS.inicial.precio)}</b><small>al mes</small></div>`;
+  const estado = !db.enModoReal() ? 'Bot, chats y cobros' : t.texto;
+  const chispa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
+  return `<a href="#/plan" class="lado__plan lado__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${titulo}: ${esc(t.texto)}"><i class="lado__plan-ico">${calmo ? I.pago : chispa}</i><div class="lado__plan-txt"><b>${titulo}</b><small>${esc(estado)}</small></div><div class="lado__plan-pie">${precio}<em class="lado__plan-btn">${calmo ? t.boton : `${t.boton} →`}</em></div></a>`;
+}
 
 /** El cobro con el Yappy de cada negocio todavía no está publicado: se anuncia sin botones. */
 function tarjetaYappy() {
@@ -1354,17 +1364,32 @@ function tarjetaYappy() {
 /** Ajustes en pestañas, cada una cabe en una pantalla: #/ajustes (canales), #/ajustes/negocio y #/ajustes/pagos. */
 const PESTANAS_AJUSTES = [['canales', 'Canales', '#/ajustes'], ['negocio', 'Tu negocio', '#/ajustes/negocio'], ['pagos', 'Cómo te pagan', '#/ajustes/pagos']];
 V.ajustes = (extra) => {
-  const actual = PESTANAS_AJUSTES.some(p => p[0] === extra) ? extra : 'canales';
+  const actual = extra === 'plan' || PESTANAS_AJUSTES.some(p => p[0] === extra) ? extra : 'canales';
   const plan = planCorto();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
     <div class="aj">
       <nav class="aj-tabs" aria-label="Secciones de Ajustes">
         ${PESTANAS_AJUSTES.map(([id, nombre, href]) => `<a href="${href}"${id === actual ? ' class="activo" aria-current="page"' : ''}>${nombre}</a>`).join('')}
-        <a href="#/plan" class="aj-tabs__plan${plan.tono === 'urgente' ? ' aj-tabs__plan--urgente' : ''}">${I.pago} Tu plan <b>${plan.tono === 'calmo' ? 'Ver' : plan.boton}</b></a>
+        <a href="#/ajustes/plan" class="aj-tabs__plan${actual === 'plan' ? ' activo' : ''}${plan.tono === 'urgente' ? ' aj-tabs__plan--urgente' : ''}"${actual === 'plan' ? ' aria-current="page"' : ''}>${I.pago} Tu plan <b>${plan.tono === 'calmo' ? 'Ver planes' : plan.boton}</b></a>
       </nav>
-      ${{ canales: tarjetasCanales, negocio: ajustesNegocio, pagos: ajustesPagos }[actual]()}
+      ${{ canales: tarjetasCanales, negocio: ajustesNegocio, pagos: ajustesPagos, plan: ajustesPlan }[actual]()}
     </div>`;
 };
+
+/** Ajustes → Tu plan: los tres planes a la vista en cualquier cuenta; el que ya tiene, marcado. */
+function ajustesPlan() {
+  const N = db.negocio(), e = db.estadoPlan();
+  const actual = db.enModoReal() && db.PLANES_PAGOS[N.plan] ? N.plan : null;
+  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p]) => {
+    const suyo = k === actual;
+    return `<article class="aj-plan${suyo ? ' aj-plan--suyo' : k === 'negocio' && !actual ? ' aj-plan--top' : ''}">
+      ${suyo ? '<span class="aj-plan__sello">Tu plan</span>' : k === 'negocio' && !actual ? '<span class="aj-plan__sello">Recomendado</span>' : ''}
+      <h3>${p.nombre}</h3><p class="aj-plan__precio"><b>${dolares(p.precio)}</b>/mes</p><small class="tenue">$${p.base} + ITBMS</small>
+      ${nivelBot(p)}<p class="aj-plan__txt">${p.texto}</p>
+      <a class="aj-plan__pagar" href="#/plan/${k}">${suyo && e.estado === 'al-dia' ? 'Pagar más meses con' : 'Pagar con'} ${LOGO_YAPPY}</a></article>`;
+  }).join('');
+  return `<div class="aj-planes"><p class="aj-planes__estado">${textoPlan()} <a href="#/plan">Ver tus pagos</a></p><div class="aj-planes__lista">${tarjetas}</div></div>`;
+}
 
 /** Iconos de las formas de pago: cada una con su color, para reconocerlas de un vistazo. */
 const trazoPago = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1430,7 +1455,7 @@ function ajustesPagos() {
 // ---------------------------------------------------------------- tu plan (cómo le pagas a Enlaza)
 // Dos formas de pago: tarjeta o Yappy en la página segura de TiloPay (se confirma solo al volver). Mientras TiloPay no
 // esté configurado en el servidor (S.en_linea false), Yappy es a mano: pagas al Yappy de Enlaza y avisas «Ya pagué».
-let planElegido = null, mesesElegidos = 1, yappyAbierto = false, verificando = null;
+let planElegido = null, mesesElegidos = 1, yappyAbierto = null, verificando = null;
 let celularYappy = '', ordenYappy = null, esperandoYappy = null;   // Botón de Yappy (se confirma solo)
 const datoCopiable = (etq, valor) => valor ? `<div class="pago-dato"><span>${etq}</span><b class="mono">${esc(valor)}</b><button type="button" class="btn btn--mini btn--suave" data-copiar="${esc(valor)}" aria-label="Copiar ${etq}">Copiar</button></div>` : '';
 // logo oficial de Yappy (yappy.com.pa), solo para el botón de pago
@@ -1444,6 +1469,7 @@ V.plan = (extra) => {
   const cab = `<div class="cab-vista"><div><h1>Tu plan</h1><p>${enLinea ? 'Elige tu plan y paga con tarjeta o Yappy. Se activa apenas se aprueba el pago.' : boton ? 'Elige tu plan y paga con Yappy. Se activa apenas confirmas en tu app.' : 'Elige tu plan y paga con Yappy. Lo activamos apenas confirmamos el pago.'}</p></div>${db.esAdminEnlaza() ? `<a class="btn btn--suave" href="#/admin">${I.escudo} Administración</a>` : ''}</div>`;
   if (!S) return `${cab}<section class="caja"><p class="tenue">Cargando tu plan…</p></section>`;
   if (S.error) return `${cab}<section class="caja"><p>${esc(S.error)}</p></section>`;
+  yappyAbierto ??= !!boton && !enLinea;   // si Yappy es la forma de pagar, ya viene abierto
   const P = db.PLANES_PAGOS[planElegido];
   const total = Math.round(P.precio * mesesElegidos * 100) / 100;
   const planes = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="plan-op${k === planElegido ? ' plan-op--si' : ''}" data-plan="${k}" aria-pressed="${k === planElegido}">
@@ -1633,6 +1659,7 @@ function enlazarPlan(vista) {
     }));
     $('#yappy-cel')?.addEventListener('input', e => { celularYappy = e.target.value; });
     $('[data-yappy-demo]')?.addEventListener('click', () => aviso('Demostración: aquí te llegaría la solicitud a tu app de Yappy. No se cobra nada.'));
+    if (irAPagar && $('#pagar-yappy')) { irAPagar = false; if (matchMedia('(max-width: 860px)').matches) setTimeout(() => $('.plan-pagar')?.scrollIntoView({ block: 'start' })); }   // después de que redibujar() reponga el desplazamiento
     const botonYappy = $('#pagar-yappy btn-yappy');
     if (botonYappy) montarYappy(botonYappy, db.suscripcion().yappy_boton);
     $('#form-pago')?.addEventListener('submit', async e => {
@@ -2283,6 +2310,7 @@ function entrar(motivo = '') {
   document.body.innerHTML = pantallaEntrada(`
       ${CANALES_ABIERTO ? '' : '<p class="pronto-aviso"><span class="pronto-etiqueta">Próximamente</span> Enlaza canales todavía no abre: por ahora solo entra el equipo de Enlaza.</p>'}
       <h1>Entra a <em>tu negocio</em></h1><p>Con tu correo y tu contraseña.</p>
+      ${avisoDePago('Entra')}
       ${real ? botonGoogle('Continuar con Google') : ''}
       ${real
         ? `<form id="form-entrar">${campo('Correo', `<span class="campo__caja">${I.correo}<input name="correo" type="email" placeholder="tu@negocio.com" required autocomplete="email"></span>`)}
@@ -2463,7 +2491,7 @@ function registro() {
   if (!CANALES_ABIERTO) return proximamente();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Crea tu <em>cuenta</em></h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
-      <ul class="ez-fijo"><li>Sin tarjeta</li><li>Tu día de prueba empieza al conectar WhatsApp</li></ul>
+      ${avisoDePago('Crea tu cuenta') || '<ul class="ez-fijo"><li>Sin tarjeta</li><li>Tu día de prueba empieza al conectar WhatsApp</li></ul>'}
       ${botonGoogle('Continuar con Google')}
       <form id="form-registro">
         ${campo('Nombre del negocio', `<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization" value="${esc(negocioDeLaPortada())}">`)}
@@ -2584,6 +2612,12 @@ function render({ siCambio = false } = {}) {
   // con la cuenta real, primero se revisa que sea del equipo de Enlaza
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
   redibujoPendiente = false;
+  const pedido = db.enModoReal() && pagoPedido();
+  if (pedido) {
+    olvidarPago();
+    planElegido = pedido; yappyAbierto = true; irAPagar = true;
+    history.replaceState(null, '', `${location.pathname}#/plan/${pedido}`);
+  }
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   const vista = V[ruta] ? ruta : 'inicio';
   if (vista !== 'bot') flujo.salir();   // fuera del editor del bot ya no hay cambios pendientes ni aviso al cerrar
@@ -3147,6 +3181,32 @@ function errorDeCarga() {
   });
 }
 
+// «Pagar con Yappy» de la web: /app/?pagar=<plan>. Se recuerda (un día) mientras crea la cuenta, entra o confirma
+// el correo; al llegar a su negocio se abre Tu plan con ese plan y Yappy listo.
+const PAGAR = 'enlaza-pagar';
+let irAPagar = false;
+function recordarPago() {
+  const plan = new URLSearchParams(location.search).get('pagar');
+  if (plan === null) return;
+  if (db.PLANES_PAGOS[plan]) try { localStorage.setItem(PAGAR, JSON.stringify({ plan, hasta: Date.now() + 864e5 })); } catch { /* sin almacenamiento */ }
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+function pagoPedido() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PAGAR));
+    if (p && p.hasta > Date.now() && db.PLANES_PAGOS[p.plan]) return p.plan;
+  } catch { /* sin almacenamiento o dato roto */ }
+  return null;
+}
+function olvidarPago() { try { localStorage.removeItem(PAGAR); } catch { /* sin almacenamiento */ } }
+/** En «Crear cuenta» y «Entrar», para que sepa que sigue en camino a pagar. */
+function avisoDePago(accion) {
+  const plan = pagoPedido();
+  if (!plan) return '';
+  const P = db.PLANES_PAGOS[plan];
+  return `<p class="pago-camino">${LOGO_YAPPY}<span>Plan <b>${P.nombre}</b> · ${dolares(P.precio)} al mes. ${accion} y pagas con Yappy.</span></p>`;
+}
+
 async function arrancar() {
   // el enlace directo al chat de un negocio (#/chat/<clave>): solo el chat, sin entrar al portal
   const suelto = /^#\/chat\/([A-Za-z0-9_-]{4,64})$/.exec(location.hash);
@@ -3181,6 +3241,7 @@ async function arrancar() {
   let estado = 'fuera';
   try { estado = await db.iniciar(); } catch (e) { console.error('[portal] no se pudo iniciar', e); }
   if (estado === 'sin-cdn') return sinLibreria();
+  recordarPago();
   // Desde la página principal: /app/#registro abre «Crea tu cuenta» y /app/#demo entra directo a la demostración.
   if (estado === 'fuera' && location.hash === '#registro') return registro();
   if (estado === 'fuera' && location.hash === '#demo') { await db.entrarDemo(); location.hash = '#/inicio'; return render(); }
