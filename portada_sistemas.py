@@ -522,6 +522,14 @@ def aplicar(html):
                              ('<ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>', 2, 'Bot inteligente'),
                              ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li>', 3, 'Bot a tu medida')):
         html = _rep(html, lista, f'<p class="plan__nivel plan__nivel--{n}"><span aria-hidden="true"><i></i><i></i><i></i></span><b>{nombre}</b></p>' + lista)
+    # pagar desde la web: la app recuerda el plan mientras crea la cuenta y lo lleva directo a Yappy
+    for n, plan in ((1, 'inicial'), (2, 'negocio'), (3, 'acompanado')):
+        boton = (f'<a class="btn btn--yappy" href="/app/?pagar={plan}#registro">Pagar con '
+                 '<img src="/app/img/pagos/yappy.png" alt="Yappy" width="62" height="16"></a>')
+        html, hechos = re.subn(rf'(<p class="plan__nivel plan__nivel--{n}">.*?<a class="btn [^"]*" href="/app/#registro">Probar gratis</a>)',
+                               lambda m: m.group(1) + boton, html, count=1, flags=re.S)
+        if not hechos:
+            raise ValueError("portada_sistemas: no se encontró el botón del plan %s" % plan)
     html = html.replace('href="/#cuentas"', 'href="/enlaza-cuentas/"')
     m = re.search(r'<a class="mn__i" href="/enlaza-cuentas/">', html)
     if m:

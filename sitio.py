@@ -456,7 +456,7 @@ def _css_pestanas_precios():
     """Las reglas de css/portada.css que dibujan las pestañas y los planes de los dos sistemas, para /precios/
     (portada.css entera cambiaría el resto de la página)."""
     css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "css", "portada.css"), encoding="utf-8").read()
-    clave = re.compile(r"hero-tabs|precios-tabs|precios-panel|#precios-|plan--cuentas|plan--combo|plan__nivel|btn--combo|solo-pc")
+    clave = re.compile(r"hero-tabs|precios-tabs|precios-panel|#precios-|plan--cuentas|plan--combo|plan__nivel|btn--yappy|btn--combo|solo-pc")
     fuera, i = [], 0
     while i < len(css):
         a = css.find("{", i)

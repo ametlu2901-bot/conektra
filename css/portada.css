@@ -1011,3 +1011,7 @@ html:not([data-tema="claro"]) .bc-chat__sug em { color: #c4b5fd; }
 .plan__nivel--2 i:nth-child(-n+2) { background: #22b573; }
 .plan__nivel--3 i:nth-child(-n+3) { background: #22b573; }
 html:not([data-tema="claro"]) .plan__nivel b { color: #63e9a1; }
+/* pagar el plan con Yappy desde la web */
+.plan a.btn.btn--yappy { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; background: #eaf4ff; color: #0b3a6b; border: 1.5px solid #5aa2f0; box-shadow: none; font-weight: 700; }
+.plan a.btn.btn--yappy:hover { background: #d9ebff; color: #0b3a6b; border-color: #0a6cf5; }
+.plan .btn--yappy img { width: 66px; height: auto; }
