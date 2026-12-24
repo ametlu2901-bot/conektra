@@ -139,6 +139,11 @@ html:not(#z) body .hero.enc .enc-form__campo::placeholder { color: #67766f; }
 html:not(#z) body .hero.enc .enc-form__btn { background: var(--luz); border-color: var(--luz); color: #06150f; }
 html:not(#z) body .hero.enc .enc-form__nota, html:not(#z) body .hero.enc .enc__ver { color: rgba(255, 255, 255, .78); }
 html:not(#z) body .hero.enc .enc-form__nota span::before { color: var(--luz); }
+/* «¿Ya tienes cuenta?»: entrar sin salir de la portada (js/entrar-portada.js) */
+html:not(#z) body .hero.enc .enc__ya { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin: 18px 0 0; font-size: 14.5px; color: rgba(255, 255, 255, .78); }
+html:not(#z) body .hero.enc .enc__ya a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 1px solid rgba(255, 255, 255, .34); border-radius: 12px; background: rgba(255, 255, 255, .07); color: #fff; font-weight: 700; text-decoration: none; }
+html:not(#z) body .hero.enc .enc__ya a:hover { background: rgba(255, 255, 255, .16); border-color: var(--luz); }
+html:not(#z) body .hero.enc .enc__ya svg { width: 17px; height: 17px; }
 .emp-escena { position: relative; width: 100%; max-width: 1120px; perspective: 1600px; }
 .emp-escena .emp-vista { max-width: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 110px -28px var(--luz), 0 50px 90px -48px rgba(3, 20, 13, .8); }
 .emp-notas:not([hidden]) { display: contents; }

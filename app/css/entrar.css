@@ -1,0 +1,46 @@
+/* La ventana «Entra a tu cuenta» de la portada (js/entrar.js). Toma los colores claro/oscuro de la página. */
+.entrar-caja{--acento:#067647;--acento2:#22d377;--cab:linear-gradient(150deg,#04231a 0%,#0c4a30 100%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:22px;overflow:auto;background:var(--sup,#fff);color:var(--t,#111);box-shadow:0 40px 90px -30px rgba(0,0,0,.65);font-family:Geist,system-ui,sans-serif;text-align:left}
+.entrar-caja[data-sistema="cuentas"]{--acento:#6d28d9;--acento2:#c4a5ff;--cab:linear-gradient(150deg,#1b0f33 0%,#452074 100%)}
+html[data-tema="claro"] .entrar-caja{background:#fff}
+.entrar-caja::backdrop{background:rgba(3,14,10,.66);backdrop-filter:blur(4px)}
+.entrar-caja[open]{animation:en-sube .22s ease-out}
+@keyframes en-sube{from{opacity:0;transform:translateY(14px)}}
+.entrar-caja *{box-sizing:border-box}
+.en-cabeza{position:relative;padding:22px 24px 18px;background:var(--cab);color:#fff}
+.en-cabeza h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em;color:#fff}
+.en-cabeza p{margin:4px 0 14px;font-size:13.5px;color:rgba(255,255,255,.75)}
+.en-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:21px;line-height:1;cursor:pointer}
+.en-x:hover{background:rgba(255,255,255,.22)}
+.en-sis{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.1)}
+.en-sis button{padding:9px 6px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.82);font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
+.en-sis button[aria-pressed="true"]{background:#fff;color:#0d1512}
+.en-cuerpo{display:flex;flex-direction:column;padding:18px 24px 20px}
+.en-cuerpo form{display:flex;flex-direction:column;gap:11px;margin:0}
+.en-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border:1px solid var(--linea,#dfe5e2);border-radius:12px;background:transparent;color:inherit;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.en-google b{color:#4285f4;font-size:18px}
+.en-google:hover{border-color:var(--acento)}
+.en-o{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:12px;color:var(--t2,#667)}
+.en-o::before,.en-o::after{content:"";flex:1;height:1px;background:var(--linea,#dfe5e2)}
+.en-campo{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.en-campo input{width:100%;height:46px;padding:0 13px;border:1px solid var(--linea,#dfe5e2);border-radius:12px;background:transparent;color:inherit;font-family:inherit;font-weight:400;font-size:16px}
+.en-campo input:focus{outline:2px solid var(--acento);outline-offset:-1px;border-color:transparent}
+.en-ver{position:relative;display:block}
+.en-ver input{padding-right:78px}
+.en-ver button{position:absolute;top:0;right:0;height:46px;padding:0 14px;border:0;background:none;color:var(--t2,#667);font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+.en-error{margin:0;font-size:13px;color:#dc2626}
+.en-error:empty{display:none}
+.en-btn{width:100%;height:48px;border:0;border-radius:12px;background:var(--acento);color:#fff;font-family:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+.en-btn:hover{filter:brightness(1.1)}
+.en-btn:disabled{opacity:.6;cursor:progress}
+.en-link{align-self:center;margin-top:10px;padding:2px 4px;border:0;background:none;color:var(--t2,#667);font-family:inherit;font-weight:500;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.en-link:hover{color:var(--t,#111)}
+.en-nota{margin:0 0 14px;font-size:14px;color:var(--t2,#667);line-height:1.5}
+.en-nota--centro{text-align:center}
+.en-nota b{color:var(--t,#111)}
+.en-crear{margin:14px 0 0;padding-top:13px;border-top:1px solid var(--linea,#dfe5e2);text-align:center;font-size:14px;color:var(--t2,#667)}
+.en-crear a{color:var(--acento);font-weight:700}
+html:not([data-tema="claro"]) .en-crear a{color:var(--acento2)}
+@media (max-width:520px){
+  .entrar-caja{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:94dvh}
+}
+@media (prefers-reduced-motion:reduce){.entrar-caja[open]{animation:none}}

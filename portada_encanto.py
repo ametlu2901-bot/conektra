@@ -57,6 +57,7 @@ def _hero():
       <p class="enc__sub" data-enc-de="canales"><b>Enlaza canales</b> contesta tu WhatsApp con tus precios y horarios, te ayuda a cotizar y a cobrar. Tú entras al chat cuando quieras.</p>
       <p class="enc__sub" data-enc-de="cuentas" hidden><b>Enlaza Cuentas</b> lee tus facturas, cuadra tu banco y deja los libros listos para tu contador. Tú solo revisas lo dudoso.</p>
       {_registro("enc-nombre", "Escribe el nombre de tu negocio y míralo funcionando")}
+      <p class="enc__ya"><span>¿Ya tienes cuenta?</span><a href="/app/" data-entrar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Entrar a mi cuenta</a></p>
       <a class="enc__ver" href="#demo-mira">o entra a la demostración sin registrarte <span aria-hidden="true">↓</span></a>
     </div>
     <div class="enc__escena">
