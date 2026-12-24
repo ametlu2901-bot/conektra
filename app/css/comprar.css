@@ -1,0 +1,62 @@
+/* enlazastudio.com/pagar/ (js/comprar.js). Usa los colores del sitio (css/sitio.css), claro y oscuro. */
+.cp { padding: 28px 0 56px; }
+.cp-cab { text-align: center; margin-bottom: 18px; }
+.cp-cab h1 { margin: 0; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.03em; }
+.cp-cab p { margin: 6px 0 0; color: var(--t2); }
+.cp-pasos { display: flex; justify-content: center; gap: 10px 26px; flex-wrap: wrap; margin: 0 0 20px; padding: 0; list-style: none; color: var(--t3); font-weight: 600; font-size: 14px; }
+.cp-pasos li { display: flex; align-items: center; gap: 8px; }
+.cp-pasos i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--linea2); font-style: normal; font-size: 13px; }
+.cp-pasos li.es { color: var(--t); }
+.cp-pasos li.es i, .cp-pasos li.hecho i { background: var(--v); border-color: var(--v); color: var(--vt); }
+.cp-caja { background: var(--sup); border: 1px solid var(--linea); border-radius: 18px; padding: 22px; }
+.cp-caja--una { max-width: 440px; margin: 0 auto; }
+.cp-caja h2 { margin: 0 0 6px; font-size: 20px; }
+.cp-va { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--sup2); font-size: 14px; }
+.cp-nota { margin: 8px 0; color: var(--t2); font-size: 13.5px; line-height: 1.5; }
+.cp-centro { text-align: center; }
+.cp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 12px; background: var(--sup2); }
+.cp-tabs button { border: 0; border-radius: 9px; padding: 9px; background: none; color: var(--t2); font: inherit; font-weight: 600; cursor: pointer; }
+.cp-tabs button[aria-selected="true"] { background: var(--sup); color: var(--t); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.cp-campo { display: block; margin-bottom: 11px; }
+.cp-campo > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.cp-campo input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 13px; border: 1.5px solid var(--linea2); border-radius: 12px; background: var(--bg); color: var(--t); font: inherit; font-size: 16px; }
+.cp-campo input:focus { outline: 0; border-color: var(--v); }
+.cp-btn { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 48px; border: 0; border-radius: 12px; background: var(--v); color: var(--vt); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+.cp-btn:disabled { opacity: .55; cursor: default; }
+.cp-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; border: 1.5px solid var(--linea2); border-radius: 12px; background: var(--bg); color: var(--t); font: inherit; font-weight: 600; cursor: pointer; }
+.cp-google b { color: #4285f4; font-size: 18px; }
+.cp-o { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--t3); font-size: 13px; }
+.cp-o::before, .cp-o::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+.cp-link { display: inline-block; margin: 10px 14px 0 0; padding: 0; border: 0; background: none; color: var(--t2); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; }
+.cp-error { min-height: 0; margin: 0 0 10px; color: #e5484d; font-size: 13.5px; font-weight: 600; }
+.cp-error:empty { display: none; }
+.cp-quien { margin: 0 0 14px; text-align: center; color: var(--t2); font-size: 13.5px; }
+.cp-quien .cp-link { margin: 0 0 0 8px; }
+.cp-caja + .cp-quien { margin: 14px 0 0; }
+.cp-planes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 940px; margin: 0 auto; }
+.cp-plan { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 22px 18px 18px; text-align: left; background: var(--sup); border: 2px solid var(--linea); border-radius: 16px; color: var(--t); font: inherit; cursor: pointer; }
+.cp-plan[aria-pressed="true"] { border-color: var(--v); box-shadow: 0 0 0 4px rgba(34, 211, 119, .16); }
+.cp-plan em { position: absolute; top: -11px; left: 16px; padding: 2px 10px; border-radius: 99px; background: var(--v); color: var(--vt); font-style: normal; font-size: 11.5px; font-weight: 800; }
+.cp-plan > b { font-size: 17px; }
+.cp-precio { color: var(--t2); }
+.cp-precio strong { font-size: 30px; letter-spacing: -.03em; color: var(--t); }
+.cp-plan small { color: var(--t3); }
+.cp-bot { font-weight: 700; color: var(--v2); font-size: 14px; }
+.cp-txt { color: var(--t2); font-size: 13px; line-height: 1.45; }
+.cp-meses { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 18px 0; font-size: 14px; color: var(--t2); }
+.cp-meses button { padding: 8px 14px; border: 1.5px solid var(--linea2); border-radius: 10px; background: none; color: var(--t); font: inherit; font-weight: 600; cursor: pointer; }
+.cp-meses button[aria-pressed="true"] { border-color: var(--v); background: rgba(34, 211, 119, .14); }
+.cp-btn--seguir { max-width: 440px; margin: 0 auto; }
+.cp-resumen { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: var(--sup2); }
+.cp-resumen .cp-link { margin: 2px 0 0; }
+.cp-resumen b { font-size: 26px; text-align: right; }
+.cp-resumen small { display: block; color: var(--t3); font-size: 12px; font-weight: 500; }
+.cp-ojo { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e8a93a; font-size: 13.5px; }
+/* el botón oficial de Yappy a todo lo ancho */
+.cp-yappy { min-height: 50px; }
+.cp-yappy btn-yappy { display: block; width: 100%; }
+.cp-yappy .yappy-button.ecommerce { width: 100% !important; }
+.cp-listo { text-align: center; }
+.cp-listo > i { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 50%; background: var(--v); color: var(--vt); font-style: normal; font-size: 30px; font-weight: 800; }
+.cp-listo .cp-btn { margin-top: 14px; }
+@media (max-width: 720px) { .cp-planes { grid-template-columns: 1fr; } .cp-pasos { gap: 8px 14px; font-size: 13px; } }
