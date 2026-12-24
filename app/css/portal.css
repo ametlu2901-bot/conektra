@@ -3770,3 +3770,14 @@ body .portal .vista .aj-ficha { padding: 0; overflow: hidden; }
   .aj-pagos .pagos li .crece { flex: 1 1 170px; min-width: 0; }
 }
 .aj-negocio .aj-col .caja .btn { margin-top: 10px; }
+
+/* ===== Nivel del bot en cada plan ===== */
+.nivel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 6px; text-align: left; }
+.nivel__barras { display: inline-flex; align-items: flex-end; gap: 3px; }
+.nivel__barras i { width: 6px; border-radius: 2px; background: #d5e2db; }
+.nivel__barras i:nth-child(1) { height: 7px; }
+.nivel__barras i:nth-child(2) { height: 11px; }
+.nivel__barras i:nth-child(3) { height: 15px; }
+.nivel__barras i.si { background: var(--esmeralda); }
+.nivel strong { font-size: .86rem; color: var(--esmeralda); }
+.nivel em { font-style: normal; font-size: .8rem; font-weight: 600; color: var(--tinta); }

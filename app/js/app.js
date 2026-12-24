@@ -1,6 +1,6 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=65';
+import * as db from './datos.js?v=67';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=33';
 import { dialogoPago } from './pagos.js?v=1';
@@ -162,10 +162,12 @@ function bandaPrueba() {
   if (e.estado === 'gracia') return `<div class="prueba-banda prueba-banda--ultimo">${I.reloj}<span><b>Tu plan venció el ${fechaLarga(e.hasta)}.</b> Todo sigue funcionando hasta el ${fechaLarga(e.gracia)}; renueva antes para que el bot no se detenga.</span><a class="btn btn--mini btn--tinta" href="#/plan">Renovar</a></div>`;
   return '';
 }
+/** El nivel del bot de cada plan: tres barritas que suben de plan en plan. */
+const nivelBot = p => `<span class="nivel"><span class="nivel__barras" aria-hidden="true">${[1, 2, 3].map(n => `<i${n <= p.nivel ? ' class="si"' : ''}></i>`).join('')}</span><strong>${p.bot}</strong><em>${p.lema}</em></span>`;
 /** En pausa (la prueba terminó sin plan, o el plan venció y pasó la gracia): el panel muestra los planes. */
 function vistaPausa() {
   const vencido = db.estadoPlan().estado === 'vencido';
-  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p><p class="tenue">$${p.base} + ITBMS</p><p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
+  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p><p class="tenue">$${p.base} + ITBMS</p>${nivelBot(p)}<p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
   return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>${vencido ? 'Tu plan venció' : 'Tu prueba gratis terminó'}</h2>
     <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras ${vencido ? 'renuevas tu pago' : 'eliges un plan'}, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
@@ -1445,7 +1447,7 @@ V.plan = (extra) => {
   const P = db.PLANES_PAGOS[planElegido];
   const total = Math.round(P.precio * mesesElegidos * 100) / 100;
   const planes = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="plan-op${k === planElegido ? ' plan-op--si' : ''}" data-plan="${k}" aria-pressed="${k === planElegido}">
-    <b>${p.nombre}${k === 'negocio' ? ' <span class="pill pill--pagado">Recomendado</span>' : ''}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small><span class="plan-op__txt">${p.texto}</span></button>`).join('');
+    <b>${p.nombre}${k === 'negocio' ? ' <span class="pill pill--pagado">Recomendado</span>' : ''}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small>${nivelBot(p)}<span class="plan-op__txt">${p.texto}</span></button>`).join('');
   const meses = [1, 3, 6, 12].map(m => `<button type="button" class="plan-mes${m === mesesElegidos ? ' plan-mes--si' : ''}" data-meses="${m}" aria-pressed="${m === mesesElegidos}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('');
   const C = S.cobro ?? {};
   // Yappy a mano (sin TiloPay): a qué Yappy pagar y el aviso «Ya pagué»
