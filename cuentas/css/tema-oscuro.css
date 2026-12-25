@@ -53,6 +53,20 @@ html[data-tema="oscuro"] .cu-av2__nuevos { background: #2a2346; color: #c4b8f3; 
 html[data-tema="oscuro"] .cu-enlace { color: #b4a3f7; }
 /* gráficas: barras un poco más claras para que se vean sobre el fondo */
 html[data-tema="oscuro"] .barras i { background: #20252d; }
+/* la pantalla de entrar y de registro fija sus colores claros en cuadre.css: aquí van sus pares oscuros */
+html[data-tema="oscuro"] body .entrar { --tinta: #e5e9ee; --tinta-2: #cad0da; --gris: #99a3b3; --gris-2: #8792a2; --linea: rgba(255, 255, 255, .1); --linea-2: #303843; --papel: #151920; --fondo: #10151e; color: var(--tinta); }
+html[data-tema="oscuro"] body .entrar h1 em { color: #a58dff; }
+html[data-tema="oscuro"] body .entrar .entrar__olvide, html[data-tema="oscuro"] body .entrar .entrar__registro a, html[data-tema="oscuro"] body .entrar .nota a b { color: #a58dff; }
+/* texto blanco sobre el color de acento: en oscuro el acento es claro (para letras), así que el relleno va más hondo */
+html[data-tema="oscuro"] .cu-cifra--plata { background: #1f5fbf; border-color: #1f5fbf; }
+html[data-tema="oscuro"] .cu-filtros .cu-filtro[aria-pressed="true"], html[data-tema="oscuro"] .cu-tipos .cu-filtro[aria-pressed="true"],
+html[data-tema="oscuro"] .cu-pasos li::before, html[data-tema="oscuro"] .cu-plan__marca:not(.cu-plan__marca--tuyo),
+html[data-tema="oscuro"] .cu-plan:hover .cu-plan__accion, html[data-tema="oscuro"] .cu-plan.elegido .cu-plan__accion,
+html[data-tema="oscuro"] .cu-registrar-movil, html[data-tema="oscuro"] .cu-formas input:checked + span,
+html[data-tema="oscuro"] .cu-lista--pasos .cu-ahora .cu-paso__n, html[data-tema="oscuro"] .cu-pasos-pl .ahora i { background: #2a6fd1; border-color: #2a6fd1; color: #fff; }
+html[data-tema="oscuro"] .cu-campana > .icono-btn b, html[data-tema="oscuro"] .cu-avisos-btn b { background: #c0392f; color: #fff; }
+html[data-tema="oscuro"] .cu-cerrado { color: var(--tinta); }
+html[data-tema="oscuro"][data-tema="oscuro"] .cu-saltar { color: #0b2a20; }
 /* la vista de impresión siempre en claro */
 @media print { html[data-tema="oscuro"] { color-scheme: light; } }
 /* pasar de un modo a otro sin parpadeo de transiciones */
