@@ -260,8 +260,9 @@ function tarjetaPlan(ruta) {
 
 /** La entrada a «Tu plan» en la barra de arriba: un botón, con el estado al pasar el puntero. */
 function planArriba(ruta) {
-  const t = planCorto(), calmo = t.tono === 'calmo';
-  const texto = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renovar plan' : 'Activar plan';
+  const t = planCorto();
+  if (t.tono === 'calmo') return '';
+  const texto = t.boton === 'Renovar' ? 'Renovar plan' : 'Activar plan';
   return `<a href="#/plan" class="arriba__plan arriba__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${esc(t.texto)}">${I.pago}<span>${texto}</span></a>`;
 }
 
@@ -299,7 +300,7 @@ function marco(ruta, contenido) {
   const sinLeer = db.conversaciones().filter(c => c.no_leidos).length;
   const cobrosAccion = R.vencidos.length + R.porConfirmar;
   const contador = r => r === 'conversaciones' && sinLeer ? `<b class="lado__num--chat" title="${plural(sinLeer, 'chat sin leer', 'chats sin leer')}">${sinLeer}</b>`
-    : r === 'cobros' && cobrosAccion ? `<b title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
+    : r === 'cobros' && cobrosAccion ? `<b class="${R.vencidos.length ? 'num--urge' : 'num--aviso'}" title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
   const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${ICONO_MENU[r] ?? I[ic]}<span>${t}</span>${contador(r)}</a>`; };
   const dueno = db.soyDueno();
   const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
@@ -316,9 +317,10 @@ function marco(ruta, contenido) {
       <nav class="arriba__menu" aria-label="Secciones">${delMenu.map(r => enlaceArriba(r, herramientas.includes(r) ? 'arriba__extra' : '')).join('')}${guardadas.length ? `<details class="arriba__mas" data-flota><summary class="${guardadas.includes(ruta) ? 'activo' : ''}">Herramientas <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>${guardadas.map(r => enlaceArriba(r)).join('')}</div></details>` : ''}</nav>
       <div class="arriba__der">
         ${dueno ? planArriba(ruta) : ''}
-        <button type="button" class="arriba__ico" id="arriba-buscar" title="Buscar clientes" aria-label="Buscar clientes">${I.lupa}</button>
+        <button type="button" class="arriba__ico arriba__lupa" id="arriba-buscar" title="Buscar clientes" aria-label="Buscar clientes">${I.lupa}</button>
+        <button type="button" class="arriba__ico arriba__avisos" id="avisos-arriba" aria-pressed="${avisos.avisosPuestos()}" title="${avisos.avisosPuestos() ? 'Avisos de mensajes nuevos: puestos' : 'Avisarme cuando llegue un mensaje'}" aria-label="Avisos de mensajes nuevos">${CAMPANA}</button>
         <a href="#/ajustes" class="arriba__ico${ruta === 'ajustes' ? ' activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="${dueno ? 'Ajustes y canales' : 'Tu equipo'}" aria-label="${dueno ? 'Ajustes y canales' : 'Tu equipo'}">${ICONO_MENU.ajustes}</a>
-        <button type="button" class="arriba__ico" data-ayuda title="¿Tienes dudas? Pregúntanos" aria-label="¿Tienes dudas?">${ICONO_MENU.dudas}</button>
+        <button type="button" class="arriba__ico arriba__ayuda" data-ayuda title="¿Tienes dudas? Pregúntanos" aria-label="¿Tienes dudas?">${ICONO_MENU.dudas}</button>
         <span id="arriba-cuenta"></span>
       </div>
     </header>`;
@@ -348,13 +350,15 @@ function marco(ruta, contenido) {
             <a href="#/ajustes" class="micuenta__item"><span>${dueno ? 'Ajustes del negocio' : 'Tu equipo'}</span></a>
             ${dueno ? '<a href="#/plan" class="micuenta__item"><span>Tu plan y pagos</span></a>' : ''}
             ${db.esAdminEnlaza() ? '<a href="#/admin" class="micuenta__item"><span>Administración</span></a>' : ''}
+            <hr class="micuenta__sep">
             <button type="button" class="micuenta__tema" id="tema" role="switch" aria-checked="${temaOscuro()}"><span>Modo oscuro</span><i aria-hidden="true"></i></button>
+            <button type="button" class="micuenta__item micuenta__ayuda" data-ayuda><span>¿Tienes dudas?</span></button>
             <a href="/" class="micuenta__item"><span>Ir a enlazastudio.com</span></a>
             <button type="button" class="micuenta__item micuenta__salir" id="salir">${db.enModoReal() ? 'Cerrar sesión' : 'Salir de la demostración'}</button>
           </div>
         </details>
       </header>
-      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Demostración con datos de ejemplo.</b><span class="demo-banda__resto"> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span></span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
+      ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Modo demostración · Datos de ejemplo</b><span class="demo-banda__resto"> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span></span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">Volver al sitio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear cuenta</button>' : ''}</span></div>`}
       ${db.enModoReal() && dueno ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
@@ -3280,6 +3284,11 @@ function enlazar(vista) {
   $$('.lado a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-abierto'); abrirMenu.setAttribute('aria-expanded', 'false'); }));
   // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
   $$('#pedir-ayuda, [data-ayuda]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); abrirAyuda(); }));
+  $$('#avisos, #avisos-arriba').forEach(b => b.addEventListener('click', async () => {
+    const r = await avisos.ponerAvisos(!avisos.avisosPuestos());
+    aviso({ apagados: 'Avisos apagados', listos: 'Listo: te avisamos cuando llegue un mensaje, con el portal abierto.', 'solo-sonido': 'Sonará cuando llegue un mensaje. Para ver el aviso, permite las notificaciones en el navegador.' }[r]);
+    redibujar();
+  }));
   $('#arriba-buscar')?.addEventListener('click', () => {
     const poner = () => $('#filtro-cli')?.focus();
     if ($('#filtro-cli')) return poner();
@@ -3737,11 +3746,6 @@ function enlazar(vista) {
     // un chat cuyos mensajes no entraron en la carga: se traen ahora
     if ($('#hilo[data-cargar]')) db.cargarMensajes(id).then(ok => { if (ok && $('#chat-id')?.value === id && puedeRedibujar()) redibujar(); });
   }
-  $('#avisos')?.addEventListener('click', async () => {
-    const r = await avisos.ponerAvisos(!avisos.avisosPuestos());
-    aviso({ apagados: 'Avisos apagados', listos: 'Listo: te avisamos cuando llegue un mensaje, con el portal abierto.', 'solo-sonido': 'Sonará cuando llegue un mensaje. Para ver el aviso, permite las notificaciones en el navegador.' }[r]);
-    redibujar();
-  });
   const buscarChat = $('#buscar-chat');
   if (buscarChat) {
     const aplicar = () => {

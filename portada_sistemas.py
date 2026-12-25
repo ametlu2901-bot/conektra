@@ -545,7 +545,7 @@ def aplicar(html):
                         '<a class="btn btn--o" href="/app/">Entrar a Enlaza canales</a><a class="btn btn--o" href="/cuentas/">Entrar a Enlaza Cuentas</a>', 1)
     # la demostración de canales: captura más de cerca (se lee el texto)
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
-                        '<img class="hero__screenshot" src="/img/hero-canales-chats.webp?v=3" ', 1)
+                        '<img class="hero__screenshot" src="/img/hero-canales-chats.webp?v=4" ', 1)
     # el script de las pestañas del inicio
     html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=9" defer></script>\n</head>')
     return html

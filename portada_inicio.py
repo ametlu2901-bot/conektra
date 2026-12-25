@@ -49,7 +49,7 @@ def _vista(sistema, pasos, imagen, pie, demo):
 
 def _hero():
     bandeja = ('<picture><source media="(max-width: 700px)" srcset="/img/portada-bandeja-cel.webp?v=3" width="780" height="1090">'
-               '<img src="/img/portada-bandeja.webp?v=4" width="2160" height="1290" alt="Bandeja de Enlaza canales: los chats, la conversación con el bot y la ficha del cliente" fetchpriority="high"></picture>')
+               '<img src="/img/portada-bandeja.webp?v=5" width="2160" height="1290" alt="Bandeja de Enlaza canales: los chats, la conversación con el bot y la ficha del cliente" fetchpriority="high"></picture>')
     cuentas = '<img src="/img/cuentas-resumen-1440.webp" width="1440" height="883" alt="Resumen de Enlaza Cuentas: dinero libre, ventas y gastos del mes" loading="lazy">'
     return f"""<section class="w hero pi" aria-labelledby="portada-titulo">
     <div class="pi-texto">

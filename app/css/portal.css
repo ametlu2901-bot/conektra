@@ -4857,56 +4857,97 @@ body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { backgro
 
 /* ================= computadora: la navegación arriba, en una sola barra (dueño, 2026-12-25) ================= */
 .arriba { display: none; }
+.micuenta__sep { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--linea); }
+.micuenta--lado .micuenta__ayuda { display: none; }
 @media (min-width: 861px) {
   html body .portal.portal.portal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   html body .portal > .lado, html body .portal .principal > .barra { display: none; }
   html body .portal .principal { min-height: 0; }
-  body .portal .arriba { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 22px; height: 60px; padding: 0 18px; background: #fff; border-bottom: 1px solid var(--borde); }
-  body .portal .arriba__marca { display: flex; align-items: center; gap: 9px; flex: none; color: var(--tinta); font-size: 15px; font-weight: 700; white-space: nowrap; }
-  body .portal .arriba__marca svg { width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: #0f2b21; }
+  body .portal .arriba { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; height: 66px; padding: 0 20px; background: #fff; border-bottom: 1px solid #dde5df; }
+
+  /* marca: logo, nombre y un separador fino */
+  body .portal .arriba__marca { display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding-right: 20px; border-right: 1px solid #dde5df; color: #172b22; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+  body .portal .arriba__marca svg { width: 36px; height: 36px; padding: 7px; border-radius: 10px; background: #0f2b21; }
   body .portal .arriba__marca svg path:first-child { stroke: #3fd394; }
   body .portal .arriba__marca svg path + path { stroke: #fff; }
-  body .portal .arriba__menu { display: flex; align-items: stretch; gap: 2px; align-self: stretch; min-width: 0; }
-  body .portal .arriba__menu a, body .portal .arriba__mas > summary { position: relative; display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 11px; color: var(--gris); font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-  body .portal .arriba__menu a:hover, body .portal .arriba__mas > summary:hover { color: var(--tinta); }
-  body .portal .arriba__menu a.activo, body .portal .arriba__mas > summary.activo { color: var(--tinta); }
-  body .portal .arriba__menu > a.activo::after, body .portal .arriba__mas > summary.activo::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--esmeralda); }
-  body .portal .arriba__menu b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fbe3df; color: #b8361a; font-size: 10.5px; font-weight: 700; }
-  body .portal .arriba__menu b.lado__num--chat { background: #1fcf85; color: #06251a; }
+
+  /* secciones: la activa, con fondo suave y una línea al borde */
+  body .portal .arriba__menu { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  body .portal .arriba__menu a, body .portal .arriba__mas > summary { position: relative; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; border-radius: 10px; color: #4a5a52; font-size: 14.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .16s ease, color .16s ease; }
+  body .portal .arriba__menu a:hover, body .portal .arriba__mas > summary:hover { background: #f2f6f3; color: #172b22; }
+  body .portal .arriba__menu a.activo, body .portal .arriba__mas > summary.activo { background: #e3f3e9; color: #0b4a31; }
+  body .portal .arriba__menu > a.activo::after, body .portal .arriba__mas > summary.activo::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -14px; height: 3px; border-radius: 3px 3px 0 0; background: #00864f; }
+  body .portal .arriba a:focus-visible, body .portal .arriba button:focus-visible, body .portal .arriba summary:focus-visible { outline: 2px solid #00864f; outline-offset: 1px; }
+  body .portal .arriba__menu b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #eef1ef; color: #4a5a52; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  body .portal .arriba__menu b.lado__num--chat { background: #d3efdf; color: #00663c; }
+  body .portal .arriba__menu a.activo b.lado__num--chat { background: #fff; }
+  body .portal .arriba__menu b.num--urge { background: #fbe9e6; color: #b23a22; }
+  body .portal .arriba__menu b.num--aviso { background: #fbf0d9; color: #8a5800; }
+
   body .portal .arriba__mas { position: relative; display: none; }
   body .portal .arriba__mas > summary { list-style: none; }
   body .portal .arriba__mas > summary::-webkit-details-marker { display: none; }
-  body .portal .arriba__mas > div { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--borde); border-radius: 12px; background: #fff; box-shadow: 0 18px 40px -18px rgba(11, 31, 24, .35); }
-  body .portal .arriba__mas > div a { height: 38px; border-radius: 8px; }
-  body .portal .arriba__mas > div a:hover, body .portal .arriba__mas > div a.activo { background: #eef7f1; }
-  body .portal .arriba__der { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
-  body .portal .arriba__plan { display: flex; align-items: center; gap: 7px; height: 34px; margin-right: 4px; padding: 0 13px; border-radius: 9px; background: #1fe08a; color: #05291b; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  body .portal .arriba__mas > div { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 2px; min-width: 210px; padding: 6px; border: 1px solid #dde5df; border-radius: 12px; background: #fff; box-shadow: 0 14px 30px -18px rgba(11, 31, 24, .3); }
+
+  /* herramientas y perfil, a la derecha */
+  body .portal .arriba__der { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+  body .portal .arriba__plan { display: flex; align-items: center; gap: 7px; height: 36px; margin-right: 8px; padding: 0 14px; border-radius: 10px; background: #00794a; color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: background-color .16s ease; }
+  body .portal .arriba__plan:hover { background: #00663c; }
   body .portal .arriba__plan svg { width: 16px; height: 16px; }
-  body .portal .arriba__plan--calmo { background: #eef7f1; color: var(--esmeralda); }
-  body .portal .arriba__plan--urgente { background: #fbefdc; color: #8a5800; }
-  body .portal .arriba__ico { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--gris); cursor: pointer; }
-  body .portal .arriba__ico:hover, body .portal .arriba__ico.activo { background: #eef7f1; color: var(--esmeralda); }
-  body .portal .arriba__ico svg { width: 20px; height: 20px; }
-  body .portal .arriba .micuenta__btn { gap: 6px; }
-  body .portal .arriba .micuenta__nom { max-width: 130px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+  body .portal .arriba__plan--urgente, body .portal .arriba__plan--urgente:hover { background: #fbefdc; color: #8a5800; }
+  body .portal .arriba__ico { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: #4a5a52; cursor: pointer; transition: background-color .16s ease, color .16s ease; }
+  body .portal .arriba__ico:hover, body .portal .arriba__ico.activo { background: #e3f3e9; color: #0b4a31; }
+  body .portal .arriba__ico svg { width: 19px; height: 19px; stroke-width: 1.8; }
+  body .portal .arriba__ico svg g.f { display: none; }
+  body .portal .arriba__avisos[aria-pressed="true"]::after { content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border: 1.5px solid #fff; border-radius: 50%; background: #00864f; }
+  body .portal .bandeja2 .lista2__avisos { display: none; }
+  body .portal .arriba #cuenta { margin-left: 8px; padding-left: 12px; border-left: 1px solid #dde5df; }
+  body .portal .arriba .micuenta__btn { gap: 8px; height: 40px; padding: 0 12px 0 4px; border: 1px solid #dde5df; border-radius: 999px; background: #fff; box-shadow: none; transition: border-color .16s ease, background-color .16s ease; }
+  body .portal .arriba .micuenta__btn:hover, body .portal .arriba .micuenta[open] .micuenta__btn { border-color: #00864f; background: #f6faf7; box-shadow: none; }
+  body .portal .arriba .micuenta__av:not(.micuenta__av--grande) { width: 30px; height: 30px; }
+  body .portal .arriba .micuenta__nom { max-width: 130px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #172b22; font-size: 14px; font-weight: 500; }
+
+  /* la franja de demostración: una sola línea baja */
+  html body .portal .demo-banda { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; min-height: 38px; padding: 4px 20px; background: #f0f8f3; border-bottom: 1px solid #dde5df; }
+  html body .portal .demo-banda > span:not(.demo-banda__botones) { display: flex; align-items: center; min-width: 0; }
+  html body .portal .demo-banda b { display: flex; align-items: center; gap: 8px; overflow: hidden; color: #2f5443; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+  html body .portal .demo-banda b::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #00864f; }
+  html body .portal .demo-banda .btn { min-height: 0; padding: 4px 12px; border-radius: 8px; font-size: 12.5px; }
+  html body .portal .demo-banda #demo-volver { background: transparent; box-shadow: none; color: #2f5443; }
+  html body .portal .demo-banda #demo-volver:hover { background: #e3f3e9; }
+
   body.en-chat .portal { height: 100vh; min-height: 0; }
-  body .portal .plan-pagar { top: 76px; }
+  body .portal .plan-pagar { top: 82px; }
   /* con un menú abierto, la barra pasa por encima del aviso para responder */
   body .portal .arriba:has(details[open]) { z-index: 95; }
   /* el aviso para responder sale debajo de la barra, sin tapar la cuenta */
-  body .recordar { top: 70px; }
-  body:has(.recordar) .aviso { top: 244px; }
+  body .recordar { top: 76px; }
+  body:has(.arriba) .aviso { top: 76px; }
+  body:has(.recordar) .aviso { top: 250px; }
+}
+/* donde no caben todas holgadas, se aprietan un poco */
+@media (min-width: 861px) and (max-width: 1479px) {
+  body .portal .arriba { gap: 10px; padding: 0 14px; }
+  body .portal .arriba__marca { gap: 8px; padding-right: 12px; font-size: 15px; }
+  body .portal .arriba__menu { gap: 1px; }
+  body .portal .arriba__menu a, body .portal .arriba__mas > summary { gap: 5px; padding: 0 8px; font-size: 14px; }
+  body .portal .arriba__menu > a.activo::after { left: 10px; right: 10px; }
+  body .portal .arriba__ico { width: 34px; }
+  body .portal .arriba__plan { margin-right: 4px; padding: 0 11px; }
+  body .portal .arriba #cuenta { margin-left: 4px; padding-left: 8px; }
 }
 /* pantallas angostas de computadora: Bot y Automatizaciones, en «Herramientas»; el nombre de la marca se guarda */
-@media (min-width: 861px) and (max-width: 1239px) {
-  body .portal .arriba { gap: 12px; padding: 0 12px; }
+@media (min-width: 861px) and (max-width: 1339px) {
   body .portal .arriba__menu > a.arriba__extra { display: none; }
-  body .portal .arriba__mas { display: flex; align-items: stretch; }
+  body .portal .arriba__mas { display: block; }
   body .portal .arriba__marca span, body .portal .arriba .micuenta__nom { display: none; }
+  body .portal .arriba .micuenta__btn { padding-right: 8px; }
 }
-@media (min-width: 861px) and (max-width: 999px) {
-  body .portal .arriba { gap: 6px; }
-  body .portal .arriba__menu a, body .portal .arriba__mas > summary { padding: 0 7px; font-size: 13px; }
-  body .portal .arriba__menu > a.activo::after { left: 7px; right: 7px; }
-  body .portal .arriba__plan span { display: none; }
+@media (min-width: 861px) and (max-width: 1079px) {
+  body .portal .arriba { gap: 6px; padding: 0 8px; }
+  body .portal .arriba__marca { padding-right: 8px; }
+  body .portal .arriba__menu a, body .portal .arriba__mas > summary { padding: 0 6px; font-size: 13px; }
+  body .portal .arriba__menu > a.activo::after { left: 6px; right: 6px; }
+  body .portal .arriba__plan { padding: 0 10px; }
+  body .portal .arriba__plan span, body .portal .arriba__lupa, body .portal .arriba__ayuda { display: none; }
 }
