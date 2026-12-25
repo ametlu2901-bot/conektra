@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=82';
+import * as db from './datos.js?v=83';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=35';
 import { dialogoPago } from './pagos.js?v=1';
@@ -227,11 +227,11 @@ const nivelBot = p => `<span class="nivel"><span class="nivel__barras" aria-hidd
 /** En pausa (la prueba terminó sin plan, o el plan venció y pasó la gracia): el panel muestra los planes. */
 function vistaPausa() {
   const vencido = db.estadoPlan().estado === 'vencido';
-  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p><p class="tenue">$${p.base} + ITBMS</p>${nivelBot(p)}<p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
+  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p>${nivelBot(p)}<p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
   return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>${vencido ? 'Tu plan venció' : 'Tu prueba gratis terminó'}</h2>
     <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras ${vencido ? 'renuevas tu pago' : 'eliges un plan'}, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
-    <p class="nota">Precios en dólares, con ITBMS incluido. Pagas por Yappy o transferencia y lo activamos apenas confirmamos tu pago. ¿Dudas? <a href="${waEnlaza(`Hola Enlaza Studio, tengo una duda sobre el plan de ${db.negocio().nombre}.`)}" target="_blank" rel="noopener">Escríbenos</a>.</p></section>`;
+    <p class="nota">Precios en dólares. Esta es tu única mensualidad: Meta cobra aparte, por mensaje. Pagas por Yappy o transferencia y lo activamos apenas confirmamos tu pago. ¿Dudas? <a href="${waEnlaza(`Hola Enlaza Studio, tengo una duda sobre el plan de ${db.negocio().nombre}.`)}" target="_blank" rel="noopener">Escríbenos</a>.</p></section>`;
 }
 
 /** El plan en pocas palabras, para la tarjeta de la barra y la de Ajustes.
@@ -1745,7 +1745,7 @@ function ajustesPlan() {
     const suyo = k === actual;
     return `<article class="aj-plan${suyo ? ' aj-plan--suyo' : k === 'negocio' && !actual ? ' aj-plan--top' : ''}">
       ${suyo ? '<span class="aj-plan__sello">Tu plan</span>' : k === 'negocio' && !actual ? '<span class="aj-plan__sello">Recomendado</span>' : ''}
-      <h3>${p.nombre}</h3><p class="aj-plan__precio"><b>${dolares(p.precio)}</b>/mes</p><small class="tenue">$${p.base} + ITBMS</small>
+      <h3>${p.nombre}</h3><p class="aj-plan__precio"><b>${dolares(p.precio)}</b>/mes</p>
       ${nivelBot(p)}<p class="aj-plan__txt">${p.texto}</p>
       <a class="aj-plan__pagar" href="#/plan/${k}">${suyo && e.estado === 'al-dia' ? 'Pagar más meses con' : 'Pagar con'} ${LOGO_YAPPY}</a></article>`;
   }).join('');
@@ -1833,7 +1833,7 @@ V.plan = (extra) => {
   const P = db.PLANES_PAGOS[planElegido];
   const total = Math.round(P.precio * mesesElegidos * 100) / 100;
   const planes = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="plan-op${k === planElegido ? ' plan-op--si' : ''}" data-plan="${k}" aria-pressed="${k === planElegido}">
-    <b>${p.nombre}${k === 'negocio' ? ' <span class="pill pill--pagado">Recomendado</span>' : ''}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span><small class="tenue">$${p.base} + ITBMS</small>${nivelBot(p)}<span class="plan-op__txt">${p.texto}</span></button>`).join('');
+    <b>${p.nombre}${k === 'negocio' ? ' <span class="pill pill--pagado">Recomendado</span>' : ''}</b><span class="plan-op__precio">${dolares(p.precio)}<small>/mes</small></span>${nivelBot(p)}<span class="plan-op__txt">${p.texto}</span></button>`).join('');
   const meses = [1, 3, 6, 12].map(m => `<button type="button" class="plan-mes${m === mesesElegidos ? ' plan-mes--si' : ''}" data-meses="${m}" aria-pressed="${m === mesesElegidos}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('');
   const C = S.cobro ?? {};
   // Yappy a mano (sin TiloPay): a qué Yappy pagar y el aviso «Ya pagué»
@@ -1869,7 +1869,8 @@ V.plan = (extra) => {
       <section class="caja"><h4><span class="paso-n">1</span> Elige tu plan</h4><div class="plan-ops">${planes}</div>
         <div class="plan-meses"><span>¿Cuántos meses pagas?</span>${meses}</div></section>
       <section class="caja plan-pagar"><h4><span class="paso-n">2</span> Paga</h4>
-        <div class="plan-resumen"><span>Plan ${P.nombre} · ${mesesElegidos === 1 ? '1 mes' : `${mesesElegidos} meses`}</span><b>${dolares(total)}</b><small>ITBMS incluido</small></div>
+        <div class="plan-resumen"><span>Plan ${P.nombre} · ${mesesElegidos === 1 ? '1 mes' : `${mesesElegidos} meses`}</span><b>${dolares(total)}</b></div>
+        <p class="nota">Esta es tu mensualidad de Enlaza. WhatsApp se paga aparte a Meta, por mensaje, con tu tarjeta.</p>
         ${pagar}</section>
     </div>
     <section class="caja"><h4>Tus pagos</h4>${(S.pagos ?? []).length ? `<ul class="pagos-sus">${S.pagos.map(p => filaPago(p)).join('')}</ul>` : '<p class="nota">Todavía no has hecho ningún pago.</p>'}</section>`;
@@ -2372,7 +2373,7 @@ function contenidoCorreo() {
   const real = db.enModoReal(), N = db.negocio(), c = db.canalNegocio('correo');
   if (!db.permiteCorreo()) {
     return `<p>Con el correo del negocio, lo que tus clientes te escriben por correo llega a Conversaciones como un chat más, y lo respondes desde aquí. Al cliente le llega un correo normal, en la misma conversación.</p>
-      <p class="canal-aj__paso"><b>Está en el plan Acompañado ($95.23 al mes con ITBMS).</b> Incluye todo lo del plan Negocio, tu dirección de correo en Enlaza y te dejamos todo armado.</p>
+      <p class="canal-aj__paso"><b>Está en el plan Acompañado ($89 al mes).</b> Incluye todo lo del plan Negocio, tu dirección de correo en Enlaza y te dejamos todo armado.</p>
       <div class="canal-aj__botones"><a class="btn btn--verde btn--mini" target="_blank" rel="noopener" href="https://wa.me/50765523134?text=${encodeURIComponent('Hola, quiero pasar al plan Acompañado para tener el correo del negocio en Enlaza.')}">${I.wa} Quiero el plan Acompañado</a></div>`;
   }
   const nota = real ? '<p class="nota" id="nota-correo" role="status"></p>' : '<p class="nota">En la demostración no se crea una dirección real. Crea tu cuenta para tener la tuya.</p>';

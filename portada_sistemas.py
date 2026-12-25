@@ -181,13 +181,13 @@ def _wa_paquete(plan):
 # 2026-12-22 junto con los precios de Enlaza Cuentas ($49 y $99)
 PLANES_COMBO = f"""
     <div class="planes">
-      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$37.45<small>/mes</small></div><p class="plan__itbms">$35 + ITBMS · <b class="plan__ahorro">Ahorras $8.30 al mes</b></p>
+      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$35<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $9 al mes</b></p>
         <ul><li>Bandeja de WhatsApp, bot con menú, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas (200 documentos al mes)</li><li>Asistente con IA básica en tu contabilidad</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Inicial')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
-      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$80.25<small>/mes</small></div><p class="plan__itbms">$75 + ITBMS · <b class="plan__ahorro">Ahorras $21.18 al mes</b></p>
+      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$75<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $23 al mes</b></p>
         <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li><li>La IA lee 300 documentos al mes</li><li>Asistente con IA intermedia</li></ul>
         <a class="btn btn--combo" href="{_wa_paquete('Negocio')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
-      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$155.15<small>/mes</small></div><p class="plan__itbms">$145 + ITBMS · <b class="plan__ahorro">Ahorras $39.08 al mes</b></p>
+      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$145<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $43 al mes</b></p>
         <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>La IA lee 400 documentos al mes</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Acompañado')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
     </div>

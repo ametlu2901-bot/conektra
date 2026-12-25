@@ -384,7 +384,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.025em;line-height:1.05}
 
   <section class="sec" id="precios">
     <div class="w par">
-      <div class="preg"><span class="burb">¿Y cuánto cuesta?</span><small>Precios en dólares, más ITBMS.</small></div>
+      <div class="preg"><span class="burb">¿Y cuánto cuesta?</span><small>Precios en dólares.</small></div>
       <div class="resp">
         <h2>Un precio fijo al mes, sin contratos.</h2>
         <div class="scroll"><table class="planes">

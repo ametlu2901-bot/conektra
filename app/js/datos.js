@@ -1554,11 +1554,11 @@ async function refrescarPrueba() {
   if (data) { N.plan = data.plan ?? N.plan; N.prueba_hasta = data.prueba_hasta ?? null; }
 }
 // ---------- cómo le paga el negocio a Enlaza (función «suscripcion», migración 009) ----------
-/** Planes que se pagan cada mes: precio con ITBMS (7 %) y sin ITBMS. Los mismos del servidor (plan.ts) y de la portada. */
+/** Planes que se pagan cada mes, en dólares. Los mismos del servidor (plan.ts) y de la portada. */
 export const PLANES_PAGOS = {
-  inicial: { nombre: 'Inicial', precio: 26.75, base: 25, nivel: 1, bot: 'Bot básico', lema: 'Contesta con tu menú, a cualquier hora', texto: 'Bandeja, cotizaciones, cobros y respuestas del bot sin límite al mes (sin IA)' },
-  negocio: { nombre: 'Negocio', precio: 52.43, base: 49, nivel: 2, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
-  acompanado: { nombre: 'Acompañado', precio: 95.23, base: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes, el correo del negocio y te dejamos todo armado' },
+  inicial: { nombre: 'Inicial', precio: 25, nivel: 1, bot: 'Bot básico', lema: 'Contesta con tu menú, a cualquier hora', texto: 'Bandeja, cotizaciones, cobros y respuestas del bot sin límite al mes (sin IA)' },
+  negocio: { nombre: 'Negocio', precio: 49, nivel: 2, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
+  acompanado: { nombre: 'Acompañado', precio: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes, el correo del negocio y te dejamos todo armado' },
 };
 export const DIAS_GRACIA = 3;
 const NOMBRES_PLAN = { prueba: 'Prueba gratis', activo: 'Plan sin vencimiento', ...Object.fromEntries(Object.entries(PLANES_PAGOS).map(([k, v]) => [k, v.nombre])) };

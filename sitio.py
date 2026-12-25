@@ -384,7 +384,7 @@ def _pagina(clave, cfg, wa_link, css_v):
             {"@type": "ListItem", "position": 2, "name": p["menu"], "item": url}]},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in p["faq"]]},
         {"@type": "SoftwareApplication", "name": "Enlaza Studio", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
-         "url": DOMINIO, "offers": {"@type": "Offer", "price": "26.75", "priceCurrency": "USD"}},
+         "url": DOMINIO, "offers": {"@type": "Offer", "price": "25", "priceCurrency": "USD"}},
     ]}
     estado = p.get("estado")
     aviso = ""
@@ -398,7 +398,7 @@ def _pagina(clave, cfg, wa_link, css_v):
             _faq(p["faq"]), _rel(p["rel"]), PASOS, I
         )
         return _head(p["titulo"], p["meta"], p["ruta"], css_v, ld), cuerpo
-    nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Desde $26.75 al mes con ITBMS</span>'
+    nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Desde $25 al mes</span>'
             '<span><i>✓</i>Hecho en Panamá</span></p>') if estado != "pronto" else ""
     dolor = "".join(f'<div class="pg-tj"><h3>{H.escape(t)}</h3><p>{H.escape(x)}</p></div>' for t, x in p["dolor"])
     incluye = "".join(f'<div class="pg-inc__i"><span>{CHECK}</span><div><b>{H.escape(t)}</b><p>{H.escape(x)}</p></div></div>' for t, x in p["incluye"])
@@ -490,7 +490,7 @@ def _precios(portada_html, wa_link, css_v):
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in P["faq"]]},
         {"@type": "Product", "name": "Enlaza Studio", "description": P["meta"], "brand": {"@type": "Brand", "name": "Enlaza Studio"},
-         "offers": [{"@type": "Offer", "name": n, "price": v, "priceCurrency": "USD"} for n, v in (("Inicial", "26.75"), ("Negocio", "52.43"), ("Acompañado", "95.23"))]},
+         "offers": [{"@type": "Offer", "name": n, "price": v, "priceCurrency": "USD"} for n, v in (("Inicial", "25"), ("Negocio", "49"), ("Acompañado", "89"))]},
     ]}
     cuerpo = f'''<main>
   <section class="w hero" style="padding-bottom:0">
@@ -525,7 +525,7 @@ def _pagar(css_v):
   <noscript><p class="cp-nota cp-centro">Para pagar aquí hace falta JavaScript. También puedes <a href="/app/">pagar desde tu cuenta</a>.</p></noscript>
 </main>
 <link rel="stylesheet" href="/app/css/comprar.css?v=1">
-<script type="module" src="/app/js/comprar.js?v=4"></script>"""
+<script type="module" src="/app/js/comprar.js?v=5"></script>"""
     head = _head("Paga tu plan | Enlaza Studio", "Paga tu plan de Enlaza con Yappy: entra con tu cuenta, elige el plan y confirma en tu app.", "pagar/", css_v, ld)
     return head, cuerpo
 
