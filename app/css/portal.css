@@ -4366,3 +4366,17 @@ body .portal .vista .caja--tabla:has(> .tabla--cobros) { padding: 0; border: 1px
   .gw .ia4__cuerpo { padding-inline: 8px; }
   .gw .ia4__fila > summary { gap: 10px; padding-inline: 10px; }
 }
+
+/* Lo que se le paga a Meta, antes de conectar WhatsApp */
+.paso-tarjeta { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--fondo-2); box-shadow: 0 0 0 1px var(--linea-2) inset; font-size: .86rem; }
+.paso-tarjeta p { margin: 0; }
+.paso-tarjeta__titulo { font-size: .95rem; }
+.dos-pagos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 8px; }
+.dos-pagos > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.dos-pagos > .dos-pagos__uno { box-shadow: 0 0 0 2px var(--verde) inset; }
+.dos-pagos small { font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
+.dos-pagos p { font-size: .8rem; line-height: 1.4; }
+.dos-pagos__ojo { font-weight: 600; }
+@media (max-width: 520px) { .dos-pagos { grid-template-columns: 1fr; } }
+.paso-tarjeta ol { margin: 8px 0; padding-left: 20px; list-style: decimal; }
+.paso-tarjeta li { margin: 4px 0; }

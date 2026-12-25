@@ -1643,3 +1643,6 @@ html[data-tema="oscuro"] .ed__input, html[data-tema="oscuro"] .ed__texto, html[d
 html[data-tema="oscuro"] .gw__seg button:not([aria-checked="true"]), html[data-tema="oscuro"] .gw__dias input:not(:checked) + span { background-color: var(--campo); }
 html[data-tema="oscuro"] .flujo4--guia { --esmeralda: #00c985; }
 html[data-tema="oscuro"] .flujo4--guia .btn--tinta, html[data-tema="oscuro"] .flujo4--guia .gw__paso--aqui > i, html[data-tema="oscuro"] .flujo4--guia .ia4__marca--listo { background: #00c985; border-color: #00c985; color: #04231a; }
+html[data-tema="oscuro"] .paso-tarjeta { background-color: var(--fondo-2); background-image: none; box-shadow: 0 0 0 1px var(--linea-2) inset; }
+html[data-tema="oscuro"] .dos-pagos > div { background-color: var(--fondo); background-image: none; box-shadow: 0 0 0 1px var(--linea-2) inset; }
+html[data-tema="oscuro"] .dos-pagos > .dos-pagos__uno { box-shadow: 0 0 0 2px var(--verde) inset; }

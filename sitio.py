@@ -525,7 +525,7 @@ def _pagar(css_v):
   <noscript><p class="cp-nota cp-centro">Para pagar aquí hace falta JavaScript. También puedes <a href="/app/">pagar desde tu cuenta</a>.</p></noscript>
 </main>
 <link rel="stylesheet" href="/app/css/comprar.css?v=1">
-<script type="module" src="/app/js/comprar.js?v=5"></script>"""
+<script type="module" src="/app/js/comprar.js?v=6"></script>"""
     head = _head("Paga tu plan | Enlaza Studio", "Paga tu plan de Enlaza con Yappy: entra con tu cuenta, elige el plan y confirma en tu app.", "pagar/", css_v, ld)
     return head, cuerpo
 

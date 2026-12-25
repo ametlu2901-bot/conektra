@@ -52,12 +52,15 @@ const vistaNegocio = () => `<div class="cp-caja cp-caja--una"><h2>¿Cómo se lla
 
 const quien = () => `<p class="cp-quien">Pagas el plan de <b>${esc(db.negocio().nombre)}</b> · ${esc(db.correoUsuario())} <button type="button" class="cp-link" data-salir>Usar otra cuenta</button></p>`;
 
+const AVISO_META = '<p class="cp-ojo"><b>WhatsApp se paga aparte.</b> Meta (Facebook) te cobra los mensajes a la tarjeta de tu cuenta. Responder es gratis hasta 1.000 al mes.</p>';
+
 function vistaPlanes() {
   const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="cp-plan" aria-pressed="${k === plan}" data-plan="${k}">
     ${k === 'negocio' ? '<em>Recomendado</em>' : ''}<b>${p.nombre}</b><span class="cp-precio"><strong>${dolares(p.precio)}</strong>/mes</span><span class="cp-bot">${p.bot}</span><span class="cp-txt">${p.texto}</span></button>`).join('');
   const P = db.PLANES_PAGOS[plan];
   return `${quien()}<div class="cp-planes">${tarjetas}</div>
     <div class="cp-meses"><span>¿Cuántos meses pagas?</span>${[1, 3, 6, 12].map(m => `<button type="button" aria-pressed="${m === meses}" data-meses="${m}">${m === 1 ? '1 mes' : `${m} meses`}</button>`).join('')}</div>
+    ${AVISO_META}
     <button type="button" class="cp-btn cp-btn--seguir" data-seguir ${P ? '' : 'disabled'}>${P ? `Continuar al pago · ${dolares(Math.round(P.precio * meses * 100) / 100)}` : 'Elige un plan'}</button>`;
 }
 
@@ -67,6 +70,7 @@ function vistaPago() {
   const noVence = S?.negocio?.plan === 'activo';
   return `<div class="cp-caja cp-caja--una">
     <div class="cp-resumen"><span>Plan ${P.nombre} · ${meses === 1 ? '1 mes' : `${meses} meses`}<br><button type="button" class="cp-link" data-cambiar>Cambiar</button></span><b>${dolares(total)}</b></div>
+    ${AVISO_META}
     ${noVence ? '<p class="cp-ojo">Tu cuenta hoy <b>no vence</b>. Si pagas, pasa a un plan con fecha de vencimiento.</p>' : ''}
     ${S?.yappy_boton ? `${campo('Tu número de Yappy', `<input id="cp-cel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="6000-0000" value="${esc(celular)}">`)}
       ${pieError()}<div class="cp-yappy"><btn-yappy theme="blue" rounded="true"></btn-yappy></div>

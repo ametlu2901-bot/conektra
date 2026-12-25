@@ -2077,12 +2077,36 @@ const ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const ICO_CEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M10 8.5 12 10.5l2.2-2.6"/></svg>';
 const ICO_NUBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18H7Z"/><path d="m10 13.5 2 2 3-3.5"/></svg>';
 
+/** Meta cobra sus mensajes directo a cada negocio, con la tarjeta que este pone en su cuenta (Enlaza no puede
+ *  ponerla por él). Pasadas las 1.000 respuestas del mes, sin tarjeta no se entregan. */
+const URL_WA_ADMIN = 'https://business.facebook.com/wa/manage/home/';
+const URL_WA_AYUDA = 'https://www.facebook.com/business/help/488291839463771';
+function pasoTarjeta(conectado) {
+  return `<div class="paso-tarjeta">
+    <p class="paso-tarjeta__titulo"><b>${conectado ? 'Te falta un paso: tu tarjeta en Meta' : 'Antes de conectar: son dos cobros distintos'}</b></p>
+    <div class="dos-pagos">
+      <div class="dos-pagos__uno"><small>A Enlaza</small><b>Tu plan, cada mes</b><p>Ponemos un bot en tu WhatsApp que contesta solo, de día y de noche.</p></div>
+      <div><small>A Meta (WhatsApp)</small><b>Solo los mensajes</b><p>No es mensualidad. Responder es gratis hasta 1.000 al mes; los recordatorios y lo que pase de ahí se cobran a tu tarjeta.</p></div>
+    </div>
+    <p class="dos-pagos__ojo">Sin tarjeta en Meta, esos mensajes cobrados no se entregan.</p>
+    ${conectado ? `<div class="canal-aj__botones"><a class="btn btn--tinta btn--mini" href="${URL_WA_ADMIN}" target="_blank" rel="noopener">Agregar tarjeta en Meta</a></div>` : ''}
+    <details class="canal-aj__mas"><summary>Cómo se agrega</summary>
+      <ol>
+        <li>Abre el <a href="${URL_WA_ADMIN}" target="_blank" rel="noopener">Administrador de WhatsApp</a> con el Facebook de tu negocio.</li>
+        <li>En «Descripción general», toca «Agregar método de pago».</li>
+        <li>Pon tu tarjeta y guarda. La guarda Meta: Enlaza no la ve.</li>
+      </ol>
+      <p class="nota"><a href="${URL_WA_AYUDA}" target="_blank" rel="noopener">Ayuda de Meta para agregar la tarjeta</a></p>
+    </details></div>`;
+}
+
 /** Ajustes → WhatsApp: conectado, listo para conectar, o «muy pronto» (mientras la app de Meta no esté lista). */
 function cajaWhatsApp(N) {
   if (db.enModoReal() && N.whatsapp_conectado) {
     return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp <span class="pill pill--pagado">Conectado</span></h4>
       <p>Tu número <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b> está conectado. Los mensajes de tus clientes llegan a <a href="#/conversaciones">Conversaciones</a> y sigues usando WhatsApp en tu celular como siempre.</p>
       <p class="nota">Los recordatorios y seguimientos usan mensajes aprobados por Meta. La aprobación de cada uno tarda de minutos a unas horas.</p>
+      ${pasoTarjeta(true)}
       ${metaListo() ? `<button class="btn btn--suave btn--mini" id="conectar-wa" title="Reemplaza el número conectado por otro (se abre la ventana de Meta)">${I.wa} Conectar otro número</button>
       <button class="btn btn--suave btn--mini" id="conectar-wa-api" title="El número se usa solo desde Enlaza, ya no en la app del celular">Otro número, solo con Enlaza</button>
       <p class="nota" id="nota-wa" role="status"></p>` : ''}</section>`;
@@ -2093,6 +2117,7 @@ function cajaWhatsApp(N) {
     : 'En la demostración no se conecta un número real. Crea tu cuenta para conectar el tuyo.';
   return `<section class="caja caja--conectar"><h4>${I.wa} WhatsApp</h4>
     <p>Conecta el número de WhatsApp de tu negocio. Desde aquí saldrán los recordatorios, seguimientos y el resumen diario. Tú eliges cómo:</p>
+    ${pasoTarjeta(false)}
     <div class="opciones-conectar">
       <div class="opcion-conectar opcion-conectar--app">
         <span class="opcion-conectar__etiqueta">Recomendada</span>
