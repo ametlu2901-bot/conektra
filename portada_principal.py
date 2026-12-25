@@ -272,4 +272,6 @@ def aplicar(html):
     # la última capa: los dos sistemas (Enlaza canales y Enlaza Cuentas) en toda la portada
     import portada_sistemas
     html = portada_sistemas.aplicar(html)
+    import portada_medida  # la sección de software a medida, después de los precios
+    html = portada_medida.aplicar(html)
     return re.sub(r"[ \t]+\n", "\n", html)
