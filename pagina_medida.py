@@ -88,16 +88,6 @@ def _hero(wa):
   </div></nav>'''
 
 
-def _cinta():
-    filas = [[e("Cierres de caja", "Cash closings"), e("Pedidos por WhatsApp", "WhatsApp orders"), e("Inventario por sucursal", "Stock per branch"), e("Asistencia", "Attendance"), e("Cuentas por cobrar", "Receivables"), e("Tablero en vivo", "Live dashboard")],
-             [e("Portal de clientes", "Customer portal"), e("Lectura de facturas", "Invoice reading"), e("Conciliación bancaria", "Bank reconciliation"), e("Bonos calculados", "Calculated bonuses"), e("Reservas y citas", "Bookings"), e("Mermas", "Waste tracking")]]
-    html = ""
-    for i, palabras in enumerate(filas):
-        tira = "".join(f"<span>{p}</span>" for p in palabras)
-        html += f'<div class="sm-cinta__fila{" sm-cinta__fila--v" if i else ""}"><div>{tira}{tira}</div></div>'
-    return f'<div class="sm-cinta" aria-hidden="true">{html}</div>'
-
-
 # ------------------------------------------------------------------------------------------------ catálogo
 def _areas():
     return [
@@ -321,10 +311,10 @@ def _cierre(numero):
 
 CSS = """<style>
 html{scroll-behavior:smooth}
-.sm-hero,.sm-ej,.sm-fin,.sm-cinta{--t:#f2f7f4;--t2:#a9bdb3;--t3:#7f968b;--linea:#1d3429;--linea2:#2b4a3b;--bg:#07130e;color:var(--t);background-color:var(--bg)}
+.sm-hero,.sm-ej,.sm-fin{--t:#f2f7f4;--t2:#a9bdb3;--t3:#7f968b;--linea:#1d3429;--linea2:#2b4a3b;--bg:#07130e;color:var(--t);background-color:var(--bg)}
 .sm-etq{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1e9d5c;margin-bottom:12px}
 .sm-hero .sm-etq,.sm-ej .sm-etq{color:#4be39a}
-.sm-hero{padding:18px 0 30px;background-image:radial-gradient(55% 75% at 76% 45%,rgba(34,211,119,.17),transparent 70%)}
+.sm-hero{padding:18px 0 44px;background-image:radial-gradient(55% 75% at 76% 45%,rgba(34,211,119,.17),transparent 70%)}
 .sm-hero .pg-miga,.sm-hero .pg-miga a{color:var(--t3)}
 .sm-hero__caja{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:36px;align-items:center}
 .sm-hero h1{font-size:clamp(33px,3.7vw,50px);line-height:1.05;letter-spacing:-.03em;font-weight:700}
@@ -355,14 +345,6 @@ html{scroll-behavior:smooth}
 .sm-indice a{flex:none;padding:14px 0;font-size:14px;font-weight:600;color:var(--t2);border-bottom:2px solid transparent}
 .sm-indice a:hover{color:var(--t);border-color:var(--v)}
 #construimos{margin-bottom:clamp(72px,8vw,112px)}
-.sm-cinta{padding:18px 0;overflow:hidden;border-top:1px solid var(--linea)}
-.sm-cinta__fila{overflow:hidden;white-space:nowrap}
-.sm-cinta__fila>div{display:inline-flex;animation:sm-cinta 38s linear infinite}
-.sm-cinta__fila--v>div{animation-direction:reverse}
-.sm-cinta span{font-size:clamp(22px,3vw,38px);font-weight:700;letter-spacing:-.02em;padding-right:22px;color:transparent;-webkit-text-stroke:1px #3d6a54;line-height:1.35}
-.sm-cinta span::after{content:"✦";padding-left:22px;font-size:.5em;color:#4be39a;-webkit-text-stroke:0;vertical-align:middle}
-.sm-cinta__fila:first-child span:nth-child(even),.sm-cinta__fila--v span:nth-child(odd){color:#d7e8df;-webkit-text-stroke:0}
-@keyframes sm-cinta{to{transform:translateX(-50%)}}
 .sm-sec{padding-top:clamp(64px,7vw,104px);scroll-margin-top:60px}
 .sm-cab{max-width:700px;margin-bottom:36px}
 .sm-cab h2{font-size:clamp(28px,3.4vw,46px);line-height:1.1;letter-spacing:-.025em}
@@ -557,7 +539,7 @@ html{scroll-behavior:smooth}
   .sm-barras{gap:16px;padding:0}
   .sm-tuyo li{grid-template-columns:minmax(0,1fr);gap:4px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sm-hero h1 em,.sm-orbita,.sm-onda,.sm-cinta__fila>div,.sm-flujo>svg,.sm-escena [style*="--i"],.sm-it__p li,.sm-momento__texto,.sm-barras i{animation:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sm-hero h1 em,.sm-orbita,.sm-onda,.sm-flujo>svg,.sm-escena [style*="--i"],.sm-it__p li,.sm-momento__texto,.sm-barras i{animation:none}
   .sm-ico path{animation:none;stroke-dashoffset:0}.sm-dato{display:none}.sm-js [data-v]{opacity:1;transform:none;transition:none}}
 </style>
 """
@@ -609,7 +591,7 @@ def generar(raiz, cfg, wa_link, portada_html):
     titulo = "Software a medida en Panamá: sistemas para tu empresa | Enlaza Studio"
     meta = e(*META)
     url = sitio.DOMINIO + RUTA
-    cuerpo = ("<main>\n" + _hero(wa).replace("<nav class=\"sm-indice\"", _cinta() + "<nav class=\"sm-indice\"", 1) + _catalogo(wa) + _ejemplo() + _conectar() + _trabajo() + _cierre(numero) + "\n</main>")
+    cuerpo = ("<main>\n" + _hero(wa) + _catalogo(wa) + _ejemplo() + _conectar() + _trabajo() + _cierre(numero) + "\n</main>")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Enlaza Studio", "item": sitio.DOMINIO},
