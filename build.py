@@ -512,6 +512,8 @@ if __name__ == "__main__":
     # después de landing: las páginas de tipos de negocio se reescriben en las mismas direcciones con el diseño nuevo
     nuevas = sitio.generar(RAIZ, CONFIG, wa_link, PORTADA)
     print("ok", len(nuevas), "páginas con el diseño de la portada:", ", ".join(nuevas))
+    import pagina_medida  # la página de software a medida, en la misma dirección que la de landing.py
+    print("ok página", pagina_medida.generar(RAIZ, CONFIG, wa_link, PORTADA))
     import paginas_sistemas  # una página propia para cada sistema, para promocionarlos por separado (dic 2026)
     sistemas = paginas_sistemas.generar(RAIZ, PORTADA)
     print("ok páginas de cada sistema:", ", ".join(sistemas))
