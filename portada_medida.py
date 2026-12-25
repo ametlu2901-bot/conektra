@@ -87,7 +87,7 @@ def _seccion():
       <div class="md__cab">
         <div><p class="md__etq">Software a medida</p><h2>Tu empresa trabaja a su manera. <em>Tu sistema también puede.</em></h2></div>
         <div><p>Además de Enlaza, construimos el sistema que tu empresa necesita: CRM, ERP, inventario, reportes o apps para tu equipo.</p>
-          <div class="md__btns"><a class="btn btn--v" href="{_WA}" target="_blank" rel="noopener">Cuéntanos tu caso</a><a class="btn btn--o" href="software-a-medida-panama/">Qué podemos construir</a></div></div>
+          <div class="md__btns"><a class="btn btn--v" href="{_WA}" target="_blank" rel="noopener">Cuéntanos tu caso</a><a class="btn btn--o" href="software-a-medida-panama/">Ver todo lo que hacemos</a></div></div>
       </div>
       <div class="md__dos">
         <div><b>Desde cero</b><p>Cuando nada de lo que existe hace lo que necesitas, lo construimos para tu forma de trabajar.</p></div>
@@ -219,6 +219,19 @@ CSS = """<style>
   .md-graf{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){.md-panel,.md-fuente i{animation:none}}
+/* sin cajas (dueño, 2026-12-24): líneas y aire en vez de tarjetas */
+.md__dos>div{border:0;border-left:2px solid var(--linea2);border-radius:0;background:none;padding:4px 0 4px 18px}
+.md__dos>div:last-child{border-color:var(--v)}
+.md__casos{gap:0}
+.md__casos button{border:0;border-bottom:1px solid var(--linea);border-radius:0;background:none;box-shadow:none}
+.md__casos button[aria-selected="true"]{border-color:var(--v);background:linear-gradient(90deg,rgba(34,211,119,.16),transparent);box-shadow:inset 3px 0 0 var(--v)}
+.md__ventana{border:0;border-top:2px solid var(--v);border-radius:0;box-shadow:none;background:none}
+.md__barra{background:none;border:0;padding:10px 22px 0}
+.md__barra i,.md__barra span{display:none}
+.md-kpi{border:0;border-left:1px solid var(--linea2);border-radius:0;background:none;padding:2px 16px}
+.md-kpi:first-child{border-left:0;padding-left:0}
+.md-aviso{border:0;border-top:1px solid var(--linea2);border-radius:0;padding:14px 0 0}
+.md__otro{border:0;border-block:1px solid var(--linea2);border-radius:0;background:none;padding:18px 0}
 </style>
 """
 
@@ -248,6 +261,6 @@ def aplicar(html):
     # en el menú, junto a «Servicios»
     menu = '<a class="mn__a" href="#servicios">Servicios</a>'
     assert menu in html, "no encontré el menú para poner «A medida»"
-    html = html.replace(menu, menu + '<a class="mn__a" href="#medida">A medida</a>', 1)
+    html = html.replace(menu, menu + '<a class="mn__a" href="/software-a-medida-panama/" style="white-space:nowrap">A medida</a>', 1)
     html = html.replace("</head>", CSS + "</head>", 1)
     return html.replace("</body>", JS + "</body>", 1)
