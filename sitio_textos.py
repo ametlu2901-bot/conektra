@@ -164,7 +164,7 @@ CANALES = {
                  ("Cotizaciones y cobros", "Con botones, dentro del mismo chat."),
                  ("Recordatorios", "Mensajes automáticos con plantillas aprobadas por Meta.")],
         faq=[("¿Pierdo mi número o mis chats?", "No. Conectas el mismo número que ya usas y sigues con WhatsApp Business en tu celular."),
-             ("¿Cuánto cobra WhatsApp?", "Contestar a un cliente que te escribió es gratis durante 24 horas. Algunos mensajes que tú inicias tienen la tarifa de Meta, que se paga directo a Meta."),
+             ("¿Cuánto cobra WhatsApp?", "Meta cobra aparte y directo a tu negocio. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
              ("¿Necesito WhatsApp Business o sirve el normal?", "Necesitas WhatsApp Business. Si usas el normal, pasarte es gratis y te ayudamos."),
              ("¿Cuánto tarda conectarlo?", "Unos minutos: inicias sesión con Facebook, eliges tu número y listo.")],
         rel=["web", "bandeja", "bot", "cobros"]),
@@ -528,7 +528,7 @@ PRECIOS = dict(
     faq=[("¿Los precios incluyen ITBMS?", "Sí. El precio que ves ya incluye el 7 % de ITBMS."),
          ("¿Hay contrato?", "No. Pagas mes a mes y cancelas cuando quieras."),
          ("¿Cómo funciona la prueba?", "Tienes un día gratis. Las 24 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine."),
-         ("¿WhatsApp cobra aparte?", "Contestar a un cliente que te escribió es gratis durante 24 horas. Algunos mensajes que tú inicias tienen la tarifa de Meta, que Meta le cobra directo a tu negocio."),
+         ("¿WhatsApp cobra aparte?", "Meta cobra aparte y directo a tu negocio. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
          ("¿Qué pasa si se acaban las respuestas con IA?", "Te avisamos al 80 % y al llegar al tope. El bot sigue con su menú de botones hasta el mes siguiente."),
          ("¿Cómo pago?", "Por Yappy o transferencia. Escríbenos y te mandamos los datos.")],
 )
