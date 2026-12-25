@@ -11,13 +11,13 @@ FUENTES = ("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wg
 
 UI = {
     "es": dict(nav=["Servicios", "Cómo funciona", "Preguntas frecuentes"], cta="Hablemos", otra="EN", otra_nombre="English",
-               menu="Menú", servicios_t="Servicios", nav_t="Navegación", contacto_t="Contacto", privacidad="Política de privacidad",
+               menu="Menú", servicios_t="Servicios", nav_t="Navegación", contacto_t="Contacto", privacidad="Política de privacidad", condiciones="Condiciones del servicio",
                form="Escríbenos por el formulario", derechos="© 2026 Enlaza Studio. Todos los derechos reservados.", hecho="Hecho en Panamá.",
                eslogan="Tu negocio, mejor conectado.",
                desc="Estudio tecnológico que ayuda a pequeños negocios a conseguir clientes, ordenar su trabajo y conectar sus herramientas.",
                barra_t="¿Hablamos de tu negocio?", barra_p="Te respondemos por WhatsApp"),
     "en": dict(nav=["Services", "How it works", "FAQ"], cta="Let's talk", otra="ES", otra_nombre="Español",
-               menu="Menu", servicios_t="Services", nav_t="Navigation", contacto_t="Contact", privacidad="Privacy policy",
+               menu="Menu", servicios_t="Services", nav_t="Navigation", contacto_t="Contact", privacidad="Privacy policy", condiciones="Terms of service",
                form="Write to us through the form", derechos="© 2026 Enlaza Studio. All rights reserved.", hecho="Made in Panama.",
                eslogan="Your business, better connected.",
                desc="Tech studio that helps small businesses win customers, organize their work and connect their tools.",
@@ -100,7 +100,7 @@ def pie(lang, pre, inicio, otra_href, wa, wa_attr, I, LOGO, servicios, privacida
           <p>{U["desc"]}</p>
         </div>
         <nav aria-label="{U["servicios_t"]}"><h2>{U["servicios_t"]}</h2>{serv}</nav>
-        <nav aria-label="{U["nav_t"]}"><h2>{U["nav_t"]}</h2>{nav}<a href="{privacidad_href}">{U["privacidad"]}</a></nav>
+        <nav aria-label="{U["nav_t"]}"><h2>{U["nav_t"]}</h2>{nav}<a href="{privacidad_href}">{U["privacidad"]}</a><a href="{privacidad_href.replace("privacidad/", "terminos/").replace("privacy/", "terms/")}">{U["condiciones"]}</a></nav>
         <div class="pie-sitio__contacto"><h2>{U["contacto_t"]}</h2><a class="pie-sitio__wa" href="{wa}"{wa_attr}>{I["wa"]} WhatsApp {TEL}</a><a href="{base}#contacto">{U["form"]}</a>
           <a class="pie-sitio__idioma" href="{otra_href}" hreflang="{"en" if lang == "es" else "es"}">{U["otra_nombre"]} {I["flecha"]}</a></div>
       </div>

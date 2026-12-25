@@ -4,14 +4,15 @@ Se generan desde build.py y comparten el menú y el pie de marco.py.
 """
 import os, urllib.parse
 import servicios
+from terminos import TERMINOS
 import marco
 
 RUTAS = {
     # en español, los servicios son las páginas de landing.py (pensadas para Google)
     "es": {"inicio": "", "web": "paginas-web-panama/", "crm": "crm-whatsapp/", "api": "integraciones/",
-           "erp": "automatizacion-whatsapp/", "cobros": "cobros-por-whatsapp/", "caso": "casos/acarreos-makena/", "privacidad": "privacidad/"},
+           "erp": "automatizacion-whatsapp/", "cobros": "cobros-por-whatsapp/", "caso": "casos/acarreos-makena/", "privacidad": "privacidad/", "terminos": "terminos/"},
     "en": {"inicio": "en/", "web": "en/services/websites/", "crm": "en/services/crm/", "api": "en/services/api-integrations/",
-           "erp": "en/services/erp-automation/", "caso": "en/cases/acarreos-makena/", "privacidad": "en/privacy/"},
+           "erp": "en/services/erp-automation/", "caso": "en/cases/acarreos-makena/", "privacidad": "en/privacy/", "terminos": "en/terms/"},
 }
 ORDEN_SERVICIOS = ["web", "crm", "api", "erp"]
 FECHA = "2026-12-05"
@@ -362,14 +363,14 @@ def generar(raiz, cfg, I, LOGO, extra=()):
 '''
             escribir(ruta, marco_pagina(lang, ruta, ruta_otra, S["titulo"], S["meta"], ld, wa, cuerpo))
 
-        # ---------- privacidad ----------
-        P = PRIVACIDAD[lang]
-        ruta, ruta_otra = RUTAS[lang]["privacidad"], RUTAS[otro]["privacidad"]
-        wa = f'https://wa.me/{cfg["whatsapp"]}'
+        # ---------- privacidad y condiciones ----------
+        for clave, P in (("privacidad", PRIVACIDAD[lang]), ("terminos", TERMINOS[lang])):
+            ruta, ruta_otra = RUTAS[lang][clave], RUTAS[otro][clave]
+            wa = f'https://wa.me/{cfg["whatsapp"]}'
 
-        def cuerpo_priv(pre, inicio, wa, wa_attr, P=P):
-            bloques = "".join(f'<section class="legal__bloque"><h2>{t}</h2><p>{x}</p></section>' for t, x in P["bloques"])
-            return f'''
+            def cuerpo_priv(pre, inicio, wa, wa_attr, P=P):
+                bloques = "".join(f'<section class="legal__bloque"><h2>{t}</h2><p>{x}</p></section>' for t, x in P["bloques"])
+                return f'''
   <main>
     <section class="seccion legal-sec">
       <div class="contenedor legal">
@@ -382,7 +383,7 @@ def generar(raiz, cfg, I, LOGO, extra=()):
     </section>
   </main>
 '''
-        escribir(ruta, marco_pagina(lang, ruta, ruta_otra, P["titulo"], P["meta"], [], wa, cuerpo_priv))
+            escribir(ruta, marco_pagina(lang, ruta, ruta_otra, P["titulo"], P["meta"], [], wa, cuerpo_priv))
 
     # ---------- 404 (rutas absolutas: GitHub Pages lo muestra en cualquier dirección) ----------
     html404 = f'''<!doctype html>

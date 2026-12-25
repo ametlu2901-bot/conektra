@@ -616,7 +616,7 @@ __TEL_CSS__
       <div><h4>Producto</h4><ul><li><a href="crm-whatsapp/">CRM para WhatsApp</a></li><li><a href="chatbot-whatsapp/">Chatbot</a></li><li><a href="cobros-por-whatsapp/">Cobros</a></li><li><a href="respuestas-automaticas-whatsapp/">Respuestas automáticas</a></li><li><a href="whatsapp-varios-usuarios/">Varios usuarios</a></li></ul></div>
       <div><h4>Para tu negocio</h4><ul><li><a href="sistema-para-restaurantes/">Restaurantes</a></li><li><a href="sistema-para-clinicas/">Clínicas</a></li><li><a href="sistema-para-talleres/">Talleres</a></li><li><a href="sistema-para-salones-de-belleza/">Salones de belleza</a></li><li><a href="sistema-para-mudanzas/">Mudanzas</a></li></ul></div>
       <div><h4>Guías</h4><ul><li><a href="guias/coexistencia-whatsapp-business-api/">Coexistencia</a></li><li><a href="guias/precio-whatsapp-business-api-panama/">Precio de la API</a></li><li><a href="guias/cotizacion-por-whatsapp/">Cotizar por WhatsApp</a></li><li><a href="guias/">Todas las guías</a></li></ul></div>
-      <div><h4>Enlaza</h4><ul><li><a href="como-trabajamos/">Cómo trabajamos</a></li><li><a href="paginas-web-panama/">Páginas web</a></li><li><a href="contacto/">Contacto</a></li><li><a href="privacidad/">Privacidad</a></li></ul></div>
+      <div><h4>Enlaza</h4><ul><li><a href="como-trabajamos/">Cómo trabajamos</a></li><li><a href="paginas-web-panama/">Páginas web</a></li><li><a href="contacto/">Contacto</a></li><li><a href="privacidad/">Privacidad</a></li><li><a href="terminos/">Condiciones</a></li></ul></div>
     </div>
     <div class="pie__abajo"><span>__WAICO__ Conexión oficial con WhatsApp Business</span><span>© 2026 Enlaza Studio · Hecho en Panamá</span></div>
   </div>

@@ -887,18 +887,18 @@ def generar_extra(raiz, cfg, wa_link):
     d = cfg["dominio"]
     hechas = []
     for lang, T in (("es", textos3.ES), ("en", textos3.EN)):
-        P = paginas.PRIVACIDAD[lang]
-        ruta = paginas.RUTAS[lang]["privacidad"]
-        pre = "../" * ruta.count("/")
-        casa = pre + ("" if lang == "es" else "en/")
-        wa = wa_link(T["wa_msg"])
-        es = lang == "es"
-        fecha = P["fecha"]
-        correo = "Escríbenos por WhatsApp o a" if es else "Message us on WhatsApp or email"
-        bloques = "".join(f'<section class="doc__bloque"><h2>{t}</h2><p>{x}</p></section>' for t, x in P["bloques"])
-        alternos = (("es", d + paginas.RUTAS["es"]["privacidad"]), ("en", d + paginas.RUTAS["en"]["privacidad"]))
-        html = (_head_doc(lang, pre, d + ruta, f'{P["titulo"]} | Enlaza Studio', P["meta"], alternos=alternos)
-                + '<body>\n' + _cab_doc(T, casa, wa) + f'''
+        for clave, P in (("privacidad", paginas.PRIVACIDAD[lang]), ("terminos", paginas.TERMINOS[lang])):
+            ruta = paginas.RUTAS[lang][clave]
+            pre = "../" * ruta.count("/")
+            casa = pre + ("" if lang == "es" else "en/")
+            wa = wa_link(T["wa_msg"])
+            es = lang == "es"
+            fecha = P["fecha"]
+            correo = "Escríbenos por WhatsApp o a" if es else "Message us on WhatsApp or email"
+            bloques = "".join(f'<section class="doc__bloque"><h2>{t}</h2><p>{x}</p></section>' for t, x in P["bloques"])
+            alternos = (("es", d + paginas.RUTAS["es"][clave]), ("en", d + paginas.RUTAS["en"][clave]))
+            html = (_head_doc(lang, pre, d + ruta, f'{P["titulo"]} | Enlaza Studio', P["meta"], alternos=alternos)
+                    + '<body>\n' + _cab_doc(T, casa, wa) + f'''
   <main id="contenido" class="doc">
     <div class="cont doc__cont">
       <nav class="migas" aria-label="{"Ruta" if es else "Breadcrumb"}"><a href="{casa}">{"Inicio" if es else "Home"}</a><span aria-hidden="true">/</span><span aria-current="page">{P["titulo"]}</span></nav>
@@ -914,11 +914,11 @@ def generar_extra(raiz, cfg, wa_link):
 </body>
 </html>
 ''')
-        carpeta = os.path.join(raiz, ruta)
-        os.makedirs(carpeta, exist_ok=True)
-        with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(html)
-        hechas.append(ruta)
+            carpeta = os.path.join(raiz, ruta)
+            os.makedirs(carpeta, exist_ok=True)
+            with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(html)
+            hechas.append(ruta)
 
     # 404: rutas absolutas porque GitHub Pages lo muestra en cualquier dirección
     T = textos3.ES
