@@ -8,8 +8,9 @@
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 import * as Imp from './bot-importar.js?v=2';
-import * as Ln from './bot-linea.js?v=1';     // la línea de tiempo del modo «ia»
+import * as Ln from './bot-linea.js?v=3';     // la línea de tiempo del modo «ia»
 import * as Pa from './bot-pasos.js?v=1';
+import * as Pr from './bot-productos.js?v=2';
 import * as Ch from './bot-charla.js?v=2';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
@@ -123,6 +124,7 @@ function problemas() {
   const corchete = t => /\[[^\]]{2,40}\]/.test(t || '');
   if (b.modo === 'ia') {
     if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, vacio: true, sel: 'ia', tema: 'productos', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
+    if (Pr.filas(b.conocimiento.productos).some(f => f.tipo === 'doble')) P.push({ sel: 'ia', tema: 'productos', texto: 'Hay productos con dos precios distintos: elige cuál vale.' });
     if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', tema: 'productos', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
     if (corchete(b.info_ia)) P.push({ sel: 'ia', tema: 'memoria', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
     const vencidas = b.conocimiento.memoria.filter(m => m.texto.trim() && db.promoVencida(m)).length;
@@ -407,7 +409,7 @@ function importarHtml(abrirlo) {
   const general = !!leyendo && !leyendoEn, ver = abrirlo || general || !!borrador.contar;
   return `<div class="ln__importar${ver ? ' ln__importar--abierto' : ''}" id="subir-zona">
     <div class="ln__importar-cab"><i class="ln__chispa" aria-hidden="true">✨</i>
-      <span><b>Importar información del negocio</b><small>${general ? `Leyendo ${esc(leyendo)}…` : 'Sube documentos o pega texto para completar varios pasos.'}</small></span>
+      <span><b>Importar información del negocio</b><small>${general ? `Leyendo ${esc(leyendo)}…` : 'Sube documentos o pega texto para completar varios pasos.<span class="ln__arrastra"> También puedes arrastrar el archivo hasta aquí.</span>'}</small></span>
       <button type="button" class="btn btn--mini btn--suave" data-ln-importar aria-expanded="${ver}">${ver ? 'Cerrar' : `${ico.subir || ico.mas} <span>Importar<span class="gw__largo"> información</span></span>`}</button></div>
     ${ver ? `<div class="ln__importar-c">
       <textarea class="ed__texto" data-guia-campo="contar" rows="3" maxlength="20000" placeholder="Pega aquí lo que tengas. Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50 y aceptamos Yappy…" aria-label="Pega la información de tu negocio">${esc(borrador.contar ?? '')}</textarea>
@@ -423,10 +425,8 @@ function camposSeccion(seccion) {
   const K = B.conocimiento, d = K.delivery;
   const filas = k => (K[k].length ? K[k] : [VACIOS[k]]);
   const campo = (k, n, f, ph, max, clase = '', nombre = ph) => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(filas(k)[n][f])}" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(nombre)}">`;
-  const [ejNombre, ejPrecio = ''] = G.guiaTema('productos', K.giro).ejemplo[0].split(' — ');
   const quitar = (k, n) => K[k].length ? `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${ico.cerrar}</button>` : '';
   const mas = (k, texto, max, tipo = '') => `<button type="button" class="btn btn--mini btn--suave" data-k-mas="${k}${tipo && ':' + tipo}"${K[k].length >= max ? ' disabled' : ''}>${ico.mas} ${texto}</button>`;
-  const prods = filas('productos').map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', `Ej.: ${ejNombre}`, 80, '', 'Producto o servicio')}${campo('productos', n, 'precio', `Ej.: ${ejPrecio}`, 20, ' ent__precio', 'Precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
   const sucs = filas('sucursales').map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'direccion', 'Dirección, o «solo por WhatsApp»', 200)}
     <details class="ent__mas"${s.nombre || s.mapa || K.sucursales.length > 1 ? ' open' : ''}><summary>Nombre del local y mapa (opcional)</summary>${campo('sucursales', n, 'nombre', 'Nombre de la sucursal', 60)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps', 300)}</details>${quitar('sucursales', n)}</div>`).join('');
   const pregs = filas('preguntas').map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
@@ -449,8 +449,6 @@ function camposSeccion(seccion) {
   const dv = (f, etiqueta, ph, max) => `<label class="ed__campo"><span class="ed__etq">${etiqueta}</span><input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}"></label>`;
   const frecuentes = G.frecuentes(K);
   const CUERPO = {
-    productos: () => `<div class="gw__cols" aria-hidden="true"><span>Producto o servicio</span><span>Precio</span></div><div class="ent__lista">${prods}</div>
-      <div class="ent__acc">${mas('productos', 'Agregar otro', db.BOT_MAX_PRODUCTOS)}</div>`,
     sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
     delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No ofrecemos entregas</button></div>
       ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas', 'Ej.: toda la ciudad y San Miguelito', 300)}${dv('costo', 'Costo', 'Ej.: $3.50, gratis desde $30', 120)}${dv('tiempo', 'Tiempo', 'Ej.: 45 a 60 minutos', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 'Ej.: $10', 120)}</div>` : ''}`,
@@ -877,6 +875,7 @@ export function iniciar() {
   // el cuadro de cada sección: Enter envía (Mayús+Enter hace otra línea); en el celular, el botón
   raiz.addEventListener('keydown', e => {
     const id = e.target.dataset?.lnTexto;
+    if (e.key === 'Enter' && !e.isComposing && e.target.matches?.('.pr__edit input, .pr__falta')) { e.preventDefault(); return Ln.cerrarFila(); }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && id && !enAngosto()) { e.preventDefault(); return Ln.enviar(id); }
     if (e.key === 'Escape' && document.body.classList.contains('panel4-grande')) { document.body.classList.remove('panel4-grande'); return pintarPanel(); }
     const mas = e.key === 'Escape' && C.$('.gw__mas[open]'); if (mas) { mas.open = false; C.$('summary', mas)?.focus(); }
@@ -1014,12 +1013,26 @@ export function iniciar() {
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
     else if (e.target.dataset?.lim) cambiarLimite(e.target);
   });
-  raiz.addEventListener('dragover', e => { const z = e.target.closest?.('#subir-zona'); if (!z || leyendo) return; e.preventDefault(); z.classList.add('subir4--encima'); });
-  raiz.addEventListener('dragleave', e => { e.target.closest?.('#subir-zona')?.classList.remove('subir4--encima'); });
+  // soltar archivos: en «Importar información» o en la sección que los admite. Fuera de ahí no pasa nada (sin esto
+  // el navegador abre el archivo y se pierde la pantalla)
+  const SUELTA = '#subir-zona, [data-ln-soltar]';
+  const traeArchivos = e => [...(e.dataTransfer?.types ?? [])].includes('Files');
+  raiz.addEventListener('dragover', e => {
+    if (!traeArchivos(e)) return;
+    e.preventDefault();
+    const z = e.target.closest?.(SUELTA);
+    if (!z || leyendo) { e.dataTransfer.dropEffect = 'none'; return; }
+    z.classList.add('subir4--encima');
+  });
+  raiz.addEventListener('dragleave', e => { const z = e.target.closest?.(SUELTA); if (z && !z.contains(e.relatedTarget)) z.classList.remove('subir4--encima'); });
   raiz.addEventListener('drop', e => {
-    const z = e.target.closest?.('#subir-zona'); if (!z) return;
-    e.preventDefault(); z.classList.remove('subir4--encima');
-    const f = e.dataTransfer?.files; if (f?.length && !leyendo) procesarArchivos(f);
+    if (!traeArchivos(e)) return;
+    e.preventDefault();
+    const z = e.target.closest?.(SUELTA); if (!z) return;
+    z.classList.remove('subir4--encima');
+    const f = e.dataTransfer.files; if (!f?.length || leyendo) return;
+    if (z.dataset.lnSoltar) return Ln.adjuntar(z.dataset.lnSoltar, f);
+    procesarArchivos(f);
   });
 
   // escribir: cambia el borrador sin redibujar (no se pierde el foco)
@@ -1031,6 +1044,7 @@ export function iniciar() {
       return;
     }
     if (t.dataset.lnTexto !== undefined) return Ln.escribio(t);
+    if (t.dataset.prBuscar !== undefined) return Ln.buscar(t);
     if (t.dataset.guiaCampo) { borrador[t.dataset.guiaCampo] = t.value; return; }
     if (t.dataset.giroOtro !== undefined) { foto(true); B.conocimiento.giroOtro = t.value; return cambio(false); }
     if (t.dataset.lim === 'palabras') { foto(true); B.conocimiento.limites.palabras = t.value; return cambio(false); }

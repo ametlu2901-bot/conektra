@@ -2,8 +2,10 @@
 // pregunta que toca, un cuadro para contestar con sus palabras y, si prefiere, los campos. Lo que la IA entiende se
 // muestra antes de guardar. No es el bot de WhatsApp (ese se prueba en la vista previa): aquí habla el dueño.
 import * as Imp from './bot-importar.js?v=2';
+import { norm } from './bot-importar.js?v=2';
 import * as Ch from './bot-charla.js?v=2';
 import * as P from './bot-pasos.js?v=1';
+import * as Pr from './bot-productos.js?v=2';
 import { guiaTema } from './bot-guia.js?v=5';
 import { ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 
@@ -13,6 +15,7 @@ const NUEVA = () => ({ abierta: null, omitidas: [], saltadas: [], hechas: [], pr
 let S = NUEVA();
 let modo = {};                  // por sección: 'contar' (una pregunta) o 'campos' (uno por uno)
 let leyendo = '', fallo = null, aviso = '', importando = false;
+let editando = null, buscado = '';  // productos: la fila abierta y lo que se busca en la lista
 let pintada = '';               // la última sección que se dibujó abierta: solo una recién abierta entra con movimiento
 
 const clave = () => `enlaza-bot-linea-${A.db.negocio().id || 'demo'}`;
@@ -30,7 +33,7 @@ export function iniciar(api) {
   let antes = null;
   try { antes = JSON.parse(localStorage.getItem(clave()) || 'null'); } catch (_) { /* se empieza de nuevo */ }
   S = { ...NUEVA(), ...(antes ?? {}) };
-  modo = {}; leyendo = ''; fallo = null; aviso = ''; importando = false; pintada = '';
+  modo = {}; leyendo = ''; fallo = null; aviso = ''; importando = false; pintada = ''; editando = null; buscado = '';
   if (S.abierta === null) {                                                                    // la primera vez
     const primera = P.siguienteSeccion(lista(), '', S.omitidas);
     S.abierta = primera === 'publicar' ? '' : primera;
@@ -105,6 +108,7 @@ export function html() {
 
 function cuerpo(s) {
   if (s.id === 'publicar') return A.publicarHtml();
+  if (s.id === 'productos') return productos(s);
   if (s.id === 'personalidad' || s.id === 'atencion') {
     return `${A.ajustesHtml(s.id)}<div class="ln__acc ln__acc--fin"><button type="button" class="btn btn--tinta" data-ln-seguir="${s.id}">${s.estado === 'completado' ? 'Listo' : 'Así está bien, continuar'} →</button></div>`;
   }
@@ -152,6 +156,58 @@ function contar(s) {
     </div>`;
 }
 
+/** Productos y precios: una línea para agregar, la lista a la vista y el archivo, que se puede soltar en la tarjeta. */
+function productos(s) {
+  const { esc, I } = A, K = A.K(), hay = S.propuesta?.seccion === s.id, leo = leyendo === s.id;
+  const lista = Pr.listaHtml(K.productos, { esc, I, editando, buscado });
+  const { texto: pregunto, ejemplo } = Ch.preguntaDe('productos', { ...K, productos: [] });   // la de «todavía no hay»
+  const titulo = S.aclarando && S.abierta === s.id ? S.aclarando : lista ? '' : pregunto;
+  return `<div class="pr" data-ln-soltar="productos">
+    ${titulo ? `<div class="ln__preg"><b>${esc(titulo)}</b><p>${lista ? 'Escríbelo abajo.' : esc(guiaTema(s.id, K.giro).ayuda)}</p></div>` : ''}
+    ${leo ? '<p class="ln__leyendo" role="status">Entendiendo lo que me diste<span></span><span></span><span></span></p>' : ''}
+    ${fallo?.seccion === s.id && !leo ? `<p class="ln__fallo" role="alert">${esc(fallo.texto)}${fallo.materiales ? ' <button type="button" class="enlace-btn" data-ln-reintentar>Reintentar</button>' : ''}</p>` : ''}
+    ${hay && !leo ? hallado() : ''}
+    <div class="pr__agregar">
+      <textarea class="ed__texto ln__texto pr__texto" data-ln-texto="productos" rows="1" maxlength="20000" aria-label="Agregar productos" placeholder="${esc(lista ? 'Escribe o pega: Café americano $1.50' : ejemplo)}"${leo ? ' disabled' : ''}>${esc(S.escrito.productos ?? '')}</textarea>
+      <button type="button" class="btn ${lista || hay ? 'btn--suave' : 'btn--tinta'}" data-ln-enviar="productos"${leyendo ? ' disabled' : ''}>Agregar</button>
+    </div>
+    <p class="pr__pista">Si pegas una lista entera, cada línea entra como un producto.</p>
+    ${lista}
+    <div class="pr__suelta"><span><span class="ln__arrastra">Arrastra aquí tu menú: </span>Foto, PDF, Word o Excel</span>
+      <label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${I.subir || I.mas} Elegir archivo<input type="file" data-ln-archivo="productos" accept="${ACEPTA_CATALOGO},.jpg,.jpeg,.png,.webp,.txt" multiple${leyendo ? ' disabled' : ''}></label></div>
+    ${hay ? '' : `<div class="ln__acc"><span class="ln__sep"></span>
+      ${lista ? '<button type="button" class="btn btn--tinta" data-ln-seguir="productos">Listo, continuar →</button>' : '<button type="button" class="enlace-btn ln__omitir" data-ln-omitir="productos">Omitir por ahora</button>'}</div>`}
+  </div>`;
+}
+
+/** Lo escrito es un producto o una lista: entra sin pasar por la IA. */
+function agregarAqui(nuevos) {
+  A.foto();
+  const r = Pr.agregar(A.K().productos, nuevos, A.db.BOT_MAX_PRODUCTOS);
+  delete S.escrito.productos; fallo = null; aviso = ''; S.aclarando = ''; editando = null; buscado = '';
+  S.omitidas = S.omitidas.filter(x => x !== 'productos');
+  guardar(); A.cambiaron(); A.pintar(); ver('productos');
+  A.$('[data-ln-texto="productos"]')?.focus({ preventScroll: true });
+  const dicho = [];
+  if (r.agregados) dicho.push(r.agregados === 1 ? 'Producto agregado' : `${r.agregados} productos agregados`);
+  if (r.completados) dicho.push(r.completados === 1 ? 'precio anotado' : `${r.completados} precios anotados`);
+  if (r.repetidos) dicho.push(r.repetidos === 1 ? 'uno ya estaba' : `${r.repetidos} ya estaban`);
+  if (r.sinLugar) dicho.push(`${r.sinLugar} no cupieron (llegaste al máximo)`);
+  A.aviso(`${dicho.join(', ').replace(/^./, c => c.toUpperCase())}.`, !!r.sinLugar);
+}
+
+/** Buscar en la lista sin redibujar. */
+export function buscar(campo) {
+  buscado = campo.value;
+  const q = norm(buscado);
+  for (const li of campo.closest('.pr__lista').querySelectorAll('[data-pr]')) li.hidden = !!q && !li.dataset.pr.includes(q);
+}
+/** Enter en los campos de una fila: se cierra y se vuelve a ordenar. */
+export function cerrarFila() {
+  const n = editando; editando = null; A.pintar();
+  if (n !== null) A.$(`[data-ln-editar="${n}"]`)?.focus({ preventScroll: true });
+}
+
 /** «Información detectada»: lo que entendió, por sección, antes de guardar. */
 function hallado() {
   const { esc } = A, Pr = S.propuesta;
@@ -188,13 +244,17 @@ export function refrescar() {
     li.querySelector('[data-ln-chapa]').outerHTML = chapa(s, aqui);
     li.querySelector('[data-ln-resumen]').textContent = s.resumen || s.desc;
   }
+  const n = A.$('[data-pr-cuenta]'); if (n) n.textContent = Pr.cuenta(A.K().productos);
   const c = A.$('[data-ln-cuenta]'), b = A.$('[data-ln-barra]');
   if (c) c.textContent = `${hechos} de ${total}`;
   if (b) b.style.width = `${Math.round(hechos / total * 100)}%`;
 }
 
 const alto = t => { t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 2, 150)}px`; };
-export function despuesDeDibujar() { const t = A.$('[data-ln-texto]'); if (t && t.value) alto(t); }
+export function despuesDeDibujar() {
+  const t = A.$('[data-ln-texto]'); if (t && t.value) alto(t);
+  const b = A.$('[data-pr-buscar]'); if (b && b.value) buscar(b);
+}
 export function escribio(t) { S.escrito[t.dataset.lnTexto] = t.value; alto(t); guardar(); }
 
 // ------------------------------------------------------------------ ir de una sección a otra
@@ -212,7 +272,7 @@ function ver(id, enfocar = false) {
 /** Abrir una sección (o cerrarla si ya lo estaba, al tocar su cabecera). */
 export function abrir(id, { alternar = false, enfocar = false } = {}) {
   S.abierta = alternar && S.abierta === id ? '' : id;
-  delete modo[id]; fallo = null; S.aclarando = '';
+  delete modo[id]; fallo = null; S.aclarando = ''; editando = null; buscado = '';
   guardar(); A.abierta(S.abierta); A.pintar();
   if (S.abierta) ver(S.abierta, enfocar);
 }
@@ -272,6 +332,7 @@ export function enviar(id) {
   const s = lista().find(x => x.id === id), q = s && pregunta(s);
   if (!texto) {
     if (propuesta) return guardarPropuesta();
+    if (id === 'productos') return A.$(`[data-ln-texto="${id}"]`)?.focus();
     // lo que ya está no hace falta escribirlo otra vez
     if (s?.resumen) return seguir(id);
     A.aviso('Escribe tu respuesta, sube un archivo o toca «Omitir por ahora».');
@@ -287,6 +348,8 @@ export function enviar(id) {
     delete S.escrito[id];
     return A.pintar();
   }
+  const sueltos = id === 'productos' && !propuesta && Pr.separar(texto);
+  if (sueltos) return agregarAqui(sueltos);
   return leer(id, [{ tipo: 'texto', nombre: propuesta ? 'lo que dijiste después' : 'tu respuesta', texto }],
     { pregunta: S.aclarando || q?.texto || GENERAL[id][0], preguntaId: q?.id ?? '' });
 }
@@ -351,6 +414,10 @@ export function click(t) {
   if (d.lnOmitir) { omitir(d.lnOmitir); return true; }
   if (d.lnEnviar) { enviar(d.lnEnviar); return true; }
   if (d.lnDecir) { corta(S.abierta, d.lnDecir); return true; }
+  if (d.lnEditar !== undefined) { editando = +d.lnEditar; A.pintar(); A.$('.pr__edit input')?.focus({ preventScroll: true }); return true; }
+  if (t.hasAttribute('data-ln-cerrar')) { cerrarFila(); return true; }
+  if (d.lnBorrar !== undefined) { A.foto(); A.K().productos.splice(+d.lnBorrar, 1); editando = null; A.cambiaron(); A.pintar(); A.aviso('Producto quitado. Puedes deshacerlo.'); return true; }
+  if (d.lnPrecio !== undefined) { A.foto(); Pr.elegir(A.K().productos, +d.lnPrecio); editando = null; A.cambiaron(); A.pintar(); return true; }
   if (t.hasAttribute('data-ln-guardar')) { guardarPropuesta(); return true; }
   if (t.hasAttribute('data-ln-corregir')) { S.propuesta.editar = !S.propuesta.editar; guardar(); A.pintar(); return true; }
   if (t.hasAttribute('data-ln-descartar')) { descartar(); return true; }

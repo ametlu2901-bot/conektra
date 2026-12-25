@@ -1,9 +1,10 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=85';
+import * as db from './datos.js?v=86';
+import * as Rp from './reportes.js?v=1';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=38';
+import * as flujo from './bot-flujo.js?v=41';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy } from './hoy.js?v=2';
@@ -1430,49 +1431,155 @@ function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp'
 let periodoReporte = 'mes';
 // Reportes = tablero personalizable: cada persona elige qué tarjetas ver y en qué orden (se guarda en su navegador,
 // por negocio y por usuario). Todas salen de lo que el negocio registra: nada inventado. La de «Consejos» dice qué hacer.
+// Reportes responde tres preguntas; cada una es una vista con sus bloques, que se pueden mover, quitar y agregar.
+const VISTAS_REP = [['ventas', '¿Cuánto vendí?'], ['escapo', '¿Qué se me escapó?'], ['atencion', '¿Cómo atendimos?']];
 const TARJETAS = {
-  consejos: { nombre: 'Consejos para hoy', tam: 4, desc: 'Lo que conviene hacer, con números' },
-  cobrado: { nombre: 'Cobrado', tam: 1, desc: 'Lo que entró en el periodo', calc: 'Cobros marcados como pagados, por su fecha de pago.' },
-  por_cobrar: { nombre: 'Por cobrar', tam: 1, desc: 'Pendiente y vencido', calc: 'Lo pendiente hoy: no depende del periodo.' },
-  tasa: { nombre: 'Tasa de cierre', tam: 1, desc: 'Cotizaciones ganadas contra perdidas', calc: 'Ganadas ÷ (ganadas + perdidas) en el periodo.' },
-  respuesta: { nombre: 'Tiempo de respuesta', tam: 1, desc: 'Qué tan rápido contestas', calc: 'Mediana del tiempo hasta la primera respuesta (bot o persona).' },
-  ganado: { nombre: 'Ventas ganadas', tam: 1, desc: 'Cotizaciones ganadas', calc: 'Cotizaciones que pasaron a Ganado en el periodo.' },
-  ticket: { nombre: 'Ticket promedio', tam: 1, desc: 'Por venta ganada', calc: 'Promedio de las ventas ganadas que tienen monto.' },
-  clientes: { nombre: 'Clientes nuevos', tam: 1, desc: 'Llegaron en el periodo', calc: 'Clientes registrados en el periodo.' },
-  cobrado_mes: { nombre: 'Cobrado por mes', tam: 2, desc: 'Gráfica de los últimos meses' },
-  canales: { nombre: 'Tus canales', tam: 2, desc: 'Chats y ventas por canal' },
-  horas: { nombre: '¿A qué hora te escriben?', tam: 2, desc: 'Las horas con más mensajes' },
-  origenes: { nombre: '¿De dónde vienen tus clientes?', tam: 2, desc: 'Por el origen de cada cliente' },
-  etapas: { nombre: 'Cotizaciones por etapa', tam: 2, desc: 'Cuántas hay en cada etapa' },
-  mejores: { nombre: 'Mejores clientes', tam: 2, desc: 'Los que más te pagaron' },
+  camino: { vista: 'ventas', ancho: 'todo', nombre: 'Del chat a la venta', desc: 'De quienes te escriben, cuántos compran' },
+  mas_vendido: { vista: 'ventas', ancho: 'tercio', nombre: 'Lo que más vendes', desc: 'Los servicios o productos que más dejan' },
+  mejores: { vista: 'ventas', ancho: 'tercio', nombre: 'Mejores clientes', desc: 'Los que más te pagaron' },
+  cuando: { vista: 'ventas', ancho: 'tercio', nombre: 'Cuándo te escriben', desc: 'Día y hora con más mensajes' },
+  repiten: { vista: 'ventas', ancho: 'todo', nombre: 'Clientes que repiten', desc: 'Cuántas ventas son de quien ya compró' },
+  cobrado_mes: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: 'Cobrado por mes', desc: 'Gráfica de los últimos meses' },
+  etapas: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: 'Cotizaciones por etapa', desc: 'Cuántas hay en cada etapa' },
+  origenes: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: '¿De dónde vienen tus clientes?', desc: 'Por el origen de cada cliente' },
+  cobrado: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Cobrado', desc: 'Lo que entró en el periodo', calc: 'Suma de los pagos confirmados con fecha dentro del periodo.' },
+  tasa: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Tasa de cierre', desc: 'Ganadas entre las cerradas', calc: 'Ganadas entre ganadas y perdidas del periodo. Las que siguen abiertas no cuentan.' },
+  ticket: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Ticket promedio', desc: 'Por venta ganada', calc: 'Promedio de las ventas ganadas que tienen monto.' },
+  ganado: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Ventas ganadas', desc: 'Cotizaciones que se cerraron', calc: 'Monto de las cotizaciones marcadas «Ganado» en el periodo.' },
+  clientes: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Clientes nuevos', desc: 'Llegaron en el periodo', calc: 'Clientes registrados en el periodo.' },
+  escapo_res: { vista: 'escapo', ancho: 'todo', nombre: 'En resumen', desc: 'Cuánto dinero está en riesgo' },
+  enfrian: { vista: 'escapo', ancho: 'mitad', nombre: 'Ventas que se enfrían', desc: 'Sin respuesta o perdidas' },
+  deben: { vista: 'escapo', ancho: 'tercio', nombre: 'Quién te debe', desc: 'Y desde cuándo' },
+  no_vuelven: { vista: 'escapo', ancho: 'tercio', nombre: 'No han vuelto', desc: 'Compraron y desaparecieron' },
+  atencion_res: { vista: 'atencion', ancho: 'todo', nombre: 'En resumen', desc: 'Rapidez, bot y horario' },
+  quien: { vista: 'atencion', ancho: 'tercio', nombre: 'Quién contestó', desc: 'El bot o una persona' },
+  canales: { vista: 'atencion', ancho: 'mitad', nombre: 'Tus canales', desc: 'Chats y ventas por canal' },
+  respuesta: { vista: 'atencion', ancho: 'cifra', oculta: true, nombre: 'Primera respuesta', desc: 'Cuánto tarda en salir', calc: 'Mediana: la mitad de los chats se contestan antes. Cuenta las respuestas del bot y del equipo.' },
+  horas: { vista: 'atencion', ancho: 'mitad', oculta: true, nombre: '¿A qué hora te escriben?', desc: 'Las horas con más mensajes' },
 };
-const TABLERO_INICIAL = { orden: ['cobrado', 'por_cobrar', 'tasa', 'respuesta', 'consejos', 'cobrado_mes', 'canales', 'etapas', 'horas', 'mejores', 'ganado', 'ticket', 'clientes', 'origenes'],
-  ocultas: ['ganado', 'ticket', 'clientes', 'origenes'] };
-let editandoTablero = false;
-function leerTablero() {
-  try {
-    const t = JSON.parse(localStorage.getItem(db.claveTablero()) || 'null');
-    if (t && Array.isArray(t.orden)) {
-      // tarjetas nuevas (que no existían cuando se guardó) entran al final, escondidas
-      const orden = t.orden.filter(id => TARJETAS[id]);
-      const nuevas = Object.keys(TARJETAS).filter(id => !orden.includes(id));
-      return { orden: [...orden, ...nuevas], ocultas: [...(t.ocultas || []).filter(id => TARJETAS[id]), ...nuevas] };
-    }
-  } catch { /* sin almacenamiento o dato viejo */ }
-  return structuredClone(TABLERO_INICIAL);
+let editandoTablero = false, vistaReporte = 'ventas';
+const idsDe = vista => Object.keys(TARJETAS).filter(id => TARJETAS[id].vista === vista);
+const deFabrica = vista => ({ orden: idsDe(vista), ocultas: idsDe(vista).filter(id => TARJETAS[id].oculta) });
+const claveVistas = () => `${db.claveTablero()}:preguntas`;
+function leerGuardado() { try { return JSON.parse(localStorage.getItem(claveVistas()) || 'null') ?? {}; } catch { return {}; } }
+function leerTablero(vista = vistaReporte) {
+  const t = leerGuardado()[vista];
+  if (!t || !Array.isArray(t.orden)) return deFabrica(vista);
+  // bloques nuevos (que no existían cuando se guardó) entran al final, como vienen de fábrica
+  const suyos = idsDe(vista), orden = t.orden.filter(id => suyos.includes(id)), nuevos = suyos.filter(id => !orden.includes(id));
+  return { orden: [...orden, ...nuevos], ocultas: [...(t.ocultas || []).filter(id => suyos.includes(id)), ...nuevos.filter(id => TARJETAS[id].oculta)] };
 }
-function guardarTablero(t) { try { localStorage.setItem(db.claveTablero(), JSON.stringify(t)); } catch { /* sin almacenamiento: dura hasta recargar */ } }
+function guardarTablero(t, vista = vistaReporte) {
+  try { localStorage.setItem(claveVistas(), JSON.stringify({ ...leerGuardado(), [vista]: t })); } catch { /* sin almacenamiento: dura hasta recargar */ }
+}
 
 // con menos datos que esto no se saca un porcentaje ni una hora pico: diría más de lo que se sabe
 const MIN_CERRADAS = 5, MIN_MENSAJES = 30;
 /** Una tarjeta sin datos todavía ocupa una línea, no media pantalla. */
 const vacioLinea = (icono, texto) => `<p class="rep-vacio">${icono}<span>${texto}</span></p>`;
 
+const datosReporte = () => ({ cobros: db.cobros(), cotizaciones: db.cotizaciones(), contactos: db.contactos(), conversaciones: db.conversaciones() });
+/** «$380 más que en noviembre»: solo si antes hubo algo con qué comparar. */
+function contraAntes(ahora, antes, contra, formato) {
+  if (!antes) return '';
+  const d = ahora - antes;
+  if (!d) return `<em class="rcam__cmp">igual ${contra}</em>`;
+  return `<em class="rcam__cmp rcam__cmp--${d > 0 ? 'sube' : 'baja'}">${formato(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} ${contra}</em>`;
+}
+const cifraRep = (valor, texto, extra = '') => `<div class="rcam__paso"><b>${valor}</b><span>${texto}</span>${extra}</div>`;
+/** Un botón para escribirle: a su chat si lo tiene; si no, a sus datos. */
+function escribirle(cid) {
+  const chat = db.conversaciones().find(c => c.contacto_id === cid);
+  return chat ? `<a class="btn btn--mini btn--suave" href="#/conversaciones/${encodeURIComponent(chat.id)}">${I.chat} Escribirle</a>`
+    : `<a class="btn btn--mini btn--suave" href="#/clientes/${encodeURIComponent(db.contacto(cid).nombre)}">Ver</a>`;
+}
+const EN_PERIODO = { mes: 'este mes', '3m': 'en los últimos 3 meses', anio: 'este año', todo: 'en total' };
+function bloqueNuevo(id, R, T) {
+  const nombreP = EN_PERIODO[periodoReporte];
+  const D = datosReporte(), r = Rp.rangos(periodoReporte), ahora = new Date();
+  const de = x => esc(db.contacto(x).nombre);
+  switch (id) {
+    case 'camino': {
+      const c = Rp.camino(D, r.desde), antes = r.antes ? Rp.camino(D, ...r.antes) : null;
+      const parte = n => c.escribieron ? ` · ${Math.round(n / c.escribieron * 100)}%` : '';
+      return `<h4 class="solo-lector">Del chat a la venta</h4><div class="rcam">
+        ${cifraRep(c.escribieron, c.escribieron === 1 ? 'persona te escribió' : 'personas te escribieron', antes ? contraAntes(c.escribieron, antes.escribieron, r.contra, n => n) : '')}
+        ${cifraRep(c.cotizados, `de ellas con cotización${parte(c.cotizados)}`)}
+        ${cifraRep(c.compraron, `de ellas te compraron${parte(c.compraron)}`)}
+        ${cifraRep(dinero(c.cobrado), `cobrado ${nombreP}`, antes ? contraAntes(c.cobrado, antes.cobrado, r.contra, dinero) : '')}</div>`;
+    }
+    case 'mas_vendido': {
+      const l = Rp.masVendido(D, r.desde), tope = Math.max(...l.map(x => x.total), 1);
+      return `<h4>Lo que más vendes <small>${nombreP}</small></h4>${l.length ? `<ul class="rbar">${l.map(x => `<li${x.otros ? ' class="rbar--otros"' : ''}><span title="${esc(x.nombre)}">${esc(x.nombre)}</span><b>${dinero(x.total)}</b><i style="--v:${(x.total / tope).toFixed(2)}"></i></li>`).join('')}</ul>`
+        : vacioLinea(I.factura, `Sin ventas ${nombreP}. Cuando cierres una, aquí verás qué es lo que más deja.`)}`;
+    }
+    case 'cuando': {
+      const c = Rp.cuando(D, r.desde);
+      if (!c.total) return `<h4>Cuándo te escriben <small>${nombreP}</small></h4>${vacioLinea(I.reloj, `Sin mensajes ${nombreP}.`)}`;
+      const dias = { Lun: 'lunes', Mar: 'martes', 'Mié': 'miércoles', Jue: 'jueves', Vie: 'viernes', 'Sáb': 'sábado', Dom: 'domingo' };
+      const nota = c.total < MIN_MENSAJES ? `Van ${plural(c.total, 'mensaje', 'mensajes')}: todavía son pocos para saber tu momento fuerte.`
+        : `Tu momento fuerte: ${dias[Rp.DIAS_SEMANA[c.pico[0]]]} ${Rp.FRANJAS[c.pico[1]][3]}.`;
+      return `<h4>Cuándo te escriben <small>${nombreP}</small></h4>
+        <div class="rmapa" role="img" aria-label="Mensajes de clientes por día y hora. ${nota}"><span></span>${Rp.FRANJAS.map(f => `<em title="${f[3]}">${f[2]}</em>`).join('')}
+        ${c.rejilla.map((fila, d) => `<em>${Rp.DIAS_SEMANA[d]}</em>${fila.map(n => `<i style="--n:${(n / c.max).toFixed(2)}"${n ? ` class="hay" title="${plural(n, 'mensaje', 'mensajes')}"` : ''}></i>`).join('')}`).join('')}</div>
+        <p class="nota">${nota}</p>`;
+    }
+    case 'repiten': {
+      const x = Rp.repiten(D, r.desde);
+      const texto = !x.ventas ? `Sin ventas ${nombreP}: aquí verás cuántas son de clientes que vuelven.`
+        : x.ventas < MIN_CERRADAS ? `${x.repetidas} de ${plural(x.ventas, 'venta', 'ventas')} ${nombreP} ${x.repetidas === 1 ? 'fue' : 'fueron'} de clientes que ya te habían comprado.`
+          : `${Math.round(x.repetidas / x.ventas * 10)} de cada 10 ventas fueron de clientes que ya te habían comprado.`;
+      return `<h4 class="solo-lector">Clientes que repiten</h4><p class="rfrase">${I.estrella}<span>${texto}</span></p>`;
+    }
+    case 'escapo_res': {
+      const E = Rp.escapo(D, r.desde, ahora);
+      return `<h4 class="solo-lector">En resumen</h4><div class="rcam">
+        ${cifraRep(dinero(E.calladas.monto), `${plural(E.calladas.n, 'cotización', 'cotizaciones')} sin respuesta`)}
+        ${cifraRep(dinero(E.perdidas.monto), `${plural(E.perdidas.n, 'venta perdida', 'ventas perdidas')} ${nombreP}`)}
+        ${cifraRep(dinero(E.vencido.monto), `${plural(E.vencido.n, 'cobro vencido', 'cobros vencidos')} hoy`)}
+        ${cifraRep(E.noVuelven.length, E.noVuelven.length === 1 ? 'cliente no ha vuelto' : 'clientes no han vuelto')}</div>`;
+    }
+    case 'enfrian': {
+      const l = Rp.escapo(D, r.desde, ahora).enfrian;
+      return `<h4>Ventas que se enfrían</h4>${l.length ? `<ul class="rlista">${l.slice(0, 6).map(x => `<li><span><b>${de(x.q.contacto_id)}</b><small>${esc(x.q.servicio)} · ${x.perdida ? '<span class="rojo">perdida</span>' : `<span class="ambar">${plural(x.dias, 'día', 'días')} sin respuesta</span>`}</small></span>
+          <b class="rlista__monto">${x.q.monto ? dinero(x.q.monto) : '—'}</b>${escribirle(x.q.contacto_id)}</li>`).join('')}</ul>${l.length > 6 ? `<p class="nota">Y ${l.length - 6} más: salen todas al descargar.</p>` : ''}`
+        : vacioLinea(I.check, 'Ninguna cotización esperando ni perdida. ¡Bien!')}`;
+    }
+    case 'deben': {
+      const E = Rp.escapo(D, r.desde, ahora), tope = Math.max(...E.tramos.map(t => t.monto), 1);
+      return `<h4>Quién te debe <small>hoy</small></h4>${E.tramos.some(t => t.n) ? `<ul class="rbar">${E.tramos.map(t => `<li${t.vencido ? ' class="rbar--mal"' : ''}><span>${t.nombre}</span><b>${t.monto ? dinero(t.monto) : '—'}</b><i style="--v:${(t.monto / tope).toFixed(2)}"></i></li>`).join('')}</ul>
+          ${E.vencidos.length ? `<ul class="rlista rlista--corta">${E.vencidos.slice(0, 3).map(x => `<li><span><b>${de(x.cb.contacto_id)}</b><small>hace ${plural(x.dias, 'día', 'días')}</small></span><b class="rlista__monto">${dinero(x.cb.monto)}</b></li>`).join('')}</ul>` : ''}
+          <a class="ver" href="#/cobros">Ir a Cobros ${I.flecha}</a>` : vacioLinea(I.check, 'Nadie te debe.')}`;
+    }
+    case 'no_vuelven': {
+      const l = Rp.escapo(D, r.desde, ahora).noVuelven;
+      return `<h4>No han vuelto <small>más de ${Rp.DIAS_SIN_VOLVER} días</small></h4>${l.length ? `<ul class="rlista">${l.slice(0, 5).map(x => `<li><span><b>${de(x.contacto_id)}</b><small>hace ${x.dias} días${x.total ? ` · te compró ${dinero(x.total)}` : ''}</small></span>${escribirle(x.contacto_id)}</li>`).join('')}</ul>`
+        : vacioLinea(I.estrella, 'Nadie se ha perdido: tus clientes siguen cerca.')}`;
+    }
+    case 'atencion_res': {
+      const A = Rp.atencion(D, r.desde), resp = A.delBot + A.dePersonas;
+      return `<h4 class="solo-lector">En resumen</h4><div class="rcam">
+        ${cifraRep(db.duracionTexto(T.respuesta), 'en la primera respuesta')}
+        ${cifraRep(resp ? `${Math.round(A.delBot / resp * 100)}%` : '—', 'de las respuestas las dio el bot')}
+        ${cifraRep(A.recibidos ? `${Math.round(A.fuera / A.recibidos * 100)}%` : '—', 'de los mensajes llegó de noche o en domingo')}
+        ${cifraRep(T.sinRespuesta, T.sinRespuesta === 1 ? 'chat espera respuesta ahora' : 'chats esperan respuesta ahora')}</div>`;
+    }
+    case 'quien': {
+      const A = Rp.atencion(D, r.desde);
+      const filas = [['Solo el bot', A.soloBot], ['Entró una persona', A.conPersona], ['Sin contestar', A.sinContestar, 'rbar--mal']];
+      return `<h4>Quién contestó <small>${nombreP}</small></h4>${A.chats ? `<ul class="rbar">${filas.map(([n, v, c]) => `<li${c ? ` class="${c}"` : ''}><span>${n}</span><b>${plural(v, 'chat', 'chats')}</b><i style="--v:${(v / A.chats).toFixed(2)}"></i></li>`).join('')}</ul>
+          <p class="nota">Lo que el bot resuelve solo es tiempo que tu equipo no gasta.</p>` : vacioLinea(I.chat, `Sin chats ${nombreP}.`)}`;
+    }
+  }
+  return null;
+}
+
 function contenidoTarjeta(id, R, T, nombreP) {
+  const nuevo = bloqueNuevo(id, R, T);
+  if (nuevo !== null) return nuevo;
   const kpi = (titulo, valor, det) => `<small>${titulo}</small><b>${valor}</b><span>${det}</span>`;
   switch (id) {
     case 'cobrado': return kpi('Cobrado', dinero(R.cobrado), R.pagos ? plural(R.pagos, 'pago registrado', 'pagos registrados') : 'Sin pagos en ' + nombreP);
-    case 'por_cobrar': return kpi('Por cobrar hoy', dinero(R.porCobrar), R.vencido ? `<span class="rojo">${dinero(R.vencido)} vencido</span>` : (R.pendientes ? plural(R.pendientes, 'cobro pendiente', 'cobros pendientes') : 'Nada pendiente'));
     case 'tasa': {
       const cerradas = R.ganadas + R.perdidas, van = `${R.ganadas} ${R.ganadas === 1 ? 'ganada' : 'ganadas'} · ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'}`;
       return kpi('Tasa de cierre', cerradas < MIN_CERRADAS ? '—' : R.tasa + '%', !cerradas ? 'Aún no hay cotizaciones cerradas' : cerradas < MIN_CERRADAS ? `${van}: faltan datos` : van);
@@ -1481,14 +1588,6 @@ function contenidoTarjeta(id, R, T, nombreP) {
     case 'ganado': return kpi('Ventas ganadas', dinero(R.ganado), R.ganadas ? plural(R.ganadas, 'cotización ganada', 'cotizaciones ganadas') : 'Ninguna ganada en ' + nombreP);
     case 'ticket': return kpi('Ticket promedio', R.ticket === null ? '—' : dinero(R.ticket), R.ticket === null ? 'Se calcula con ventas ganadas' : 'Por venta ganada');
     case 'clientes': return kpi('Clientes nuevos', String(R.clientesNuevos), `Llegaron en ${nombreP}`);
-    case 'consejos': {
-      const C = db.consejos(periodoReporte);
-      const ico = { rojo: 'pago', ambar: 'reloj', verde: 'check', azul: 'chat' };
-      const fila = c => `<li class="consejo consejo--${c.tono}"><span class="consejo__ico">${I[ico[c.tono]] || I.check}</span><p>${esc(c.texto)}</p>${c.accion ? `<a class="btn btn--mini btn--suave" href="${c.accion[1]}">${esc(c.accion[0])}</a>` : ''}</li>`;
-      const resto = C.slice(2);
-      return `<h4 class="solo-lector">Consejos para hoy</h4><ul class="consejos">${C.slice(0, 2).map(fila).join('')}</ul>
-        ${resto.length ? `<details class="consejos__mas" id="consejos-mas"><summary>${resto.length === 1 ? 'Ver 1 consejo más' : `Ver ${resto.length} consejos más`}</summary><ul class="consejos">${resto.map(fila).join('')}</ul></details>` : ''}`;
-    }
     case 'cobrado_mes': {
       const vm = db.ventasPorMes(['anio', 'todo'].includes(periodoReporte) ? 12 : 6), hay = vm.some(([, v]) => v);
       return `<h4>Cobrado por mes ${db.enModoReal() ? '' : '<small>meses anteriores de ejemplo</small>'}</h4>
@@ -1549,36 +1648,38 @@ V.reportes = () => {
   const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
   const tab = leerTablero(), ed = editandoTablero;
   const visibles = tab.orden.filter(id => !tab.ocultas.includes(id));
-  const tarjeta = (id, n) => {
-    const t = TARJETAS[id], esKpi = t.tam === 1 && id !== 'consejos';
+  const tarjeta = id => {
+    const t = TARJETAS[id], esKpi = t.ancho === 'cifra';
     const ctl = ed ? `<div class="tj__ctl" role="group" aria-label="Mover u ocultar ${esc(t.nombre)}"><span class="tj__asa" title="Arrastra para mover" aria-hidden="true">⠿</span>
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="-1" aria-label="Mover antes">${I.arriba}</button>
         <button type="button" class="icono-btn" data-tj-mover="${id}" data-dir="1" aria-label="Mover después">${I.abajo}</button>
         <button type="button" class="icono-btn" data-tj-ocultar="${id}" aria-label="Quitar ${esc(t.nombre)}">${I.cerrar}</button></div>` : '';
-    return `<section class="tj tj--${t.tam}${esKpi ? ' kpi' : ' caja'}" data-tarjeta="${id}" style="order:${n}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary aria-label="Cómo se calcula ${esc(t.nombre)}" title="${esc(t.calc)}">i</summary><p>${t.calc}</p></details>` : ''}</section>`;
+    return `<section class="tj tj--${t.ancho}${esKpi ? ' kpi' : ''}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary>¿Cómo se calcula?</summary><p class="tj__calc">${esc(t.calc)}</p></details>` : ''}</section>`;
   };
-  // las tarjetas anchas van en dos columnas independientes (izquierda, derecha, izquierda…): una corta no deja hueco.
-  // En pantallas angostas las columnas se disuelven y «order» devuelve el orden del tablero.
-  const trozos = [];
-  let anchas = [], desde = 0;   // «desde»: el lugar del bloque entre las demás tarjetas
-  const cerrar = () => {
-    if (anchas.length) trozos.push(`<div class="rtab__par" style="order:${desde}">${[0, 1].map(col => `<div class="rtab__col">${anchas.filter((_, i) => i % 2 === col).join('')}</div>`).join('')}</div>`);
-    anchas = [];
-  };
-  visibles.forEach((id, n) => { if (TARJETAS[id].tam === 2) { if (!anchas.length) desde = n; anchas.push(tarjeta(id, n)); } else { cerrar(); trozos.push(tarjeta(id, n)); } });
-  cerrar();
   const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
-  const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar tarjetas <small>Toca una para ponerla en tu tablero · arrastra las de abajo para ordenarlas</small></h4>
+  const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar a esta pregunta <small>Toca uno para ponerlo · arrastra los de abajo para ordenarlos</small></h4>
       ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
-        : '<p class="nota">Ya tienes todas las tarjetas en tu tablero.</p>'}
-      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver al tablero de siempre</button></div></section>` : '';
+        : '<p class="nota">Ya está todo puesto.</p>'}
+      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver a como venía</button></div></section>` : '';
   return `<div class="cab-vista"><div><h1>Reportes</h1><p class="rep-rango">${I.calendario}<span>${rangoPeriodo(periodoReporte)}${db.enModoReal() ? '' : ' · datos de ejemplo'}</span></p></div>
-      <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
+      <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div></div></div>
+    <div class="rpreg"><div class="rpreg__tabs" role="tablist" aria-label="Qué quieres saber">${VISTAS_REP.map(([id, t]) => `<button type="button" role="tab" aria-selected="${id === vistaReporte}" data-rep-vista="${id}">${t}</button>`).join('')}</div>
+      <div class="rpreg__acc"><button type="button" class="btn btn--mini btn--suave" id="rep-descargar" title="Un archivo para Excel con lo de esta pregunta">${I.abajo} Descargar</button>
         <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
     ${bandeja}
-    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${trozos.join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>
-    ${conEquipo() && !ed ? `<section class="caja cifras" id="cifras-equipo" hidden></section>` : ''}`;
+    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${visibles.map(tarjeta).join('') || '<p class="nota rtab__nada">No hay nada aquí. Toca «Personalizar» para agregar.</p>'}</div>
+    ${conEquipo() && !ed && vistaReporte === 'atencion' ? `<section class="caja cifras" id="cifras-equipo" hidden></section>` : ''}`;
 };
+
+/** Lo de la pregunta que se está viendo, en un archivo para Excel. */
+function descargarReporte() {
+  const texto = Rp.csv(Rp.filasDeVista(vistaReporte, datosReporte(), periodoReporte));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+  a.download = `reporte-${{ ventas: 'ventas', escapo: 'por-recuperar', atencion: 'atencion' }[vistaReporte]}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 /** «Tu equipo» en Reportes: se llena cuando contesta la base (si todavía no lo tiene, no aparece). */
 async function ponerCifras() {
@@ -1601,7 +1702,9 @@ function enlazarTablero() {
   const raiz = $('#rtab'); if (!raiz) return;
   const cambiar = fn => { const t = leerTablero(); fn(t); guardarTablero(t); render(); };
   $('#tab-personalizar')?.addEventListener('click', () => { editandoTablero = !editandoTablero; render(); });
-  $('#tab-restablecer')?.addEventListener('click', () => { guardarTablero(structuredClone(TABLERO_INICIAL)); render(); aviso('Tablero como al principio'); });
+  $('#tab-restablecer')?.addEventListener('click', () => { guardarTablero(deFabrica(vistaReporte)); render(); aviso('Quedó como venía'); });
+  $('#rep-descargar')?.addEventListener('click', descargarReporte);
+  $$('[data-rep-vista]').forEach(b => b.addEventListener('click', () => { vistaReporte = b.dataset.repVista; render(); $(`[data-rep-vista="${vistaReporte}"]`)?.focus({ preventScroll: true }); }));
   $$('[data-tj-ocultar]').forEach(b => b.addEventListener('click', () => cambiar(t => { t.ocultas.push(b.dataset.tjOcultar); })));
   $$('[data-tj-mostrar]').forEach(b => b.addEventListener('click', () => cambiar(t => {
     const id = b.dataset.tjMostrar; t.ocultas = t.ocultas.filter(x => x !== id);

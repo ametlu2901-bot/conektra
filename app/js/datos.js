@@ -279,6 +279,7 @@ function semilla() {
   ejemploMeta(datos);
   ejemploEquipo(datos);
   ejemploVentas(datos);
+  ejemploReportes(datos);
   return datos;
 }
 
@@ -313,6 +314,26 @@ function ejemploVentas(datos) {
     ['Andrea Solís', 'Traslado de cajas', 150, 26], ['Jorge Castillo', 'Acarreo en domingo', 90, 40]]) {
     const x = datos.contactos.find(c => c.nombre === nombre);
     if (x) datos.cobros.push({ id: id(), numero: ++n, contacto_id: x.id, concepto, monto, vence: en(0), estado: 'pagado', pagado_el: hace(0, horas) });
+  }
+}
+
+/** Demostración: ventas cerradas, pagos del mes pasado y clientes de hace meses, para Reportes. */
+function ejemploReportes(datos) {
+  datos.ejemplo_reportes = true;
+  const de = nombre => datos.contactos.find(c => c.nombre === nombre);
+  let nq = Math.max(0, ...datos.cotizaciones.map(q => q.numero)), nc = Math.max(0, ...datos.cobros.map(c => c.numero));
+  for (const [nombre, servicio, monto, horas] of [['María Rodríguez', 'Retiro de muebles', 260, 31], ['Andrea Solís', 'Traslado de cajas', 150, 27]]) {
+    const x = de(nombre);
+    if (x) datos.cotizaciones.push({ id: id(), numero: ++nq, contacto_id: x.id, servicio, monto, etapa: 'ganado', creada: hace(3), ultimo_contacto: hace(0, horas), ganada_el: hace(0, horas) });
+  }
+  const pagado = (x, concepto, monto, dias) => datos.cobros.push({ id: id(), numero: ++nc, contacto_id: x.id, concepto, monto, vence: en(-dias), estado: 'pagado', pagado_el: hace(dias) });
+  for (const [nombre, concepto, monto, dias] of [['Clínica Sonrisa', 'Traslado de archivos', 900, 34], ['Ferretería El Sol', 'Acarreo de mercancía', 640, 41]]) {
+    const x = de(nombre);
+    if (x) pagado(x, concepto, monto, dias);
+  }
+  for (const [nombre, monto, dias] of [['Marta Cedeño', 340, 96], ['Julio Barría', 180, 130]]) {
+    const x = { id: id(), nombre, telefono: '+507 6' + String(dias).padStart(3, '0') + '-0000', origen: 'WhatsApp', nota: 'Mudanza local', creado: hace(dias + 5) };
+    datos.contactos.push(x); pagado(x, 'Mudanza local', monto, dias);
   }
 }
 
@@ -507,6 +528,7 @@ function cargarDemo() {
   if (!D.ejemplo_meta) { ejemploMeta(D); guardar(); }
   if (!D.ejemplo_equipo) { ejemploEquipo(D); guardar(); }
   if (!D.ejemplo_ventas) { ejemploVentas(D); guardar(); }
+  if (!D.ejemplo_reportes) { ejemploReportes(D); guardar(); }
   // los archivos grandes de la demostración no sobreviven a recargar la página
   D.conversaciones.forEach(c => c.mensajes.forEach(m => { if (m.archivo?.ruta.startsWith('blob:') && !INCRUSTADA) delete m.archivo; }));
   revisarSinRespuesta();
@@ -1436,7 +1458,7 @@ const cifrasGuardadas = new Map();   // periodo → { en, filas }: redibujar no 
 export async function cifrasEquipo(periodo) {
   if (modo !== 'real') {
     const fila = (user_id, mensajes, chats, resueltos, pendientes, respuesta_seg) => ({ user_id, mensajes, chats, resueltos, pendientes, respuesta_seg });
-    return [fila(null, 214, 58, 41, 3, 420), fila('demo-yo', 46, 19, 12, 2, 540), fila('demo-ana', 71, 27, 21, 4, 260), fila('demo-luis', 38, 14, 8, 3, 780)];
+    return [fila(null, 21, 9, 3, 2, 420), fila('demo-yo', 4, 4, 1, 2, 540), fila('demo-ana', 3, 3, 2, 1, 260), fila('demo-luis', 2, 2, 0, 1, 780)];   // a la par de los chats de ejemplo
   }
   const ya = cifrasGuardadas.get(periodo);
   if (ya && Date.now() - ya.en < 60e3) return ya.filas;
