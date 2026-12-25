@@ -723,7 +723,7 @@ export async function crearCuenta({ correo, clave, negocio: nombre, dueno }) {
 }
 export async function salir() {
   ponerMarcaDemo(false);
-  SUS = null; ADMIN = null;   // el plan y la administración son de esta cuenta
+  SUS = null; ADMIN = null; YP = null; TP = null;   // el plan, la administración y el Yappy son de esta cuenta
   saliendo = true;
   try {
     await cerrarLocal();
@@ -1638,6 +1638,55 @@ export async function pagarEnLinea({ plan, metodo, meses = 1 }) {
 export const verificarEnLinea = orden => llamar('suscripcion', { accion: 'verificar_en_linea', orden });
 /** Botón de Yappy: crea la orden y Yappy le manda la solicitud a ese celular. { orden, pago } */
 export const crearYappy = ({ plan, meses = 1, celular }) => llamar('suscripcion', { accion: 'yappy_crear', plan, meses, celular });
+/** Una duda para el equipo de Enlaza: le llega por correo. */
+export const enviarDuda = (mensaje, tema) => modo !== 'real' ? Promise.resolve({ ok: true, demo: true }) : llamar('suscripcion', { accion: 'duda', mensaje, tema });
+
+// ---------- el Yappy del negocio: sus clientes le pagan en línea ----------
+let YP = null;   // { disponible, configurado, comercio_id, puede_cambiar, sitio }; la clave nunca llega aquí
+export const yappyNegocio = () => YP;
+export async function cargarYappy() {
+  if (modo !== 'real') { YP ??= { disponible: true, configurado: false, comercio_id: '', puede_cambiar: true, sitio: 'https://enlazastudio.com' }; return YP; }
+  const r = await llamar('yappy-negocio', { accion: 'estado' });
+  if (!r.error) YP = r;
+  return r;
+}
+export async function guardarYappy(comercio_id, clave) {
+  if (modo !== 'real') { YP = { ...YP, configurado: true, comercio_id }; return { ok: true, demo: true }; }
+  const r = await llamar('yappy-negocio', { accion: 'guardar', comercio_id, clave });
+  if (r.ok) await cargarYappy();
+  return r;
+}
+export async function quitarYappy() {
+  if (modo !== 'real') { YP = { ...YP, configurado: false, comercio_id: '' }; return { ok: true }; }
+  const r = await llamar('yappy-negocio', { accion: 'quitar' });
+  if (r.ok) await cargarYappy();
+  return r;
+}
+// ---------- el TiloPay del negocio: sus clientes le pagan con tarjeta ----------
+let TP = null;   // { disponible, configurado, api_user, puede_cambiar }; la contraseña y la llave nunca llegan aquí
+export const tilopayNegocio = () => TP;
+export async function cargarTiloPay() {
+  if (modo !== 'real') { TP ??= { disponible: true, configurado: false, api_user: '', puede_cambiar: true }; return TP; }
+  const r = await llamar('tilopay-negocio', { accion: 'estado' });
+  if (!r.error) TP = r;
+  return r;
+}
+export async function guardarTiloPay({ usuario, clave, llave }) {
+  if (modo !== 'real') { TP = { ...TP, configurado: true, api_user: usuario }; return { ok: true, demo: true }; }
+  const r = await llamar('tilopay-negocio', { accion: 'guardar', usuario, clave, llave });
+  if (r.ok) await cargarTiloPay();
+  return r;
+}
+export async function quitarTiloPay() {
+  if (modo !== 'real') { TP = { ...TP, configurado: false, api_user: '' }; return { ok: true }; }
+  const r = await llamar('tilopay-negocio', { accion: 'quitar' });
+  if (r.ok) await cargarTiloPay();
+  return r;
+}
+/** El enlace para que el cliente pague ese cobro en línea ('' si no está pendiente o el negocio no conectó cómo). */
+export const enlacePago = cb => (YP?.configurado || TP?.configurado) && cb?.estado === 'pendiente' ? new URL(`pagar.html#${modo === 'real' ? cb.id : 'demo'}`, location.href).href : '';
+/** Con qué se paga en ese enlace, para decirlo en el mensaje. */
+export const comoSePaga = () => YP?.configurado && TP?.configurado ? 'Yappy o tarjeta' : YP?.configurado ? 'Yappy' : 'tarjeta';
 /** En qué va esa orden: la confirma el aviso de Yappy al servidor. { estado, pagado_hasta } */
 export const estadoYappy = orden => llamar('suscripcion', { accion: 'yappy_estado', orden });
 /** Enlace (10 min) para ver el comprobante de un pago a Enlaza. */

@@ -1336,6 +1336,8 @@ body { background: var(--fondo); }
 .tabla--todas td small { display: block; color: var(--gris); }
 .hoy__etapa { border: 0; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; padding: 3px 8px; border-radius: 99px; }
 .scroll-x { overflow-x: auto; margin-top: 12px; }
+@media (max-width: 640px) {
+}
 /* «Hoy toca» con pestañas: no crece sin fin con muchos clientes */
 .hoy__barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hoy__tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
@@ -1677,9 +1679,6 @@ body { background: var(--fondo); }
 .cob__tab[aria-selected="true"] b { background: #fff; }
 .caja--tabla .hoy__mas { border-radius: 0 0 16px 16px; }
 @media (max-width: 640px) { .cob__tabs { flex-wrap: nowrap; overflow-x: auto; } }
-/* Ajustes en dos columnas que no dejan huecos: datos y cobros a la izquierda, conexiones a la derecha */
-
-
 /* ===================== Conversaciones a todo lo que da la pantalla (dic 2026) =====================
    En computadora: barra de arriba delgada, sin título «Conversaciones» cuando WhatsApp ya está conectado
    (el número va arriba de la lista), menos márgenes y todo un poco más compacto, como WhatsApp Web. */
@@ -3083,7 +3082,7 @@ body:not(.en-chat) .portal .vista .hoy__grupo {
 body:not(.en-chat) .portal .vista .kpis > .kpi:first-child { border-color: transparent; box-shadow: none; }
 body:not(.en-chat) .portal .vista a.kpi:hover, body:not(.en-chat) .portal .vista .kpi--ini:hover { border-color: var(--esmeralda); }
 body .portal .ini, body .portal .ini__kpis, body .portal .kpis, body .portal .rtab, body .portal .autos,
- body .portal .plan-pasos { gap: 12px; margin: 0; }
+body .portal .plan-pasos { gap: 12px; margin: 0; }
 body .portal .vista .caja { padding: 18px; }
 body .portal .vista .caja--tabla { padding: 6px; }
 body .portal .vista .filtros-cli.caja { padding: 8px 14px; }
@@ -3586,6 +3585,8 @@ body .portal .lado a:focus-visible, body .portal .lado button:focus-visible, bod
 }
 
 /* celular: lo que se veía apretado o corrido en las demás secciones */
+@media (max-width: 899px) {
+}
 @media (max-width: 640px) {
   /* Clientes: el nombre junto a sus iniciales, no empujado a la derecha */
   body .portal tr[data-nombre] > td:first-child { justify-content: flex-start; gap: 10px; text-align: left; }
@@ -3666,6 +3667,129 @@ body .portal .vista .hoyp .hoyb { display: flex; flex-direction: column; min-wid
   body .portal .hoy__botones .btn { flex: 1 1 0; justify-content: center; width: auto; min-width: 0; white-space: nowrap; }
   .hoy__largo { display: none; }
 }
+
+
+/* ===== «Tu plan» a la vista: tarjeta en la barra lateral y en Ajustes ===== */
+body .portal .lado .lado__pie > a.lado__plan { position: relative; overflow: hidden; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 8px 10px; min-height: 0; padding: 11px; border-radius: 16px; text-decoration: none; color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(143, 240, 194, .35); }
+body .portal .lado .lado__pie > a.lado__plan:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.lado__plan-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #3fd394; color: #06251a; }
+.lado__plan-ico svg { width: 18px; height: 18px; }
+.lado__plan-txt { min-width: 0; line-height: 1.25; }
+body .portal .lado .lado__pie > a.lado__plan .lado__plan-txt b { display: block; position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font-size: 14.5px; font-weight: 800; line-height: 1.2; text-align: left; white-space: nowrap; }
+.lado__plan-txt small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 600; opacity: .75; }
+.lado__plan-pie { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; }
+.lado__plan-precio { display: flex; flex-direction: column; line-height: 1.05; }
+body .portal .lado .lado__pie > a.lado__plan .lado__plan-precio b { position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; background: none; box-shadow: none; color: inherit; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.lado__plan-precio small { font-size: 10.5px; font-weight: 700; opacity: .7; }
+.lado__plan-btn { position: relative; z-index: 1; flex: 1; display: block; padding: 8px 8px; white-space: nowrap; border-radius: 10px; text-align: center; font-style: normal; font-size: 13.5px; font-weight: 800; background: rgba(143, 240, 194, .16); color: #8df0c2; }
+/* toca pagar: tarjeta encendida, con un brillo que la cruza cada pocos segundos */
+body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover, body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { border: 0; color: #05251a; box-shadow: 0 14px 30px -14px rgba(127, 240, 150, .75); }
+body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover { background: linear-gradient(145deg, #4ff0b4 0%, #c9f76a 100%); }
+body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { background: linear-gradient(145deg, #ffd34d 0%, #ff9f45 100%); box-shadow: 0 14px 30px -14px rgba(255, 176, 60, .8); }
+.lado__plan--fuerte .lado__plan-ico, .lado__plan--urgente .lado__plan-ico { background: #05251a; color: #e6ff7a; }
+.lado__plan--fuerte .lado__plan-btn, .lado__plan--urgente .lado__plan-btn { background: #05251a; color: #fff; }
+.lado__plan--fuerte::after, .lado__plan--urgente::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: 0; width: 34px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-90px) rotate(18deg); animation: brillo-plan 4s ease-in-out infinite; pointer-events: none; }
+@keyframes brillo-plan { 0%, 62% { transform: translateX(-90px) rotate(18deg); } 85%, 100% { transform: translateX(300px) rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) { .lado__plan--fuerte::after, .lado__plan--urgente::after { display: none; } }
+body .portal .lado .lado__pie > a#pedir-ayuda { min-height: 34px; font-size: 13.5px; }
+/* pantallas bajas: la tarjeta se queda en una fila y los enlaces se aprietan, para que el menú entero quepa */
+@media (max-height: 880px) {
+  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan):not(#pedir-ayuda) { min-height: 38px; }
+  body .portal .lado .lado__grupo { margin-top: 8px; margin-bottom: 8px; }
+  body .portal .lado .lado__pie { gap: 5px; padding-top: 8px; }
+  body .portal .lado .lado__pie > a.lado__plan { padding: 9px; gap: 7px 9px; }
+}
+@media (max-height: 760px) {
+  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan):not(#pedir-ayuda) { min-height: 34px; }
+  body .portal .lado .lado__menu { gap: 1px; }
+  .lado__plan-pie { display: none; }
+  body .portal .lado .lado__pie > a#pedir-ayuda { min-height: 30px; }
+}
+@media (min-width: 861px) {
+  body.lado-mini .portal .lado .lado__pie > a.lado__plan { grid-template-columns: 30px; justify-content: center; padding: 8px 0; }
+  body.lado-mini .portal .lado .lado__plan-txt, body.lado-mini .portal .lado .lado__plan-pie { display: none; }
+}
+
+/* ===== Integración con Yappy y ventana de dudas ===== */
+.yp__pasos { margin: 10px 0 14px; padding-left: 20px; display: grid; gap: 6px; font-size: .9rem; color: var(--tinta-2); list-style: decimal; }
+.yp__pasos li { list-style: decimal; }
+.yp code { overflow-wrap: anywhere; }
+.yp__comercio { margin: 10px 0; font-size: .9rem; }
+.yp__botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.yp__seguro { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--ok-s); color: var(--ok-t); font-size: .8rem; line-height: 1.45; }
+.yp__seguro svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+dialog.dialogo--ayuda { width: min(820px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); overflow: auto; }
+.dialogo--ayuda form { grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; padding: 0; gap: 0; }
+.dialogo--ayuda form > * { grid-column: 2; margin: 0; padding-left: 24px; padding-right: 24px; }
+.dialogo--ayuda form > header { padding-top: 22px; }
+.dialogo--ayuda form > .dialogo__campos { padding-top: 14px; gap: 12px; align-content: start; }
+.dialogo--ayuda form > .dialogo__error { padding-top: 6px; }
+.dialogo--ayuda form > footer { padding-top: 6px; padding-bottom: 22px; }
+.dialogo--ayuda form > .ayuda__lado { grid-column: 1; grid-row: 1 / -1; padding: 24px 20px; display: flex; flex-direction: column; gap: 8px; color: #fff; background: radial-gradient(120% 70% at 0% 0%, #1d6b49 0%, transparent 60%), var(--bosque); }
+.ayuda__insignia { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(145deg, #4ff0b4, #c9f76a); color: #05251a; }
+.ayuda__insignia svg { width: 26px; height: 26px; }
+.ayuda__lado h4 { margin: 4px 0 0; color: #fff; font-size: 1.3rem; line-height: 1.2; }
+.ayuda__lado > p { margin: 0; font-size: .84rem; line-height: 1.45; color: rgba(255, 255, 255, .78); overflow-wrap: anywhere; }
+.ayuda__lado > p.ayuda__sub { margin-top: 8px; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8df0c2; }
+.ayuda__faq { border-radius: 10px; background: rgba(255, 255, 255, .08); }
+.ayuda__faq summary { cursor: pointer; padding: 8px 10px; font-size: .8rem; font-weight: 700; line-height: 1.3; }
+.ayuda__faq p { margin: 0; padding: 0 10px 10px; font-size: .78rem; line-height: 1.45; color: rgba(255, 255, 255, .82); }
+.ayuda__faq a { color: #8df0c2; font-weight: 800; white-space: nowrap; }
+.ayuda__wa { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(141, 240, 194, .35); color: #fff; text-decoration: none; }
+.ayuda__wa:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.ayuda__wa svg { width: 22px; height: 22px; flex: none; color: #4ff0b4; }
+.ayuda__wa b { display: block; font-size: .84rem; }
+.ayuda__wa small { display: block; font-size: .74rem; opacity: .75; }
+.ayuda__temas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ayuda__temas label { position: relative; cursor: pointer; }
+.ayuda__temas input { position: absolute; opacity: 0; pointer-events: none; }
+.ayuda__temas span { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-items: center; height: 100%; padding: 9px 10px; border: 1.5px solid var(--borde); border-radius: 14px; }
+.ayuda__temas span svg { grid-row: 1 / 3; width: 34px; height: 34px; padding: 7px; border-radius: 10px; background: var(--ok-s); color: var(--esmeralda); }
+.ayuda__temas b { font-size: .85rem; line-height: 1.2; }
+.ayuda__temas small { font-size: .72rem; line-height: 1.3; color: var(--gris); }
+.ayuda__temas label:hover span { border-color: var(--verde); }
+.ayuda__temas input:checked + span { border-color: var(--esmeralda); background: var(--ok-s); box-shadow: 0 0 0 1px var(--esmeralda); }
+.ayuda__temas input:checked + span svg { background: var(--esmeralda); color: #fff; }
+.ayuda__temas input:focus-visible + span { outline: 2px solid var(--esmeralda); outline-offset: 2px; }
+.ayuda__texto textarea { display: block; width: 100%; padding: 12px 14px; border: 1.5px solid var(--borde-2); border-radius: 14px; font: inherit; font-size: .9rem; resize: vertical; }
+.ayuda__texto textarea:focus { outline: 2px solid var(--esmeralda); outline-offset: 1px; border-color: transparent; }
+.ayuda__texto small { display: block; margin-top: 4px; text-align: right; font-size: .72rem; color: var(--gris); }
+@media (max-width: 680px) {
+  .dialogo--ayuda form { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .dialogo--ayuda form > * { grid-column: 1; padding-left: 16px; padding-right: 16px; }
+  .dialogo--ayuda form > .ayuda__lado { grid-row: auto; padding: 18px 16px; }
+  .ayuda__insignia, .ayuda__lado .ayuda__sub, .ayuda__lado .ayuda__faq { display: none; }
+  .ayuda__temas small { display: none; }
+}
+
+/* ===== Iconos del menú: cada sección con su color, en una fichita; la sección abierta, encendida ===== */
+body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan) { --ic: #5fe3aa; gap: 11px; padding-left: 9px; padding-right: 10px; }
+body .portal .lado a[href="#/cotizaciones"] { --ic: #ffc857; }
+body .portal .lado a[href="#/conversaciones"] { --ic: #6cc8ff; }
+body .portal .lado a[href="#/clientes"] { --ic: #c3a6ff; }
+body .portal .lado a[href="#/cobros"] { --ic: #b9ef5e; }
+body .portal .lado a[href="#/reportes"] { --ic: #ff9f6b; }
+body .portal .lado a[href="#/bot"] { --ic: #4fe0d6; }
+body .portal .lado a[href="#/automatizaciones"] { --ic: #ffe45c; }
+body .portal .lado .lado__pie > a[href="#/ajustes"] { --ic: #b7cfc3; }
+body .portal .lado #pedir-ayuda { --ic: #ff9fbc; }
+body .portal .lado .lado__menu a > svg, body .portal .lado .lado__pie > a:not(.lado__plan) > svg { width: 28px; height: 28px; padding: 5px; border-radius: 9px; color: var(--ic); background: color-mix(in srgb, var(--ic) 15%, transparent); }
+.lado a svg .f { opacity: .28; }
+body .portal .lado .lado__menu a.activo > svg, body .portal .lado .lado__pie > a.activo:not(.lado__plan) > svg { color: #06251a; background: var(--ic); }
+.lado a.activo svg .f { opacity: .35; }
+@media (max-height: 760px) { body .portal .lado .lado__menu a > svg, body .portal .lado .lado__pie > a:not(.lado__plan) > svg { width: 26px; height: 26px; padding: 4px; border-radius: 8px; } }
+@media (min-width: 861px) { body.lado-mini .portal .lado .lado__menu a, body.lado-mini .portal .lado .lado__pie > a:not(.lado__plan) { padding-left: 0; padding-right: 0; } }
+
+/* ===== Nivel del bot en cada plan ===== */
+.nivel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 6px; text-align: left; }
+.nivel__barras { display: inline-flex; align-items: flex-end; gap: 3px; }
+.nivel__barras i { width: 6px; border-radius: 2px; background: #d5e2db; }
+.nivel__barras i:nth-child(1) { height: 7px; }
+.nivel__barras i:nth-child(2) { height: 11px; }
+.nivel__barras i:nth-child(3) { height: 15px; }
+.nivel__barras i.si { background: var(--esmeralda); }
+.nivel strong { font-size: .86rem; color: var(--esmeralda); }
+.nivel em { font-style: normal; font-size: .8rem; font-weight: 600; color: var(--tinta); }
 
 /* ===== Ajustes en pestañas (cada una cabe en una pantalla) ===== */
 .aj { display: grid; gap: 14px; align-content: start; min-width: 0; margin-top: 4px; }
@@ -3775,17 +3899,6 @@ body .portal .vista .aj-ficha { padding: 0; overflow: hidden; }
 }
 .aj-negocio .aj-col .caja .btn { margin-top: 10px; }
 
-/* ===== Nivel del bot en cada plan ===== */
-.nivel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 6px; text-align: left; }
-.nivel__barras { display: inline-flex; align-items: flex-end; gap: 3px; }
-.nivel__barras i { width: 6px; border-radius: 2px; background: #d5e2db; }
-.nivel__barras i:nth-child(1) { height: 7px; }
-.nivel__barras i:nth-child(2) { height: 11px; }
-.nivel__barras i:nth-child(3) { height: 15px; }
-.nivel__barras i.si { background: var(--esmeralda); }
-.nivel strong { font-size: .86rem; color: var(--esmeralda); }
-.nivel em { font-style: normal; font-size: .8rem; font-weight: 600; color: var(--tinta); }
-
 /* viene a pagar desde la web */
 .pago-camino { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; background: #eaf4ff; border: 1px solid #cfe3fb; color: #0b3a6b; font-size: .86rem; line-height: 1.4; text-align: left; }
 .pago-camino img { flex: none; width: 64px; height: auto; }
@@ -3806,45 +3919,6 @@ body .portal .vista .aj-ficha { padding: 0; overflow: hidden; }
 .aj-plan__pagar { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; border-radius: 11px; background: #eaf4ff; border: 1.5px solid #5aa2f0; color: #0b3a6b; font-weight: 800; font-size: .9rem; }
 .aj-plan__pagar:hover { background: #d9ebff; border-color: #0a6cf5; }
 @media (max-width: 860px) { .aj-planes__lista { grid-template-columns: 1fr; } }
-
-/* ===== «Tu plan» a la vista: tarjeta en la barra lateral y en Ajustes ===== */
-body .portal .lado .lado__pie > a.lado__plan { position: relative; overflow: hidden; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 8px 10px; min-height: 0; padding: 11px; border-radius: 16px; text-decoration: none; color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(143, 240, 194, .35); }
-body .portal .lado .lado__pie > a.lado__plan:hover { background: rgba(255, 255, 255, .12); color: #fff; }
-.lado__plan-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #3fd394; color: #06251a; }
-.lado__plan-ico svg { width: 18px; height: 18px; }
-.lado__plan-txt { min-width: 0; line-height: 1.25; }
-body .portal .lado .lado__pie > a.lado__plan .lado__plan-txt b { display: block; position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font-size: 14.5px; font-weight: 800; line-height: 1.2; text-align: left; white-space: nowrap; }
-.lado__plan-txt small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 600; opacity: .75; }
-.lado__plan-pie { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; }
-.lado__plan-precio { display: flex; flex-direction: column; line-height: 1.05; }
-body .portal .lado .lado__pie > a.lado__plan .lado__plan-precio b { position: static; margin: 0; padding: 0; min-width: 0; height: auto; border: 0; background: none; box-shadow: none; color: inherit; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
-.lado__plan-precio small { font-size: 10.5px; font-weight: 700; opacity: .7; }
-.lado__plan-btn { position: relative; z-index: 1; flex: 1; display: block; padding: 8px 8px; white-space: nowrap; border-radius: 10px; text-align: center; font-style: normal; font-size: 13.5px; font-weight: 800; background: rgba(143, 240, 194, .16); color: #8df0c2; }
-/* toca pagar: tarjeta encendida, con un brillo que la cruza cada pocos segundos */
-body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover, body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { border: 0; color: #05251a; box-shadow: 0 14px 30px -14px rgba(127, 240, 150, .75); }
-body .portal .lado .lado__pie > a.lado__plan--fuerte, body .portal .lado .lado__pie > a.lado__plan--fuerte:hover { background: linear-gradient(145deg, #4ff0b4 0%, #c9f76a 100%); }
-body .portal .lado .lado__pie > a.lado__plan--urgente, body .portal .lado .lado__pie > a.lado__plan--urgente:hover { background: linear-gradient(145deg, #ffd34d 0%, #ff9f45 100%); box-shadow: 0 14px 30px -14px rgba(255, 176, 60, .8); }
-.lado__plan--fuerte .lado__plan-ico, .lado__plan--urgente .lado__plan-ico { background: #05251a; color: #e6ff7a; }
-.lado__plan--fuerte .lado__plan-btn, .lado__plan--urgente .lado__plan-btn { background: #05251a; color: #fff; }
-.lado__plan--fuerte::after, .lado__plan--urgente::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: 0; width: 34px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-90px) rotate(18deg); animation: brillo-plan 4s ease-in-out infinite; pointer-events: none; }
-@keyframes brillo-plan { 0%, 62% { transform: translateX(-90px) rotate(18deg); } 85%, 100% { transform: translateX(300px) rotate(18deg); } }
-@media (prefers-reduced-motion: reduce) { .lado__plan--fuerte::after, .lado__plan--urgente::after { display: none; } }
-/* pantallas bajas: la tarjeta se queda en una fila y los enlaces se aprietan, para que el menú entero quepa */
-@media (max-height: 880px) {
-  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan) { min-height: 38px; }
-  body .portal .lado .lado__grupo { margin-top: 8px; margin-bottom: 8px; }
-  body .portal .lado .lado__pie { gap: 5px; padding-top: 8px; }
-  body .portal .lado .lado__pie > a.lado__plan { padding: 9px; gap: 7px 9px; }
-}
-@media (max-height: 760px) {
-  body .portal .lado .lado__menu a, body .portal .lado .lado__pie > a:not(.lado__plan) { min-height: 34px; }
-  body .portal .lado .lado__menu { gap: 1px; }
-  .lado__plan-pie { display: none; }
-}
-@media (min-width: 861px) {
-  body.lado-mini .portal .lado .lado__pie > a.lado__plan { grid-template-columns: 30px; justify-content: center; padding: 8px 0; }
-  body.lado-mini .portal .lado .lado__plan-txt, body.lado-mini .portal .lado .lado__plan-pie { display: none; }
-}
 
 /* «Planes» siempre a la vista arriba, con el menú abierto, encogido o en el celular */
 body .portal .barra > a.barra__planes { flex: none; order: 2; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: var(--r-md); background: #1bd98a; color: #05190f; font-weight: 800; font-size: 14px; white-space: nowrap; }
@@ -4166,3 +4240,7 @@ body .portal .vista .caja--tabla:has(> .tabla--cobros) { padding: 0; border: 1px
   body .portal .etq, body .portal .bandeja2 .lista2__tabs button, body .portal .burb small, body .portal .msg__ia { font-size: 11px; }
   .chat2__escribir textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+.tp > .btn { margin-top: 12px; }
+.marca-pago--tilopay { background: #fff; box-shadow: inset 0 0 0 1px #f6d7dd, 0 6px 14px rgba(230, 20, 55, .12); }
+.marca-pago--tilopay img { width: 30px; height: auto; }
+.caja h4 .marca-pago--tilopay img { width: 24px; }

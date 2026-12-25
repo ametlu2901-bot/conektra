@@ -14,7 +14,7 @@
     var sistema = !enMenu ? sistemaElegido() : b.getAttribute('href') === '/cuentas/' ? 'cuentas' : 'canales';
     var menu = document.querySelector('.mn-boton[aria-expanded="true"]');
     if (menu) menu.click();
-    pide = pide || import('/app/js/entrar.js?v=2');
+    pide = pide || import('/app/js/entrar.js?v=3');
     pide.then(function (m) { return m.abrir(sistema); })
       .catch(function (err) { console.error('[entrar]', err); location.href = sistema === 'cuentas' ? '/cuentas/' : '/app/'; });
   });

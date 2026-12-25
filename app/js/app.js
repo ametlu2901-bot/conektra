@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=80';
+import * as db from './datos.js?v=81';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=34';
 import { dialogoPago } from './pagos.js?v=1';
@@ -61,7 +61,8 @@ function avisoSinConectar(tel, texto, alTocar) {
 function textoCelular(tipo, doc, { recordar = false } = {}) {
   const x = db.contacto(doc.contacto_id);
   const hola = `Hola ${x.nombre.split(' ')[0]}, te saluda ${db.negocio().nombre}.`;
-  const pagos = db.textoPagos(), conPagos = pagos ? `\n\n${pagos}` : '';
+  const enLinea = tipo === 'cotizacion' ? '' : db.enlacePago(doc);
+  const pagos = [db.textoPagos(), enLinea && `Paga con ${db.comoSePaga()} aquí: ${enLinea}`].filter(Boolean).join('\n\n'), conPagos = pagos ? `\n\n${pagos}` : '';
   if (tipo === 'seguimiento') return db.mensajeParaCliente('seguimiento', doc.id).texto;
   if (tipo === 'cotizacion') return `${hola} Te comparto la cotización #${doc.numero}: ${doc.servicio} por ${dinero(doc.monto)}. ¿Te parece bien?`;
   if (recordar) {
@@ -81,18 +82,19 @@ const RUTAS = [
 ];
 // el menú, agrupado por lo que se hace en cada parte (las rutas no cambian)
 const MENU = [['Día a día', ['inicio', 'cotizaciones', 'conversaciones']], ['Ventas', ['clientes', 'cobros', 'reportes']], ['Lo que trabaja solo', ['bot', 'automatizaciones']]];
-// iconos de la barra izquierda: una sola familia (la de Lucide), mismo trazo y mismo tamaño
-const trazoMenu = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// iconos del menú en dos tonos: un relleno suave (clase «f») y el trazo encima; el color de cada sección está en el CSS
+const duo = (relleno, trazo) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="f" fill="currentColor" stroke="none">${relleno}</g>${trazo}</svg>`;
 const ICONO_MENU = {
-  inicio: trazoMenu('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
-  cotizaciones: trazoMenu('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 16l2 2 4-4"/>'),
-  conversaciones: trazoMenu('<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>'),
-  clientes: trazoMenu('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
-  cobros: trazoMenu('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>'),
-  reportes: trazoMenu('<path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-4M13 17V5M18 17V9"/>'),
-  bot: trazoMenu('<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M9 13v2M15 13v2"/>'),
-  automatizaciones: trazoMenu('<path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/>'),
-  ajustes: trazoMenu('<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
+  inicio: duo('<path d="M5 10.2 12 4.2l7 6V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/>', '<path d="M3 11.5 12 3.8l9 7.7"/><path d="M5.5 10v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V10"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>'),
+  cotizaciones: duo('<path d="M4 6.5A2.5 2.5 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500V10H4z"/>', '<rect x="4" y="4.500" width="16" height="16.500" rx="3"/><path d="M8.500 2.800v3.400M15.500 2.800v3.400M4 10h16"/><path d="m8.800 15.300 2.200 2.200 4.300-4.300"/>'),
+  conversaciones: duo('<path d="M3 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7l-4 3.500z"/>', '<path d="M3 16.500V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7z"/><path d="M19 8.500a2 2 0 0 1 2 2V21l-3.500-3H11a2 2 0 0 1-2-2"/>'),
+  clientes: duo('<circle cx="9" cy="8" r="3.800"/><path d="M2.500 20.500c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6z"/>', '<circle cx="9" cy="8" r="3.800"/><path d="M2.500 20.500c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><path d="M16 4.600a3.600 3.600 0 0 1 0 6.800M18 14.900c2.200.8 3.500 2.800 3.500 5.600"/>'),
+  cobros: duo('<circle cx="12" cy="12" r="9"/>', '<circle cx="12" cy="12" r="9"/><path d="M15 8.800c-.5-1-1.600-1.600-3-1.600-1.700 0-3 .9-3 2.300 0 3.200 6 1.700 6 4.900 0 1.400-1.300 2.400-3 2.400-1.500 0-2.700-.7-3.100-1.800M12 5.500v1.700M12 16.800v1.700"/>'),
+  reportes: duo('<rect x="5" y="12" width="3.500" height="7" rx="1"/><rect x="10.500" y="5" width="3.500" height="14" rx="1"/><rect x="16" y="9" width="3.500" height="10" rx="1"/>', '<rect x="5" y="12" width="3.500" height="7" rx="1"/><rect x="10.500" y="5" width="3.500" height="14" rx="1"/><rect x="16" y="9" width="3.500" height="10" rx="1"/><path d="M3 21.500h18"/>'),
+  bot: duo('<rect x="4" y="7.500" width="16" height="12.500" rx="4"/>', '<rect x="4" y="7.500" width="16" height="12.500" rx="4"/><path d="M12 7.500V4.500M2 13v2M22 13v2M9 12.500v1.500M15 12.500v1.500M9.500 17h5"/><circle cx="12" cy="3.200" r="1.200"/>'),
+  automatizaciones: duo('<path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/>', '<path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/>'),
+  ajustes: duo('<circle cx="9" cy="7" r="2.800"/><circle cx="15.500" cy="17" r="2.800"/>', '<path d="M3 7h3.200M11.800 7H21M3 17h9.700M18.300 17H21"/><circle cx="9" cy="7" r="2.800"/><circle cx="15.500" cy="17" r="2.800"/>'),
+  dudas: duo('<path d="M21 12a8.500 8.500 0 0 1-12.400 7.500L3.500 20.500l1-4.800A8.500 8.500 0 1 1 21 12z"/>', '<path d="M21 12a8.500 8.500 0 0 1-12.400 7.500L3.500 20.500l1-4.800A8.500 8.500 0 1 1 21 12z"/><path d="M9.800 9.500a2.400 2.400 0 1 1 3.400 2.500c-.8.400-1.200.9-1.200 1.700M12 16.500v.01"/>'),
 };
 const ICO_ACT = { whatsapp: 'wa', web: 'web', chat_web: 'globo', telegram: 'tg', instagram: 'ig', messenger: 'messenger', seguimiento: 'crm', cobro: 'pago', pago: 'check', cotizacion: 'factura' };
 // el tipo de actividad viene de la base: solo se usa como clase si es uno conocido
@@ -153,6 +155,55 @@ const campo = (etq, html) => {
 };
 const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
 
+// ---------------------------------------------------------------- ayuda
+/** «¿Tienes dudas?»: el tipo de problema y el mensaje le llegan por correo a Enlaza; al lado, respuestas rápidas. */
+const trazo = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TEMAS_DUDA = [   // nombre (el mismo en la función «suscripcion»), qué cubre, dibujo y qué se le pide que cuente
+  ['Error técnico', 'Sale un error o se traba', '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17v.01"/>', '¿Qué decía el error y qué estabas haciendo?'],
+  ['Algo no funciona', 'Un botón o una función', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>', '¿Qué tocaste, qué esperabas y qué pasó?'],
+  ['Cobros y pagos', 'Yappy, facturas, cobros', '<rect x="3" y="5.5" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 14.500h4"/>', '¿Qué cobro o pago es? Pon el número si lo tienes.'],
+  ['Canales y bot', 'WhatsApp, Messenger, bot', '<path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4 19.500l1.400-4.300A7.500 7.500 0 1 1 20 11.500z"/><path d="M9 11.500h.01M12.500 11.500h.01M16 11.500h.01"/>', '¿Qué canal es y qué pasa con los mensajes?'],
+  ['Mi plan', 'Precio, límites, renovar', '<path d="m12 3.500 2.600 5.300 5.900.9-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.9z"/>', '¿Qué quieres saber o cambiar de tu plan?'],
+  ['Otra cosa', 'Si no es ninguna de estas', '<circle cx="12" cy="12" r="8.500"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>', 'Cuéntanos con tus palabras.'],
+];
+const FRECUENTES = [
+  ['¿Cómo conecto WhatsApp u otro canal?', 'En Ajustes y canales, toca el canal y sigue los pasos.', '#/ajustes', 'Ir a Ajustes'],
+  ['¿Cómo le cobro a un cliente?', 'En Cobros, toca «Nuevo cobro» y mándaselo por el chat.', '#/cobros', 'Ir a Cobros'],
+  ['¿Cómo enseño a mi bot?', 'En Bot armas sus respuestas y lo pruebas antes de encenderlo.', '#/bot', 'Ir al Bot'],
+  ['¿Cómo pago o renuevo mi plan?', 'En Tu plan eliges el plan y pagas con Yappy.', '#/plan', 'Ir a Tu plan'],
+];
+function abrirAyuda(escrito = '', tema = '') {
+  const pista = t => TEMAS_DUDA.find(x => x[0] === t)?.[3] ?? 'Elige arriba de qué se trata y cuéntanos qué pasó.';
+  const correo = db.enModoReal() ? db.correoUsuario() : '';
+  const d = dialogo('¿De qué se trata?', `
+    <div class="ayuda__temas" role="radiogroup" aria-label="Tipo de problema">${TEMAS_DUDA.map(([n, que, dibujo]) => `<label><input type="radio" name="tema" value="${n}"${n === tema ? ' checked' : ''}><span>${trazo(dibujo)}<b>${n}</b><small>${que}</small></span></label>`).join('')}</div>
+    <div class="ayuda__texto"><textarea name="mensaje" rows="4" maxlength="1500" aria-label="Tu duda" placeholder="${esc(pista(tema))}">${esc(escrito)}</textarea><small data-cuenta></small></div>`, datos => {
+    const mensaje = String(datos.mensaje ?? '').trim(), elegido = String(datos.tema ?? '');
+    if (!elegido) return 'Elige de qué se trata.';
+    if (mensaje.length < 5) return 'Cuéntanos un poco más.';
+    db.enviarDuda(mensaje, elegido).then(r => {
+      if (r.ok) return aviso(r.demo ? 'Demostración: aquí tu duda nos llegaría por correo.' : 'Recibimos tu duda. Te respondemos pronto.');
+      aviso(r.error || 'No se pudo enviar. Inténtalo otra vez.', true);
+      abrirAyuda(mensaje, elegido);
+    });
+  }, 'Enviar mi duda');
+  d.classList.add('dialogo--ayuda');
+  const lado = document.createElement('aside'); lado.className = 'ayuda__lado';
+  lado.innerHTML = `<i class="ayuda__insignia">${trazo('<circle cx="12" cy="12" r="9"/><path d="M9.400 9.300a2.700 2.700 0 1 1 3.800 2.700c-.800.400-1.200 1-1.200 1.800M12 17v.01"/>')}</i>
+    <h4>¿En qué te ayudamos?</h4>
+    <p>Somos el equipo de Enlaza. Te respondemos ${correo ? `a <b>${esc(correo)}</b>` : 'al correo de tu cuenta'}.</p>
+    <p class="ayuda__sub">Respuestas rápidas</p>
+    ${FRECUENTES.map(([p, r, href, ir]) => `<details class="ayuda__faq" name="faq"><summary>${p}</summary><p>${r} <a href="${href}" data-ayuda-ir>${ir} →</a></p></details>`).join('')}
+    <a class="ayuda__wa" href="${waEnlaza(`Hola Enlaza Studio, soy de ${db.negocio().nombre} y tengo una duda.`)}" target="_blank" rel="noopener">${I.wa}<span><b>¿Es urgente?</b><small>Escríbenos por WhatsApp</small></span></a>`;
+  $('form', d).prepend(lado);
+  const caja = $('textarea', d), cuenta = $('[data-cuenta]', d);
+  const contar = () => { cuenta.textContent = `${caja.value.length} de 1500`; };
+  caja.addEventListener('input', contar); contar();
+  $$('[name=tema]', d).forEach(r => r.addEventListener('change', () => { caja.placeholder = pista(r.value); caja.focus(); }));
+  $$('[data-ayuda-ir]', d).forEach(a => a.addEventListener('click', () => d.close()));
+  document.activeElement?.blur();
+}
+
 // ---------------------------------------------------------------- prueba gratis y plan
 const WA_ENLAZA = '50765523134';
 const waEnlaza = texto => `https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(texto)}`;
@@ -181,6 +232,29 @@ function vistaPausa() {
     <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras ${vencido ? 'renuevas tu pago' : 'eliges un plan'}, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
     <p class="nota">Precios en dólares, con ITBMS incluido. Pagas por Yappy o transferencia y lo activamos apenas confirmamos tu pago. ¿Dudas? <a href="${waEnlaza(`Hola Enlaza Studio, tengo una duda sobre el plan de ${db.negocio().nombre}.`)}" target="_blank" rel="noopener">Escríbenos</a>.</p></section>`;
+}
+
+/** El plan en pocas palabras, para la tarjeta de la barra y la de Ajustes.
+ *  tono: 'calmo' (todo al día), 'fuerte' (toca elegir plan) o 'urgente' (por vencer o vencido). */
+function planCorto() {
+  if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.inicial.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
+  const N = db.negocio(), p = db.prueba(), e = db.estadoPlan();
+  if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 24 horas', boton: 'Ver planes', tono: 'fuerte' };
+  if (p.estado === 'activa') return { texto: p.horas <= 24 ? `Prueba: ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Prueba: quedan ${p.dias} días`, boton: 'Elegir plan', tono: p.horas <= 24 ? 'urgente' : 'fuerte' };
+  if (p.estado === 'terminada') return { texto: 'Tu prueba terminó', boton: 'Elegir plan', tono: 'urgente' };
+  if (e.estado === 'vence-pronto') return { texto: e.dias === 1 ? 'Vence mañana' : `Vence en ${e.dias} días`, boton: 'Renovar', tono: 'urgente' };
+  if (e.estado === 'gracia' || e.estado === 'vencido') return { texto: 'Tu plan venció', boton: 'Renovar', tono: 'urgente' };
+  if (e.estado === 'al-dia') return { texto: `${db.nombrePlan(N.plan)} · al día`, boton: 'Ver plan', tono: 'calmo' };
+  return { texto: N.plan === 'activo' ? 'No vence' : db.nombrePlan(N.plan), boton: 'Ver planes', tono: 'calmo' };
+}
+/** La entrada a «Tu plan», siempre a la vista en la barra lateral: cuando toca pagar, una tarjeta que llama la atención. */
+function tarjetaPlan(ruta) {
+  const t = planCorto(), calmo = t.tono === 'calmo';
+  const titulo = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renueva tu plan' : 'Activa tu plan';
+  const precio = calmo || t.boton === 'Renovar' ? '' : `<div class="lado__plan-precio"><b>${dolares(db.PLANES_PAGOS.inicial.precio)}</b><small>al mes</small></div>`;
+  const estado = !db.enModoReal() ? 'Bot, chats y cobros' : t.texto;
+  const chispa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
+  return `<a href="#/plan" class="lado__plan lado__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${titulo}: ${esc(t.texto)}"><i class="lado__plan-ico">${calmo ? I.pago : chispa}</i><div class="lado__plan-txt"><b>${titulo}</b><small>${esc(estado)}</small></div><div class="lado__plan-pie">${precio}<em class="lado__plan-btn">${calmo ? t.boton : `${t.boton} →`}</em></div></a>`;
 }
 
 /** Cómo está el plan, en una frase (Tu plan y Ajustes). */
@@ -230,6 +304,7 @@ function marco(ruta, contenido) {
       <div class="lado__pie">
         ${dueno ? tarjetaPlan(ruta) : ''}
         <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="${dueno ? 'Ajustes y canales' : 'Tu equipo'}">${ICONO_MENU.ajustes}<span>${dueno ? 'Ajustes y canales' : 'Tu equipo'}</span></a>
+        <a href="#" id="pedir-ayuda" title="¿Dudas? Pregúntanos">${ICONO_MENU.dudas}<span>¿Tienes dudas?</span></a>
         <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4.500"/><path d="M9.500 4v16"/><path class="lado__flecha" d="m16.500 9.500-2.500 2.500 2.500 2.500"/></svg><span>Ocultar menú</span></button>
         <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b>${db.enModoReal() ? `<span class="lado__modo lado__modo--real">Cuenta real</span>` : '<span class="lado__modo" title="Datos de ejemplo guardados solo en este navegador">Demostración</span>'}</span></div>
       </div>
@@ -689,7 +764,7 @@ V.cobros = () => {
     return `<tr class="cob__fila cob__fila--${e.id}"><td><span class="mini-av mini-av--t${[...String(x.nombre ?? '')].reduce((n, l) => n + l.codePointAt(0), 0) % 5}">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
-        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
+        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}${db.enlacePago(cb) ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-enlace="${esc(db.enlacePago(cb))}" title="Copiar el enlace para que pague con Yappy">${I.enlace} Enlace</button>` : ''}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
     <div class="kpis kpis--3 kpis--cob"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
@@ -1543,33 +1618,74 @@ V.automatizaciones = () => {
 flujo.configurar({ db, I, esc, iniciales, aviso, dialogo, render, $, $$ });
 V.bot = () => flujo.vista();
 
-/** El plan en pocas palabras, para la tarjeta de la barra y la de Ajustes.
- *  tono: 'calmo' (todo al día), 'fuerte' (toca elegir plan) o 'urgente' (por vencer o vencido). */
-function planCorto() {
-  if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.inicial.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
-  const N = db.negocio(), p = db.prueba(), e = db.estadoPlan();
-  if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 24 horas', boton: 'Ver planes', tono: 'fuerte' };
-  if (p.estado === 'activa') return { texto: p.horas <= 24 ? `Prueba: ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Prueba: quedan ${p.dias} días`, boton: 'Elegir plan', tono: p.horas <= 24 ? 'urgente' : 'fuerte' };
-  if (p.estado === 'terminada') return { texto: 'Tu prueba terminó', boton: 'Elegir plan', tono: 'urgente' };
-  if (e.estado === 'vence-pronto') return { texto: e.dias === 1 ? 'Vence mañana' : `Vence en ${e.dias} días`, boton: 'Renovar', tono: 'urgente' };
-  if (e.estado === 'gracia' || e.estado === 'vencido') return { texto: 'Tu plan venció', boton: 'Renovar', tono: 'urgente' };
-  if (e.estado === 'al-dia') return { texto: `${db.nombrePlan(N.plan)} · al día`, boton: 'Ver plan', tono: 'calmo' };
-  return { texto: N.plan === 'activo' ? 'No vence' : db.nombrePlan(N.plan), boton: 'Ver planes', tono: 'calmo' };
+// Yappy y TiloPay de cada negocio: programados (funciones y tablas en producción) pero ocultos por decisión del dueño
+// (2026-12-24). Para mostrarlos: true aquí, el secreto LLAVE_CIFRADO y copiar pagar.html en integrafy (build.py).
+const COBRO_EN_LINEA = false;
+
+/** «Integración con Yappy»: el negocio conecta su Botón de Pago y sus cobros llevan enlace para pagar. */
+function tarjetaYappy() {
+  if (!db.enModoReal()) db.cargarYappy();   // en la demostración queda listo al instante
+  const Y = db.yappyNegocio();
+  const cab = pill => `<section class="caja yp"><h4>${marcaPago('yappy')} Integración con Yappy ${pill}</h4>`;
+  if (!Y) return `${cab('')}<p class="tenue">Cargando…</p></section>`;
+  if (!Y.disponible) return `${cab('<span class="pill pill--proximo">Muy pronto</span>')}<p class="tenue">Pronto vas a poder cobrar a tus clientes con tu propio Botón de Yappy.</p></section>`;
+  const seguro = `<p class="yp__seguro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>La clave se guarda cifrada y no se vuelve a mostrar, ni a ti. Si alguien la cambia, te llega un correo.</span></p>`;
+  if (Y.configurado) return `${cab('<span class="pill pill--pagado">Conectado</span>')}
+    <p class="tenue">Cada cobro pendiente tiene su enlace para pagar. El dinero llega a <b>tu</b> Yappy y el cobro se marca pagado solo.</p>
+    <p class="yp__comercio">Comercio <code class="mono">${esc(Y.comercio_id)}</code></p>
+    ${Y.puede_cambiar ? '<div class="yp__botones"><button type="button" class="btn btn--suave" data-yp-cambiar>Cambiar</button><button type="button" class="btn btn--suave" data-yp-quitar>Desconectar</button></div>' : ''}${seguro}</section>`;
+  return `${cab('')}
+    <p class="tenue">Conecta tu Botón de Yappy y tus clientes te pagan desde un enlace. El dinero llega directo a tu Yappy; Enlaza no lo toca.</p>
+    <ol class="yp__pasos"><li>En <b>Yappy Comercial</b> → Métodos de cobro → Botón de Pago Yappy, crea un botón con el sitio <code class="mono">${esc(Y.sitio)}</code>.</li><li>Copia el <b>ID del comercio</b>.</li><li>Genera la <b>clave secreta</b> y pégala aquí.</li></ol>
+    ${Y.puede_cambiar ? '<button type="button" class="btn btn--tinta" data-yp-cambiar>Conectar mi Yappy</button>' : '<p class="nota">Solo el dueño del negocio puede conectarlo.</p>'}${seguro}</section>`;
 }
-/** La entrada a «Tu plan», siempre a la vista en la barra lateral: cuando toca pagar, una tarjeta que llama la atención. */
-function tarjetaPlan(ruta) {
-  const t = planCorto(), calmo = t.tono === 'calmo';
-  const titulo = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renueva tu plan' : 'Activa tu plan';
-  const precio = calmo || t.boton === 'Renovar' ? '' : `<div class="lado__plan-precio"><b>${dolares(db.PLANES_PAGOS.inicial.precio)}</b><small>al mes</small></div>`;
-  const estado = !db.enModoReal() ? 'Bot, chats y cobros' : t.texto;
-  const chispa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
-  return `<a href="#/plan" class="lado__plan lado__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${titulo}: ${esc(t.texto)}"><i class="lado__plan-ico">${calmo ? I.pago : chispa}</i><div class="lado__plan-txt"><b>${titulo}</b><small>${esc(estado)}</small></div><div class="lado__plan-pie">${precio}<em class="lado__plan-btn">${calmo ? t.boton : `${t.boton} →`}</em></div></a>`;
+/** El diálogo para poner ID y clave. La clave solo viaja al guardar y no se queda en la página. */
+function abrirYappyNegocio(idPuesto = '') {
+  dialogo('Conectar mi Yappy', `${campo('ID del comercio', `<input name="comercio" value="${esc(idPuesto)}" maxlength="80" autocomplete="off" spellcheck="false">`)}
+    ${campo('Clave secreta', '<input name="clave" type="password" maxlength="500" autocomplete="new-password" spellcheck="false">')}
+    <p class="nota">Cópialos de Yappy Comercial. No los mandes por chat ni se los pases a nadie.</p>`, datos => {
+    const comercio = String(datos.comercio ?? '').trim(), clave = String(datos.clave ?? '').trim();
+    if (!comercio || !clave) return 'Pon el ID del comercio y la clave secreta.';
+    aviso('Comprobando con Yappy…');
+    db.guardarYappy(comercio, clave).then(r => {
+      if (!r.ok) { aviso(r.error || 'No se pudo guardar.', true); return abrirYappyNegocio(comercio); }
+      aviso(r.demo ? 'Demostración: quedaría conectado. No se guardó ninguna clave.' : 'Tu Yappy quedó conectado.');
+      render();
+    });
+  }, 'Guardar');
 }
 
-/** El cobro con el Yappy de cada negocio todavía no está publicado: se anuncia sin botones. */
-function tarjetaYappy() {
-  return `<section class="caja yp"><h4>${marcaPago('yappy')} Integración con Yappy <span class="pill pill--proximo">Muy pronto</span></h4>
-    <p class="tenue">Pronto vas a poder cobrar a tus clientes con tu propio Botón de Yappy.</p></section>`;
+/** «Tarjeta con TiloPay»: el negocio pone las claves de la API de su cuenta y sus cobros se pagan con tarjeta. */
+function tarjetaTiloPay() {
+  if (!db.enModoReal()) db.cargarTiloPay();
+  const T = db.tilopayNegocio();
+  const cab = pill => `<section class="caja yp tp"><h4>${marcaPago('tilopay')} Integración con TiloPay ${pill}</h4>`;
+  if (!T) return `${cab('')}<p class="tenue">Cargando…</p></section>`;
+  if (!T.disponible) return `${cab('<span class="pill pill--proximo">Muy pronto</span>')}<p class="tenue">Pronto vas a poder cobrar con tarjeta usando tu cuenta de TiloPay.</p></section>`;
+  const botones = !T.puede_cambiar ? '<p class="nota">Solo el dueño del negocio puede cambiarlo.</p>'
+    : T.configurado ? '<div class="yp__botones"><button type="button" class="btn btn--suave" data-tp-cambiar>Cambiar</button><button type="button" class="btn btn--suave" data-tp-quitar>Desconectar</button></div>'
+      : '<button type="button" class="btn btn--tinta" data-tp-cambiar>Conectar mi TiloPay</button>';
+  if (T.configurado) return `${cab('<span class="pill pill--pagado">Conectado</span>')}
+    <p class="tenue">Tus clientes pagan con tarjeta desde el enlace de cada cobro. El dinero llega a <b>tu</b> TiloPay y el cobro se marca pagado solo.</p>
+    <p class="yp__comercio">Usuario de la API <code class="mono">${esc(T.api_user)}</code></p>${botones}</section>`;
+  return `${cab('')}<p class="tenue">Si ya tienes cuenta de TiloPay, conéctala y cobra con tarjeta desde el enlace de cada cobro. Enlaza no toca tu dinero.</p>${botones}</section>`;
+}
+/** El diálogo con los tres datos de la API. La contraseña y la llave solo viajan al guardar. */
+function abrirTiloPayNegocio(usuarioPuesto = '') {
+  dialogo('Conectar mi TiloPay', `<p class="nota">Entra a <a href="https://admin.tilopay.com/platform-integrations" target="_blank" rel="noopener">admin.tilopay.com → Integraciones</a> y copia estos tres datos.</p>
+    ${campo('Usuario de la API', `<input name="usuario" value="${esc(usuarioPuesto)}" maxlength="200" autocomplete="off" spellcheck="false">`)}
+    ${campo('Contraseña de la API', '<input name="clave" type="password" maxlength="200" autocomplete="new-password" spellcheck="false">')}
+    ${campo('Llave (API Key)', '<input name="llave" type="password" maxlength="200" autocomplete="new-password" spellcheck="false">')}
+    <p class="nota">Se guardan cifrados y no se vuelven a mostrar. No los mandes por chat. Si alguien los cambia, te llega un correo.</p>`, datos => {
+    const [usuario, clave, llave] = [datos.usuario, datos.clave, datos.llave].map(v => String(v ?? '').trim());
+    if (!usuario || !clave || !llave) return 'Pon los tres datos.';
+    aviso('Comprobando con TiloPay…');
+    db.guardarTiloPay({ usuario, clave, llave }).then(r => {
+      if (!r.ok) { aviso(r.error || 'No se pudo guardar.', true); return abrirTiloPayNegocio(usuario); }
+      aviso(r.demo ? 'Demostración: quedaría conectado. No se guardó ninguna clave.' : 'Tu TiloPay quedó conectado.');
+      render();
+    });
+  }, 'Guardar');
 }
 
 /** Ajustes en pestañas, cada una cabe en una pantalla: #/ajustes (canales), #/ajustes/negocio y #/ajustes/pagos. */
@@ -1645,8 +1761,8 @@ const DIBUJO_PAGO = {
   tarjeta: trazoPago('<rect x="2.500" y="5" width="19" height="14" rx="3" fill="currentColor" fill-opacity=".25"/><path d="M2.500 10h19M6 15h4"/>'),
   otro: trazoPago('<path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H17v3"/><rect x="4" y="8" width="17" height="11" rx="2.500" fill="currentColor" fill-opacity=".25"/><path d="M16.500 13.500h.010"/>'),
 };
-const marcaPago = tipo => tipo === 'yappy'
-  ? '<span class="marca-pago marca-pago--yappy"><img src="img/pagos/yappy-marca.png" alt="" decoding="async"></span>'
+const marcaPago = tipo => tipo === 'yappy' || tipo === 'tilopay'
+  ? `<span class="marca-pago marca-pago--${tipo}"><img src="img/pagos/${tipo}-marca.png" alt="" decoding="async"></span>`
   : `<span class="marca-pago marca-pago--${DIBUJO_PAGO[tipo] ? tipo : 'otro'}">${DIBUJO_PAGO[tipo] ?? DIBUJO_PAGO.otro}</span>`;
 
 function ajustesNegocio() {
@@ -1679,6 +1795,7 @@ function ajustesNegocio() {
 
 function ajustesPagos() {
   const pagos = db.pagos();
+  const vista = pagos.length ? `<section class="aj-vista"><span class="aj-vista__t">${I.chat} Así lo recibe tu cliente</span><p class="pagos__burbuja">${esc(db.textoPagos()).replace(/\n/g, '<br>')}</p></section>` : '';
   return `<div class="aj-pagos">
       <div class="aj-col">
       <section class="caja"><h4>${I.pago} Formas de pago</h4>
@@ -1687,12 +1804,10 @@ function ajustesPagos() {
             <span class="pagos__acc"><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="-1"${k === 0 ? ' disabled' : ''} aria-label="Subir ${esc(p.titulo)}" title="Subir">${I.arriba}</button><button type="button" class="icono-btn" data-mover-pago="${esc(p.id)}" data-dir="1"${k === pagos.length - 1 ? ' disabled' : ''} aria-label="Bajar ${esc(p.titulo)}" title="Bajar">${I.abajo}</button><button type="button" class="icono-btn" data-editar-pago="${esc(p.id)}" aria-label="Editar ${esc(p.titulo)}" title="Editar">${I.lapiz}</button><button type="button" class="icono-btn" data-quitar-pago="${esc(p.id)}" aria-label="Quitar ${esc(p.titulo)}" title="Quitar">${I.basura}</button></span></li>`).join('')}</ul>`
           : '<div class="vacio2 vacio2--caja">' + I.pago + '<b>Todavía no agregaste ninguna</b><p>Sin formas de pago, tus cobros salen sin datos para pagar.</p></div>'}
         <button class="btn btn--suave" id="nuevo-pago">${I.mas} Agregar forma de pago</button></section>
-      ${pagos.length ? `<section class="aj-vista"><span class="aj-vista__t">${I.chat} Así lo recibe tu cliente</span><p class="pagos__burbuja">${esc(db.textoPagos()).replace(/\n/g, '<br>')}</p></section>` : ''}
+      ${COBRO_EN_LINEA ? vista : ''}
       </div>
       <div class="aj-col">
-      ${tarjetaYappy()}
-      <section class="caja"><h4>${marcaPago('tarjeta')} Tarjeta de crédito <span class="pill pill--proximo">Próximamente</span></h4>
-        <p class="tenue">Con TiloPay, cada factura tendrá su enlace para pagar con tarjeta. Hoy Enlaza no procesa pagos con tarjeta.</p></section>
+      ${COBRO_EN_LINEA ? tarjetaYappy() + tarjetaTiloPay() : vista}
       </div>
     </div>`;
 }
@@ -2964,6 +3079,7 @@ function enlazar(vista) {
   abrirMenu.addEventListener('click', () => abrirMenu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
   $$('.lado a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-abierto'); abrirMenu.setAttribute('aria-expanded', 'false'); }));
   // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
+  $('#pedir-ayuda')?.addEventListener('click', e => { e.preventDefault(); abrirAyuda(); });
   $('#plegar').addEventListener('click', () => {
     const mini = document.body.classList.toggle('lado-mini');
     try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
@@ -3527,6 +3643,19 @@ function enlazar(vista) {
   // ---- formas de pago
   const ventanaPago = { db, esc, dialogo, aviso };
   $('#nuevo-pago')?.addEventListener('click', () => dialogoPago(ventanaPago, {}, render));
+  $('[data-yp-cambiar]')?.addEventListener('click', () => abrirYappyNegocio(db.yappyNegocio()?.comercio_id));
+  $('[data-yp-quitar]')?.addEventListener('click', () => {
+    if (!confirm('¿Desconectar tu Yappy? Los enlaces de pago dejan de cobrar.')) return;
+    db.quitarYappy().then(r => { if (!r.ok) return aviso(r.error || 'No se pudo desconectar.', true); aviso('Yappy desconectado.'); render(); });
+  });
+  $('[data-tp-cambiar]')?.addEventListener('click', () => abrirTiloPayNegocio(db.tilopayNegocio()?.api_user));
+  $('[data-tp-quitar]')?.addEventListener('click', () => {
+    if (!confirm('¿Desconectar tu TiloPay? Tus clientes dejan de poder pagar con tarjeta.')) return;
+    db.quitarTiloPay().then(r => { if (!r.ok) return aviso(r.error || 'No se pudo desconectar.', true); aviso('TiloPay desconectado.'); render(); });
+  });
+  $$('[data-copiar-enlace]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiarEnlace); aviso('Enlace copiado. Pégalo en el chat de tu cliente.'); } catch (_) { aviso('No se pudo copiar el enlace.', true); }
+  }));
   $$('[data-mover-pago]').forEach(b => b.addEventListener('click', () => {
     if (!db.moverPago(b.dataset.moverPago, +b.dataset.dir)) return;
     render();
@@ -3682,6 +3811,8 @@ async function arrancar() {
   render();
   // el plan, a dónde pagar y si es administrador de Enlaza (para el menú de la cuenta)
   if (db.enModoReal()) db.cargarSuscripcion().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });
+  if (COBRO_EN_LINEA && db.enModoReal()) db.cargarYappy().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });
+  if (COBRO_EN_LINEA && db.enModoReal()) db.cargarTiloPay().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });
   // volvió de pagar en TiloPay: /app/?pago=<orden>#… → se confirma y se limpia la dirección
   const orden = new URLSearchParams(location.search).get('pago');
   if (orden && db.enModoReal()) {

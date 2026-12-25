@@ -1383,6 +1383,47 @@ html[data-tema="oscuro"] .hoyf__nota--ambar { color: #edc882; }
 html[data-tema="oscuro"] .hoyseg { background-color: #202d27; background-image: none; }
 html[data-tema="oscuro"] .hoyseg button { background-color: transparent; background-image: none; color: var(--gris); }
 html[data-tema="oscuro"] .hoyseg button[aria-pressed="true"] { background-color: #19221d; background-image: none; color: #87e9be; box-shadow: 0 1px 3px rgba(15, 42, 32, .14); }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan { color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(143, 240, 194, .35); }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+html[data-tema="oscuro"] .lado__plan-ico { background: #3fd394; color: #06251a; }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan .lado__plan-txt b { border: 0; background: none; box-shadow: none; color: inherit; }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan .lado__plan-precio b { border: 0; background: none; box-shadow: none; color: inherit; }
+html[data-tema="oscuro"] .lado__plan-btn { background: rgba(143, 240, 194, .16); color: #8df0c2; }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte:hover, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente:hover { border: 0; color: #05251a; box-shadow: 0 14px 30px -14px rgba(127, 240, 150, .75); }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte:hover { background: linear-gradient(145deg, #4ff0b4 0%, #c9f76a 100%); }
+html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente:hover { background: linear-gradient(145deg, #ffd34d 0%, #ff9f45 100%); box-shadow: 0 14px 30px -14px rgba(255, 176, 60, .8); }
+html[data-tema="oscuro"] .lado__plan--fuerte .lado__plan-ico, html[data-tema="oscuro"] .lado__plan--urgente .lado__plan-ico { background: #05251a; color: #e6ff7a; }
+html[data-tema="oscuro"] .lado__plan--fuerte .lado__plan-btn, html[data-tema="oscuro"] .lado__plan--urgente .lado__plan-btn { background: #05251a; color: #fff; }
+html[data-tema="oscuro"] .lado__plan--fuerte::after, html[data-tema="oscuro"] .lado__plan--urgente::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); }
+html[data-tema="oscuro"] .yp__pasos { color: var(--tinta-2); }
+html[data-tema="oscuro"] .yp__seguro { background-color: var(--ok-s); background-image: none; color: var(--ok-t); }
+html[data-tema="oscuro"] .dialogo--ayuda form > .ayuda__lado { color: #fff; background: radial-gradient(120% 70% at 0% 0%, #1d6b49 0%, transparent 60%), var(--bosque); }
+html[data-tema="oscuro"] .ayuda__insignia { background: linear-gradient(145deg, #4ff0b4, #c9f76a); color: #05251a; }
+html[data-tema="oscuro"] .ayuda__lado h4 { color: #fff; }
+html[data-tema="oscuro"] .ayuda__lado > p { color: rgba(255, 255, 255, .78); }
+html[data-tema="oscuro"] .ayuda__lado > p.ayuda__sub { color: #8df0c2; }
+html[data-tema="oscuro"] .ayuda__faq { background-color: rgba(255, 255, 255, .08); background-image: none; }
+html[data-tema="oscuro"] .ayuda__faq p { color: rgba(255, 255, 255, .82); }
+html[data-tema="oscuro"] .ayuda__faq a { color: #8df0c2; }
+html[data-tema="oscuro"] .ayuda__wa { border-color: rgba(141, 240, 194, .35); color: #fff; }
+html[data-tema="oscuro"] .ayuda__wa:hover { background-color: rgba(255, 255, 255, .08); background-image: none; color: #fff; }
+html[data-tema="oscuro"] .ayuda__wa svg { color: #4ff0b4; }
+html[data-tema="oscuro"] .ayuda__temas span { border-color: var(--borde); }
+html[data-tema="oscuro"] .ayuda__temas span svg { background-color: var(--ok-s); background-image: none; color: #62d2a0; }
+html[data-tema="oscuro"] .ayuda__temas small { color: var(--gris); }
+html[data-tema="oscuro"] .ayuda__temas label:hover span { border-color: var(--verde); }
+html[data-tema="oscuro"] .ayuda__temas input:checked + span { border-color: var(--esmeralda); background-color: var(--ok-s); background-image: none; box-shadow: 0 0 0 1px var(--esmeralda); }
+html[data-tema="oscuro"] .ayuda__temas input:checked + span svg { background-color: var(--esmeralda); background-image: none; color: #fff; }
+html[data-tema="oscuro"] .ayuda__temas input:focus-visible + span { outline-color: var(--esmeralda); }
+html[data-tema="oscuro"] .ayuda__texto textarea { border-color: var(--borde-2); }
+html[data-tema="oscuro"] .ayuda__texto textarea:focus { outline-color: var(--esmeralda); border-color: transparent; }
+html[data-tema="oscuro"] .ayuda__texto small { color: var(--gris); }
+html[data-tema="oscuro"] body .portal .lado .lado__menu a > svg, html[data-tema="oscuro"] body .portal .lado .lado__pie > a:not(.lado__plan) > svg { color: var(--ic); background: color-mix(in srgb, var(--ic) 15%, transparent); }
+html[data-tema="oscuro"] body .portal .lado .lado__menu a.activo > svg, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.activo:not(.lado__plan) > svg { color: #06251a; background: var(--ic); }
+html[data-tema="oscuro"] .nivel__barras i { background-color: #2b3b33; background-image: none; }
+html[data-tema="oscuro"] .nivel__barras i.si { background-color: var(--esmeralda); background-image: none; }
+html[data-tema="oscuro"] .nivel strong { color: #62d2a0; }
+html[data-tema="oscuro"] .nivel em { color: var(--tinta); }
 html[data-tema="oscuro"] .aj-tabs { background-color: var(--papel); background-image: none; border-color: var(--borde); }
 html[data-tema="oscuro"] .aj-tabs a { color: var(--gris); }
 html[data-tema="oscuro"] .aj-tabs a:hover { background-color: var(--fondo); background-image: none; color: var(--tinta); }
@@ -1427,10 +1468,6 @@ html[data-tema="oscuro"] .marca-pago--tarjeta { background: linear-gradient(145d
 html[data-tema="oscuro"] .marca-pago--otro { background: linear-gradient(145deg, #8b9a93, #55645d); }
 html[data-tema="oscuro"] .caja h4 .marca-pago svg { background-color: transparent; background-image: none; color: #fff; }
 html[data-tema="oscuro"] .aj-pagos .yp__pasos li::before { background-color: #182635; background-image: none; color: #82b7ed; }
-html[data-tema="oscuro"] .nivel__barras i { background-color: #2b3b33; background-image: none; }
-html[data-tema="oscuro"] .nivel__barras i.si { background-color: var(--esmeralda); background-image: none; }
-html[data-tema="oscuro"] .nivel strong { color: #62d2a0; }
-html[data-tema="oscuro"] .nivel em { color: var(--tinta); }
 html[data-tema="oscuro"] .pago-camino { background-color: #162331; background-image: none; border-color: #283a51; color: #82b6ed; }
 html[data-tema="oscuro"] .aj-tabs a.aj-tabs__plan.activo { background-color: #08271e; background-image: none; color: #fff; }
 html[data-tema="oscuro"] .aj-planes__estado a { color: #62d2a0; }
@@ -1442,18 +1479,6 @@ html[data-tema="oscuro"] .aj-plan--top, html[data-tema="oscuro"] .aj-plan--suyo 
 html[data-tema="oscuro"] .aj-plan__sello { background-color: #1bd98a; background-image: none; color: #05190f; }
 html[data-tema="oscuro"] .aj-plan__pagar { background-color: #162331; background-image: none; border-color: #36516f; color: #82b6ed; }
 html[data-tema="oscuro"] .aj-plan__pagar:hover { background-color: #192838; background-image: none; border-color: #0a6cf5; }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan { color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(143, 240, 194, .35); }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan:hover { background: rgba(255, 255, 255, .12); color: #fff; }
-html[data-tema="oscuro"] .lado__plan-ico { background: #3fd394; color: #06251a; }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan .lado__plan-txt b { border: 0; background: none; box-shadow: none; color: inherit; }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan .lado__plan-precio b { border: 0; background: none; box-shadow: none; color: inherit; }
-html[data-tema="oscuro"] .lado__plan-btn { background: rgba(143, 240, 194, .16); color: #8df0c2; }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte:hover, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente:hover { border: 0; color: #05251a; box-shadow: 0 14px 30px -14px rgba(127, 240, 150, .75); }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--fuerte:hover { background: linear-gradient(145deg, #4ff0b4 0%, #c9f76a 100%); }
-html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.lado__plan--urgente:hover { background: linear-gradient(145deg, #ffd34d 0%, #ff9f45 100%); box-shadow: 0 14px 30px -14px rgba(255, 176, 60, .8); }
-html[data-tema="oscuro"] .lado__plan--fuerte .lado__plan-ico, html[data-tema="oscuro"] .lado__plan--urgente .lado__plan-ico { background: #05251a; color: #e6ff7a; }
-html[data-tema="oscuro"] .lado__plan--fuerte .lado__plan-btn, html[data-tema="oscuro"] .lado__plan--urgente .lado__plan-btn { background: #05251a; color: #fff; }
-html[data-tema="oscuro"] .lado__plan--fuerte::after, html[data-tema="oscuro"] .lado__plan--urgente::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); }
 html[data-tema="oscuro"] body .portal .barra > a.barra__planes { background-color: #1bd98a; background-image: none; color: #05190f; }
 html[data-tema="oscuro"] body .portal .barra > a.barra__planes:hover { background-color: #3ee6a2; background-image: none; }
 html[data-tema="oscuro"] .lista2__atencion select { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta-2); }
@@ -1559,6 +1584,7 @@ html[data-tema="oscuro"] .micuenta__tema[aria-checked="true"] i { background-col
   html[data-tema="oscuro"] .caja .tabla.tabla--todas tr > td:nth-child(1) { color: var(--gris-2); }
   html[data-tema="oscuro"] .caja .tabla.tabla--todas tr > td:nth-child(2) small { color: var(--gris); }
 }
+html[data-tema="oscuro"] .marca-pago--tilopay { background-color: #19221d; background-image: none; box-shadow: inset 0 0 0 1px #50272f, 0 6px 14px rgba(230, 20, 55, .12); }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

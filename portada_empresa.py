@@ -129,7 +129,7 @@ def _canales(html):
              ("m16 18 6-6-6-6M8 6l-6 6 6 6", "Chat web en un minuto", "Pegas una sola línea en tu página.")]
     franja = "".join(f'<div>{_ico(t)}<p><b>{b}</b><span>{s}</span></p></div>' for t, b, s in datos)
     html = html.replace(portada_principal._elemento(html, "div", "hub__datos"), f'<div class="hub__franja">{franja}</div>', 1)
-    return html.replace("</body>", '<script src="/js/canales-vivo.js?v=1" defer></script>\n<script src="/js/entrar-portada.js?v=2" defer></script>\n</body>', 1)
+    return html.replace("</body>", '<script src="/js/canales-vivo.js?v=1" defer></script>\n<script src="/js/entrar-portada.js?v=3" defer></script>\n</body>', 1)
 
 
 def aplicar(html):
