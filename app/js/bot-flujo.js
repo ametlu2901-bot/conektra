@@ -6,11 +6,14 @@
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
-import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
+import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=9';
+import * as Imp from './bot-importar.js?v=2';
+import * as As from './bot-asistente.js?v=1';
+import * as Ch from './bot-charla.js?v=1';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
 import * as L from './bot-lienzo.js?v=7';     // el lienzo del bot con flujo (modo «menu»)
-import * as G from './bot-guia.js?v=3';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
+import * as G from './bot-guia.js?v=5';       // «Lo que sabe tu bot»: las secciones, su estado y con qué probarlo (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -29,7 +32,11 @@ const abrir = id => { abiertos.clear(); abiertos.add(id); };
 const borrador = {};                       // lo escrito en «Cuéntalo con tus palabras», sin guardar
 // una fila en blanco de cada lista: se ve lista para escribir y solo se guarda cuando se escribe
 const VACIOS = { productos: { nombre: '', precio: '', detalle: '' }, sucursales: { nombre: '', direccion: '', horario: '', mapa: '' }, preguntas: { pregunta: '', respuesta: '' }, memoria: { tipo: 'dato', texto: '', vence: '' } };
-let leyendo = '';                          // lo que la IA está leyendo («Enséñale a tu bot»), p. ej. «menu.pdf» (1 de 3)
+let leyendo = '';                          // lo que la IA está leyendo, p. ej. «menu.pdf» (1 de 3)
+let leyendoEn = '';                        // la sección desde la que se importó ('' = importación general)
+let pendiente = null;                      // lo importado que falta revisar (bot-importar.js → revision)
+let pegando = '';                          // sección con la caja de «Pegar texto» abierta
+let nuevas = new Set();                    // secciones que recibieron datos y todavía no se han abierto
 let uso = null;                    // { usadas, tope } del bot con IA este mes
 const cifra = n => Number(n).toLocaleString('en-US');
 function usoTexto() {
@@ -121,7 +128,7 @@ function problemas() {
     if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', tema: 'productos', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
     if (corchete(b.info_ia)) P.push({ sel: 'ia', tema: 'memoria', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
     const vencidas = b.conocimiento.memoria.filter(m => m.texto.trim() && db.promoVencida(m)).length;
-    if (vencidas) P.push({ sel: 'ia', tema: 'memoria', texto: `${vencidas === 1 ? 'Una promoción de la memoria ya venció' : `${vencidas} promociones de la memoria ya vencieron`}: la IA ya no la${vencidas === 1 ? '' : 's'} menciona. Quítala${vencidas === 1 ? '' : 's'} o cambia la fecha.` });
+    if (vencidas) P.push({ sel: 'ia', tema: 'promos', texto: `${vencidas === 1 ? 'Una promoción de la memoria ya venció' : `${vencidas} promociones de la memoria ya vencieron`}: la IA ya no la${vencidas === 1 ? '' : 's'} menciona. Quítala${vencidas === 1 ? '' : 's'} o cambia la fecha.` });
     const lim = b.conocimiento.limites;
     if (lim.rubro === 'otro' && !lim.palabras.trim()) P.push({ sel: 'ia', tema: 'limites', texto: 'Elegiste «Otra cosa» pero no escribiste las palabras que quieres cuidar.' });
     return P;
@@ -158,7 +165,8 @@ export function vista() {
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
   if (!B.flujo) B.flujo = menuAFlujo(B);
-  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); pasoIA = 0; }
+  if (!abierto) As.iniciar(paraAsistente());
+  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); pasoIA = 0; pendiente = null; pegando = ''; nuevas = new Set(); }
   if (!elegido()) sel = '';
   abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
@@ -182,7 +190,7 @@ function barra() {
   const estado = `<span class="flujo4__estado" id="bot-estado" role="status"></span>
         <button type="button" class="flujo4__revisar" id="bot-revisar" hidden></button>`;
   const descartar = '<button type="button" class="btn btn--mini btn--suave" data-descartar hidden>Descartar cambios</button>';
-  const probar = `<button type="button" class="btn btn--suave flujo4__probar" data-probar>${I.play} Probar</button>`;
+  const probar = `<button type="button" class="btn btn--suave flujo4__probar" data-probar>${I.play} ${enGuia() ? 'Probar bot' : 'Probar'}</button>`;
   const publicar = '<button type="button" class="btn btn--tinta" id="bot-publicar" disabled>Publicar cambios</button>';
   const plantillas = `<button type="button" class="btn btn--mini btn--suave" data-plantillas>${I.estrella} Plantillas</button>`;
   if (!enGuia()) return `${plantillas}
@@ -358,27 +366,32 @@ function editorCotizar() {
     <p class="ent__ayuda">El total lo suma el sistema con tus precios. Si algo no cuadra (un descuento o un precio que no está en tu lista), no se manda: te la deja para revisar.</p>`;
 }
 
-// ------------------------------------------------------------------ modo IA: una lista de temas, uno abierto a la vez
-const temasIA = () => G.temas(B.conocimiento, { pagos: C.db.pagos().map(p => p.titulo), info: B.info_ia });
+// ------------------------------------------------------------------ modo IA: secciones plegables, una abierta a la vez
+const temasIA = () => G.temas(B.conocimiento, { pagos: C.db.pagos().map(p => p.titulo), info: B.info_ia, nuevas, hoy: C.db.hoyPanama() });
 function avance() {
   const T = temasIA().filter(t => !t.opcional);
   return { hechos: T.filter(t => t.listo).length, total: T.length };
 }
-/** Una fila de la lista: marca de listo, nombre, lo que sabe (o qué falta) y, al abrir, ahí mismo se llena. */
-function filaIA(id, nombre, resumen, cuerpo, listo) {
-  return `<details class="ia4__fila" data-ent="${id}" name="ia4"${abiertos.has(id) ? ' open' : ''}>
-    <summary><i class="ia4__marca${listo ? ' ia4__marca--listo' : ''}" data-marca="${id}" aria-hidden="true">${listo ? C.I.check : ''}</i><span class="ia4__txt"><b>${nombre}</b><small data-resumen="${id}">${resumen}</small></span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
+const ESTADOS = { configurado: 'Configurado', revisar: 'Por revisar', sin: 'Sin configurar', opcional: 'Opcional', noaplica: 'No aplica' };
+const insignia = t => `<em class="est est--${t.nuevo ? 'nuevo' : t.estado}" data-estado="${t.id}">${t.nuevo ? 'Nuevo: revísalo' : ESTADOS[t.estado]}</em>`;
+const accion = t => (t.listo ? 'Editar' : t.opcional ? 'Agregar' : 'Completar');
+/** Una sección: nombre, estado, lo que sabe (o para qué es) y, al abrir, ahí mismo se llena. */
+function filaIA(t, cuerpo) {
+  return `<details class="ia4__fila ia4__fila--${t.nuevo ? 'nuevo' : t.estado}" data-ent="${t.id}" name="ia4"${abiertos.has(t.id) ? ' open' : ''}>
+    <summary><i class="ia4__marca${t.listo ? ' ia4__marca--listo' : ''}" data-marca="${t.id}" aria-hidden="true">${t.listo ? C.I.check : ''}</i><span class="ia4__txt"><span class="ia4__nombre"><b>${t.nombre}</b>${insignia(t)}</span><small data-resumen="${t.id}">${C.esc(t.resumen)}</small></span><span class="ia4__editar" aria-hidden="true">${accion(t)}</span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
     <div class="ia4__cuerpo">${cuerpo}</div></details>`;
 }
-/** Mientras se escribe, sin redibujar: los resúmenes y el avance. */
+const textoAvance = (h, n) => `${h} de ${n} necesarias`;
+/** Mientras se escribe, sin redibujar: los resúmenes, los estados y el avance. */
 function pintarResumenes() {
-  for (const { id, resumen, listo } of temasIA()) {
-    const r = C.$(`[data-resumen="${id}"]`); if (r) r.textContent = resumen;
-    const m = C.$(`[data-marca="${id}"]`);
-    if (m) { m.classList.toggle('ia4__marca--listo', listo); m.innerHTML = listo ? C.I.check : ''; }
+  for (const t of temasIA()) {
+    const r = C.$(`[data-resumen="${t.id}"]`); if (r) r.textContent = t.resumen;
+    const e = C.$(`[data-estado="${t.id}"]`); if (e) e.outerHTML = insignia(t);
+    const m = C.$(`[data-marca="${t.id}"]`);
+    if (m) { m.classList.toggle('ia4__marca--listo', t.listo); m.innerHTML = t.listo ? C.I.check : ''; }
   }
   const { hechos, total } = avance(), c = C.$('#ia4-cuenta'), b = C.$('#ia4-barra');
-  if (c) c.textContent = `${hechos} de ${total} listos`;
+  if (c) c.textContent = textoAvance(hechos, total);
   if (b) b.style.width = `${Math.round(hechos / total * 100)}%`;
 }
 
@@ -388,12 +401,12 @@ const PASOS = [
   { corto: 'Personalidad', titulo: 'Personalidad del bot', ayuda: 'Cómo suena cuando le escriben. Ya viene con valores que funcionan.' },
   { corto: 'Cobros', titulo: 'Cotizaciones y cobros', ayuda: 'Si la IA puede armar precios cuando alguien quiere comprar, y cuándo entras tú.' },
   { corto: 'Atención', titulo: 'Atención y límites', ayuda: 'Cuándo contesta, cuándo te pasa el chat y cuánto puede gastar.' },
-  { corto: 'Prueba', titulo: 'Probar y publicar', ayuda: 'Conversa como cliente, revisa lo pendiente y publícalo.' },
+  { corto: 'Revisión', titulo: 'Revisión y publicación', ayuda: 'Mira lo que sabe tu bot, completa lo que falte y publícalo.' },
 ];
 /** Lo que se lee debajo de cada paso: en qué va, con palabras. */
 function estadoPaso(i) {
   const K = B.conocimiento;
-  if (i === 0) { const a = avance(); return { texto: `${a.hechos} de ${a.total}`, listo: a.hechos === a.total }; }
+  if (i === 0) { if (pendiente) return { texto: 'Por revisar' }; const a = avance(); return { texto: `${a.hechos} de ${a.total}`, listo: a.hechos === a.total }; }
   if (i === 1) return { texto: K.tono === 'formal' ? 'Formal' : 'Cercano' };
   if (i === 2) return { texto: K.cotizar.activo ? 'Cotiza' : 'Sin cotizar' };
   if (i === 3) { const h = K.limites.horario; return { texto: h.activo ? `${h.desde} a ${h.hasta}` : 'A toda hora' }; }
@@ -407,83 +420,231 @@ function pintarPasos() {
     if (el.dataset.visto !== html) { el.innerHTML = html; el.dataset.visto = html; }
   }
 }
+const vistas = v => `<div class="gw__vistas" role="tablist" aria-label="Cómo configurar">${[['asistente', 'Configurar con asistente'], ['datos', 'Datos del negocio']]
+    .map(([id, t]) => `<button type="button" role="tab" data-vista="${id}" aria-selected="${v === id}">${t}</button>`).join('')}</div>`;
+/** Lo que el asistente usa de este editor. */
+const paraAsistente = () => ({
+  get db() { return C.db; }, get I() { return C.I; }, esc: t => C.esc(t), $: s => C.$(s), aviso: (...a) => C.aviso(...a), dialogo: (...a) => C.dialogo(...a), corto,
+  K: () => B.conocimiento, temas: () => temasIA(), avance, foto, itemRevision,
+  pintar: () => { dibujarLienzo(); pintarEstado(); },
+  // cambió un dato desde la charla: se guarda el borrador y la prueba arranca de nuevo con él
+  cambiaron: () => { guardarBorrador(); paso = {}; mostrarEnCelular(); },
+  aplicar: items => { const r = aplicarItems(items); nuevas = new Set(r.secciones); guardarBorrador(); paso = {}; mostrarEnCelular(); return r; },
+  leer: (materiales, o) => leerMateriales(materiales, o),
+  irPaso: n => irPaso(n),
+});
 function guiaIA() {
-  const p = PASOS[pasoIA], ultimo = PASOS.length - 1;
+  if (As.vista() === 'asistente') return `<div class="gw gw--asistente ia4">${vistas('asistente')}${As.html()}</div>`;
+  const revisando = pasoIA === 0 && !!pendiente;
+  const p = revisando ? { titulo: 'Revisa lo que encontramos', ayuda: `De ${pendiente.fuentes.map(f => `«${C.esc(corto(f, 40))}»`).join(', ')}. Todavía no se guarda nada.` } : PASOS[pasoIA], ultimo = PASOS.length - 1;
   const pasos = PASOS.map((x, i) => { const e = estadoPaso(i); return `<li><button type="button" class="gw__paso${i === pasoIA ? ' gw__paso--aqui' : ''}${e.listo ? ' gw__paso--listo' : ''}" data-gw-paso="${i}"${i === pasoIA ? ' aria-current="step"' : ''} title="${x.titulo}">${dentroDelPaso(i, e)}</button></li>`; }).join('');
-  return `<div class="gw ia4">
+  return `<div class="gw ia4">${vistas('datos')}
     <nav class="gw__pasos" aria-label="Pasos para configurar el bot"><ol>${pasos}</ol></nav>
     <div class="gw__scroll" id="gw-scroll" data-paso="${pasoIA}"><section class="gw__hoja" id="paso-ia" aria-labelledby="gw-titulo">
       <header class="gw__cab"><h2 id="gw-titulo" tabindex="-1">${p.titulo}</h2><p>${p.ayuda}</p></header>
-      ${[pasoNegocio, pasoPersonalidad, pasoCobros, pasoAtencion, pasoProbar][pasoIA]()}
+      ${revisando ? revisionHtml() : [pasoNegocio, pasoPersonalidad, pasoCobros, pasoAtencion, pasoPublicar][pasoIA]()}
     </section></div>
     <footer class="gw__pie">
-      ${pasoIA ? `<button type="button" class="btn btn--suave" data-gw-paso="${pasoIA - 1}">← Atrás</button>` : '<span></span>'}
-      ${pasoIA < ultimo ? `<button type="button" class="btn btn--tinta" data-gw-paso="${pasoIA + 1}">Continuar: ${PASOS[pasoIA + 1].corto} →</button>` : ''}
+      ${revisando ? pieRevision() : `${pasoIA ? `<button type="button" class="btn btn--suave" data-gw-paso="${pasoIA - 1}">← Atrás</button>` : '<span></span>'}
+      ${botonProbar()}
+      ${pasoIA < ultimo ? `<button type="button" class="btn btn--tinta" data-gw-paso="${pasoIA + 1}"><span>Continuar<span class="gw__largo">: ${PASOS[pasoIA + 1].corto}</span> →</span></button>` : '<span class="gw__hueco"></span>'}`}
     </footer></div>`;
 }
+// en el celular, «Probar bot» va abajo, siempre a la mano
+const botonProbar = () => `<button type="button" class="btn btn--suave flujo4__probar" data-probar>${C.I.play} Probar<span class="gw__largo"> bot</span></button>`;
 const chipsGiro = () => {
   const K = B.conocimiento;
   return `<div class="ia4__chips" role="group" aria-label="Tipo de negocio">${G.GIROS.map(([v, t]) => `<button type="button" data-guia-giro="${v}" aria-pressed="${K.giro === v}">${C.esc(t)}</button>`).join('')}</div>
     ${K.giro === 'otro' ? `<label class="ed__campo gw__otro"><span class="ed__etq">¿De qué es tu negocio?</span><input class="ed__input" data-giro-otro value="${C.esc(K.giroOtro)}" maxlength="80" placeholder="Ej.: lavandería, floristería, estudio de fotos"></label>` : ''}`;
 };
 
-/** Paso 1: subir un documento (o contarlo) y los datos, un tema abierto a la vez. */
+// cómo se importa en cada sección: el botón de archivo (null = sin él), el de pegar y un ejemplo de lo que se pega
+const IMPORTAR = {
+  productos: { archivo: 'Subir catálogo', acepta: ACEPTA_CATALOGO + ',.jpg,.jpeg,.png,.webp,.txt', pegar: 'Pegar lista de precios', ejemplo: 'Pan de masa madre - $4.50\nCroissant $2.25\nPastel de chocolate (8 porciones): $28' },
+  sucursales: { archivo: 'Subir archivo', pegar: 'Pegar horario y dirección', ejemplo: 'Lunes a sábado de 8 a. m. a 6 p. m.\nEstamos en Calle 50, local 4' },
+  delivery: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: 'Entregamos en toda la ciudad. Cuesta $3.50 y es gratis desde $30. Demora 45 minutos.' },
+  pagos: { pegar: 'Pegar texto', ejemplo: 'Aceptamos Yappy al 6000-0000 y efectivo al recibir.' },
+  preguntas: { archivo: 'Subir archivo', pegar: 'Pegar preguntas', ejemplo: '¿Tienen estacionamiento? Sí, para clientes.\n¿Dan factura? Sí, factura fiscal.' },
+  garantias: { archivo: 'Subir políticas', pegar: 'Pegar texto', ejemplo: 'Cambios hasta 7 días con la factura. No hay devolución de dinero en productos abiertos.' },
+  promos: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: '2x1 en croissants los martes hasta el 31 de enero.\nLos pasteles se piden con 2 días de anticipación.' },
+  memoria: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: 'Tenemos estacionamiento. Damos factura fiscal.' },
+};
+/** Las tres maneras de llenar una sección: subir un archivo, pegar un texto o escribirlo abajo. */
+function metodos(id) {
+  const m = IMPORTAR[id], { I: ico, esc } = C;
+  if (leyendo && leyendoEn === id) return `<p class="imp__leyendo" role="status">${ico.rayo} Leyendo ${esc(leyendo)}…</p>`;
+  const subir = m.archivo ? `<label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${ico.subir || ico.mas} ${m.archivo}<input type="file" data-importar="${id}" accept="${m.acepta || ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>` : '';
+  return `<div class="imp__metodos">${subir}<button type="button" class="btn btn--mini btn--suave" data-pegar="${id}" aria-expanded="${pegando === id}">${ico.lapiz} ${m.pegar}</button><span class="gw__nota">o escríbelo abajo</span></div>
+    ${pegando === id ? `<div class="imp__pegar"><textarea class="ed__texto" data-guia-campo="pegar-${id}" rows="4" maxlength="20000" placeholder="${esc('Ej.: ' + m.ejemplo)}" aria-label="${m.pegar}">${esc(borrador[`pegar-${id}`] ?? '')}</textarea>
+      <div class="imp__acc"><button type="button" class="btn btn--mini btn--tinta" data-pegar-enviar="${id}"${leyendo ? ' disabled' : ''}>Ordenar con IA</button><button type="button" class="enlace-btn" data-pegar="${id}">Cancelar</button></div></div>` : ''}`;
+}
+
+/** Paso 1: importar (archivos o texto) y las secciones, una abierta a la vez. */
 function pasoNegocio() {
-  const { db, I, esc } = C;
+  const { db, I: ico, esc } = C;
   const K = B.conocimiento, d = K.delivery;
   const filas = k => (K[k].length ? K[k] : [VACIOS[k]]);
   const campo = (k, n, f, ph, max, clase = '', nombre = ph) => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(filas(k)[n][f])}" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(nombre)}">`;
   const [ejNombre, ejPrecio = ''] = G.guiaTema('productos', K.giro).ejemplo[0].split(' — ');
-  const quitar = (k, n) => K[k].length ? `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${I.cerrar}</button>` : '';
-  const mas = (k, texto, max) => `<button type="button" class="btn btn--mini btn--suave" data-k-mas="${k}"${K[k].length >= max ? ' disabled' : ''}>${I.mas} ${texto}</button>`;
+  const quitar = (k, n) => K[k].length ? `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${ico.cerrar}</button>` : '';
+  const mas = (k, texto, max, tipo = '') => `<button type="button" class="btn btn--mini btn--suave" data-k-mas="${k}${tipo && ':' + tipo}"${K[k].length >= max ? ' disabled' : ''}>${ico.mas} ${texto}</button>`;
   const prods = filas('productos').map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', `Ej.: ${ejNombre}`, 80, '', 'Producto o servicio')}${campo('productos', n, 'precio', `Ej.: ${ejPrecio}`, 20, ' ent__precio', 'Precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
-  const sucs = filas('sucursales').map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'direccion', 'Dirección, o «solo por WhatsApp»', 200)}${campo('sucursales', n, 'nombre', 'Nombre de la sucursal (opcional)', 60)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps (opcional)', 300)}${quitar('sucursales', n)}</div>`).join('');
+  const sucs = filas('sucursales').map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'direccion', 'Dirección, o «solo por WhatsApp»', 200)}
+    <details class="ent__mas"${s.nombre || s.mapa || K.sucursales.length > 1 ? ' open' : ''}><summary>Nombre del local y mapa (opcional)</summary>${campo('sucursales', n, 'nombre', 'Nombre de la sucursal', 60)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps', 300)}</details>${quitar('sucursales', n)}</div>`).join('');
   const pregs = filas('preguntas').map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
-  const mems = filas('memoria').map((m, n) => `<div class="ent__fila ent__fila--mem">
-      <select class="ed__input ent__tipo" data-k="memoria" data-n="${n}" data-f="tipo" aria-label="Tipo">${db.TIPOS_MEMORIA.map(([v, t]) => `<option value="${v}"${m.tipo === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      ${campo('memoria', n, 'texto', m.tipo === 'regla' ? 'Ej.: Los pasteles se piden con 2 días de anticipación' : m.tipo === 'promocion' ? 'Ej.: 2x1 en croissants los martes' : 'Ej.: Tenemos estacionamiento para clientes', 400)}
-      ${m.tipo === 'promocion' ? `<label class="ent__vence"><span>Hasta</span><input type="date" class="ed__input" data-k="memoria" data-n="${n}" data-f="vence" value="${esc(m.vence)}" aria-label="Válida hasta">${db.promoVencida(m) ? '<b class="ent__vencida">Vencida</b>' : ''}</label>` : ''}${quitar('memoria', n)}</div>`).join('');
-  const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
+  // la memoria se reparte en tres secciones: garantías, promociones y condiciones, y otros datos
+  const EJ_MEM = { garantia: 'Ej.: Cambios hasta 7 días con la factura', regla: 'Ej.: Los pasteles se piden con 2 días de anticipación', promocion: 'Ej.: 2x1 en croissants los martes', dato: 'Ej.: Tenemos estacionamiento para clientes' };
+  const filaMem = (m, n, tipoNuevo) => {
+    const i = n ?? `nuevo-${tipoNuevo}`, nuevaFila = n === null ? ` data-tipo="${tipoNuevo}"` : '';
+    const texto = `<input class="ed__input" data-k="memoria" data-n="${i}" data-f="texto"${nuevaFila} value="${esc(m.texto)}" maxlength="400" placeholder="${EJ_MEM[m.tipo]}" aria-label="${EJ_MEM[m.tipo].slice(5)}">`;
+    const tipo = m.tipo === 'regla' || m.tipo === 'promocion'
+      ? `<select class="ed__input ent__tipo" data-k="memoria" data-n="${i}" data-f="tipo"${nuevaFila} aria-label="Tipo"><option value="regla"${m.tipo === 'regla' ? ' selected' : ''}>Condición</option><option value="promocion"${m.tipo === 'promocion' ? ' selected' : ''}>Promoción</option></select>` : '';
+    const vence = m.tipo === 'promocion' ? `<label class="ent__vence"><span>Hasta</span><input type="date" class="ed__input" data-k="memoria" data-n="${i}" data-f="vence"${nuevaFila} value="${esc(m.vence)}" aria-label="Válida hasta">${db.promoVencida(m) ? '<b class="ent__vencida">Vencida</b>' : ''}</label>` : '';
+    return `<div class="ent__fila ent__fila--mem${tipo ? '' : ' ent__fila--solo'}">${tipo}${texto}${vence}${n === null ? '' : quitar('memoria', n)}</div>`;
+  };
+  const listaMem = (sec, tipoNuevo, texto) => {
+    const suyas = K.memoria.map((m, n) => [m, n]).filter(([m]) => Imp.seccionDeMemoria(m.tipo) === sec);
+    const html = suyas.length ? suyas.map(([m, n]) => filaMem(m, n)).join('') : filaMem({ tipo: tipoNuevo, texto: '', vence: '' }, null, tipoNuevo);
+    return `<div class="ent__lista">${html}</div><div class="ent__acc">${mas('memoria', texto, db.BOT_MAX_MEMORIA, tipoNuevo)}</div>`;
+  };
+  const noAplica = (id, texto) => `<label class="ent__noaplica"><input type="checkbox" data-noaplica="${id}"${K.noAplica.includes(id) ? ' checked' : ''}> <span>${texto}</span></label>`;
+  const dv = (f, etiqueta, ph, max) => `<label class="ed__campo"><span class="ed__etq">${etiqueta}</span><input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}"></label>`;
   const frecuentes = G.frecuentes(K);
   const CUERPO = {
     productos: () => `<div class="gw__cols" aria-hidden="true"><span>Producto o servicio</span><span>Precio</span></div><div class="ent__lista">${prods}</div>
-      <div class="ent__acc">${mas('productos', 'Agregar otro', db.BOT_MAX_PRODUCTOS)}<button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`,
+      <div class="ent__acc">${mas('productos', 'Agregar otro', db.BOT_MAX_PRODUCTOS)}</div>`,
     sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
-    delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
-      ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas (ej.: toda la ciudad, San Miguelito y Costa del Este)', 300)}${dv('costo', 'Costo (ej.: $3.50, gratis desde $30)', 120)}${dv('tiempo', 'Tiempo (ej.: 45 a 60 minutos)', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 120)}</div>` : ''}`,
+    delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No ofrecemos entregas</button></div>
+      ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas', 'Ej.: toda la ciudad y San Miguelito', 300)}${dv('costo', 'Costo', 'Ej.: $3.50, gratis desde $30', 120)}${dv('tiempo', 'Tiempo', 'Ej.: 45 a 60 minutos', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 'Ej.: $10', 120)}</div>` : ''}`,
     pagos: () => listaPagos(C),
-    preguntas: () => `${frecuentes.length ? `<div class="ia4__chips">${frecuentes.map(p => `<button type="button" data-preg-add="${esc(p)}">${I.mas} ${esc(p)}</button>`).join('')}</div>` : ''}
+    preguntas: () => `${frecuentes.length ? `<div class="ia4__chips">${frecuentes.map(p => `<button type="button" data-preg-add="${esc(p)}">${ico.mas} ${esc(p)}</button>`).join('')}</div>` : ''}
       <div class="ent__lista">${pregs}</div><div class="ent__acc">${mas('preguntas', 'Agregar otra', db.BOT_MAX_PREGUNTAS)}</div>`,
-    memoria: () => `<div class="ent__lista">${mems}</div><div class="ent__acc">${mas('memoria', 'Agregar otra', db.BOT_MAX_MEMORIA)}</div>
-      <label class="ed__campo"><span class="ed__etq">Otros datos (lo que no cabe arriba)</span>
-        <textarea class="ed__texto" id="ed-ia" data-campo="info_ia" rows="4" maxlength="6000" placeholder="Ej.: Aceptamos devoluciones hasta 7 días con factura.">${esc(B.info_ia)}</textarea></label>
+    garantias: () => `${K.noAplica.includes('garantias') ? '' : listaMem('garantias', 'garantia', 'Agregar otra')}${K.memoria.some(m => m.tipo === 'garantia' && m.texto.trim()) ? '' : noAplica('garantias', 'No manejamos garantías ni devoluciones')}`,
+    promos: () => `${K.noAplica.includes('promos') ? '' : listaMem('promos', 'regla', 'Agregar otra')}${K.memoria.some(m => Imp.seccionDeMemoria(m.tipo) === 'promos' && m.texto.trim()) ? '' : noAplica('promos', 'No tenemos promociones ni condiciones')}`,
+    memoria: () => `${listaMem('memoria', 'dato', 'Agregar otro')}
+      <label class="ed__campo"><span class="ed__etq">Notas libres (lo que no cabe arriba)</span>
+        <textarea class="ed__texto" id="ed-ia" data-campo="info_ia" rows="4" maxlength="6000" placeholder="Ej.: Atendemos en español e inglés.">${esc(B.info_ia)}</textarea></label>
       <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>`,
   };
   const T = temasIA(), { hechos, total } = avance();
   const conAyuda = (t, i) => {
     const g = G.guiaTema(t.id, K.giro), sig = T[i + 1];
     return `<div class="gw__preg"><b>${g.pregunta}</b><p>${g.ayuda}</p></div>
-      <details class="gw__ej"${t.listo ? '' : ' open'}><summary>Ver ejemplo</summary><ul>${g.ejemplo.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+      ${K.noAplica.includes(t.id) ? '' : metodos(t.id)}
       ${CUERPO[t.id]()}
+      <details class="gw__ej"><summary>Ver ejemplo</summary><ul>${g.ejemplo.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
       ${sig ? `<button type="button" class="gw__sig" data-gw-tema="${sig.id}">Siguiente: ${sig.nombre} →</button>` : ''}`;
   };
   const avisosDatos = problemas().filter(p => !p.vacio && p.tema !== 'limites').map(p => `<li class="${p.error ? 'error' : ''}">${esc(p.texto)}</li>`).join('');
-  return `<div class="gw__tarjeta"><span class="gw__preg"><b>¿Qué tipo de negocio tienes?</b><p>${K.giro === 'otro' ? 'Escríbelo con tus palabras: el bot lo toma en cuenta al contestar.' : 'Así ves ejemplos parecidos al tuyo. Si no está, toca «Otro» y escríbelo.'}</p></span>${chipsGiro()}</div>
-    <div class="gw__tarjeta">
-      <div class="subir4${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
-        <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Importar catálogo o documento'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : 'PDF, Excel, Word o imagen. Tú revisas antes de guardar.'}</small></span></label>
+  const general = leyendo && !leyendoEn;
+  return `<div class="gw__tarjeta imp" id="imp-general">
+      <div class="subir4${general ? ' subir4--leyendo' : ''}" id="subir-zona">
+        <label class="subir4__zona" for="bot-archivo">${ico.subir || ico.mas}<span><b>${general ? `Leyendo ${esc(leyendo)}…` : 'Importar información del negocio'}</b><small>${general ? 'La IA está repartiendo lo que encuentra. Puede tardar unos segundos.' : 'Sube uno o varios archivos: PDF, Word, Excel, fotos o texto. Revisas antes de guardar.'}</small></span></label>
         <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
-      <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${I.rayo} O cuéntalo con tus palabras</summary>
-        <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
-        <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Que la IA lo ordene'}</button></details>
+      <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${ico.lapiz} O pega texto / cuéntalo con tus palabras</summary>
+        <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50 y aceptamos Yappy…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
+        <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Ordenar con IA'}</button></details>
     </div>
+    <div class="gw__tarjeta gw__giro"><span class="gw__preg"><b>¿Qué tipo de negocio tienes?</b><p>${K.giro === 'otro' ? 'Escríbelo con tus palabras: el bot lo toma en cuenta al contestar.' : 'Así ves ejemplos parecidos al tuyo. Si no está, toca «Otro».'}</p></span>${chipsGiro()}</div>
     <div class="gw__tarjeta gw__datos">
-      <header><h3>Datos del negocio</h3>
-        <div class="ia4__avance"><b id="ia4-cuenta">${hechos} de ${total} listos</b><span role="progressbar" aria-label="Temas listos" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
-      <p class="gw__nota">No hace falta llenar todo para publicar: con lo que sí sepa ya contesta, y lo demás te lo pasa.</p>
+      <header><h3>Lo que sabe tu bot</h3>
+        <div class="ia4__avance"><b id="ia4-cuenta">${textoAvance(hechos, total)}</b><span role="progressbar" aria-label="Secciones necesarias listas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
+      <p class="gw__nota">La barra cuenta las necesarias: productos, horario y dirección, entregas y formas de pago. Lo marcado «Opcional» no frena la publicación.</p>
       ${avisosDatos ? `<ul class="ed__avisos">${avisosDatos}</ul>` : ''}
-      <div class="ia4__lista">${T.map((t, i) => filaIA(t.id, t.opcional ? `${t.nombre} <em class="gw__opc">Opcional</em>` : t.nombre, esc(t.resumen), conAyuda(t, i), t.listo)).join('')}</div>
+      <div class="ia4__lista">${T.map((t, i) => filaIA(t, conAyuda(t, i))).join('')}</div>
     </div>`;
+}
+
+// ------------------------------------------------------------------ revisar lo importado antes de guardar
+const ROTULO = { nuevo: ['nuevo', 'Nuevo'], completa: ['nuevo', 'Completa'], cambia: ['revisar', 'No coincide'], elegir: ['revisar', 'Elige'] };
+const SI_NO = v => (v === 'si' ? 'Sí' : v === 'no' ? 'No' : v);
+const LARGOS = ['respuesta', 'detalle', 'texto', 'zonas'];
+function campoRevision(item, c, n) {
+  const { esc } = C;
+  const ref = `${item.id}:${n}`;
+  const entrada = () => {
+    const v = c.valor ?? '', attrs = `data-rev="${ref}" aria-label="${c.etiqueta}"`;
+    if (c.k === 'hay') return `<select class="ed__input" ${attrs}><option value="si"${v === 'si' ? ' selected' : ''}>Sí</option><option value="no"${v === 'no' ? ' selected' : ''}>No</option></select>`;
+    if (c.k === 'vence') return `<input type="date" class="ed__input" ${attrs} value="${esc(v)}">`;
+    if (LARGOS.includes(c.k) && (v.length > 48 || c.k === 'respuesta' || c.k === 'texto')) return `<textarea class="ed__texto ed__texto--bajo" rows="2" maxlength="600" ${attrs}>${esc(v)}</textarea>`;
+    return `<input class="ed__input" ${attrs} maxlength="300" value="${esc(v)}">`;
+  };
+  if (!c.elegir) return `<label class="rev__campo rev__campo--${c.k}"><span>${c.etiqueta}</span>${entrada()}</label>`;
+  const de = o => (o.actual ? 'Lo que tienes ahora' : `En ${o.fuentes.map(f => `«${esc(corto(f, 28))}»`).join(' y ')}`);
+  return `<fieldset class="rev__elige${c.valor === null ? ' rev__elige--falta' : ''}" data-falta="${ref}"><legend>${c.etiqueta}: ¿cuál es el correcto?</legend>
+    ${c.opciones.map((o, k) => `<label><input type="radio" name="${ref}" data-rev-op="${ref}:${k}"${c.valor === o.valor ? ' checked' : ''}><span><b>${esc(c.k === 'hay' ? SI_NO(o.valor) : o.valor)}</b><small>${de(o)}</small></span></label>`).join('')}
+    ${c.valor === null || c.k === 'hay' ? '' : `<label class="rev__campo"><span>Puedes corregirlo</span>${entrada()}</label>`}</fieldset>`;
+}
+function itemRevision(item) {
+  const { esc, db } = C;
+  const [clase, rotulo] = ROTULO[Imp.estadoItem(item)];
+  const nombres = item.campos.find(c => ['nombre', 'pregunta', 'texto', 'titulo', 'horario'].includes(c.k));
+  const nombre = item.tipo === 'delivery' ? 'Entregas a domicilio'
+    : item.tipo === 'pago' ? `${db.TIPOS_PAGO.find(t => t[0] === item.pago)?.[1] ?? 'Forma de pago'}`
+      : item.tipo === 'sucursal' ? item.campos.find(c => c.k === 'nombre')?.valor || 'Tu local'
+        : item.tipo === 'memoria' ? db.TIPOS_MEMORIA.find(t => t[0] === item.memoria)?.[1] ?? 'Dato'
+          : item.tipo === 'pregunta' ? 'Pregunta' : nombres?.valor || nombres?.antes || 'Producto';
+  // de lo que ya existe solo se muestra lo que cambia; de lo nuevo, todo lo que trae
+  const campos = item.campos.map((c, n) => [c, n]).filter(([c]) => (c.elegir || (c.cambia && c.opciones.length)) && !(item.tipo === 'producto' && c.k === 'nombre' && !item.nuevo));
+  return `<article class="rev__item${item.incluir ? '' : ' rev__item--fuera'}" data-item="${item.id}">
+    <header><label><input type="checkbox" data-rev-incluir="${item.id}"${item.incluir ? ' checked' : ''}> <b>${esc(nombre)}</b></label><em class="est est--${clase}">${rotulo}</em></header>
+    <div class="rev__campos">${campos.map(([c, n]) => campoRevision(item, c, n)).join('')}</div></article>`;
+}
+function revisionHtml() {
+  const { items, repetidos, fuera, notas } = pendiente;
+  const T = temasIA(), cuenta = e => items.filter(i => Imp.estadoItem(i) === e).length;
+  const partes = [
+    [cuenta('nuevo') + cuenta('completa'), 'nuevo', 'nuevos'], [cuenta('cambia'), 'no coincide con lo guardado', 'no coinciden con lo guardado'], [cuenta('elegir'), 'por elegir', 'por elegir'],
+  ].filter(([n]) => n).map(([n, uno, varios]) => `<b>${n}</b> ${n === 1 ? uno : varios}`);
+  if (repetidos) partes.push(`${repetidos} ya ${repetidos === 1 ? 'lo tenías' : 'los tenías'}`);
+  const choca = items.some(i => i.campos.some(c => c.elegir && c.antes));
+  const grupos = Imp.ORDEN.map(sec => [sec, items.filter(i => i.seccion === sec)]).filter(([, l]) => l.length);
+  return `<div class="gw__tarjeta rev__resumen">
+      <p>${partes.join(' · ')}</p>
+      ${notas.map(n => `<p class="gw__nota">${C.esc(n)}</p>`).join('')}
+      ${fuera ? '<p class="gw__nota">El material también trae datos de otras secciones: para sumarlos, usa «Importar información del negocio».</p>' : ''}
+      ${choca ? '<div class="rev__todo"><span>Donde no coincide con lo que ya tienes:</span><button type="button" class="btn btn--mini btn--suave" data-rev-todo="nuevo">Usar lo nuevo</button><button type="button" class="btn btn--mini btn--suave" data-rev-todo="mio">Conservar lo mío</button></div>' : ''}
+    </div>
+    ${grupos.map(([sec, lista]) => `<details class="gw__tarjeta rev__grupo" open data-grupo="${sec}"><summary><b>${T.find(t => t.id === sec)?.nombre ?? sec}</b><small>${lista.length}</small></summary>
+      ${sec === 'pagos' ? '<p class="gw__nota">Las formas de pago se guardan al momento: son las mismas de tus cobros y no esperan a publicar.</p>' : ''}
+      ${lista.map(itemRevision).join('')}</details>`).join('')}`;
+}
+const botonGuardar = () => {
+  const n = pendiente.items.filter(i => i.incluir).length;
+  return `<button type="button" class="btn btn--tinta" data-rev-guardar${n ? '' : ' disabled'}>${n ? `Guardar ${n}<span class="gw__largo">en mi borrador</span>` : 'Nada marcado'}</button>`;
+};
+const pieRevision = () => `<button type="button" class="btn btn--suave" data-rev-descartar>Descartar</button>${botonProbar()}${botonGuardar()}`;
+function pintarBotonGuardar() { const b = C.$('[data-rev-guardar]'); if (b) b.outerHTML = botonGuardar(); }
+const enAsistente = () => enGuia() && As.vista() === 'asistente';
+const itemDe = id => (enAsistente() ? As.items() : pendiente?.items)?.find(i => i.id === id);
+/** Escribe en el borrador lo que el dueño aceptó. */
+function aplicarItems(items) {
+  const { db } = C;
+  foto();
+  const r = Imp.aplicar(items, B.conocimiento, { lista: [...db.pagos()], agregar: db.agregarPago, editar: db.editarPago },
+    { productos: db.BOT_MAX_PRODUCTOS, sucursales: db.BOT_MAX_SUCURSALES, preguntas: db.BOT_MAX_PREGUNTAS, memoria: db.BOT_MAX_MEMORIA });
+  B.conocimiento = db.normalizarBot(B).conocimiento;
+  B.conocimiento.noAplica = B.conocimiento.noAplica.filter(x => !r.secciones.includes(x));
+  return r;
+}
+function guardarImportado() {
+  const { db, aviso } = C;
+  const faltan = Imp.sinElegir(pendiente.items);
+  if (faltan) {
+    aviso(`Falta elegir ${faltan === 1 ? '1 dato' : `${faltan} datos`}: márcalo o quita la casilla.`, true);
+    const primero = C.$('.rev__item:not(.rev__item--fuera) .rev__elige--falta');
+    if (primero) { primero.closest('details').open = true; primero.scrollIntoView({ block: 'center' }); primero.querySelector('input')?.focus({ preventScroll: true }); }
+    return;
+  }
+  const conPagos = pendiente.items.some(i => i.incluir && i.tipo === 'pago');
+  const items = pendiente.items;
+  pendiente = null; abiertos.clear();
+  const r = aplicarItems(items);
+  nuevas = new Set(r.secciones);
+  cambio(); paso = {}; mostrarEnCelular();
+  const tope = r.sinLugar ? ` ${r.sinLugar} no cupieron (llegaste al máximo).` : '';
+  aviso(`Guardamos ${r.guardados === 1 ? '1 dato' : `${r.guardados} datos`} en tu borrador.${conPagos ? ' Las formas de pago quedaron guardadas.' : ''}${tope} Publica para que tus clientes lo reciban.`);
+  C.$('.gw__datos')?.scrollIntoView({ block: 'start' });
 }
 
 const ajuste = (titulo, ayuda, cuerpo) => `<div class="gw__ajuste"><span class="gw__preg"><b>${titulo}</b><p>${ayuda}</p></span>${cuerpo}</div>`;
@@ -560,25 +721,26 @@ function cambiarLimite(t) {
   cambio(); C.$(volver)?.focus({ preventScroll: true });
 }
 
-/** Paso 5: conversar, ver lo pendiente, publicar y encender. */
-function pasoProbar() {
+/** Paso 5: cómo quedó cada sección, lo que conviene completar y publicar. */
+function pasoPublicar() {
   const { db, esc } = C;
-  const P = problemas(), faltan = temasIA().filter(t => !t.listo && !t.opcional);
+  const P = problemas(), T = temasIA();
   const cambios = hayCambios(), activo = db.bot().activo;
+  const faltan = T.filter(t => !t.listo && !t.opcional);
   const fila = (clase, texto, tema, boton) => `<li class="${clase}"><span>${texto}</span><button type="button" data-gw-tema="${tema}">${boton}</button></li>`;
   const pendientes = [
+    pendiente ? fila('gw__revisa--aviso', '<b>Sin revisar:</b> hay datos importados que todavía no guardas.', 'importado', 'Revisar') : '',
     ...P.map(p => fila(p.error ? 'gw__revisa--error' : 'gw__revisa--aviso', `<b>${p.error ? 'Falta' : 'Revisa'}:</b> ${esc(p.texto)}`, p.tema || 'productos', 'Ir')),
-    ...faltan.map(t => fila('', `<b>Sin llenar:</b> ${t.nombre}. Si preguntan por eso, te pasa el chat.`, t.id, 'Completar')),
+    ...faltan.map(t => fila('', `<b>Sin configurar:</b> ${t.nombre}. Si preguntan por eso, te pasa el chat.`, t.id, 'Completar')),
   ].join('');
   return `<div class="gw__tarjeta">
-      <h3>Conversa como cliente</h3>
-      <p class="gw__nota">Prueba lo que tienes en el borrador. A tus clientes no les llega nada.</p>
-      <div class="ia4__chips">${ideasIA().map(t => `<button type="button" data-gw-prueba="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div class="gw__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar prueba</button></div>
+      <h3>Lo que sabe tu bot</h3>
+      <ul class="res">${T.map(t => `<li><span class="res__txt"><span class="ia4__nombre"><b>${t.nombre}</b>${insignia(t)}</span><small>${esc(t.resumen)}</small></span><button type="button" data-gw-tema="${t.id}">${accion(t)}</button></li>`).join('')}</ul>
+      <p class="gw__nota">Tono ${B.conocimiento.tono === 'formal' ? 'formal' : 'cercano'} · ${B.conocimiento.cotizar.activo ? 'prepara cotizaciones' : 'no cotiza'} · ${B.conocimiento.limites.horario.activo ? `contesta de ${B.conocimiento.limites.horario.desde} a ${B.conocimiento.limites.horario.hasta}` : 'contesta a toda hora'}</p>
     </div>
     <div class="gw__tarjeta">
-      <h3>Pendiente por revisar</h3>
-      ${pendientes ? `<ul class="gw__revisa">${pendientes}</ul>` : '<p class="gw__estado gw__estado--activo">Todo listo: no falta nada por llenar.</p>'}
+      <h3>${faltan.length || P.length || pendiente ? 'Conviene completar' : 'Todo listo'}</h3>
+      ${pendientes ? `<ul class="gw__revisa">${pendientes}</ul><p class="gw__nota">Lo opcional puede quedar vacío: se puede publicar así.</p>` : '<p class="gw__estado gw__estado--activo">No falta nada necesario.</p>'}
     </div>
     <div class="gw__tarjeta">
       <h3>Publicar y encender</h3>
@@ -587,6 +749,7 @@ function pasoProbar() {
     : activo ? '<b>El bot está encendido</b> y contesta con lo que ves aquí.' : '<b>El bot está apagado:</b> todavía no le responde a tus clientes.'}</p>
       <div class="gw__botones">
         <button type="button" class="btn btn--tinta" data-gw-publicar${cambios ? '' : ' disabled'}>Publicar cambios</button>
+        <button type="button" class="btn btn--suave" data-probar>${C.I.play} Probar el bot</button>
         <button type="button" class="btn btn--suave" data-gw-encender>${activo ? 'Apagar el bot' : 'Encender el bot'}</button>
       </div>
     </div>`;
@@ -594,6 +757,7 @@ function pasoProbar() {
 
 const enAngosto = () => window.matchMedia('(max-width: 1000px)').matches;
 function irPaso(n, foco = true) {
+  As.ponerVista('datos');
   pasoIA = Math.max(0, Math.min(PASOS.length - 1, n));
   dibujarLienzo();
   if (foco) C.$('#gw-titulo')?.focus({ preventScroll: true });
@@ -603,7 +767,8 @@ function irPaso(n, foco = true) {
 /** Ir a donde se arregla algo: un tema del paso 1, o el paso 4 si es de los límites. */
 function irTema(id) {
   if (id === 'limites') return irPaso(3);
-  abrir(id); irPaso(0, false);
+  if (id === 'importado' || pendiente) return irPaso(0);
+  abrir(id); nuevas.delete(id); irPaso(0, false);
   const d = C.$(`details[data-ent="${id}"]`); if (!d) return;
   d.scrollIntoView({ block: enAngosto() ? 'center' : 'nearest' });
   d.querySelector('.ia4__cuerpo input:not([type="file"]), .ia4__cuerpo textarea, .ia4__cuerpo button')?.focus({ preventScroll: true });
@@ -629,6 +794,7 @@ function pintarPanel() {
   if (enGuia()) {
     p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
       <header><span class="gw__vp"><b>Vista previa</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar prueba</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
+      <p class="gw__vpnota" id="gw-vp-nota"></p>
       <div class="cel" id="cel"></div>
     </div>`;
     return mostrarEnCelular();
@@ -663,6 +829,7 @@ function dibujarLienzo() {
   if (fl) L.despues();
   C.$$('textarea', l).forEach(crecer);
   const nueva = C.$('#gw-scroll'); if (nueva) nueva.scrollTop = y;
+  if (C.$('#ch-hilo')) As.despuesDeDibujar();
   if (volver) C.$(volver)?.focus({ preventScroll: true });
   if (!uso && C.$('#ent-uso')) cargarUso();
 }
@@ -696,7 +863,10 @@ function pintarEstado(escribiendo = false) {
 /** Debajo de «Vista previa»: qué es lo que se está probando. */
 function pintarVista() {
   const el = C.$('#gw-vp-estado'); if (!el) return;
-  el.textContent = !C.db.bot().activo ? 'Prueba: el bot está apagado' : hayCambios() ? 'Borrador sin publicar' : 'Igual a lo publicado';
+  const cambios = hayCambios(), activo = C.db.bot().activo;
+  el.textContent = cambios ? 'Pruebas tu borrador' : activo ? 'Igual a lo publicado' : 'Prueba: el bot está apagado';
+  const nota = C.$('#gw-vp-nota');
+  if (nota) { nota.hidden = !cambios && activo; nota.textContent = cambios ? 'Tus clientes todavía no reciben estos cambios.' : 'Todavía no le responde a tus clientes.'; }
 }
 const hace = t => { const s = (Date.now() - t) / 1000; return s < 50 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : 'antes'; };
 
@@ -797,7 +967,7 @@ function publicar() {
   }
   const hacer = () => {
     const limpio = { ...B, activo, opciones: B.opciones.filter(o => o.titulo || o.respuesta || o.tipo !== 'texto').map(o => ({ ...o, opciones: o.opciones.filter(s => s.titulo || s.respuesta) })) };
-    B = db.guardarBot(limpio); convertido = false;
+    B = db.normalizarBot(db.guardarBot(limpio)); convertido = false;   // copia: editar no debe tocar lo publicado
     try { localStorage.removeItem(clave()); } catch (_) { /* nada */ }
     historia = []; ultimoGuardado = 0;
     if (!elegido()) sel = '';
@@ -819,17 +989,23 @@ export function iniciar() {
   document.fonts?.ready.then(remedir); setTimeout(remedir, 600);
   const reloj = setInterval(() => { if (!C.$('#flujo-bot')) return clearInterval(reloj); pintarEstado(); }, 30000);
 
+  // el cuadro del asistente: Enter envía (Mayús+Enter hace otra línea); en el celular, el botón
+  raiz.addEventListener('submit', e => { if (!e.target.hasAttribute?.('data-ch-form')) return; e.preventDefault(); As.enviar(C.$('[data-ch-texto]').value); });
   raiz.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset?.chTexto !== undefined && !enAngosto()) { e.preventDefault(); return As.enviar(e.target.value); }
     const mas = e.key === 'Escape' && C.$('.gw__mas[open]'); if (mas) { mas.open = false; C.$('summary', mas)?.focus(); }
   });
   raiz.addEventListener('click', e => {
     const mas = C.$('.gw__mas[open]'); if (mas && !e.target.closest('.gw__mas summary')) mas.open = false;
     if (e.target.closest('#cel') && !(conFlujo() && e.target.closest('[data-fl-cel-op], [data-fl-cel-lista], [data-fl-cel-cerrar], [data-fl-cel-saltar]'))) return;
+    if (pendiente && clicRevision(e)) return;
     const t = e.target.closest('[data-sel], [data-fl-sel], button'); if (!t) return;
     const d = t.dataset;
     // las formas de pago se cambian aquí mismo, sin salir del bot
     if (clicPago(C, t, () => { if (C.$('#flujo-bot')) dibujar(); })) return;
     if (conFlujo() && L.click(t)) return;
+    if (d.vista) { As.ponerVista(d.vista); dibujarLienzo(); pintarEstado(); return C.$(`[data-vista="${d.vista}"]`)?.focus({ preventScroll: true }); }
+    if (enAsistente() && As.click(t)) return;
     if (d.gwPaso !== undefined) return irPaso(+d.gwPaso);
     if (d.gwTema) return irTema(d.gwTema);
     if (d.gwPrueba) { if (enAngosto()) document.body.classList.add('panel4-abierto'); return preguntarIA(d.gwPrueba); }
@@ -867,10 +1043,19 @@ export function iniciar() {
       campo.setRangeText(d.insertar, a, campo.selectionEnd ?? a, 'end'); campo.dispatchEvent(new Event('input', { bubbles: true })); return campo.focus();
     }
     if (d.kMas) {
-      const k = d.kMas, vacio = VACIOS[k] && { ...VACIOS[k] };
-      if (!vacio) return; foto(); if (!B.conocimiento[k].length) B.conocimiento[k].push({ ...vacio }); B.conocimiento[k].push(vacio); abrir(k); cambio();
-      if (k === 'memoria') return C.$(`[data-k="memoria"][data-n="${B.conocimiento.memoria.length - 1}"][data-f="texto"]`)?.focus();
-      return C.$(`[data-k="${k}"][data-n="${B.conocimiento[k].length - 1}"][data-f]`)?.focus();
+      const [k, tipo] = d.kMas.split(':'), vacio = VACIOS[k] && { ...VACIOS[k], ...(tipo && { tipo }) };
+      if (!vacio) return; foto();
+      const lista = B.conocimiento[k];
+      // si no había ninguna, la fila en blanco que se ve también cuenta
+      if (k === 'memoria' ? !lista.some(m => Imp.seccionDeMemoria(m.tipo) === Imp.seccionDeMemoria(tipo)) : !lista.length) lista.push({ ...vacio });
+      lista.push(vacio); abrir(k === 'memoria' ? Imp.seccionDeMemoria(tipo) : k); cambio();
+      return C.$(`[data-k="${k}"][data-n="${lista.length - 1}"][data-f="${k === 'memoria' ? 'texto' : Object.keys(VACIOS[k])[0]}"]`)?.focus();
+    }
+    if (d.pegar) { pegando = pegando === d.pegar ? '' : d.pegar; dibujarLienzo(); return C.$(`[data-guia-campo="pegar-${pegando}"]`)?.focus(); }
+    if (d.pegarEnviar) {
+      const texto = String(borrador[`pegar-${d.pegarEnviar}`] ?? '').trim();
+      if (texto.length < 4) return aviso('Pega o escribe el texto primero.', true);
+      return procesarArchivos([textoComoArchivo(texto, 'lo que pegaste.txt')], d.pegarEnviar, `pegar-${d.pegarEnviar}`);
     }
     if (d.kQuitar) { const [k, n] = d.kQuitar.split(':'); foto(); B.conocimiento[k]?.splice(+n, 1); return cambio(); }
     if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abrir('delivery'); return cambio(); }
@@ -885,7 +1070,6 @@ export function iniciar() {
     }
     if (d.tono) { foto(); B.conocimiento.tono = d.tono === 'formal' ? 'formal' : 'cercano'; return cambio(); }
     if (d.chat) { const [k, v] = d.chat.split(':'); foto(); (B.conocimiento.chat ||= { botones: true, ubicacion: null })[k] = v === 'si'; return cambio(); }
-    if (t.hasAttribute('data-pegar-productos')) return pegarProductos();
     if (t.hasAttribute('data-limites')) return cuidado();
     if (d.guiaGiro) {
       foto(); B.conocimiento.giro = d.guiaGiro;
@@ -897,8 +1081,7 @@ export function iniciar() {
     if (t.hasAttribute('data-guia-contar')) {
       const texto = String(borrador.contar ?? '').trim();
       if (texto.length < 15) return aviso('Cuéntale un poco más de tu negocio.', true);
-      // una frase por línea: así también se entiende sin IA (la demostración)
-      return procesarArchivos([new File([texto.replace(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/g, '\n')], 'lo que escribiste.txt', { type: 'text/plain' })]);
+      return procesarArchivos([textoComoArchivo(texto, 'lo que escribiste.txt')], '', 'contar');
     }
     if (d.modo && t.closest('.modo-bot')) {
       if (t.disabled || B.modo === d.modo) return;
@@ -934,11 +1117,24 @@ export function iniciar() {
     if (t.hasAttribute('data-reiniciar')) { paso = {}; nuevaCharla(); return pintarCelular(); }
   });
   raiz.addEventListener('toggle', e => {
-    const ent = e.target.dataset?.ent; if (ent) { if (e.target.open) { abiertos.add(ent); C.$$('textarea', e.target).forEach(crecer); } else abiertos.delete(ent); }
+    const ent = e.target.dataset?.ent;
+    if (!ent) return;
+    if (!e.target.open) return abiertos.delete(ent);
+    abiertos.add(ent); C.$$('textarea', e.target).forEach(crecer);
+    if (nuevas.delete(ent)) pintarResumenes();
   }, true);
   // «Sube tu catálogo»: elegir el archivo o soltarlo encima de la zona
   raiz.addEventListener('change', e => {
+    const d = e.target.dataset ?? {};
+    if (e.target.hasAttribute?.('data-ch-archivo')) { const f = [...e.target.files]; e.target.value = ''; return As.adjuntar(f); }
+    if ((pendiente || As.items()) && cambioRevision(e.target)) return void As.recordar();
     if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
+    else if (d.importar && e.target.files?.length) procesarArchivos(e.target.files, d.importar);
+    else if (d.noaplica) {
+      foto(); const K = B.conocimiento;
+      K.noAplica = e.target.checked ? [...K.noAplica, d.noaplica] : K.noAplica.filter(x => x !== d.noaplica);
+      abrir(d.noaplica); cambio(); C.$(`[data-noaplica="${d.noaplica}"]`)?.focus({ preventScroll: true });
+    }
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
     else if (e.target.dataset?.lim) cambiarLimite(e.target);
   });
@@ -954,6 +1150,11 @@ export function iniciar() {
   raiz.addEventListener('input', e => {
     const t = e.target, k = t.dataset.k;
     if (conFlujo() && t.closest('#panel') && L.entrada(t)) return;
+    if (t.dataset.rev) {
+      const [id, n] = t.dataset.rev.split(':'), c = itemDe(id)?.campos[+n]; if (c) c.valor = t.value; if (enAsistente()) As.recordar();
+      return;
+    }
+    if (t.dataset.chTexto !== undefined) return As.escribio(t);
     if (t.dataset.guiaCampo) { borrador[t.dataset.guiaCampo] = t.value; return; }
     if (t.dataset.giroOtro !== undefined) { foto(true); B.conocimiento.giroOtro = t.value; return cambio(false); }
     if (t.dataset.lim === 'palabras') { foto(true); B.conocimiento.limites.palabras = t.value; return cambio(false); }
@@ -961,7 +1162,15 @@ export function iniciar() {
       foto(true);
       if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
       else if (k === 'cotizar') B.conocimiento.cotizar[t.dataset.f] = t.dataset.f === 'tope' ? Math.max(0, Number(t.value) || 0) : t.value;
-      else { const lista = B.conocimiento[k], fila = lista && (lista[+t.dataset.n] ??= { ...VACIOS[k] }); if (fila) fila[t.dataset.f] = t.value; }
+      else {
+        const lista = B.conocimiento[k]; if (!lista) return;
+        // la fila en blanco de una sección de la memoria se crea al escribir, con el tipo de esa sección
+        if (t.dataset.n.startsWith('nuevo-')) {
+          const n = lista.push({ ...VACIOS[k], tipo: t.dataset.tipo }) - 1;
+          C.$$(`[data-n="${t.dataset.n}"]`, t.closest('.ent__fila')).forEach(x => { x.dataset.n = n; });
+        }
+        const fila = (lista[+t.dataset.n] ??= { ...VACIOS[k] }); fila[t.dataset.f] = t.value;
+      }
       if (t.tagName === 'TEXTAREA') crecer(t);
       // el tipo y la fecha cambian lo que se ve en la fila (la fecha, «Vencida»)
       if (k === 'memoria' && (t.dataset.f === 'tipo' || t.dataset.f === 'vence')) {
@@ -1001,7 +1210,7 @@ export function iniciar() {
       const err = problemas().find(p => p.error);
       if (err) { elegir(err.sel); return aviso(`Para encenderlo: ${err.texto.charAt(0).toLowerCase()}${err.texto.slice(1)}`, true); }
       const limpio = { ...B, activo: true, opciones: B.opciones.filter(o => o.titulo || o.respuesta || o.tipo !== 'texto') };
-      B = db.guardarBot(limpio); convertido = false;
+      B = db.normalizarBot(db.guardarBot(limpio)); convertido = false;   // copia: editar no debe tocar lo publicado
       try { localStorage.removeItem(clave()); } catch (_) { /* nada */ }
       aviso('Bot encendido con tus últimos cambios'); return render();
     }
@@ -1018,7 +1227,7 @@ export function leerLista(texto) {
     const m = l.match(/(?:B\/\.?\s*|\$\s*)?(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:\$|usd|dólares)?\s*$/i) || l.match(/(?:B\/\.?\s*|\$\s*)(\d{1,6}(?:[.,]\d{1,2})?)/i);
     if (!m) return { nombre: l.slice(0, 80), precio: '', detalle: '' };
     const precio = '$' + m[1].replace(',', '.');
-    const nombre = (l.slice(0, m.index) + l.slice(m.index + m[0].length)).replace(/[\s:–—\-|,]+$/, '').replace(/^[\s:–—\-|,]+/, '').trim();
+    const nombre = (l.slice(0, m.index) + l.slice(m.index + m[0].length)).replace(/[\s:–—\-|,.]+$/, '').replace(/^[\s:–—\-|,.]+/, '').trim();
     return { nombre: nombre.slice(0, 80), precio, detalle: '' };
   }).filter(p => p.nombre);
 }
@@ -1072,99 +1281,96 @@ function ensenar(i) {
     cambio(); pintarCelular();
   }, 'Enseñarle');
 }
-function pegarProductos() {
+// ------------------------------------------------------------------ importar: archivos o texto → revisión
+// una frase por línea: así también se entiende sin IA (la demostración)
+const enLineas = texto => String(texto).replace(/(?<=[^.\s]{3}[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/g, '\n');
+const textoComoArchivo = (texto, nombre) => new File([enLineas(texto)], nombre, { type: 'text/plain' });
+/** Lee uno o varios materiales (hasta MAX_ARCHIVOS): archivos, o textos ya listos {tipo:'texto', nombre, texto}.
+    Devuelve { lecturas: [{ fuente, L }], notas }. seccion: solo esa parte. pregunta: lo que se le había preguntado. */
+async function leerMateriales(lista, { seccion = '', pregunta = '', preguntaId = '', avance = () => {} } = {}) {
   const { db } = C;
-  C.dialogo('Pegar una lista de productos', `<label class="campo"><span>Una línea por producto, con su precio. Ejemplo:</span>
-    <textarea name="lista" rows="9" placeholder="Pan de masa madre - $4.50&#10;Croissant $2.25&#10;Pastel de chocolate (8 porciones): $28"></textarea></label>`, ({ lista }) => {
-    const nuevos = leerLista(lista);
-    if (!nuevos.length) return 'Pega al menos un producto.';
-    const lugar = db.BOT_MAX_PRODUCTOS - B.conocimiento.productos.length;
-    if (lugar <= 0) return `Caben hasta ${db.BOT_MAX_PRODUCTOS} productos.`;
-    foto();
-    // las filas vacías del final se reemplazan
-    while (B.conocimiento.productos.length && !B.conocimiento.productos[B.conocimiento.productos.length - 1].nombre.trim()) B.conocimiento.productos.pop();
-    B.conocimiento.productos.push(...nuevos.slice(0, lugar)); abrir('productos'); cambio();
-    C.aviso(`${Math.min(nuevos.length, lugar)} ${nuevos.length === 1 ? 'producto agregado' : 'productos agregados'}`);
-  }, 'Agregar');
-}
-
-// ------------------------------------------------------------------ «Sube tu catálogo»: archivo → lo que sabe el bot
-/** Lee uno o varios archivos (hasta MAX_ARCHIVOS) y junta todo lo que encontró en una sola ventana para elegir. */
-async function procesarArchivos(lista) {
-  const { db, aviso } = C;
-  let archivos = [...lista];
-  const notas = [];
-  if (archivos.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos (es el máximo por vez).`); archivos = archivos.slice(0, MAX_ARCHIVOS); }
-  const junto = { resumen: [], productos: [], preguntas: [], memoria: [] };
-  let leidos = 0;
-  try {
-    for (const [k, archivo] of archivos.entries()) {
-      leyendo = `«${corto(archivo.name, 34)}»${archivos.length > 1 ? ` (${k + 1} de ${archivos.length})` : ''}`; dibujarLienzo();
-      let leido;
-      try { leido = await leerArchivoBot(archivo); } catch (e) { notas.push(e.message || `No se pudo abrir «${archivo.name}».`); continue; }
-      let L;
-      try {
-        const r = await db.leerArchivoIA(leido);
-        if (r.demo || r.codigo === 'ia_apagada' || r.codigo === 'plan') {
-          // sin IA: lo que se pueda sacar de una tabla o un texto (PDF y fotos necesitan la IA)
-          if (leido.tipo === 'pdf' || leido.tipo === 'imagen') { notas.push(`«${leido.nombre}»: ${r.demo ? 'en la demostración no se leen PDF ni fotos; con tu cuenta los lee la IA.' : r.error}`); continue; }
-          L = lecturaLocal(leido, leerLista);
-          const explica = r.demo ? 'En la demostración los archivos se leen sin IA: solo tablas con nombre y precio, y el resto como datos. Con tu cuenta los lee la IA.' : `${r.error} Por ahora se leyó sin IA: solo productos con precio y datos sueltos.`;
-          if (!notas.includes(explica)) notas.push(explica);
-        } else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); continue; }
-        else L = r;
-      } catch (e) { console.error('[bot] leer archivo', e); notas.push(`«${leido.nombre}»: no se pudo leer. Inténtalo otra vez.`); continue; }
-      leidos++;
-      if (leido.cortado || L.cortado) notas.push(`«${leido.nombre}» es muy largo: se leyó ${leido.lineas ? `hasta la línea ${leido.lineas}` : 'una parte'}. Sube el resto en otro archivo.`);
-      if (L.resumen) junto.resumen.push(archivos.length > 1 ? `${leido.nombre}: ${L.resumen}` : L.resumen);
-      const ya = new Set(junto.productos.map(p => p.nombre.toLowerCase()));
-      junto.productos.push(...L.productos.filter(p => !ya.has(p.nombre.toLowerCase())));
-      junto.preguntas.push(...L.preguntas); junto.memoria.push(...L.memoria);
-    }
-  } finally { leyendo = ''; if (C.$('#flujo-bot')) dibujarLienzo(); }
-  const nombre = archivos.length === 1 ? archivos[0].name : `${archivos.length} archivos`;
-  if (!leidos) return aviso(notas.join(' ') || 'No se pudo leer ningún archivo.', true);
-  mostrarLectura({ ...junto, resumen: junto.resumen.join(' · ') }, nombre, notas.join(' '));
-}
-
-/** Lo que encontró, para que el dueño elija qué agregar (todo marcado). Los productos que ya tiene se actualizan. */
-function mostrarLectura(L, nombre, nota) {
-  const { esc, dialogo, aviso, db } = C;
-  const total = L.productos.length + L.preguntas.length + L.memoria.length;
-  if (!total) return aviso(`No encontramos productos, reglas ni promociones en «${corto(nombre, 40)}».${nota ? ' ' + nota : ''}`, true);
-  const ya = new Set(B.conocimiento.productos.map(p => p.nombre.trim().toLowerCase()).filter(Boolean));
-  const casilla = (id, cuerpo) => `<label class="lectura4__item"><input type="checkbox" name="${id}" value="1" checked><span>${cuerpo}</span></label>`;
-  const grupo = (titulo, items) => items.length ? `<section class="lectura4__grupo"><h4>${titulo} <small>${items.length}</small></h4>${items.join('')}</section>` : '';
-  const TIPO = Object.fromEntries(db.TIPOS_MEMORIA);
-  const html = `${L.resumen ? `<p class="lectura4__resumen">${esc(L.resumen)}</p>` : ''}${nota ? `<p class="nota">${esc(nota)}</p>` : ''}
-    <p class="tenue">Desmarca lo que no quieras. Se agrega a tu borrador: llega a tus clientes cuando publiques.</p>
-    <div class="lectura4">
-      ${grupo('Productos y precios', L.productos.map((p, n) => casilla(`p${n}`, `<b>${esc(p.nombre)}</b>${p.precio ? ` <em>${esc(p.precio)}</em>` : ' <em class="tenue">sin precio</em>'}${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}${ya.has(p.nombre.trim().toLowerCase()) ? '<small class="lectura4__ya">Ya lo tienes: se actualiza</small>' : ''}`)))}
-      ${grupo('Memoria del negocio', L.memoria.map((m, n) => casilla(`m${n}`, `<span class="lectura4__tipo lectura4__tipo--${m.tipo}">${TIPO[m.tipo] || 'Dato'}</span>${esc(m.texto)}${m.vence ? `<small>Hasta el ${esc(m.vence)}</small>` : ''}`)))}
-      ${grupo('Preguntas frecuentes', L.preguntas.map((q, n) => casilla(`q${n}`, `<b>${esc(q.pregunta)}</b><small>${esc(q.respuesta)}</small>`)))}
-    </div>`;
-  dialogo(`Lo que encontramos en «${corto(nombre, 36)}»`, html, datos => agregarLectura(L, datos), 'Agregar al bot');
-}
-function agregarLectura(L, datos) {
-  const { db, aviso } = C;
-  const K = B.conocimiento, cuenta = { nuevos: 0, actualizados: 0, memoria: 0, preguntas: 0 };
-  const elegidos = (lista, letra) => lista.filter((_, n) => datos[`${letra}${n}`]);
-  const prods = elegidos(L.productos, 'p'), mems = elegidos(L.memoria, 'm'), pregs = elegidos(L.preguntas, 'q');
-  if (!prods.length && !mems.length && !pregs.length) return 'Marca al menos una cosa para agregar.';
-  foto();
-  // las filas vacías del final se reemplazan
-  for (const k of ['productos', 'preguntas', 'memoria']) while (K[k].length && !Object.values(K[k][K[k].length - 1]).some(v => String(v).trim() && !['dato', 'regla', 'promocion'].includes(v))) K[k].pop();
-  for (const p of prods) {
-    const igual = K.productos.find(x => x.nombre.trim().toLowerCase() === p.nombre.trim().toLowerCase());
-    if (igual) { if (p.precio) igual.precio = p.precio; if (p.detalle) igual.detalle = p.detalle; cuenta.actualizados++; }
-    else if (K.productos.length < db.BOT_MAX_PRODUCTOS) { K.productos.push({ ...p }); cuenta.nuevos++; }
+  let materiales = [...lista];
+  const notas = [], lecturas = [];
+  if (materiales.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos (es el máximo por vez).`); materiales = materiales.slice(0, MAX_ARCHIVOS); }
+  const sabidas = () => [...B.conocimiento.memoria, ...lecturas.flatMap(l => l.L.memoria ?? [])].map(m => m.texto.trim()).filter(Boolean).slice(0, 60);
+  for (const [k, material] of materiales.entries()) {
+    const archivo = typeof File !== 'undefined' && material instanceof File;
+    avance(archivo ? material.name : material.nombre, k, materiales.length);
+    let leido;
+    if (!archivo) leido = material;
+    else try { leido = await leerArchivoBot(material); } catch (e) { notas.push(e.message || `No se pudo abrir «${material.name}».`); continue; }
+    let L;
+    try {
+      const r = await db.leerArchivoIA(leido, { seccion, ya: sabidas(), pregunta });
+      if (r.demo || r.codigo === 'ia_apagada' || r.codigo === 'plan') {
+        // sin IA: lo que se pueda sacar de una tabla o un texto (PDF y fotos necesitan la IA)
+        if (leido.tipo === 'pdf' || leido.tipo === 'imagen') { notas.push(`«${leido.nombre}»: ${r.demo ? 'en la demostración no se leen PDF ni fotos; con tu cuenta los lee la IA.' : r.error}`); continue; }
+        const suelto = archivo ? leido : { ...leido, texto: enLineas(leido.texto) };
+        L = lecturaLocal(suelto, leerLista);
+        if (leido.tipo === 'texto') { const n = Ch.negocioDelTexto(leido.texto); if (n) { L.negocio = n; L.memoria = L.memoria.filter(m => !Ch.soloDiceOficio(m.texto)); } }
+        if (preguntaId) Ch.segunPregunta(L, preguntaId, leido.texto);
+        const explica = r.demo ? 'En la demostración se lee sin IA, solo lo más evidente. Con tu cuenta lo lee la IA.' : `${r.error} Por ahora se leyó sin IA, solo lo más evidente.`;
+        if (!notas.includes(explica)) notas.push(explica);
+      } else if (r.error) { notas.push(`«${leido.nombre}»: ${r.error}`); continue; }
+      else L = r;
+    } catch (e) { console.error('[bot] leer archivo', e); notas.push(`«${leido.nombre}»: no se pudo leer. Inténtalo otra vez.`); continue; }
+    if (leido.cortado || L.cortado) notas.push(`«${leido.nombre}» es muy largo: se leyó ${leido.lineas ? `hasta la línea ${leido.lineas}` : 'una parte'}. Sube el resto en otro archivo.`);
+    lecturas.push({ fuente: leido.nombre, L });
   }
-  for (const m of mems) if (K.memoria.length < db.BOT_MAX_MEMORIA && !K.memoria.some(x => x.texto.trim().toLowerCase() === m.texto.trim().toLowerCase())) { K.memoria.push({ ...m }); cuenta.memoria++; }
-  for (const q of pregs) if (K.preguntas.length < db.BOT_MAX_PREGUNTAS && !K.preguntas.some(x => x.pregunta.trim().toLowerCase() === q.pregunta.trim().toLowerCase())) { K.preguntas.push({ ...q }); cuenta.preguntas++; }
-  cambio();
-  const partes = [cuenta.nuevos && `${cuenta.nuevos} ${cuenta.nuevos === 1 ? 'producto nuevo' : 'productos nuevos'}`, cuenta.actualizados && `${cuenta.actualizados} ${cuenta.actualizados === 1 ? 'producto actualizado' : 'productos actualizados'}`,
-    cuenta.memoria && `${cuenta.memoria} en la memoria`, cuenta.preguntas && `${cuenta.preguntas} ${cuenta.preguntas === 1 ? 'pregunta' : 'preguntas'}`].filter(Boolean);
-  aviso(partes.length ? `Agregado: ${partes.join(', ')}. Publica para que tu bot lo use.` : 'Eso ya estaba en tu bot.');
+  return { lecturas, notas };
+}
+/** Importar desde «Datos del negocio»: lee y abre la revisión. caja: el cuadro de texto a limpiar. */
+async function procesarArchivos(lista, seccion = '', caja = '') {
+  const { db, aviso } = C;
+  if (leyendo) return;
+  leyendoEn = seccion;
+  let lecturas = [], notas = [];
+  try {
+    ({ lecturas, notas } = await leerMateriales(lista, { seccion, avance: (nombre, k, total) => { leyendo = `«${corto(nombre, 34)}»${total > 1 ? ` (${k + 1} de ${total})` : ''}`; dibujarLienzo(); } }));
+  } finally { leyendo = ''; leyendoEn = ''; if (C.$('#flujo-bot')) dibujarLienzo(); }
+  if (!C.$('#flujo-bot')) return;
+  if (!lecturas.length) return aviso(notas.join(' ') || 'No se pudo leer ningún archivo.', true);
+  const r = Imp.revision(lecturas, B.conocimiento, db.pagos(), seccion);
+  if (!r.items.length) {
+    const porque = r.repetidos ? 'Eso ya lo sabe tu bot.' : seccion ? 'No encontramos datos de esta sección.' : 'No encontramos datos para tu bot.';
+    return aviso(`${porque}${notas.length ? ' ' + notas.join(' ') : ''}`, !r.repetidos);
+  }
+  if (caja) delete borrador[caja];
+  pegando = '';
+  pendiente = { ...r, notas };
+  pasoIA = 0; dibujarLienzo();
+  C.$('#gw-scroll')?.scrollTo(0, 0);
+  C.$('#gw-titulo')?.focus({ preventScroll: true });
+  if (enAngosto()) C.$('.gw__pasos')?.scrollIntoView();
+  pintarEstado();
+}
+/** Los botones de la revisión. Devuelve true si el clic era de ahí. */
+function clicRevision(e) {
+  const t = e.target.closest('button'); if (!t) return false;
+  if (t.dataset.revTodo) { Imp.resolverTodo(pendiente.items, t.dataset.revTodo === 'nuevo'); dibujarLienzo(); return true; }
+  if (t.hasAttribute('data-rev-guardar')) { guardarImportado(); return true; }
+  if (t.hasAttribute('data-rev-descartar')) {
+    C.dialogo('Descartar lo importado', '<p>No se guarda nada de lo que encontramos. Lo que ya tenías sigue igual.</p>', () => { pendiente = null; dibujarLienzo(); pintarEstado(); }, 'Descartar');
+    return true;
+  }
+  return false;
+}
+/** Casillas y opciones de la revisión. Devuelve true si el cambio era de ahí. */
+function cambioRevision(t) {
+  const d = t.dataset;
+  if (d.revIncluir) {
+    const item = itemDe(d.revIncluir); if (item) item.incluir = t.checked;
+    t.closest('.rev__item').classList.toggle('rev__item--fuera', !t.checked); pintarBotonGuardar(); return true;
+  }
+  if (d.revOp) {
+    const [id, n, k] = d.revOp.split(':'), item = itemDe(id), c = item?.campos[+n]; if (!c) return true;
+    c.valor = c.opciones[+k].valor;
+    t.closest('.rev__item').outerHTML = itemRevision(item);
+    C.$(`[data-rev-op="${d.revOp}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
+  if (d.rev) { const [id, n] = d.rev.split(':'), c = itemDe(id)?.campos[+n]; if (c) c.valor = t.value; return true; }
+  return false;
 }
 
 // ------------------------------------------------------------------ celular de prueba

@@ -70,13 +70,14 @@ export function normalizarBot(b) {
 }
 /* «Entrena tu bot» (migración 008, bots.conocimiento): lo que la IA sabe del negocio, por partes. */
 export const BOT_MAX_PRODUCTOS = 300, BOT_MAX_SUCURSALES = 20, BOT_MAX_PREGUNTAS = 40, BOT_MAX_MEMORIA = 60;
-/* Memoria del negocio: reglas, promociones (con fecha de vencimiento: después ya no se usan) y datos sueltos. */
-export const TIPOS_MEMORIA = [['regla', 'Regla'], ['promocion', 'Promoción'], ['dato', 'Dato']];
+/* Memoria del negocio: reglas, promociones (con fecha de vencimiento: después ya no se usan), garantías y datos sueltos. */
+export const TIPOS_MEMORIA = [['regla', 'Condición'], ['promocion', 'Promoción'], ['garantia', 'Garantía o devolución'], ['dato', 'Dato']];
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** Hoy en Panamá (AAAA-MM-DD), igual que el servidor (ia.ts). */
 export const hoyPanama = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
 export const promoVencida = m => m?.tipo === 'promocion' && FECHA_ISO.test(m?.vence ?? '') && m.vence < hoyPanama();
 const txt = (v, n) => String(v ?? '').slice(0, n);
+const SIN_APLICAR = ['pagos', 'preguntas', 'garantias', 'promos'];
 const HORA_HM = /^([01]\d|2[0-3]):[0-5]\d$/;
 function normalizarLimites(l) {
   const h = l?.horario ?? {};
@@ -107,6 +108,8 @@ export function normalizarConocimiento(k) {
     chat: { botones: k?.chat?.botones !== false, ubicacion: typeof k?.chat?.ubicacion === 'boolean' ? k.chat.ubicacion : null },
     // qué cuidar y cuándo contesta el bot (igual que seguridad.ts)
     limites: normalizarLimites(k?.limites),
+    // secciones que el dueño marcó como «No aplica a mi negocio»: solo cambia lo que muestra el editor
+    noAplica: [...new Set(Array.isArray(k?.noAplica) ? k.noAplica : [])].filter(x => SIN_APLICAR.includes(x)),
   };
 }
 /** Todo lo que sabe la IA en texto (para la demostración y para ver si ya le enseñó algo). Igual que en el servidor (ia.ts). */
@@ -122,7 +125,7 @@ export function textoConocimiento(k, extra = '') {
   const qs = x.preguntas.filter(q => q.pregunta.trim() && q.respuesta.trim());
   if (qs.length) L.push('Preguntas frecuentes:', ...qs.map(q => `- ${q.pregunta} ${q.respuesta}`));
   const mem = x.memoria.filter(m => m.texto.trim() && !promoVencida(m));
-  for (const [tipo, titulo] of [['regla', 'Reglas'], ['promocion', 'Promociones'], ['dato', 'Datos']]) {
+  for (const [tipo, titulo] of [['regla', 'Reglas'], ['garantia', 'Garantías y devoluciones'], ['promocion', 'Promociones'], ['dato', 'Datos']]) {
     const g = mem.filter(m => m.tipo === tipo);
     if (g.length) L.push(`${titulo}:`, ...g.map(m => `- ${m.texto}${m.vence ? ` (hasta el ${m.vence})` : ''}`));
   }
@@ -986,11 +989,13 @@ export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['
  */
 /**
  * «Sube tu catálogo»: la IA del servidor lee el archivo (ya leído en el navegador por archivo-bot.js) y devuelve
- * { resumen, productos, preguntas, memoria, cortado } o { error, codigo }. En la demostración no hay servidor: { demo: true }.
+ * { resumen, productos, sucursales, delivery, pagos, preguntas, memoria, cortado } o { error, codigo }. seccion: leer
+ * solo esa parte. ya: frases que el bot ya sabe, para avisar contradicciones. En la demostración no hay servidor: { demo: true }.
  */
-export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }) {
+export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }, { seccion = '', ya = [], pregunta = '' } = {}) {
   if (modo !== 'real') return { demo: true };
-  return llamar('bot-leer', pdf ? { nombre, pdf } : imagen ? { nombre, imagen, media_type } : { nombre, texto });
+  const material = pdf ? { nombre, pdf } : imagen ? { nombre, imagen, media_type } : { nombre, texto };
+  return llamar('bot-leer', { ...material, seccion, ya, pregunta });
 }
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
   if (modo !== 'real') return cotizacionDemo(historial, conocimiento)

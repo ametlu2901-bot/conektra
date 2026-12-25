@@ -139,13 +139,68 @@ function comoPrecio(v) {
   if (/^[\d.,]+$/.test(t)) { const n = Number(t.replace(/,(?=\d{3}\b)/g, '').replace(',', '.')); return Number.isFinite(n) ? '$' + n.toFixed(2) : t.slice(0, 20); }
   return t.slice(0, 20);
 }
+// Sin IA se reconoce lo evidente de cada línea; lo que no encaja queda como «dato» para que el dueño lo revise.
+const RE_DIAS = /\b(lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|feriados|todos los dias|lun|mie|jue|vie|sab|dom)\b/;
+const RE_HORA = /\d{1,2}(:\d{2})?\s*(a\.?\s?m\b|p\.?\s?m\b|hrs?\b)|\bde \d{1,2}(:\d{2})? a \d{1,2}/;
+const RE_DIRECCION = /^(direccion|estamos en|ubicados? en|nos encuentras? en)\b|\b(local \d+|avenida|ave\.|calle \d+|via [a-z]+|edificio|plaza|mall)\b/;
+const RE_ENTREGA = /\b(delivery|entregas?|envios?|domicilio|enviamos|entregamos)\b/;
+const RE_PAGO = /\b(yappy|transferencia|ach|cuenta de (ahorros?|banco)|cuenta corriente|efectivo|enlace de pago)\b/;
+const RE_GARANTIA = /\b(garantia|devolucion(es)?|reembolsos?|cambios? (de|hasta|con))\b/;
+const RE_PROMO = /\b(promo(cion(es)?)?|descuento|oferta|2x1|3x2|combo)\b/;
+const despuesDe = l => (l.includes(':') && l.indexOf(':') < 30 ? l.slice(l.indexOf(':') + 1) : l).trim();
+const sinPunto = t => t.replace(/(?<![ap]\. ?m)[.\s]+$/i, '');   // «8 a. m. a 6 p. m.» conserva su punto
+/** Lee las líneas de un texto sin IA y las reparte en las secciones. */
+function repartir(lineas, leerLista, r) {
+  const local = { nombre: '', direccion: '', horario: '', mapa: '' };
+  const envio = { hay: '', zonas: '', costo: '', tiempo: '', minimo: '' };
+  const memoria = (tipo, texto) => r.memoria.push({ tipo, texto: celda(texto).slice(0, 400), vence: '', contradice: '' });
+  // una frase puede traer varias cosas: «El corte cuesta $12 y abrimos de lunes a sábado de 9 a 6»
+  const frases = lineas.flatMap(l => l.split(/(?<=[^.\s]{3}[.;!])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])|\s+y\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)|,\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)/i));
+  for (const l of frases) {
+    const t = sinAcentos(l), dinero = /\$|b\/\./.test(t);
+    const mapa = l.match(/https?:\/\/(maps\.|goo\.gl\/maps|maps\.app|www\.google\.[a-z.]+\/maps)\S*/i)?.[0];
+    if (mapa) { local.mapa ||= mapa; continue; }
+    if (RE_PAGO.test(t)) {
+      const tipo = /yappy/.test(t) ? 'yappy' : /transferencia|ach|cuenta/.test(t) ? 'banco' : /enlace/.test(t) ? 'enlace' : 'efectivo';
+      const titulo = { yappy: 'Yappy', banco: 'Transferencia bancaria', enlace: 'Enlace de pago', efectivo: 'Efectivo' }[tipo];
+      r.pagos.push({ tipo, titulo, detalle: celda(l).slice(0, 300) }); continue;
+    }
+    if (RE_GARANTIA.test(t)) { memoria('garantia', l); continue; }
+    if (RE_PROMO.test(t)) { memoria('promocion', l); continue; }
+    if (RE_ENTREGA.test(t)) {
+      if (/\bno (hacemos|tenemos|ofrecemos|manejamos)\b/.test(t)) envio.hay = 'no';
+      else {
+        envio.hay ||= 'si';
+        const resto = celda(despuesDe(l)).slice(0, 120);
+        if (/zonas?|llegamos|cubrimos/.test(t)) envio.zonas ||= resto;
+        else if (dinero || /gratis|costo/.test(t)) envio.costo ||= resto;
+        else if (/minutos|horas/.test(t)) envio.tiempo ||= resto;
+      }
+      continue;
+    }
+    const dichos = [...l.matchAll(/(?:^|[,;] |\b(?:y|e) )(?:(?:el|la|un|una|los|las) )?([^,;$]{2,60}?) (?:cuesta|cuestan|vale|valen|sale en|está en)\s+((?:B\/\.?\s*|\$\s*)?\d{1,6}(?:[.,]\d{1,2})?)/gi)];
+    if (dichos.length) {
+      for (const [, nombre, precio] of dichos) r.productos.push({ nombre: celda(nombre).replace(/^./, c => c.toUpperCase()).slice(0, 80), precio: '$' + precio.replace(/[^\d.,]/g, '').replace(/^\./, '').replace(',', '.'), detalle: '' });
+      continue;
+    }
+    // solo cuenta como precio lo que lo parece: con $, B/. o decimales (no «de 7 a 7»)
+    const [p] = dinero || /\d[.,]\d{2}\b/.test(l) ? leerLista(l) : [];
+    if (p?.precio && p.nombre) { r.productos.push({ nombre: p.nombre, precio: p.precio, detalle: '' }); continue; }
+    if (/horario|abrimos|atendemos/.test(t) || (RE_DIAS.test(t) && RE_HORA.test(t))) { local.horario ||= sinPunto(celda(despuesDe(l).replace(/^(abrimos|atendemos)\s+(de\s+)?/i, ''))).slice(0, 160); continue; }
+    if (RE_DIRECCION.test(t)) { local.direccion ||= sinPunto(celda(despuesDe(l).replace(/^(estamos|ubicados?|nos encuentras?)\s+en\s+/i, ''))).slice(0, 200); continue; }
+    memoria(/\b(abono|anticipacion|cancel|requisito|minimo)\b/.test(t) ? 'regla' : 'dato', l);
+  }
+  if (local.direccion || local.horario || local.mapa) r.sucursales.push(local);
+  if (Object.values(envio).some(Boolean)) r.delivery.push(envio);
+}
 /**
  * Saca lo que se pueda sin IA. Tablas con columnas de nombre y precio → productos; el resto, filas como datos de la
- * memoria. Texto: las líneas con precio son productos (leerLista del editor) y las demás, datos.
+ * memoria. Texto: cada línea va a la sección que se reconoce (precios, horario, dirección, entregas, pagos, garantías,
+ * promociones) y lo demás queda como dato.
  */
 export function lecturaLocal(leido, leerLista) {
-  const r = { resumen: '', productos: [], preguntas: [], memoria: [], local: true };
-  const dato = texto => { texto = celda(texto).slice(0, 400); if (texto) r.memoria.push({ tipo: 'dato', texto, vence: '' }); };
+  const r = { resumen: '', productos: [], sucursales: [], delivery: [], pagos: [], preguntas: [], memoria: [], local: true };
+  const dato = texto => { texto = celda(texto).slice(0, 400); if (texto) r.memoria.push({ tipo: 'dato', texto, vence: '', contradice: '' }); };
   if (leido.tipo === 'tabla') {
     for (const h of leido.hojas) {
       const cab = h.filas[0].map(sinAcentos);
@@ -165,15 +220,9 @@ export function lecturaLocal(leido, leerLista) {
       }
     }
   } else if (leido.tipo === 'texto') {
-    const lineas = leido.texto.split(/\r?\n/).map(celda).filter(Boolean);
-    for (const l of lineas) {
-      // solo cuenta como precio lo que lo parece: con $, B/. o decimales (no «de 7 a 7»)
-      const [p] = /\$|B\/\.|\d[.,]\d{2}\b/.test(l) ? leerLista(l) : [];
-      if (p?.precio && p.nombre) r.productos.push({ nombre: p.nombre, precio: p.precio, detalle: '' }); else dato(l);
-    }
+    repartir(leido.texto.split(/\r?\n/).map(celda).filter(Boolean), leerLista, r);
   }
-  const vistos = new Set();
-  r.productos = r.productos.filter(p => !vistos.has(p.nombre.toLowerCase()) && vistos.add(p.nombre.toLowerCase())).slice(0, 300);
+  r.productos = r.productos.slice(0, 300);
   r.memoria = r.memoria.slice(0, 60);
   return r;
 }
