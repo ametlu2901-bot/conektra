@@ -23,10 +23,9 @@ let zoom = typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').
 const scrolls = {};              // dónde quedó el lienzo de cada flujo
 let centrar = true;              // al cambiar de flujo, el disparador va al centro
 let prueba = null;               // el celular de prueba
-let oscuro = (() => { try { return localStorage.getItem('enlaza-lienzo-oscuro') === '1'; } catch (_) { return false; } })();
 
 export const configurar = api => { A = api; };
-export const esOscuro = () => oscuro;
+export const esOscuro = () => document.documentElement.dataset.tema === 'oscuro';
 export function reiniciar() { pSel = null; menuMas = null; prueba = null; centrar = true; }
 
 const ICO = { disparador: 'rayo', mensaje: 'enviar', pregunta: 'pregunta', horario: 'calendario', condicion: 'ramas', humano: 'soporte', pagos: 'pago', esperar: 'reloj', ir: 'flecha' };
@@ -180,7 +179,7 @@ export function lienzo() {
   const tabs = d.flujos.map(x => `<button type="button" role="tab" class="fl5__tab" data-fl-flujo="${x.id}" aria-selected="${x.id === f?.id}">
       ${I[x.disparador.tipo === 'conversacion' ? 'chat' : x.disparador.tipo === 'palabra' ? 'lupa' : 'flecha']}<span>${esc(x.nombre)}</span>${marcaFlujo(x.id)}</button>`).join('');
   const total = f ? pasos(f) : 0;
-  return `<div class="fl5${oscuro ? ' fl5--oscuro' : ''}">
+  return `<div class="fl5${esOscuro() ? ' fl5--oscuro' : ''}">
     <div class="fl5__cabeza">
       <div class="modo-bot modo-bot--mini" role="radiogroup" aria-label="Cómo contesta el bot">
         <button type="button" class="modo-bot__op" role="radio" aria-checked="true" data-modo="menu"><b>Con menú</b></button>
@@ -196,7 +195,6 @@ export function lienzo() {
       <span class="fl5__zoom"><button type="button" class="icono-btn" data-fl-zoom="-" aria-label="Alejar">${I.menos}</button><b>${Math.round(zoom * 100)}%</b><button type="button" class="icono-btn" data-fl-zoom="+" aria-label="Acercar">${I.mas}</button><button type="button" class="icono-btn" data-fl-zoom="ajustar" title="Que se vea todo" aria-label="Que se vea todo">${I.ajustar}</button></span>
       <button type="button" class="btn btn--mini btn--suave" data-fl-ordenar title="Vuelve a acomodar los cuadros de este flujo">${I.ajustar} Ordenar</button>
       <span class="fl5__ayuda-mover">Arrastra los cuadros para acomodarlos</span>
-      <button type="button" class="icono-btn" data-fl-oscuro title="${oscuro ? 'Lienzo claro' : 'Lienzo oscuro'}" aria-label="${oscuro ? 'Lienzo claro' : 'Lienzo oscuro'}">${oscuro ? I.sol : I.luna}</button>
       <span class="fl5__contador${total >= MAX_PASOS ? ' fl5__contador--tope' : ''}">Pasos: <b>${total}</b> / ${MAX_PASOS}</span>
     </div>
     <details class="reglas4 fl5__reglas"><summary>${I.info} ¿Cuándo contesta el bot?</summary><ul class="ed__reglas">
@@ -696,7 +694,6 @@ export function click(t) {
     if (!f.pos && !Object.values(f.pasos).some(p => p.pos)) { A.aviso('Ya está ordenado'); return true; }
     A.foto(); delete f.pos; Object.values(f.pasos).forEach(p => { delete p.pos; }); centrar = true; A.cambio(); A.aviso('Listo: el flujo quedó ordenado. Puedes deshacerlo.'); return true;
   }
-  if (t.hasAttribute('data-fl-oscuro')) { oscuro = !oscuro; try { localStorage.setItem('enlaza-lienzo-oscuro', oscuro ? '1' : '0'); } catch (_) { /* nada */ } A.dibujarTodo(); return true; }
   if (d.flInsertar) {
     const campo = A.C.$('#' + d.en); if (!campo) return true;
     const a = campo.selectionStart ?? campo.value.length;

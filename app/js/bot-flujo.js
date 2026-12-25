@@ -8,7 +8,7 @@
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=7';
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
-import * as L from './bot-lienzo.js?v=6';     // el lienzo del bot con flujo (modo «menu»)
+import * as L from './bot-lienzo.js?v=7';     // el lienzo del bot con flujo (modo «menu»)
 import * as G from './bot-guia.js?v=2';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)

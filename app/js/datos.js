@@ -271,7 +271,43 @@ function semilla() {
   ejemploComprobante(datos);
   ejemploCanales(datos);
   ejemploMeta(datos);
+  ejemploEquipo(datos);
+  ejemploVentas(datos);
   return datos;
+}
+
+/** Demostración: dos personas más atendiendo, chats repartidos y uno ya resuelto. */
+function ejemploEquipo(datos) {
+  const foto = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" fill="#e9e4d8"/><rect y="170" width="320" height="50" fill="#c9bfa8"/><g fill="#c98f4e" stroke="#7a5226" stroke-width="3"><rect x="28" y="96" width="86" height="80"/><rect x="120" y="120" width="70" height="56"/><rect x="48" y="44" width="62" height="52"/></g><g fill="#2f5d4b"><rect x="212" y="78" width="78" height="98" rx="8"/></g><g stroke="#e9e4d8" stroke-width="3"><path d="M212 112h78M212 144h78"/></g></svg>');
+  const chat = datos.conversaciones.find(c => c.canal === 'web');
+  chat?.mensajes.push({ dir: 'in', origen: 'cliente', tipo: 'image', texto: '📷 Imagen', fecha: hace(0, 0.15), archivo: { ruta: foto, mime: 'image/svg+xml', nombre: 'cuarto.jpg' } });
+  datos.ejemplo_equipo = true;
+  datos.rol = 'dueno'; datos.yo = 'demo-yo';
+  datos.negocio.reparto ??= 'no';
+  datos.respuestas = [{ id: 'demo-r1', titulo: 'Ya vamos', texto: '¡Listo! Vamos en camino. Te avisamos cuando estemos llegando.' }, { id: 'demo-r2', titulo: 'Qué incluye', texto: 'El precio incluye dos ayudantes, el camión y el cuidado de tus muebles.' }];
+  const de = nombre => datos.contactos.find(x => x.nombre === nombre);
+  [['María Rodríguez', ['Cliente frecuente']], ['Taller Díaz', ['Empresa', 'Paga a fin de mes']], ['Valeria Pinzón', ['Urgente']]].forEach(([n, e]) => { const x = de(n); if (x) x.etiquetas = e; });
+  datos.equipo = [
+    { user_id: 'demo-yo', nombre: datos.negocio.dueno || 'Tú', correo: datos.negocio.correo, rol: 'dueno', desde: hace(90), soy_yo: true },
+    { user_id: 'demo-ana', nombre: 'Ana Batista', correo: 'ana@ejemplo.com', rol: 'equipo', desde: hace(30), soy_yo: false },
+    { user_id: 'demo-luis', nombre: 'Luis Mendoza', correo: 'luis@ejemplo.com', rol: 'equipo', desde: hace(12), soy_yo: false },
+  ];
+  const reparto = ['demo-yo', 'demo-ana', null, null, 'demo-ana', 'demo-luis', null, null];
+  datos.conversaciones.forEach((c, k) => { c.asignado_a ??= reparto[k % reparto.length]; c.estado ??= 'abierta'; });
+  if (datos.conversaciones[1]) datos.conversaciones[1].estado = 'pendiente';
+  if (datos.conversaciones[2]) datos.conversaciones[2].estado = 'resuelta';
+  datos.conversaciones.forEach(c => c.mensajes.forEach(x => { if (x.dir === 'out' && x.origen === 'portal' && c.asignado_a) x.autor ??= c.asignado_a; }));
+}
+
+/** Demostración: cobros pagados de clientes con chat, para que se vea qué canal deja más ventas. */
+function ejemploVentas(datos) {
+  datos.ejemplo_ventas = true;
+  let n = Math.max(0, ...datos.cobros.map(c => c.numero));
+  for (const [nombre, concepto, monto, horas] of [['María Rodríguez', 'Retiro de muebles', 260, 30], ['Valeria Pinzón', 'Anticipo mudanza en Costa del Este', 420, 20],
+    ['Andrea Solís', 'Traslado de cajas', 150, 26], ['Jorge Castillo', 'Acarreo en domingo', 90, 40]]) {
+    const x = datos.contactos.find(c => c.nombre === nombre);
+    if (x) datos.cobros.push({ id: id(), numero: ++n, contacto_id: x.id, concepto, monto, vence: en(0), estado: 'pagado', pagado_el: hace(0, horas) });
+  }
 }
 
 /** Demostración: un chat que llegó por Instagram y otro por Messenger (con el bot y respuestas rápidas). */
@@ -463,6 +499,10 @@ function cargarDemo() {
   // datos guardados antes de los canales (chat de la página y Telegram): se agregan sus chats de ejemplo
   if (!D.ejemplo_canales) { D.conversaciones.forEach(c => { c.canal ??= 'whatsapp'; }); ejemploCanales(D); guardar(); }
   if (!D.ejemplo_meta) { ejemploMeta(D); guardar(); }
+  if (!D.ejemplo_equipo) { ejemploEquipo(D); guardar(); }
+  if (!D.ejemplo_ventas) { ejemploVentas(D); guardar(); }
+  // los archivos grandes de la demostración no sobreviven a recargar la página
+  D.conversaciones.forEach(c => c.mensajes.forEach(m => { if (m.archivo?.ruta.startsWith('blob:') && !INCRUSTADA) delete m.archivo; }));
   revisarSinRespuesta();
   return D;
 }
@@ -539,7 +579,7 @@ export async function iniciar() {
   // ¿Es el enlace de «olvidé mi contraseña»? (se lee antes de que supabase-js borre la dirección)
   const esRecuperar = /type=recovery/.test(location.hash + location.search);
   // Igual si viene a pagar desde la web (/app/?pagar=<plan>).
-  if (vieneDelCorreo || new URLSearchParams(location.search).has('pagar')) ponerMarcaDemo(false);
+  if (vieneDelCorreo || ['pagar', 'invitacion'].some(p => new URLSearchParams(location.search).has(p))) ponerMarcaDemo(false);
   // Solo la marca nueva ('1') cuenta: la versión anterior guardaba otra cosa con la misma clave.
   if (marcaDemo()) { cargarDemo(); return 'demo'; }
   ponerMarcaDemo(false);
@@ -559,7 +599,7 @@ export async function iniciar() {
   if (r) return 'real';
   // Si al crear la cuenta dejó el nombre del negocio (y tuvo que confirmar el correo), se crea solo.
   const meta = usuario.user_metadata || {};
-  if (meta.negocio) return (await crearNegocio(meta.negocio, meta.dueno || '')) ? 'sin-negocio' : 'real';
+  if (meta.negocio && !(await miInvitacion())) return (await crearNegocio(meta.negocio, meta.dueno || '')) ? 'sin-negocio' : 'real';
   return 'sin-negocio';
 }
 /** Reintentar la carga (cuando la red falló al entrar). */
@@ -615,7 +655,7 @@ export async function verificarCodigo(correo, codigo, tipo) {
   if (r) return { estado: 'real' };
   // al crear la cuenta dejó el nombre del negocio: se crea solo
   const meta = usuario.user_metadata || {};
-  if (meta.negocio) { const e = await crearNegocio(meta.negocio, meta.dueno || ''); return e ? { estado: 'sin-negocio' } : { estado: 'real' }; }
+  if (meta.negocio && !(await miInvitacion())) { const e = await crearNegocio(meta.negocio, meta.dueno || ''); return e ? { estado: 'sin-negocio' } : { estado: 'real' }; }
   return { estado: 'sin-negocio' };
 }
 /** Mandar otro código (el anterior deja de servir). */
@@ -737,34 +777,37 @@ const COL_MSJ = 'conversacion_id, direccion, origen, tipo, texto, estado, fecha'
 const COL_MSJ_NUEVAS = 'comprobante_ruta';   // migración 005
 const COL_MSJ_CANALES = 'botones';           // migración 007
 const COL_MSJ_ENVIO = 'client_key, fallo';   // migración 012
+const COL_MSJ_AUTOR = 'autor';               // migración 015
+const COL_MSJ_ARCHIVO = 'archivo, archivo_mime, archivo_nombre';   // migración 016
 const aMensaje = m => ({ dir: m.direccion, origen: m.origen, tipo: m.tipo, estado: m.estado, texto: m.texto ?? '', fecha: m.fecha, ...(m.comprobante_ruta ? { comprobante: m.comprobante_ruta } : {}),
   // las opciones o botones con que salió (chat de la página, Telegram): se muestran como en WhatsApp
   ...(Array.isArray(m.botones) && m.botones.length ? { botones: m.botones.map(b => b?.title ?? String(b)) } : {}),
-  ...(m.client_key ? { client_key: m.client_key } : {}), ...(m.fallo ? { fallo: m.fallo } : {}) });
+  ...(m.client_key ? { client_key: m.client_key } : {}), ...(m.fallo ? { fallo: m.fallo } : {}), ...(m.autor ? { autor: m.autor } : {}),
+  ...(m.archivo ? { archivo: { ruta: m.archivo, mime: m.archivo_mime ?? '', nombre: m.archivo_nombre ?? 'archivo' } } : {}) });
 // Mensajes que se traen al cargar: los más recientes del negocio. Los chats más viejos se completan al abrirlos.
 const TOPE_MENSAJES = 3000;
 
 /** Carga el negocio. Devuelve true, false (no tiene negocio) o 'error' (falló la red: no es lo mismo que no tener negocio). */
 async function cargarReal() {
-  const { data: m, error: errM } = await sb.from('miembros').select('negocio_id').eq('user_id', usuario.id).limit(1).maybeSingle();
+  const { data: m, error: errM } = await sb.from('miembros').select('negocio_id, rol').eq('user_id', usuario.id).limit(1).maybeSingle();
   if (errM) { console.error('[portal] no se pudo cargar', errM); revisarSesion(errM); return 'error'; }
   if (!m) return false;
   const n = m.negocio_id;
-  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans] = await Promise.all([
+  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans, equ, res] = await Promise.all([
     leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
-      'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta', 'pagado_hasta'),
+      'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta', 'pagado_hasta', 'reparto'),   // reparto: 018
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('contactos').select(cols).eq('negocio_id', n).order('creado').order('id').range(a, b)),
-      'id, nombre, telefono, origen, nota, creado', 'baja'),   // baja: migración 013
+      'id, nombre, telefono, origen, nota, creado', 'baja', 'correo, etiquetas, persona'),   // baja: 013 · lo demás: 017
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
       'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
-      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion'),
+      'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion', 'estado, asignado_a'),
     // los mensajes MÁS NUEVOS (se piden al revés y se dan vuelta)
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('mensajes').select(cols).eq('negocio_id', n).order('fecha', { ascending: false }).order('id').range(a, b), TOPE_MENSAJES),
-      COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO),
+      COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO, COL_MSJ_AUTOR, COL_MSJ_ARCHIVO),
     sb.from('automatizaciones').select('clave, activa, canal').eq('negocio_id', n),
     sb.rpc('whatsapp_estado'),
     // bot y formas de pago: si la base todavía no tiene esas tablas, el portal sigue funcionando sin ellos
@@ -773,6 +816,9 @@ async function cargarReal() {
     sb.from('metodos_pago').select('id, tipo, titulo, detalle, orden').eq('negocio_id', n).order('orden'),
     // chat de la página y Telegram (migración 007): sin ella, el portal sigue solo con WhatsApp
     sb.rpc('canales_estado'),
+    // quiénes atienden (migración 015): sin ella, el portal sigue como para una sola persona
+    sb.rpc('equipo'),
+    sb.from('respuestas_rapidas').select('id, titulo, texto').eq('negocio_id', n).order('creada'),
   ]);
   const error = [neg, con, cot, cob, act, conv, msj, aut].find(r => r.error);
   if (error) { console.error('[portal] no se pudo cargar', error.error); revisarSesion(error.error); return 'error'; }
@@ -783,6 +829,7 @@ async function cargarReal() {
   const completos = new Map((D?.conversaciones ?? []).filter(c => c.cargada).map(c => [c.id, c.mensajes]));
   const conexion = (wa.data ?? []).find(x => x.estado === 'activa');
   D = {
+    rol: m.rol ?? 'dueno', yo: usuario.id, equipo: equ.error ? null : (equ.data ?? []), respuestas: res.error ? null : (res.data ?? []),
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
       whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '',
       plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null, pagado_hasta: neg.data.pagado_hasta ?? null },
@@ -842,6 +889,7 @@ function conectarCanal() {
   este
     .on('postgres_changes', { event: '*', table: 'mensajes', ...filtro }, () => { recargar(); revisarNuevos(); })
     .on('postgres_changes', { event: 'INSERT', table: 'actividad', ...filtro }, recargar)
+    .on('postgres_changes', { event: 'UPDATE', table: 'conversaciones', ...filtro }, recargar)   // otro del equipo asignó o resolvió
     .subscribe(estado => {
       if (canal !== este) return;   // un canal viejo que se cerró a propósito al cambiarlo por uno nuevo
       if (estado === 'SUBSCRIBED') return;
@@ -872,7 +920,7 @@ export async function cargarMensajes(cid) {
   const conv = modo === 'real' && D?.conversaciones.find(c => c.id === cid);
   if (!conv || conv.cargada) return false;
   conv.cargada = true;   // una sola vez (si falla, no se reintenta en bucle)
-  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO);
+  const { data, error } = await leerConOpcionales(cols => sb.from('mensajes').select(cols).eq('conversacion_id', cid).order('fecha', { ascending: false }).limit(200), COL_MSJ, COL_MSJ_NUEVAS, COL_MSJ_CANALES, COL_MSJ_ENVIO, COL_MSJ_AUTOR, COL_MSJ_ARCHIVO);
   if (error) { console.error('[portal] no se pudieron cargar los mensajes', error); conv.error_mensajes = true; revisarSesion(error); return true; }
   const actual = D?.conversaciones.find(c => c.id === cid); if (!actual) return false;
   actual.cargada = true;
@@ -905,6 +953,27 @@ export function prueba() {
 export const DIAS_PRUEBA = 1; // empieza con el primer canal conectado
 /** ¿Puede usar el bot con IA? (no en el plan Inicial) */
 export const permiteIA = () => D?.negocio?.plan !== 'inicial';
+/** Retocar o traducir un texto ('mejorar', 'formal', 'cercano', 'corto', 'ingles', 'espanol'). Devuelve { texto } o { error }. */
+export async function redactarTexto(como, texto) {
+  if (modo !== 'demo') return llamar('asistente', { accion: 'redactar', como, texto });
+  await new Promise(r => setTimeout(r, 400));
+  const limpio = texto.trim().replace(/\s+/g, ' ');
+  const frase = limpio.charAt(0).toUpperCase() + limpio.slice(1) + (/[.!?…]$/.test(limpio) ? '' : '.');
+  return { texto: { mejorar: frase, formal: `Buen día. ${frase} Quedamos atentos.`, cercano: `¡Hola! ${frase} 😊`, corto: limpio.split(/(?<=[.!?])\s/)[0],
+    ingles: '(Demostración) Here the AI shows your message in English.', espanol: `(Demostración) Aquí la IA muestra en español: «${limpio}»` }[como] };
+}
+/** Ayudante de la bandeja: 'sugerir' un borrador o 'resumir' el chat. No manda nada. Devuelve { texto } o { error }. */
+export async function ayudaIA(conversacion_id, accion) {
+  if (modo !== 'demo') return llamar('asistente', { conversacion_id, accion });
+  // en la demostración no se llama a la IA: un ejemplo de cómo se ve
+  const conv = D.conversaciones.find(c => c.id === conversacion_id);
+  const nombre = contacto(conv?.contacto_id).nombre.split(' ')[0];
+  const ultimo = conv?.mensajes.findLast(m => m.dir === 'in')?.texto ?? '';
+  await new Promise(r => setTimeout(r, 500));
+  return accion === 'resumir'
+    ? { texto: `• ${nombre} pregunta: «${ultimo.split('\n')[0].slice(0, 90)}»\n• En tu cuenta, la IA resume aquí los datos que ya dio el cliente.\n• Siguiente paso: contestarle.\n(Ejemplo de la demostración.)` }
+    : { texto: `¡Hola, ${nombre}! Gracias por escribirnos. Te confirmo el precio [precio] y la disponibilidad [fecha]. ¿Te lo dejo agendado?` };
+}
 /** El correo del negocio: en la prueba y en el plan Acompañado (y en los negocios de antes). Igual que en el servidor. */
 export const permiteCorreo = () => { const p = D?.negocio?.plan; return !p || ['prueba', 'acompanado', 'activo'].includes(p); };
 
@@ -1209,6 +1278,50 @@ function enSupabase(promesa) {
 const nid = () => D.negocio.id;
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : id());
 
+// ---------- fotos, audios y documentos del chat (migración 016) ----------
+export const MAX_ARCHIVO = 16 * 1024 * 1024;
+export const TIPOS_ARCHIVO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/amr', 'audio/wav',
+  'video/mp4', 'video/3gpp', 'video/quicktime', 'video/webm', 'application/pdf', 'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'text/csv', 'application/zip'];
+export const claseDeArchivo = mime => /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'audio' : /^video\//.test(mime) ? 'video' : 'document';
+const enlaces = new Map();   // ruta → { url, hasta }
+/** Enlace para ver un archivo (vence en una hora); en la demostración, el propio archivo. */
+export async function urlDeArchivo(ruta) {
+  if (/^(data|blob):/.test(ruta)) return ruta;
+  const ya = enlaces.get(ruta);
+  if (ya && ya.hasta > Date.now()) return ya.url;
+  if (!sb) return null;
+  const { data, error } = await sb.storage.from('archivos').createSignedUrl(ruta, 3600);
+  if (error || !data?.signedUrl) { console.error('[portal] archivo', error); return null; }
+  enlaces.set(ruta, { url: data.signedUrl, hasta: Date.now() + 50 * 6e4 });
+  return data.signedUrl;
+}
+/** Sube el archivo y lo manda al chat. Devuelve { ok } o { error }. */
+export async function enviarArchivo(conversacion_id, archivo, pie = '') {
+  const conv = D.conversaciones.find(c => c.id === conversacion_id);
+  if (!conv) return { error: 'No encontramos ese chat.' };
+  const mime = archivo.type, nombre = archivo.name || 'archivo';
+  if (!TIPOS_ARCHIVO.includes(mime)) return { error: 'Ese tipo de archivo no se puede enviar.' };
+  if (archivo.size > MAX_ARCHIVO) return { error: 'El archivo pasa de 16 MB.' };
+  const etiqueta = { image: '📷 Imagen', audio: '🎤 Audio', video: '🎬 Video', document: `📄 ${nombre}` }[claseDeArchivo(mime)];
+  const mensaje = ruta => ({ dir: 'out', origen: 'portal', estado: 'enviado', tipo: claseDeArchivo(mime), texto: pie || etiqueta, fecha: new Date().toISOString(),
+    archivo: { ruta, mime, nombre }, ...(miId() ? { autor: miId() } : {}) });
+  if (modo !== 'real') {
+    // en la demostración, lo pequeño se queda guardado en el navegador; lo grande, solo hasta recargar
+    const ruta = archivo.size <= 300 * 1024 ? await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(archivo); }) : URL.createObjectURL(archivo);
+    conv.mensajes.push(mensaje(ruta)); guardar(); return { ok: true };
+  }
+  const ruta = `${nid()}/salientes/${uuid()}-${nombre.normalize('NFD').replace(/[^A-Za-z0-9._-]/g, '').slice(-60) || 'archivo'}`;
+  const subida = await sb.storage.from('archivos').upload(ruta, archivo, { contentType: mime });
+  if (subida.error) { console.error('[portal] subir archivo', subida.error); return { error: 'No se pudo subir el archivo. Revisa tu conexión.' }; }
+  const porCanal = canalDe(conv) !== 'whatsapp';
+  const r = await llamar(porCanal ? 'canal-enviar' : 'whatsapp-enviar', { conversacion_id, texto: pie, archivo: { ruta, mime, nombre } });
+  if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar el archivo. Inténtalo otra vez.') };
+  conv.mensajes.push({ ...mensaje(ruta), local: true });
+  return { ok: true };
+}
+
 // ---------- sesión (para saber si se muestra el portal) ----------
 export const sesion = { actual: () => (modo === 'demo' ? marcaDemo() && !!D : !!usuario && !!D) };
 
@@ -1251,6 +1364,147 @@ export const cobros = () => [...D.cobros].sort((a, b) => a.vence.localeCompare(b
 export const actividad = () => [...D.actividad].sort((a, b) => b.fecha.localeCompare(a.fecha));
 export const conversaciones = () => [...D.conversaciones].sort((a, b) => ultima(b).localeCompare(ultima(a)));
 export const automatizaciones = () => D.automatizaciones;
+
+// ---------- clientes: etiquetas, correo, misma persona y respuestas rápidas (migración 017) ----------
+export const hayExtras = () => Array.isArray(D?.respuestas);
+export const respuestasPropias = () => D?.respuestas ?? [];
+export function guardarRespuesta(titulo, texto) {
+  const r = { id: uuid(), titulo: String(titulo).trim().slice(0, 40), texto: String(texto).trim().slice(0, 1000) };
+  if (!r.titulo || !r.texto) return 'Escribe un nombre corto y el mensaje.';
+  D.respuestas.push(r);
+  enSupabase(sb?.from('respuestas_rapidas').insert({ ...r, negocio_id: nid() }));
+  guardar(); return null;
+}
+export function quitarRespuesta(rid) {
+  D.respuestas = respuestasPropias().filter(r => r.id !== rid);
+  enSupabase(sb?.from('respuestas_rapidas').delete().eq('id', rid));
+  guardar();
+}
+export const etiquetasUsadas = () => [...new Set(D.contactos.flatMap(c => c.etiquetas ?? []))].sort((a, b) => a.localeCompare(b, 'es'));
+export function ponerEtiquetas(cid, etiquetas) {
+  const x = D.contactos.find(c => c.id === cid); if (!x) return;
+  x.etiquetas = [...new Set(etiquetas.map(e => String(e).trim().slice(0, 30)).filter(Boolean))].slice(0, 10);
+  enSupabase(sb?.from('contactos').update({ etiquetas: x.etiquetas }).eq('id', cid));
+  guardar();
+}
+export function ponerCorreo(cid, correo) {
+  const x = D.contactos.find(c => c.id === cid); if (!x) return null;
+  const c = String(correo ?? '').trim().toLowerCase().slice(0, 200);
+  if (c && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return 'Ese correo no está bien escrito.';
+  x.correo = c || null;
+  enSupabase(sb?.from('contactos').update({ correo: x.correo }).eq('id', cid));
+  guardar(); return null;
+}
+/** Las otras fichas de la misma persona. */
+export const mismaPersona = cid => { const p = contacto(cid).persona; return p ? D.contactos.filter(c => c.persona === p && c.id !== cid) : []; };
+/** Fichas que parecen de la misma persona: mismo correo, mismo teléfono o mismo nombre completo. */
+export function posiblesRepetidos(cid) {
+  const x = contacto(cid);
+  const nombre = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const tel = t => String(t || '').replace(/\D/g, '').slice(-8);
+  const mio = nombre(x.nombre);
+  return D.contactos.filter(c => c.id !== cid && !(x.persona && c.persona === x.persona)
+    && ((x.correo && c.correo === x.correo) || (tel(x.telefono).length >= 7 && tel(c.telefono) === tel(x.telefono)) || (mio.includes(' ') && nombre(c.nombre) === mio)));
+}
+export function enlazarPersona(cid, otro) {
+  const a = D.contactos.find(c => c.id === cid), b = D.contactos.find(c => c.id === otro); if (!a || !b || a === b) return;
+  const grupo = a.persona || b.persona || uuid();
+  // si las dos ya tenían grupo, se juntan los dos
+  const ids = D.contactos.filter(c => c === a || c === b || (c.persona && (c.persona === a.persona || c.persona === b.persona))).map(c => { c.persona = grupo; return c.id; });
+  enSupabase(sb?.from('contactos').update({ persona: grupo }).in('id', ids));
+  guardar();
+}
+export function separarPersona(cid) {
+  const x = D.contactos.find(c => c.id === cid); if (!x?.persona) return;
+  // si solo quedaba una más, también deja de estar enlazada
+  const resto = mismaPersona(cid), ids = [x, ...(resto.length === 1 ? resto : [])].map(c => { c.persona = null; return c.id; });
+  enSupabase(sb?.from('contactos').update({ persona: null }).in('id', ids));
+  guardar();
+}
+
+// ---------- cifras del equipo (migración 019) ----------
+const cifrasGuardadas = new Map();   // periodo → { en, filas }: redibujar no vuelve a preguntar antes de un minuto
+/** Filas por persona y una con user_id null (total). null: la base todavía no lo tiene o no se pudo. */
+export async function cifrasEquipo(periodo) {
+  if (modo !== 'real') {
+    const fila = (user_id, mensajes, chats, resueltos, pendientes, respuesta_seg) => ({ user_id, mensajes, chats, resueltos, pendientes, respuesta_seg });
+    return [fila(null, 214, 58, 41, 3, 420), fila('demo-yo', 46, 19, 12, 2, 540), fila('demo-ana', 71, 27, 21, 4, 260), fila('demo-luis', 38, 14, 8, 3, 780)];
+  }
+  const ya = cifrasGuardadas.get(periodo);
+  if (ya && Date.now() - ya.en < 60e3) return ya.filas;
+  const { data, error } = await sb.rpc('cifras_equipo', { p_desde: desdePeriodo(periodo).toISOString() });
+  if (error) { console.warn('[portal] cifras del equipo', error.message); return null; }
+  cifrasGuardadas.set(periodo, { en: Date.now(), filas: data ?? [] });
+  return data ?? [];
+}
+
+// ---------- reparto automático de chats (migración 018) ----------
+/** 'no', 'equipo' o 'todos'; null si la base todavía no lo tiene. */
+export const reparto = () => D?.negocio?.reparto ?? null;
+export function ponerReparto(valor) {
+  if (!['no', 'equipo', 'todos'].includes(valor) || !D?.negocio) return;
+  D.negocio.reparto = valor;
+  enSupabase(sb?.from('negocios').update({ reparto: valor }).eq('id', nid()));
+  guardar();
+}
+
+// ---------- equipo (migración 015) ----------
+/** El dueño configura todo; la gente del equipo atiende. */
+export const soyDueno = () => (D?.rol ?? 'dueno') === 'dueno';
+export const miId = () => D?.yo ?? null;
+/** Falta la migración en el servidor: no se ofrece nada de equipo. */
+export const hayEquipo = () => Array.isArray(D?.equipo);
+export const equipo = () => D?.equipo ?? [];
+/** Las personas que ya están dentro (sin las invitaciones pendientes). */
+export const personas = () => equipo().filter(p => p.user_id);
+export const persona = uid => personas().find(p => p.user_id === uid) ?? null;
+
+export function ponerEstado(cid, estado) {
+  const conv = D.conversaciones.find(c => c.id === cid); if (!conv || (conv.estado ?? 'abierta') === estado) return;
+  conv.estado = estado;
+  enSupabase(sb?.from('conversaciones').update({ estado }).eq('id', cid));
+  guardar();
+}
+export function asignar(cid, uid) {
+  const conv = D.conversaciones.find(c => c.id === cid); if (!conv || (conv.asignado_a ?? null) === (uid || null)) return;
+  conv.asignado_a = uid || null;
+  enSupabase(sb?.from('conversaciones').update({ asignado_a: conv.asignado_a }).eq('id', cid));
+  guardar();
+}
+
+/** Devuelve null si salió bien, o el motivo. */
+export async function invitarAlEquipo(correo, nombre) {
+  correo = String(correo ?? '').trim().toLowerCase(); nombre = String(nombre ?? '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return 'Escribe un correo válido.';
+  if (modo !== 'real') {
+    if (equipo().some(p => p.correo === correo)) return 'Esa persona ya está en tu equipo.';
+    D.equipo.push({ invitacion_id: id(), nombre, correo, rol: 'invitado', desde: new Date().toISOString() }); guardar(); return null;
+  }
+  const { error } = await sb.rpc('equipo_invitar', { p_correo: correo, p_nombre: nombre });
+  if (error) return error.message || 'No se pudo invitar.';
+  await cargarReal(); return null;
+}
+export async function quitarDelEquipo(pid) {
+  if (modo !== 'real') {
+    D.equipo = equipo().filter(p => p.user_id !== pid && p.invitacion_id !== pid);
+    D.conversaciones.forEach(c => { if (c.asignado_a === pid) c.asignado_a = null; });
+    guardar(); return null;
+  }
+  const { error } = await sb.rpc('equipo_quitar', { p_id: pid });
+  if (error) return error.message || 'No se pudo quitar.';
+  await cargarReal(); return null;
+}
+/** La invitación que espera a esta cuenta (todavía sin negocio): { id, negocio } o null. */
+export async function miInvitacion() {
+  if (!sb || !usuario) return null;
+  const { data, error } = await sb.rpc('mi_invitacion');
+  return error ? null : data?.[0] ?? null;
+}
+export async function aceptarInvitacion(iid) {
+  const { error } = await sb.rpc('aceptar_invitacion', { p_id: iid });
+  if (error) return error.message || 'No se pudo entrar al equipo.';
+  return (await cargarReal()) === true ? null : 'No se pudo cargar el negocio.';
+}
 export const bot = () => normalizarBot(D.bot);
 export const pagos = () => D.pagos;
 /** Los canales del negocio (chat de la página, Telegram), sin tokens. */
@@ -1514,14 +1768,14 @@ export function duracionTexto(min) {
 export function tablero(periodo = 'mes') {
   const desde = desdePeriodo(periodo).toISOString();
   const canales = {};
-  const fila = k => (canales[k] ??= { canal: k, nombre: CANALES[k]?.nombre ?? k, chats: 0, mensajes: 0, clientes: new Set(), cobrado: 0 });
+  const fila = k => (canales[k] ??= { canal: k, nombre: CANALES[k]?.nombre ?? k, chats: 0, mensajes: 0, recibidos: 0, clientes: new Set(), cobrado: 0 });
   const esperas = [], esperasPersona = [], horas = Array(24).fill(0), dias = Array(7).fill(0);
   let sinRespuesta = 0;
   for (const c of D.conversaciones) {
     const k = canalDe(c), f = fila(k);
     const ms = c.mensajes.filter(m => (m.fecha || '') >= desde);
     if (!ms.length) continue;
-    f.chats++; f.mensajes += ms.length; f.clientes.add(c.contacto_id);
+    f.chats++; f.mensajes += ms.length; f.recibidos += ms.filter(m => m.dir === 'in' && m.origen !== 'sistema').length; f.clientes.add(c.contacto_id);
     let espera = null, esperaPersona = null;
     for (const m of [...c.mensajes].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
       if (m.dir === 'in' && m.origen !== 'sistema') {

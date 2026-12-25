@@ -1,8 +1,9 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
-import * as db from './datos.js?v=70';
+import * as avisos from './avisos.js?v=1';
+import * as db from './datos.js?v=80';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=33';
+import * as flujo from './bot-flujo.js?v=34';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy } from './hoy.js?v=2';
@@ -12,6 +13,14 @@ try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// claro u oscuro: la preferencia se comparte con la página web (enlaza-tema)
+const temaOscuro = () => document.documentElement.dataset.tema === 'oscuro';
+const temaGuardado = () => { try { return localStorage.getItem('enlaza-tema') === 'oscuro' ? 'oscuro' : 'claro'; } catch { return document.documentElement.dataset.tema || 'claro'; } };
+function ponerTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tema === 'oscuro' ? '#0d1310' : '#fbfbf8');
+}
+window.addEventListener('storage', e => { if (e.key === 'enlaza-tema' && document.querySelector('.portal')) ponerTema(temaGuardado()); });
 // montos con centavos solo si los tienen ($49.99, $650): igual en pantalla que en los mensajes
 const dinero = n => db.dineroTexto(n);
 // iniciales: solo letras y números (el nombre puede venir del perfil de WhatsApp de cualquiera)
@@ -210,7 +219,8 @@ function marco(ruta, contenido) {
   const contador = r => r === 'conversaciones' && sinLeer ? `<b class="lado__num--chat" title="${plural(sinLeer, 'chat sin leer', 'chats sin leer')}">${sinLeer}</b>`
     : r === 'cobros' && cobrosAccion ? `<b title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
   const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${ICONO_MENU[r] ?? I[ic]}<span>${t}</span>${contador(r)}</a>`; };
-  const menu = MENU.map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
+  const dueno = db.soyDueno();
+  const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   return `<div class="portal">
@@ -218,8 +228,8 @@ function marco(ruta, contenido) {
       <a class="lado__marca" href="#/inicio">${LOGO}<span>Enlaza Studio</span></a>
       <nav class="lado__menu">${menu}</nav>
       <div class="lado__pie">
-        ${tarjetaPlan(ruta)}
-        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="Ajustes y canales">${ICONO_MENU.ajustes}<span>Ajustes y canales</span></a>
+        ${dueno ? tarjetaPlan(ruta) : ''}
+        <a href="#/ajustes" class="${ruta === 'ajustes' ? 'activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="${dueno ? 'Ajustes y canales' : 'Tu equipo'}">${ICONO_MENU.ajustes}<span>${dueno ? 'Ajustes y canales' : 'Tu equipo'}</span></a>
         <button type="button" class="lado__plegar" id="plegar" title="Ocultar o mostrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4.500"/><path d="M9.500 4v16"/><path class="lado__flecha" d="m16.500 9.500-2.500 2.500 2.500 2.500"/></svg><span>Ocultar menú</span></button>
         <div class="lado__negocio"><span class="avatar">${iniciales(N.nombre)}</span><span><b>${esc(N.nombre)}</b>${db.enModoReal() ? `<span class="lado__modo lado__modo--real">Cuenta real</span>` : '<span class="lado__modo" title="Datos de ejemplo guardados solo en este navegador">Demostración</span>'}</span></div>
       </div>
@@ -228,22 +238,23 @@ function marco(ruta, contenido) {
       <header class="barra">
         <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
         <div class="barra__donde"><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
-        <a class="barra__planes" href="#/plan"${ruta === 'plan' ? ' aria-current="page"' : ''} title="Planes y pagos">${I.pago}<span>Planes</span></a>
+        ${dueno ? `<a class="barra__planes" href="#/plan"${ruta === 'plan' ? ' aria-current="page"' : ''} title="Planes y pagos">${I.pago}<span>Planes</span></a>` : ''}
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
         <details class="micuenta" id="cuenta">
           <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="micuenta__menu">
             <div class="micuenta__quien"><span class="micuenta__av micuenta__av--grande">${iniciales(N.dueno || N.nombre)}</span><span><b>${esc(N.dueno || N.nombre)}</b><small>${db.enModoReal() ? esc(db.correoUsuario()) : 'Modo demostración'}</small><small class="micuenta__negocio">${esc(N.nombre)}</small></span></div>
-            <a href="#/ajustes" class="micuenta__item"><span>Ajustes del negocio</span></a>
-            <a href="#/plan" class="micuenta__item"><span>Tu plan y pagos</span></a>
+            <a href="#/ajustes" class="micuenta__item"><span>${dueno ? 'Ajustes del negocio' : 'Tu equipo'}</span></a>
+            ${dueno ? '<a href="#/plan" class="micuenta__item"><span>Tu plan y pagos</span></a>' : ''}
             ${db.esAdminEnlaza() ? '<a href="#/admin" class="micuenta__item"><span>Administración</span></a>' : ''}
+            <button type="button" class="micuenta__tema" id="tema" role="switch" aria-checked="${temaOscuro()}"><span>Modo oscuro</span><i aria-hidden="true"></i></button>
             <a href="/" class="micuenta__item"><span>Ir a enlazastudio.com</span></a>
             <button type="button" class="micuenta__item micuenta__salir" id="salir">${db.enModoReal() ? 'Cerrar sesión' : 'Salir de la demostración'}</button>
           </div>
         </details>
       </header>
       ${db.enModoReal() || db.INCRUSTADA ? '' : `<div class="demo-banda" role="note">${I.info}<span><b>Demostración con datos de ejemplo.</b><span class="demo-banda__resto"> Nada de esto es de un negocio real: no se envían mensajes ni se cobra. Lo que cambies se guarda solo en este navegador.</span></span><span class="demo-banda__botones"><a class="btn btn--mini btn--suave" href="/" id="demo-volver">← Volver a Enlaza Studio</a>${db.hayConexion() ? '<button class="btn btn--mini btn--tinta" id="demo-crear">Crear mi cuenta</button>' : ''}</span></div>`}
-      ${db.enModoReal() ? bandaPrueba() : ''}
+      ${db.enModoReal() && dueno ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
   </div>`;
@@ -326,6 +337,33 @@ function resumenIngresos(vm) {
     </dl>`;
 }
 
+/** Inicio: por qué canal escriben más y cuál deja más ventas este mes (solo los conectados o con movimiento). */
+function canalesInicio() {
+  const N = db.negocio(), dueno = db.soyDueno();
+  const datos = Object.fromEntries(db.tablero('mes').canales.map(c => [c.canal, c]));
+  const ids = new Set([...(N.whatsapp_conectado ? ['whatsapp'] : []), ...db.canales().filter(c => c.activo).map(c => c.canal), ...Object.keys(datos)]);
+  const filas = [...ids].filter(k => db.CANALES[k]).map(k => ({ canal: k, nombre: db.CANALES[k].nombre, recibidos: datos[k]?.recibidos ?? 0, cobrado: datos[k]?.cobrado ?? 0 }))
+    .sort((a, b) => b.recibidos - a.recibidos || b.cobrado - a.cobrado);
+  const mas = campo => filas.reduce((m, f) => f[campo] > (m?.[campo] ?? 0) ? f : m, null);
+  const escriben = mas('recibidos'), venden = mas('cobrado');
+  const tope = campo => Math.max(...filas.map(f => f[campo]), 1);
+  const [topeM, topeV] = [tope('recibidos'), tope('cobrado')];
+  const marca = k => marcaCanal({ id: k, ...db.CANALES[k] });
+  const dato = (titulo, f, valor) => `<div class="can2__dato"><small>${titulo}</small>${f ? `<p>${marca(f.canal)}<b>${esc(f.nombre)}</b></p><span>${valor(f)}</span>` : '<p><b>Todavía ninguno</b></p><span>este mes</span>'}</div>`;
+  const barra = (v, max, lado) => `<span class="can2__barra can2__barra--${lado}"><i style="--v:${(v / max).toFixed(3)}"></i></span>`;
+  const conectar = dueno ? ' <a href="#/ajustes/canales">Conectar un canal</a>' : '';
+  return `<section class="caja ini__canales" aria-labelledby="can-t">
+      <header class="ini__cab"><div><h2 id="can-t">Tus canales</h2><p>Este mes · de dónde te escriben y de dónde sale la plata</p></div><a class="ver" href="#/reportes">Reportes ${I.flecha}</a></header>
+      ${!filas.length ? `<p class="ini__nada">Conecta un canal y aquí verás cuál te trae más mensajes y más ventas.${conectar}</p>` : `
+      <div class="can2__top">${dato('Más mensajes', escriben, f => plural(f.recibidos, 'mensaje', 'mensajes'))}${dato('Más ventas', venden, f => `${dinero(f.cobrado)} cobrados`)}</div>
+      <ul class="can2">
+        <li class="can2__cab" aria-hidden="true"><span></span><span>Mensajes</span><span></span><span>Cobrado</span><span></span></li>
+        ${filas.map(f => `<li><span class="can2__num">${f.recibidos}<span class="solo-lector"> mensajes</span></span>${barra(f.recibidos, topeM, 'msj')}${marca(f.canal)}<span class="solo-lector">${esc(f.nombre)}: </span>${barra(f.cobrado, topeV, 'plata')}<span class="can2__plata">${f.cobrado ? dinero(f.cobrado) : '—'}<span class="solo-lector"> cobrados</span></span></li>`).join('')}
+      </ul>
+      ${filas.length < 2 ? `<p class="nota">Con otro canal conectado podrás compararlos.${conectar}</p>` : ''}`}
+    </section>`;
+}
+
 V.inicio = () => {
   const R = db.resumen(), N = db.negocio(), real = db.enModoReal();
   const ahora = new Date(), y = ahora.getFullYear(), m = ahora.getMonth(), dia = ahora.getDate();
@@ -389,7 +427,7 @@ V.inicio = () => {
     </section>`;
 
   // 5. actividad reciente, con enlace a donde pasó
-  const act = db.actividad().slice(0, 6).map(a => {
+  const act = db.actividad().slice(0, 4).map(a => {
     const t = tipoAct(a.tipo), href = ACT_DESTINO[t];
     const cuerpo = `<span class="act__ico act__ico--${t}">${I[ICO_ACT[t]] || I.check}</span><span class="act__txt"><b>${esc(a.titulo)}</b><small>${esc(a.detalle)}</small></span><time>${hace(a.fecha)}</time>`;
     return `<li class="act">${href ? `<a class="act__enlace" href="${href}">${cuerpo}</a>` : cuerpo}</li>`;
@@ -416,7 +454,7 @@ V.inicio = () => {
     <div class="ini">
       ${kpis}
       <div class="ini__col ini__col--izq">${atencion}${ingresos}</div>
-      <div class="ini__col ini__col--der">${cobros}${actividad}</div>
+      <div class="ini__col ini__col--der">${canalesInicio()}${cobros}${actividad}</div>
     </div>`;
 };
 
@@ -452,7 +490,7 @@ V.clientes = (filtro = '') => {
       <label class="filtros-cli__orden"><span>Ordenar</span><select id="orden-cli" aria-label="Ordenar clientes">
         ${[['recientes', 'Más recientes'], ['az', 'Nombre A–Z'], ['za', 'Nombre Z–A']].map(([v, t]) => `<option value="${v}"${filtroCli.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>` : '';
-  const filas = lista.map(x => { const e = etapaDe(x.id), t = pasos.get(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-accion="${t ? 1 : 0}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small></span></td>
+  const filas = lista.map(x => { const e = etapaDe(x.id), t = pasos.get(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-accion="${t ? 1 : 0}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small>${x.etiquetas?.length || db.mismaPersona(x.id).length ? `<span class="cli__tags">${(x.etiquetas ?? []).map(t => `<i class="etq etq--tag">${esc(t)}</i>`).join('')}${db.mismaPersona(x.id).length ? '<i class="etq">Unida con otra ficha</i>' : ''}</span>` : ''}</span></td>
     <td data-etq="Siguiente paso">${pasoCliente(t)}</td>
     <td data-etq="Etapa">${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">Sin cotización</span>'}</td>
     <td class="mono" data-etq="Teléfono">${x.telefono ? esc(telTexto(x.telefono)) : '<span class="tenue">—</span>'}</td><td data-etq="Origen">${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue" data-etq="Desde">${fechaCorta(x.creado)}</td>
@@ -648,13 +686,13 @@ V.cobros = () => {
     // el nombre lleva a su chat (si tiene), para seguir la conversación sin buscarlo otra vez
     const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
     const nombre = conv ? `<a class="cob__cliente" href="#/conversaciones/${encodeURIComponent(conv.id)}" title="Abrir su chat"><b>${esc(x.nombre)}</b></a>` : `<b>${esc(x.nombre)}</b>`;
-    return `<tr><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
+    return `<tr class="cob__fila cob__fila--${e.id}"><td><span class="mini-av mini-av--t${[...String(x.nombre ?? '')].reduce((n, l) => n + l.codePointAt(0), 0) % 5}">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
         : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
   }).join('');
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
-    <div class="kpis kpis--3"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
+    <div class="kpis kpis--3 kpis--cob"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
       <div class="kpi"><small>Vencido</small><b class="${R.vencidos.length ? 'rojo' : ''}">${dinero(R.vencidos.reduce((s, cb) => s + cb.monto, 0))}</b><span>${plural(R.vencidos.length, 'cobro', 'cobros')}</span></div>
       <div class="kpi"><small>Cobrado este mes</small><b>${dinero(R.cobradoMes)}</b><span>Pagos registrados</span></div></div>
     ${todos.length ? `<div class="hoy__tabs cob__tabs" role="tablist" aria-label="Estado de los cobros">${pestanas}</div>` : ''}
@@ -761,6 +799,10 @@ const pideAtencion = c => !!c.pide_atencion && !c.mensajes.some(m => m.dir === '
   && !['fallido', 'sin_enviar'].includes(m.estado) && new Date(m.fecha) > new Date(c.pide_atencion));
 // pestaña de la lista de chats (Todos / Sin leer / Pendientes): se conserva al redibujar
 let filtroChat = 'todos';
+let filtroEstado = 'vivos';  // sin resolver (abiertas y en espera); se puede ver en espera, resueltas o todas
+let filtroDe = 'todos';      // de quién: todos, míos o sin asignar (solo con equipo)
+let filtroEtiqueta = '';     // solo los clientes con esta etiqueta
+const conEtiqueta = a => !filtroEtiqueta || a.dataset.etiquetas.split('|').includes(filtroEtiqueta);
 let filtroCanal = 'todos';   // y el canal (WhatsApp, chat de la página, Telegram…)
 let fichaDeChat = null;      // el chat cuya ficha está abierta como cajón
 let notaDeChat = null;       // el chat donde se está escribiendo una nota interna (no se le manda al cliente)
@@ -777,32 +819,46 @@ function esperando(c) {
   const min = Math.floor((Date.now() - new Date(desde)) / 6e4);
   return min >= ESPERA_MIN && min < 24 * 60 ? min : 0;
 }
+const CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>';
+const CHISPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+const VARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11M13.5 6.5l4 4M7 4v4M5 6h4M19 14v4M17 16h4"/></svg>';
+const REDACTAR = [['mejorar', 'Mejorar redacción'], ['formal', 'Más formal'], ['cercano', 'Más cercano'], ['corto', 'Más corto'], ['ingles', 'Traducir al inglés']];
+let antesDeRedactar = null;   // { chat, texto }: lo que había antes del último retoque
 const CARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
 const EMOJIS = ['😊', '🙂', '😄', '😉', '🙌', '👏', '👍', '👌', '🙏', '🤝', '👋', '✅', '❌', '⚠️', '⏰', '📅', '📍', '📞', '💳', '💵', '📦', '🚚', '🎉', '💚'];
 /** El canal de un chat: id, nombre e ícono. */
 const canalInfo = c => { const id = db.canalDe(c); return { id, ...db.CANALES[id] }; };
 const marcaCanal = (k, clase = '') => `<span class="canal-marca canal-marca--${k.id}${clase ? ' ' + clase : ''}" title="${esc(k.nombre)}">${I[k.ico]}</span>`;
 const QUIEN = { bot: 'Bot: ', portal: 'Tú: ', celular: 'Tú: ', automatizacion: 'Auto: ' };
+const ESTADOS_CHAT = { abierta: 'Abierta', pendiente: 'En espera', resuelta: 'Resuelta' };
+const estadoDe = c => c.estado ?? 'abierta';
+const conEquipo = () => db.personas().length > 1;
+/** Cómo se nombra a quien escribió o atiende: «Tú» o su primer nombre. */
+const nombreCorto = uid => { const p = db.persona(uid); return !p ? '' : p.soy_yo ? 'Tú' : String(p.nombre || p.correo || '').split(' ')[0]; };
+const pasaEstado = (e, f) => f === 'todas' || (f === 'vivos' ? e !== 'resuelta' : e === f);
 
 function filaConversacion(c, actual) {
   const x = db.contacto(c.contacto_id), u = ultimoDe(c);
-  const pre = u.dir === 'out' ? (QUIEN[u.origen] || 'Tú: ') : '';
+  const pre = u.dir === 'out' ? (u.autor && conEquipo() && nombreCorto(u.autor) ? `${esc(nombreCorto(u.autor))}: ` : QUIEN[u.origen] || 'Tú: ') : '';
   const nuevos = c !== actual && c.no_leidos ? `<b class="conv2__nuevos">${c.no_leidos}</b>` : '';
   const k = canalInfo(c);
-  const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${k.nombre} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
+  const buscar = `${x.nombre} ${x.telefono} ${telTexto(x.telefono)} ${x.correo ?? ''} ${(x.etiquetas ?? []).join(' ')} ${k.nombre} ${c.mensajes.map(m => m.texto).join(' ')}`.toLowerCase();
   // etiquetas: de dónde vino (si no es el canal), quién atiende y si lleva rato esperando; el canal va en el avatar
   const otroOrigen = x.origen && !Object.values(db.CANALES).some(v => v.nombre === x.origen) && x.origen !== 'Página web' ? x.origen : '';
   const etiquetas = [
     otroOrigen ? `<span class="etq">${esc(otroOrigen)}</span>` : '',
     pideAtencion(c) ? '<span class="etq etq--fallo">Pide atención</span>' : '',
-    atiendeUno(c) ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
+    atiendeUno(c) && !conEquipo() ? '<span class="etq etq--persona">Atiendes tú</span>' : '',
+    estadoDe(c) !== 'abierta' ? `<span class="etq etq--${estadoDe(c)}">${ESTADOS_CHAT[estadoDe(c)]}</span>` : '',
+    conEquipo() && c.asignado_a && nombreCorto(c.asignado_a) ? `<span class="etq etq--de">${I.usuario}${esc(nombreCorto(c.asignado_a))}</span>` : '',
+    ...(x.etiquetas ?? []).slice(0, 2).map(t => `<span class="etq etq--tag">${esc(t)}</span>`),
   ].join('');
   // cuánto lleva esperando respuesta (desde su primer mensaje sin contestar) y cuánto vale su cotización abierta
   const desde = porResponder(c) ? esperaDesde(c.mensajes) : null;
   const monto = desde ? db.cotizacionesAbiertas(c.contacto_id)[0]?.monto : 0;
   const espera = desde ? `<span class="conv2__tiempo conv2__tiempo--${tonoEspera(desde)}" title="Lleva esperando tu respuesta">${I.reloj}${cuanto(desde)}</span>${monto > 0 ? `<b class="conv2__monto" title="Cotización abierta">${dinero(monto)}</b>` : ''}` : '';
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
-      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-canal="${k.id}" data-desde="${desde ? new Date(desde).getTime() : ''}" data-chat="${esc(c.id)}">
+      data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-canal="${k.id}" data-estado="${estadoDe(c)}" data-etiquetas="${esc((x.etiquetas ?? []).join('|'))}" data-de="${c.asignado_a ? (c.asignado_a === db.miId() ? 'mio' : 'otro') : 'nadie'}" data-desde="${desde ? new Date(desde).getTime() : ''}" data-chat="${esc(c.id)}">
       <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
       <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos || (porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : '')}</span>
@@ -810,11 +866,11 @@ function filaConversacion(c, actual) {
 }
 
 function burbuja(m, previo, j) {
-  const junto = previo && previo.dir === m.dir && previo.origen === m.origen && new Date(m.fecha) - new Date(previo.fecha) < 5 * 60e3;
+  const junto = previo && previo.dir === m.dir && previo.origen === m.origen && previo.autor === m.autor && new Date(m.fecha) - new Date(previo.fecha) < 5 * 60e3;
   const quien = m.dir !== 'out' ? '' : m.origen === 'bot' ? `<span class="burb__quien">${I.bot} Bot</span>`
     : m.origen === 'celular' ? '<span class="burb__quien">Desde tu celular</span>'
     : m.origen === 'automatizacion' ? `<span class="burb__quien">${I.rayo} Automático</span>`
-    : m.origen === 'portal' ? '<span class="burb__quien">Desde Enlaza</span>' : '';
+    : m.origen === 'portal' ? `<span class="burb__quien">${m.autor && conEquipo() && nombreCorto(m.autor) ? esc(nombreCorto(m.autor)) : 'Desde Enlaza'}</span>` : '';
   const estado = m.dir !== 'out' ? ''
     : m.estado === 'enviando' ? '<span class="burb__enviando">Enviando…</span>'
     : m.estado === 'sin_enviar' ? `<span class="burb__fallo">No se envió</span> <button type="button" class="enlace-btn" data-reintentar="${esc(m.client_key)}">Reintentar</button> <button type="button" class="enlace-btn" data-quitar-msj="${esc(m.client_key)}">Quitar</button>`
@@ -836,8 +892,105 @@ function burbuja(m, previo, j) {
     const pie = lineas.join('\n').trim();
     cuerpo = `<p class="burb__adjunto">${esc(titulo)} <button type="button" class="enlace-btn" data-ver-msj="${j}">Ver</button></p>${pie ? parrafo(pie) : ''}`;
   }
+  if (m.archivo && !m.comprobante) {
+    // el texto de relleno («📷 Imagen») sobra cuando el archivo se ve
+    const soloEtiqueta = /^(📷 Imagen|🎤 Audio|🎬 Video|📄 )/.test(m.texto);
+    cuerpo = adjunto(m.archivo) + (soloEtiqueta ? '' : cuerpo);
+  }
   const motivo = m.dir === 'out' && m.fallo ? `<span class="burb__motivo">${esc(m.fallo)}</span>` : '';
   return `<div class="${clases}">${junto ? '' : quien}${cuerpo}${botones}${motivo}<small>${horaDe(m.fecha)} ${estado}</small></div>`;
+}
+
+/** El archivo dentro de la burbuja: se pide su enlace al dibujar (los archivos del chat son privados). */
+function adjunto({ ruta, mime, nombre }) {
+  const r = `data-archivo="${esc(ruta)}"`;
+  switch (db.claseDeArchivo(mime)) {
+    case 'image': return `<a class="burb__foto" ${r} target="_blank" rel="noopener" title="Abrir ${esc(nombre)}"><img alt="${esc(nombre)}"></a>`;
+    case 'audio': return `<audio class="burb__audio" ${r} controls preload="none"></audio>`;
+    case 'video': return `<video class="burb__video" ${r} controls preload="metadata"></video>`;
+    default: return `<a class="burb__doc" ${r} target="_blank" rel="noopener">${I.factura}<span>${esc(nombre)}</span></a>`;
+  }
+}
+function ponerArchivos() {
+  $$('[data-archivo]').forEach(async el => {
+    const url = await db.urlDeArchivo(el.dataset.archivo);
+    if (!url || !el.isConnected) return;
+    if (el.tagName === 'A') el.href = url;
+    const medio = el.tagName === 'A' ? el.querySelector('img') : el;
+    if (!medio) return;
+    const hilo = $('#hilo'), abajo = hilo && hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80;
+    if (abajo) medio.addEventListener(medio.tagName === 'IMG' ? 'load' : 'loadedmetadata', () => { hilo.scrollTop = hilo.scrollHeight; }, { once: true });
+    medio.src = url;
+  });
+}
+
+/** Las fotos muy grandes se achican antes de subirlas (WhatsApp no acepta más de 5 MB). */
+async function achicar(archivo) {
+  if (!/^image\/(jpeg|png|webp)$/.test(archivo.type) || archivo.size <= 4.5 * 1024 * 1024) return archivo;
+  const img = await createImageBitmap(archivo), k = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const lienzo = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  const blob = await new Promise(r => lienzo.toBlob(r, 'image/jpeg', .85));
+  return blob ? new File([blob], archivo.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : archivo;
+}
+/** Antes de mandar un archivo: se ve cuál es y se le puede escribir algo. */
+function mandarArchivo(chat, original) {
+  if (!db.TIPOS_ARCHIVO.includes(original.type)) return aviso('Ese tipo de archivo no se puede enviar. Prueba con una foto, un audio, un video, un PDF o un documento de Office.', true);
+  const clase = db.claseDeArchivo(original.type);
+  const vista = clase === 'image' ? `<img class="adj-previa" alt="" src="${URL.createObjectURL(original)}">` : '';
+  dialogo('Enviar archivo', `${vista}<p class="adj-nombre">${esc(original.name || 'archivo')} · ${(original.size / 1048576).toFixed(1)} MB</p>
+    ${clase === 'audio' ? '' : campo('Mensaje (opcional)', '<input name="pie" maxlength="1000" autocomplete="off">')}`,
+    ({ pie = '' }) => {
+      achicar(original).then(async archivo => {
+        if (archivo.size > db.MAX_ARCHIVO) return aviso('El archivo pasa de 16 MB.', true);
+        aviso('Enviando el archivo…');
+        const r = await db.enviarArchivo(chat, archivo, pie.trim());
+        if (r.error) return aviso(r.error, true);
+        redibujar();
+        const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+      }).catch(e => { console.error('[portal] archivo', e); aviso('No se pudo enviar el archivo.', true); });
+    }, 'Enviar');
+}
+
+/** Las respuestas rápidas que escribe el negocio (todo el equipo las usa). */
+function misRespuestas() {
+  const fila = r => `<li><span><b>${esc(r.titulo)}</b><small>${esc(r.texto)}</small></span><button type="button" class="enlace-btn" data-quitar-respuesta="${esc(r.id)}">Quitar</button></li>`;
+  const lista = db.respuestasPropias();
+  const d = dialogo('Mis respuestas rápidas', `${lista.length ? `<ul class="mis-respuestas">${lista.map(fila).join('')}</ul>` : '<p class="tenue">Guarda lo que escribes a cada rato y mándalo con un toque.</p>'}
+    ${campo('Nombre corto', '<input name="titulo" maxlength="40" placeholder="Ej.: Horario" autocomplete="off">')}
+    ${campo('Mensaje', '<textarea name="texto" rows="3" maxlength="1000" placeholder="Lo que le llega al cliente"></textarea>')}`,
+    ({ titulo, texto }) => { const mal = db.guardarRespuesta(titulo, texto); if (mal) return mal; aviso('Respuesta guardada'); }, 'Agregar');
+  $$('[data-quitar-respuesta]', d).forEach(b => b.addEventListener('click', () => { db.quitarRespuesta(b.dataset.quitarRespuesta); b.closest('li').remove(); }));
+  d.addEventListener('close', () => setTimeout(redibujar));
+}
+
+/** Etiquetas y correo del cliente, en su ficha. */
+function datosExtra(x) {
+  if (!db.hayExtras()) return '';
+  const puestas = x.etiquetas ?? [];
+  return `<h5><label for="nueva-etiqueta">Etiquetas</label></h5>
+    <div class="ficha2__tags">${puestas.map(t => `<span class="tag">${esc(t)}<button type="button" data-quitar-etiqueta="${esc(t)}" data-contacto="${esc(x.id)}" aria-label="Quitar la etiqueta ${esc(t)}">×</button></span>`).join('')}
+      <input id="nueva-etiqueta" data-contacto="${esc(x.id)}" list="etiquetas-usadas" maxlength="30" placeholder="+ Agregar" autocomplete="off">
+      <datalist id="etiquetas-usadas">${db.etiquetasUsadas().filter(t => !puestas.includes(t)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
+    <h5><label for="ficha-correo">Correo</label></h5>
+    <input id="ficha-correo" class="ficha2__correo" type="email" data-contacto="${esc(x.id)}" maxlength="200" value="${esc(x.correo || '')}" placeholder="nombre@ejemplo.com" autocomplete="off">`;
+}
+
+/** Cuando la misma persona escribe por varios canales: sus fichas se unen (y se pueden separar). */
+function mismaPersonaEn(x) {
+  if (!db.hayExtras()) return '';
+  const chatDe = id => db.conversaciones().find(c => c.contacto_id === id);
+  const donde = y => { const c = chatDe(y.id); return c ? canalInfo(c).nombre : (y.telefono ? telTexto(y.telefono) : 'sin chat'); };
+  const unidas = db.mismaPersona(x.id);
+  const fila = y => {
+    const c = chatDe(y.id), abierto = db.cotizacionesAbiertas(y.id).length;
+    return `<li><span><b>${esc(y.nombre)}</b><small>${esc(donde(y))}${abierto ? ` · ${abierto} cotización${abierto > 1 ? 'es' : ''} abierta${abierto > 1 ? 's' : ''}` : ''}</small></span>
+      ${c ? `<a class="enlace-btn" href="#/conversaciones/${encodeURIComponent(c.id)}">Ver chat</a>` : ''}</li>`;
+  };
+  const sugeridas = db.posiblesRepetidos(x.id).slice(0, 2).map(y => `<p class="ficha2__repetido">¿Es la misma persona que <b>${esc(y.nombre)}</b> (${esc(donde(y))})?
+    <button type="button" class="btn btn--mini btn--suave" data-unir="${esc(y.id)}" data-contacto="${esc(x.id)}">Sí, unir</button></p>`).join('');
+  return `${sugeridas}${unidas.length ? `<h5>Es la misma persona que</h5><ul class="ficha2__personas">${unidas.map(fila).join('')}</ul>` : ''}
+    <p class="ficha2__unir"><button type="button" class="enlace-btn" data-unir-con="${esc(x.id)}">Unir con otra ficha…</button>${unidas.length ? ` · <button type="button" class="enlace-btn" data-separar="${esc(x.id)}">Separar esta</button>` : ''}</p>`;
 }
 
 function hiloDe(c) {
@@ -852,7 +1005,8 @@ function hiloDe(c) {
 
 /** Respuestas rápidas: las respuestas del bot y las formas de pago, para no escribir lo mismo cada vez. */
 function rapidas() {
-  const r = db.filasBot().flatMap(f => f.tipo === 'submenu' ? f.hijos : f.tipo === 'texto' ? [f] : []).map(f => [f.titulo, f.respuesta]);
+  const r = db.respuestasPropias().map(x => [x.titulo, x.texto]);
+  r.push(...db.filasBot().flatMap(f => f.tipo === 'submenu' ? f.hijos : f.tipo === 'texto' ? [f] : []).map(f => [f.titulo, f.respuesta]));
   const pagos = db.textoPagos(); if (pagos) r.push(['Formas de pago', pagos]);
   r.push(['Pedir ubicación', '¿Me compartes tu ubicación, por favor? Así coordinamos bien.']);   // texto: sirve en todos los canales
   return r;
@@ -887,6 +1041,12 @@ function datosDeEnvio(conv, x) {
   return { canal, esWa, conVentana, abierto24, quedan, chatModo, pista, retomar };
 }
 
+const CAMPANA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
+const botonAvisos = () => {
+  const si = avisos.avisosPuestos();
+  return `<button type="button" class="lista2__avisos${si ? ' lista2__avisos--si' : ''}" id="avisos" aria-pressed="${si}" title="${si ? 'Avisos de mensajes nuevos: puestos' : 'Avisarme cuando llegue un mensaje'}">${CAMPANA}<span>${si ? 'Avisos puestos' : 'Avisarme'}</span></button>`;
+};
+
 /** La columna de chats. En celular ocupa la pantalla y cada chat se abre aparte (actual = null). */
 function listaChats(convs, actual) {
   const N = db.negocio();
@@ -896,9 +1056,10 @@ function listaChats(convs, actual) {
   const waLista = N.whatsapp_conectado
     ? `<span class="lista2__wa" title="WhatsApp conectado">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>` : '';
   return `<nav class="lista2" aria-label="Conversaciones">
-        <div class="lista2__cab"><h2 class="lista2__titulo" aria-hidden="true">Conversaciones</h2>${waLista}
+        <div class="lista2__cab"><h2 class="lista2__titulo" aria-hidden="true">Conversaciones</h2>${botonAvisos()}${waLista}
           <label class="lista2__buscar">${I.lupa}<input id="buscar-chat" type="search" placeholder="Buscar un chat o teléfono" autocomplete="off" aria-label="Buscar chat o mensaje"></label>
           ${filtrosCanal(convs)}
+          ${filtrosAtencion(convs)}
           <div class="lista2__tabs" role="tablist" aria-label="Filtrar chats">
             <button role="tab" aria-selected="${filtroChat === 'todos'}" data-filtro="todos">Todos <span>${convs.length}</span></button>
             <button role="tab" aria-selected="${filtroChat === 'sinleer'}" data-filtro="sinleer">Sin leer <span>${sinLeer}</span></button>
@@ -930,7 +1091,8 @@ V.conversaciones = (abierta) => {
     return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
       <div class="bandeja2 bandeja2--lista">${listaChats(convs, null)}</div>`;
   }
-  const actual = elegido || convs[0];
+  // sin elegir, se abre el primero que no esté resuelto
+  const actual = elegido || convs.find(c => pasaEstado(estadoDe(c), filtroEstado)) || convs[0];
   const x = db.contacto(actual.contacto_id);
   if (notaDeChat && notaDeChat !== actual.id) notaDeChat = null;
   const nota = notaDeChat === actual.id;
@@ -958,21 +1120,28 @@ V.conversaciones = (abierta) => {
       ${urgente ? avisoResponder(urgente) : ''}
       <section class="chat2">
         <header class="chat2__cab">${movil ? `<a class="icono-btn chat2__volver" href="#/conversaciones" data-volver aria-label="Volver a los chats" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>` : ''}${avatar(x.nombre, 'av--md')}
-          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esc(canal.nombre)}${esWa && x.telefono ? ` · <span class="mono">${esc(telTexto(x.telefono))}</span>` : ''}</span></small></span>
+          <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal">${marcaCanal(canal, 'canal-marca--suelta')}<span>${esWa && x.telefono ? `<span class="chat2__red">${esc(canal.nombre)} · </span><span class="mono">${esc(telTexto(x.telefono))}</span>` : esc(canal.nombre)}</span></small></span>
           <span class="chat2__chips">${chips.join('')}</span>
           <span class="chat2__atajos">
             <button type="button" class="icono-btn" data-cot-para="${esc(x.id)}" title="Nueva cotización para ${esc(x.nombre)}" aria-label="Nueva cotización">${I.factura}</button>
             <button type="button" class="icono-btn" data-cobro-para="${esc(x.id)}" title="Nuevo cobro para ${esc(x.nombre)}" aria-label="Nuevo cobro">${I.pago}</button>
             <button type="button" class="icono-btn" id="ver-ficha" aria-controls="ficha-cliente" aria-expanded="false" title="Ficha del cliente: cotizaciones, cobros y datos">${I.usuario}</button></span></header>
+        ${controlesDeChat(actual)}
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
         ${retomar}
         <form class="chat2__escribir${nota ? ' chat2__escribir--nota' : ''}" id="escribir">
-          ${r.length && !nota ? `<div class="rapidas2" role="group" aria-label="Respuestas rápidas">${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}" title="${esc(txt)}"${j > 4 && !todasRapidas ? ' hidden' : ''}>${I.rayo}<span>${esc(t)}</span></button>`).join('')}${r.length > 5 ? `<button type="button" class="rapidas2__mas" data-mas-rapidas aria-expanded="${todasRapidas}">${todasRapidas ? 'Ver menos' : `+${r.length - 5} más`}</button>` : ''}</div>` : ''}
+          ${r.length && !nota ? `<div class="rapidas2" role="group" aria-label="Respuestas rápidas">${db.permiteIA() && ['api', 'canal', 'demo'].includes(chatModo) ? `<button type="button" class="ia-btn" data-ia="sugerir" title="La IA escribe un borrador y tú lo revisas">${CHISPA}<span>Sugerir</span></button><button type="button" class="ia-btn" data-ia="resumir" title="La IA cuenta en qué va este chat">${CHISPA}<span>Resumir</span></button>` : ''}${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}" title="${esc(txt)}"${j > 2 && !todasRapidas ? ' hidden' : ''}>${I.rayo}<span>${esc(t)}</span></button>`).join('')}${db.hayExtras() ? '<button type="button" class="rapidas2__mas" data-mis-respuestas>+ Mis respuestas</button>' : ''}${r.length > 3 ? `<button type="button" class="rapidas2__mas" data-mas-rapidas aria-expanded="${todasRapidas}">${todasRapidas ? 'Ver menos' : `+${r.length - 3} más`}</button>` : ''}</div>` : ''}
           <div class="chat2__pestanas" role="tablist" aria-label="Qué vas a escribir">
             <button type="button" role="tab" aria-selected="${!nota}" data-escribe="mensaje">Mensaje</button>
             <button type="button" role="tab" aria-selected="${nota}" data-escribe="nota">Nota interna</button></div>
           <div class="chat2__fila">
+            ${!nota && ['api', 'canal', 'demo'].includes(chatModo) && canal.id !== 'correo' && (db.hayEquipo()) ? `<button type="button" class="chat2__herr" id="adjuntar" title="Enviar una foto o un archivo" aria-label="Adjuntar un archivo">${CLIP}</button>
+            <input type="file" id="archivo" hidden accept="${canal.id === 'instagram' ? 'image/*,audio/*,video/*' : db.TIPOS_ARCHIVO.join(',')}">` : ''}
+            ${!nota && db.permiteIA() && ['api', 'canal', 'demo'].includes(chatModo) ? `<details class="emojis redactar"><summary class="chat2__herr" title="Mejorar o traducir con IA" aria-label="Mejorar o traducir con IA">${VARITA}</summary>
+              <div class="emojis__menu redactar__menu">${REDACTAR.map(([v, t]) => `<button type="button" data-redactar="${v}">${t}</button>`).join('')}
+                <button type="button" data-redactar="espanol">Traducir lo del cliente</button>
+                <button type="button" data-deshacer${antesDeRedactar ? '' : ' hidden'}>Volver a como lo escribí</button></div></details>` : ''}
             <details class="emojis"><summary class="chat2__herr" title="Caritas" aria-label="Poner una carita">${CARITA}</summary>
               <div class="emojis__menu">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></details>
             <textarea name="texto" rows="1" maxlength="${nota ? 500 : 4096}" placeholder="${esc(nota ? 'Nota para tu equipo: el cliente no la ve' : pista)}" title="${esc(nota ? 'Se guarda en la ficha del cliente' : pista)}" aria-label="${nota ? 'Nota interna' : 'Mensaje'}"></textarea>
@@ -1024,6 +1193,28 @@ function callarRecordatorio(id) {
   calladoHasta = Date.now() + 10 * 6e4;
   clearTimeout(recordado.reloj);
   recordado.reloj = null;
+}
+
+/** Qué chats se ven: por estado y, con equipo, de quién son. */
+function filtrosAtencion(convs) {
+  const etiquetas = db.etiquetasUsadas();
+  if (!etiquetas.includes(filtroEtiqueta)) filtroEtiqueta = '';
+  const porEtiqueta = etiquetas.length ? `<select id="filtro-etiqueta" aria-label="Etiqueta del cliente"><option value="">Etiquetas</option>${etiquetas.map(t => `<option value="${esc(t)}"${filtroEtiqueta === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
+  if (!db.hayEquipo()) return porEtiqueta ? `<div class="lista2__atencion">${porEtiqueta}</div>` : '';
+  if (!conEquipo()) filtroDe = 'todos';
+  const op = (v, t, sel) => `<option value="${v}"${sel === v ? ' selected' : ''}>${t}</option>`;
+  const n = e => convs.filter(c => pasaEstado(estadoDe(c), e)).length;
+  return `<div class="lista2__atencion">
+    <select id="filtro-estado" aria-label="Estado de los chats">${op('vivos', `Sin resolver (${n('vivos')})`, filtroEstado)}${op('pendiente', `En espera (${n('pendiente')})`, filtroEstado)}${op('resuelta', `Resueltas (${n('resuelta')})`, filtroEstado)}${op('todas', 'Todas', filtroEstado)}</select>
+    ${conEquipo() ? `<select id="filtro-de" aria-label="De quién son los chats">${op('todos', 'De todos', filtroDe)}${op('mio', 'Míos', filtroDe)}${op('nadie', 'Sin asignar', filtroDe)}</select>` : ''}${porEtiqueta}</div>`;
+}
+
+/** En la cabecera del chat: en qué va y quién lo atiende. */
+function controlesDeChat(c) {
+  if (!db.hayEquipo()) return '';
+  const e = estadoDe(c);
+  return `<div class="chat2__manejo"><label>Estado<select class="chip2 chip2--sel chip2--${e}" id="chat-estado">${Object.entries(ESTADOS_CHAT).map(([v, t]) => `<option value="${v}"${v === e ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${conEquipo() ? `<label>Atiende<select class="chip2 chip2--sel" id="chat-asignado"><option value="">Sin asignar</option>${db.personas().map(p => `<option value="${esc(p.user_id)}"${c.asignado_a === p.user_id ? ' selected' : ''}>${p.soy_yo ? 'Yo' : esc(p.nombre || p.correo)}</option>`).join('')}</select></label>` : ''}</div>`;
 }
 
 /** El canal que se ve en la lista (solo si hay chats de más de un canal). */
@@ -1109,6 +1300,8 @@ function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp'
       ${otros.length ? `<details class="ficha2__mas" id="ficha-otros"><summary>Otros pendientes <span>${otros.length}</span></summary><ul class="ficha2__lista">${otros.map(item).join('')}</ul></details>` : ''}
       <h5><label for="ficha-nota">Notas</label> <em class="ficha2__guardado" id="nota-estado" role="status"></em></h5>
       <textarea id="ficha-nota" class="ficha2__notas" data-contacto="${esc(x.id)}" rows="3" maxlength="2000" placeholder="Algo que tu equipo deba recordar de este cliente">${esc(x.nota || '')}</textarea>
+      ${datosExtra(x)}
+      ${mismaPersonaEn(x)}
       ${cerradas.length ? `<details class="ficha2__mas" id="ficha-historia"><summary>Historial <span>${cerradas.length}</span></summary><ul class="ficha2__historia">${cerradas.map(o => `<li><span>${titulo(o)} · ${o.tipo === 'cobro' ? 'Pagado' : etapa(o.doc.etapa)}</span><b>${dinero(o.doc.monto)}</b></li>`).join('')}</ul></details>` : ''}
     </aside>`;
 }
@@ -1262,8 +1455,25 @@ V.reportes = () => {
       <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div>
         <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
     ${bandeja}
-    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${trozos.join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>`;
+    <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${trozos.join('') || '<p class="nota">No hay tarjetas. Toca «Personalizar» para agregar.</p>'}</div>
+    ${conEquipo() && !ed ? `<section class="caja cifras" id="cifras-equipo" hidden></section>` : ''}`;
 };
+
+/** «Tu equipo» en Reportes: se llena cuando contesta la base (si todavía no lo tiene, no aparece). */
+async function ponerCifras() {
+  const caja = $('#cifras-equipo'); if (!caja) return;
+  const filas = await db.cifrasEquipo(periodoReporte);
+  if (!filas || !caja.isConnected) return;
+  const dueno = db.soyDueno(), total = filas.find(f => !f.user_id);
+  const tardo = s => s == null ? '—' : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} días`;
+  const orden = filas.filter(f => f.user_id && db.persona(f.user_id)).sort((a, b) => b.mensajes - a.mensajes);
+  const fila = f => { const p = db.persona(f.user_id);
+    return `<tr><td data-etq="Persona">${esc(p.soy_yo ? 'Yo' : p.nombre || p.correo || 'Alguien')}</td><td data-etq="Chats atendidos">${f.chats}</td><td data-etq="Mensajes">${f.mensajes}</td><td data-etq="Resueltos">${f.resueltos}</td><td data-etq="Sin resolver ahora">${f.pendientes}</td><td data-etq="Tarda en contestar">${tardo(f.respuesta_seg)}</td></tr>`; };
+  caja.innerHTML = `<h4>${I.usuario} ${dueno ? 'Tu equipo' : 'Lo tuyo'}</h4>
+    ${total ? `<p class="cifras__total"><span><b>${total.chats}</b> chats te escribieron</span><span><b>${total.resueltos}</b> resueltos</span><span><b>${total.pendientes}</b> sin asignar</span></p>` : ''}
+    <table class="tabla tabla--tarjetas"><thead><tr><th>Persona</th><th>Chats atendidos</th><th>Mensajes</th><th>Resueltos</th><th>Sin resolver ahora</th><th>Tarda en contestar</th></tr></thead><tbody>${orden.map(fila).join('')}</tbody></table>`;
+  caja.hidden = false;
+}
 
 /** Botones del tablero: personalizar, mover (arrastrando o con ↑ ↓), quitar, agregar y volver al de siempre. */
 function enlazarTablero() {
@@ -1363,8 +1573,10 @@ function tarjetaYappy() {
 }
 
 /** Ajustes en pestañas, cada una cabe en una pantalla: #/ajustes (canales), #/ajustes/negocio y #/ajustes/pagos. */
-const PESTANAS_AJUSTES = [['canales', 'Canales', '#/ajustes'], ['negocio', 'Tu negocio', '#/ajustes/negocio'], ['pagos', 'Cómo te pagan', '#/ajustes/pagos']];
+const PESTANAS_AJUSTES = [['canales', 'Canales', '#/ajustes'], ['negocio', 'Tu negocio', '#/ajustes/negocio'], ['pagos', 'Cómo te pagan', '#/ajustes/pagos'], ['equipo', 'Equipo', '#/ajustes/equipo']];
 V.ajustes = (extra) => {
+  // quien atiende no configura el negocio: solo ve con quién trabaja
+  if (!db.soyDueno()) return `<div class="cab-vista"><div><h1>Tu equipo</h1><p>Las personas que atienden ${esc(db.negocio().nombre)}.</p></div></div><div class="aj">${ajustesEquipo()}</div>`;
   const actual = extra === 'plan' || PESTANAS_AJUSTES.some(p => p[0] === extra) ? extra : 'canales';
   const plan = planCorto();
   return `<div class="cab-vista"><div><h1>Ajustes</h1><p>Datos de tu negocio y conexiones.</p></div></div>
@@ -1373,9 +1585,41 @@ V.ajustes = (extra) => {
         ${PESTANAS_AJUSTES.map(([id, nombre, href]) => `<a href="${href}"${id === actual ? ' class="activo" aria-current="page"' : ''}>${nombre}</a>`).join('')}
         <a href="#/ajustes/plan" class="aj-tabs__plan${actual === 'plan' ? ' activo' : ''}${plan.tono === 'urgente' ? ' aj-tabs__plan--urgente' : ''}"${actual === 'plan' ? ' aria-current="page"' : ''}>${I.pago} Tu plan <b>${plan.tono === 'calmo' ? 'Ver planes' : plan.boton}</b></a>
       </nav>
-      ${{ canales: tarjetasCanales, negocio: ajustesNegocio, pagos: ajustesPagos, plan: ajustesPlan }[actual]()}
+      ${{ canales: tarjetasCanales, negocio: ajustesNegocio, pagos: ajustesPagos, equipo: ajustesEquipo, plan: ajustesPlan }[actual]()}
     </div>`;
 };
+
+/** El mensaje que el dueño le manda a la persona invitada (el enlace no lleva su correo). */
+const textoInvitacion = correo => `Te agregué al equipo de ${db.negocio().nombre} en Enlaza. Entra aquí con el correo ${correo}: https://enlazastudio.com/app/?invitacion=1`;
+
+/** Ajustes → Equipo: quiénes atienden los chats. */
+function ajustesEquipo() {
+  if (!db.hayEquipo()) return '<section class="caja"><h4>Equipo</h4><p class="tenue">Esta función todavía no está activada en tu cuenta.</p></section>';
+  const dueno = db.soyDueno(), lista = db.equipo();
+  const ROL = { dueno: 'Dueño', equipo: 'Atiende', invitado: 'Invitación sin aceptar' };
+  const fila = p => {
+    const quitar = dueno && p.rol !== 'dueno'
+      ? `<button type="button" class="btn btn--mini btn--suave" data-quitar-persona="${esc(p.user_id || p.invitacion_id)}" data-nombre="${esc(p.nombre || p.correo)}">${p.user_id ? 'Quitar' : 'Cancelar'}</button>` : '';
+    const avisar = dueno && p.rol === 'invitado'
+      ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-invitacion="${esc(p.correo)}">Copiar invitación</button>
+         <a class="btn btn--mini btn--suave" href="https://wa.me/?text=${encodeURIComponent(textoInvitacion(p.correo))}" target="_blank" rel="noopener">${I.wa} Enviar</a>` : '';
+    return `<li class="equipo__fila">${avatar(p.nombre || p.correo || '?', 'av--md')}
+      <span class="crece"><b>${esc(p.nombre || p.correo)}${p.soy_yo ? ' <span class="tenue">(tú)</span>' : ''}</b><small>${p.correo ? esc(p.correo) : ''}</small></span>
+      <span class="pill${p.rol === 'invitado' ? ' pill--pronto' : ''}">${ROL[p.rol]}</span><span class="equipo__acc">${avisar}${quitar}</span></li>`;
+  };
+  return `<div class="equipo">
+    <section class="caja equipo__lista"><h4>${I.usuario} Quiénes atienden</h4><ul>${lista.map(fila).join('')}</ul>
+      ${dueno && db.reparto() !== null ? `<div class="equipo__reparto"><label for="reparto"><b>Repartir los chats solos</b><small>Cuando un cliente escribe y nadie tiene su chat, se le asigna a quien tenga menos pendientes.</small></label>
+        <select id="reparto">${[['no', 'No repartir'], ['equipo', 'Entre quienes atienden'], ['todos', 'Entre todos, yo también']].map(([v, t]) => `<option value="${v}"${db.reparto() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}</section>
+    ${dueno ? `<section class="caja equipo__invitar"><h4>${I.mas} Agregar a alguien</h4>
+      <p class="tenue">Escribe su correo. Entra con ese mismo correo y queda en tu equipo.</p>
+      <form id="form-equipo">${campo('Nombre', '<input name="nombre" maxlength="80" placeholder="Ej.: Ana" autocomplete="off">')}
+        ${campo('Correo', '<input name="correo" type="email" maxlength="200" placeholder="ana@correo.com" required autocomplete="off">')}
+        <p class="dialogo__error" role="alert" id="error-equipo"></p>
+        <button class="btn btn--tinta btn--ancho">Invitar</button></form>
+      <p class="equipo__nota">Puede responder chats, cotizar y cobrar. No puede cambiar tu negocio, tus formas de pago, el bot, los canales ni el plan.</p></section>` : ''}
+  </div>`;
+}
 
 /** Ajustes → Tu plan: los tres planes a la vista en cualquier cuenta; el que ya tiene, marcado. */
 function ajustesPlan() {
@@ -2264,7 +2508,8 @@ const HISTORIA = [
   ['Aceptada', 'María dijo que sí', 'Queda en su seguimiento'],
   ['Cobrada', '$320 con Yappy', 'La ves en tus reportes'],
 ];
-const pantallaEntrada = cuerpo => `<main class="entrar">
+// la puerta de entrada se ve siempre clara; el modo oscuro es del panel (render lo vuelve a poner)
+const pantallaEntrada = cuerpo => (ponerTema('claro'), `<main class="entrar">
     <div class="entrar__caja"><a class="lado__marca" href="#/">${LOGO}<span>Enlaza Studio</span></a>${cuerpo}
       <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos. Cada negocio ve solo lo suyo.</span></p></div>
     <div class="ez-escenario" aria-hidden="true"><svg class="ez-anillos" viewBox="0 0 200 140" aria-hidden="true"><circle cx="72" cy="70" r="56"/><circle cx="128" cy="70" r="56"/></svg>
@@ -2272,7 +2517,7 @@ const pantallaEntrada = cuerpo => `<main class="entrar">
       <ol class="ez-hilo">${HISTORIA.map(([paso, que, mas], k) => `<li style="--k:${k}"><i></i><div><small>${paso}</small><b>${que}</b><span>${mas}</span></div></li>`).join('')}</ol>
       <img class="ez-persona" src="img/bienvenida-persona.webp" alt="" width="357" height="900">
       <p class="ez-pie">Ejemplo</p>
-    </div></main>`;
+    </div></main>`);
 
 /** Envía un formulario de entrada: apaga el botón mientras tanto y, si algo falla (sin red, el servidor no
  *  responde), lo vuelve a encender y dice qué pasó. `accion` devuelve el texto del error, o nada si siguió. */
@@ -2359,6 +2604,11 @@ function entrar(motivo = '') {
     });
   });
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/inicio'; render(); });
+  // vino por una invitación al equipo (?invitacion=1): se le pide solo el correo y se le manda el código
+  if (usarClave && new URLSearchParams(location.search).has('invitacion')) {
+    usarClave.click();
+    $('.entrar__caja h1 + p').textContent = 'Escribe el correo al que te invitaron y te mandamos un código para entrar.';
+  }
 }
 
 /** No se pudo bajar la librería de Supabase (sin red, bloqueador, la CDN caída): no se puede entrar. */
@@ -2521,8 +2771,9 @@ function registro() {
 }
 
 /** La primera vez que entra alguien con correo: crea su negocio. */
-function bienvenida() {
-  if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) bienvenida(); }); return; }
+function bienvenida(sinInvitacion = false) {
+  if (!sinInvitacion && db.enModoReal()) { db.miInvitacion().then(inv => (inv ? invitacion(inv) : bienvenida(true))); return; }
+  if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) bienvenida(true); }); return; }
   document.body.innerHTML = pantallaEntrada(`
       <h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Ahora crea tu negocio: es lo que verás en tu portal.</p>
       <form id="form-negocio-nuevo">${campo('Nombre del negocio', `<input name="nombre" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization" value="${esc(negocioDeLaPortada())}">`)}
@@ -2544,6 +2795,24 @@ function bienvenida() {
     });
   });
   $('#salir-bienvenida').addEventListener('click', async () => { await db.salir(); entrar(); });
+}
+
+/** Entró con un correo invitado a un equipo: decide si se une. */
+function invitacion(inv) {
+  document.body.innerHTML = pantallaEntrada(`
+      <h1>Te invitaron a un equipo</h1><p><b>${esc(inv.negocio)}</b> quiere que atiendas con ellos. Entraste como <b>${esc(db.correoUsuario())}</b>.</p>
+      <p class="dialogo__error" role="alert" id="error-invitacion"></p>
+      <button class="btn btn--tinta btn--ancho" id="unirme">Unirme al equipo</button>
+      <button class="btn btn--suave btn--ancho" id="negocio-propio">Mejor crear mi propio negocio</button>
+      <button class="btn btn--suave btn--ancho" id="salir-invitacion">Usar otro correo</button>`);
+  document.title = 'Invitación · Enlaza Studio';
+  $('#unirme').addEventListener('click', e => enviarEntrada(e.currentTarget, 'Entrando…', $('#error-invitacion'), async () => {
+    const error = await db.aceptarInvitacion(inv.id);
+    if (error) return error;
+    location.hash = '#/conversaciones'; render();
+  }));
+  $('#negocio-propio').addEventListener('click', () => bienvenida(true));
+  $('#salir-invitacion').addEventListener('click', async () => { await db.salir(); entrar(); });
 }
 
 // ---------------------------------------------------------------- render y eventos
@@ -2613,14 +2882,16 @@ function render({ siCambio = false } = {}) {
   // con la cuenta real, primero se revisa que sea del equipo de Enlaza
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
   redibujoPendiente = false;
-  const pedido = db.enModoReal() && pagoPedido();
+  ponerTema(temaGuardado());
+  const pedido = db.enModoReal() && db.soyDueno() && pagoPedido();
   if (pedido) {
     olvidarPago();
     planElegido = pedido; yappyAbierto = true; irAPagar = true;
     history.replaceState(null, '', `${location.pathname}#/plan/${pedido}`);
   }
   const [, ruta = 'inicio', extra] = location.hash.split('/');
-  const vista = V[ruta] ? ruta : 'inicio';
+  // lo que es solo del dueño no se abre para quien atiende (la base también lo impide)
+  const vista = !V[ruta] || (!db.soyDueno() && ['bot', 'automatizaciones', 'plan', 'admin'].includes(ruta)) ? 'inicio' : ruta;
   if (vista !== 'bot') flujo.salir();   // fuera del editor del bot ya no hay cambios pendientes ni aviso al cerrar
   const html = marco(vista, V[vista](extra ? decodificar(extra) : undefined));
   if (siCambio && html === htmlMostrado && location.hash === hashMostrado) return false;
@@ -2630,7 +2901,7 @@ function render({ siCambio = false } = {}) {
   document.body.innerHTML = html;
   avisos.forEach(a => document.body.append(a));
   subirCabecera();
-  document.title = `${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
+  document.title = `${contadorPestana()}${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
   quitarBarraEnChat();
@@ -2650,7 +2921,7 @@ function alSalir(r, contactoId) {
   else if (r.ok) db.escribioCliente(contactoId, { soloLocal: true });   // el servidor ya lo guardó y lo anotó
   if ($('.bandeja2')) redibujar();
 }
-const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea', '#ficha-nota'];
+const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea', '#ficha-nota', '#nueva-etiqueta'];
 const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel', '#hoy-plata', '#hoy-ventas', '#hoy-tabla'];
 const claveDetalle = d => d.id || d.querySelector('summary')?.textContent.trim() || '';
 function redibujar({ soloSiCambio = false } = {}) {
@@ -2697,6 +2968,15 @@ function enlazar(vista) {
     const mini = document.body.classList.toggle('lado-mini');
     try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
   });
+  // claro u oscuro: se cambia sin cerrar el menú, para verlo al momento
+  $('#tema')?.addEventListener('click', e => {
+    const tema = temaOscuro() ? 'claro' : 'oscuro';
+    try { localStorage.setItem('enlaza-tema', tema); } catch { /* sin almacenamiento: dura hasta recargar */ }
+    ponerTema(tema);
+    e.currentTarget.setAttribute('aria-checked', String(tema === 'oscuro'));
+    $('.flujo4--fl')?.classList.toggle('flujo4--oscuro', tema === 'oscuro');   // el lienzo del bot, si está abierto
+    $('.fl5')?.classList.toggle('fl5--oscuro', tema === 'oscuro');
+  });
   // menú de la cuenta: se cierra al tocar fuera, con Escape o al elegir una opción
   const cuenta = $('#cuenta');
   if (cuenta) {
@@ -2725,21 +3005,25 @@ function enlazar(vista) {
   buscar.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/clientes/' + encodeURIComponent(buscar.value.trim()); });
   if (vista === 'clientes') { const [, , f] = location.hash.split('/'); if (f) buscar.value = decodificar(f); }
 
+  // quien llegó por Instagram, Telegram o la página no tiene teléfono: se puede editar sin inventarle uno
+  const sinTelefono = x => !!x.id && !x.telefono;
   const camposCliente = (x = {}) => {
     const origenes = [...new Set([...db.ORIGENES, ...(x.origen ? [x.origen] : [])])];
-    return campo('Nombre', `<input name="nombre" required maxlength="80" value="${esc(x.nombre || '')}" autocomplete="off">`) + campo('Teléfono (WhatsApp)', `<input name="telefono" type="tel" placeholder="6000-0000" required value="${esc(x.telefono ? telTexto(x.telefono) : '')}">`) +
-      campo('¿Cómo llegó?', `<select name="origen">${origenes.map(o => `<option${o === x.origen ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`) + campo('Qué necesita', `<input name="nota" placeholder="Ej.: mudanza local" value="${esc(x.nota || '')}">`);
+    return campo('Nombre', `<input name="nombre" required maxlength="80" value="${esc(x.nombre || '')}" autocomplete="off">`) + campo(sinTelefono(x) ? 'Teléfono (opcional)' : 'Teléfono (WhatsApp)', `<input name="telefono" type="tel" placeholder="6000-0000"${sinTelefono(x) ? '' : ' required'} value="${esc(x.telefono ? telTexto(x.telefono) : '')}">`) +
+      campo('¿Cómo llegó?', `<select name="origen">${origenes.map(o => `<option${o === x.origen ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`) + campo('Qué necesita', `<input name="nota" placeholder="Ej.: mudanza local" value="${esc(x.nota || '')}">`)
+      + (db.hayExtras() ? campo('Correo (opcional)', `<input name="correo" type="email" maxlength="200" value="${esc(x.correo || '')}" autocomplete="off">`) : '');
   };
   // nombre sin espacios sueltos y teléfono válido (Panamá: celular de 8 dígitos o fijo de 7; otro país: con +)
-  const validoCliente = d => !d.nombre.trim() ? 'Escribe el nombre del cliente.'
-    : !db.normalizarTelefono(d.telefono) ? 'Escribe un teléfono válido: celular de Panamá (6000-0000) o, si es de otro país, con + y su código (+1 305 555 0100).' : null;
+  const validoCliente = (d, x = {}) => !d.nombre.trim() ? 'Escribe el nombre del cliente.'
+    : d.correo?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo.trim()) ? 'Ese correo no está bien escrito.'
+    : !(sinTelefono(x) && !d.telefono.trim()) && !db.normalizarTelefono(d.telefono) ? 'Escribe un teléfono válido: celular de Panamá (6000-0000) o, si es de otro país, con + y su código (+1 305 555 0100).' : null;
   const datosCliente = d => ({ ...d, nombre: d.nombre.trim(), nota: String(d.nota || '').trim(), telefono: telTexto(d.telefono) });
   const nuevoCliente = $('#nuevo-cliente');
   if (nuevoCliente) nuevoCliente.addEventListener('click', () => dialogo('Nuevo cliente', camposCliente(),
-    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto(datosCliente(d)); if (r.error) return r.error; aviso('Cliente agregado'); render(); }));
+    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto(datosCliente(d)); if (r.error) return r.error; if (d.correo !== undefined) db.ponerCorreo(r.id, d.correo); aviso('Cliente agregado'); render(); }));
   $$('[data-editar-cliente]').forEach(b => b.addEventListener('click', () => {
     const x = db.contacto(b.dataset.editarCliente);
-    dialogo('Editar cliente', camposCliente(x), d => { const mal = validoCliente(d); if (mal) return mal; const r = db.editarContacto(x.id, datosCliente(d)); if (r.error) return r.error; aviso('Cliente actualizado'); render(); });
+    dialogo('Editar cliente', camposCliente(x), d => { const mal = validoCliente(d, x); if (mal) return mal; const r = db.editarContacto(x.id, datosCliente(d)); if (r.error) return r.error; if (d.correo !== undefined) db.ponerCorreo(x.id, d.correo); aviso('Cliente actualizado'); render(); });
   }));
   $$('[data-editar-cot]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
@@ -2875,6 +3159,7 @@ function enlazar(vista) {
   $$('[data-no-corresponde]').forEach(b => b.addEventListener('click', () => noCorrespondeUI(b.dataset.noCorresponde)));
   $$('[data-periodo]').forEach(b => b.addEventListener('click', () => { periodoReporte = b.dataset.periodo; render(); }));
   enlazarTablero();
+  ponerCifras();
   // Cobros («Recordar») y tablero de Cotizaciones («Enviar», «Seguir»): salen desde la plataforma, como desde el chat
   $$('[data-recordar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.recordar, { recordar: true }); }));
   $$('[data-seguir]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('seguimiento', b.dataset.seguir); }));
@@ -2917,6 +3202,54 @@ function enlazar(vista) {
     campoTexto.addEventListener('input', crecer);
     // Enter envía; Shift + Enter hace salto de línea
     campoTexto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); escribir.requestSubmit(); } });
+    $('#adjuntar')?.addEventListener('click', () => $('#archivo').click());
+    if (antesDeRedactar && antesDeRedactar.chat !== $('#chat-id')?.value) antesDeRedactar = null;
+    const volver = $('[data-deshacer]', escribir);
+    if (volver) volver.hidden = !antesDeRedactar;
+    const ponerTexto = v => { const t = $('#escribir textarea'); t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); };
+    volver?.addEventListener('click', () => { if (antesDeRedactar) ponerTexto(antesDeRedactar.texto); antesDeRedactar = null; volver.hidden = true; volver.closest('details').open = false; });
+    $$('[data-redactar]', escribir).forEach(b => b.addEventListener('click', async () => {
+      const chat = $('#chat-id').value, como = b.dataset.redactar, menu = b.closest('details');
+      menu.open = false;
+      let texto = $('#escribir textarea').value.trim();
+      if (como === 'espanol') {
+        // lo último que escribió el cliente, desde la última respuesta del negocio
+        const msjs = db.conversaciones().find(c => c.id === chat)?.mensajes ?? [];
+        const ultimo = msjs.findLastIndex(m => m.dir === 'in'), desde = msjs.slice(0, ultimo).findLastIndex(m => m.dir === 'out') + 1;
+        texto = msjs.slice(desde, ultimo + 1).filter(m => m.dir === 'in').map(m => m.texto).join('\n').slice(-2000);
+        if (!texto) return aviso('El cliente todavía no ha escrito.', true);
+      } else if (!texto) return aviso('Escribe primero tu mensaje y después lo retocamos.', true);
+      aviso(como === 'espanol' || como === 'ingles' ? 'Traduciendo…' : 'Retocando…');
+      const r = await db.redactarTexto(como, texto).catch(() => ({ error: 'La IA no respondió. Inténtalo otra vez.' }));
+      if ($('#chat-id')?.value !== chat) return;
+      if (!r.texto) return aviso(r.error || 'La IA no respondió.', true);
+      if (como === 'espanol') return dialogo('Lo que escribió, en español', `<p class="resumen-ia">${esc(r.texto)}</p>`, () => null, 'Listo');
+      antesDeRedactar = { chat, texto: $('#escribir textarea').value };
+      ponerTexto(r.texto);
+      const v = $('[data-deshacer]'); if (v) v.hidden = false;
+    }));
+    $$('[data-ia]').forEach(b => b.addEventListener('click', async () => {
+      const chat = $('#chat-id').value, accion = b.dataset.ia, botones = $$('[data-ia]');
+      botones.forEach(x => { x.disabled = true; });
+      $('span', b).textContent = accion === 'sugerir' ? 'Pensando…' : 'Leyendo el chat…';
+      const r = await db.ayudaIA(chat, accion).catch(() => ({ error: 'La IA no respondió. Inténtalo otra vez.' }));
+      botones.forEach(x => { x.disabled = false; });
+      $$('[data-ia] span').forEach((x, j) => { x.textContent = ['Sugerir', 'Resumir'][j]; });
+      if ($('#chat-id')?.value !== chat) return;          // ya está en otro chat
+      if (!r.texto) return aviso(r.error || 'La IA no respondió.', true);
+      if (accion === 'resumir') return dialogo('Resumen del chat', `<p class="resumen-ia">${esc(r.texto)}</p>`, () => null, 'Listo');
+      // el borrador queda en el cuadro: la persona lo revisa y lo manda
+      const t = $('#escribir textarea');
+      if (t.value.trim() && !t.value.includes(r.texto)) t.value = `${t.value.trim()}\n${r.texto}`;
+      else t.value = r.texto;
+      t.dispatchEvent(new Event('input', { bubbles: true })); t.focus();
+    }));
+    $('#archivo')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) mandarArchivo($('#chat-id').value, f); });
+    // pegar una captura de pantalla en el cuadro la prepara para enviar
+    campoTexto.addEventListener('paste', e => {
+      const f = [...(e.clipboardData?.files ?? [])][0];
+      if (f && $('#adjuntar')) { e.preventDefault(); mandarArchivo($('#chat-id').value, f); }
+    });
     $$('[data-rapida]', escribir).forEach(b => b.addEventListener('click', () => {
       campoTexto.value = rapidas()[+b.dataset.rapida][1]; crecer(); campoTexto.focus();
     }));
@@ -2947,7 +3280,8 @@ function enlazar(vista) {
       if (notaDeChat === $('#chat-id').value) {
         const antes = db.contacto(contactoChat).nota || '';
         const cuando = new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'short' });
-        db.guardarNota(contactoChat, `${antes}${antes ? '\n' : ''}${cuando}: ${texto}`.slice(-2000));
+        const firma = conEquipo() ? ` · ${db.persona(db.miId())?.nombre?.split(' ')[0] ?? ''}` : '';   // quién la escribió
+        db.guardarNota(contactoChat, `${antes}${antes ? '\n' : ''}${cuando}${firma}: ${texto}`.slice(-2000));
         campoTexto.value = ''; notaDeChat = null;
         aviso('Nota guardada en la ficha del cliente');
         return redibujar();
@@ -2992,6 +3326,41 @@ function enlazar(vista) {
     redibujar();
   });
   const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+  ponerArchivos();
+  $('[data-mis-respuestas]')?.addEventListener('click', misRespuestas);
+  const nuevaEtiqueta = $('#nueva-etiqueta');
+  if (nuevaEtiqueta) {
+    const agregar = () => {
+      const t = nuevaEtiqueta.value.trim(); if (!t) return;
+      const x = db.contacto(nuevaEtiqueta.dataset.contacto);
+      if ((x.etiquetas ?? []).length >= 10) return aviso('Cada cliente puede tener hasta 10 etiquetas.', true);
+      nuevaEtiqueta.value = '';
+      db.ponerEtiquetas(x.id, [...(x.etiquetas ?? []), t]); redibujar();
+    };
+    nuevaEtiqueta.addEventListener('change', agregar);
+    nuevaEtiqueta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
+  }
+  $$('[data-quitar-etiqueta]').forEach(b => b.addEventListener('click', () => {
+    const x = db.contacto(b.dataset.contacto);
+    db.ponerEtiquetas(x.id, (x.etiquetas ?? []).filter(t => t !== b.dataset.quitarEtiqueta)); redibujar();
+  }));
+  $('#ficha-correo')?.addEventListener('change', e => {
+    const mal = db.ponerCorreo(e.target.dataset.contacto, e.target.value);
+    if (mal) return aviso(mal, true);
+    aviso('Correo guardado'); redibujar();
+  });
+  $$('[data-unir]').forEach(b => b.addEventListener('click', () => {
+    db.enlazarPersona(b.dataset.contacto, b.dataset.unir); aviso('Fichas unidas'); redibujar();
+  }));
+  $('[data-separar]')?.addEventListener('click', e => { db.separarPersona(e.currentTarget.dataset.separar); aviso('Ficha separada'); redibujar(); });
+  $('[data-unir-con]')?.addEventListener('click', e => {
+    const x = db.contacto(e.currentTarget.dataset.unirCon);
+    const otras = db.contactos().filter(c => c.id !== x.id && !(x.persona && c.persona === x.persona)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    if (!otras.length) return aviso('No hay otra ficha para unir.');
+    dialogo(`Unir a ${x.nombre}`, `<p class="tenue">Úsalo cuando la misma persona te escribe por dos lados. No se borra nada: cada chat sigue en su canal y lo puedes separar.</p>
+      ${campo('Con quién', `<select name="otro">${otras.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}${c.telefono ? ` · ${esc(telTexto(c.telefono))}` : ''}</option>`).join('')}</select>`)}`,
+      ({ otro }) => { db.enlazarPersona(x.id, otro); aviso('Fichas unidas'); setTimeout(redibujar); }, 'Unir');
+  });
   const notas = $('#ficha-nota');
   if (notas) {
     let espera;
@@ -3019,6 +3388,16 @@ function enlazar(vista) {
   cuidarRecordatorio();
   $('.recordar__abrir')?.addEventListener('click', () => callarRecordatorio($('.recordar').dataset.id));
   $$('[data-posponer]').forEach(b => b.addEventListener('click', () => { callarRecordatorio(b.dataset.posponer); redibujar(); }));
+  $('#chat-estado')?.addEventListener('change', e => {
+    db.ponerEstado($('#chat-id').value, e.target.value);
+    aviso(e.target.value === 'resuelta' ? 'Chat resuelto. Si el cliente vuelve a escribir, se abre solo.' : `Chat ${ESTADOS_CHAT[e.target.value].toLowerCase()}`);
+    redibujar();
+  });
+  $('#chat-asignado')?.addEventListener('change', e => {
+    db.asignar($('#chat-id').value, e.target.value);
+    aviso(e.target.value ? (e.target.value === db.miId() ? 'Lo atiendes tú' : `Lo atiende ${nombreCorto(e.target.value)}`) : 'Quedó sin asignar');
+    redibujar();
+  });
   const chatId = $('#chat-id');
   if (chatId) {
     const id = chatId.value;
@@ -3029,6 +3408,11 @@ function enlazar(vista) {
     // un chat cuyos mensajes no entraron en la carga: se traen ahora
     if ($('#hilo[data-cargar]')) db.cargarMensajes(id).then(ok => { if (ok && $('#chat-id')?.value === id && puedeRedibujar()) redibujar(); });
   }
+  $('#avisos')?.addEventListener('click', async () => {
+    const r = await avisos.ponerAvisos(!avisos.avisosPuestos());
+    aviso({ apagados: 'Avisos apagados', listos: 'Listo: te avisamos cuando llegue un mensaje, con el portal abierto.', 'solo-sonido': 'Sonará cuando llegue un mensaje. Para ver el aviso, permite las notificaciones en el navegador.' }[r]);
+    redibujar();
+  });
   const buscarChat = $('#buscar-chat');
   if (buscarChat) {
     const aplicar = () => {
@@ -3036,7 +3420,9 @@ function enlazar(vista) {
       let vistos = 0;
       $$('#lista-chats .conv2').forEach(a => {
         const ok = (!q || a.dataset.buscar.includes(q)) && (filtroChat === 'todos' || a.dataset[filtroChat] === '1')
-          && (filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
+          && (filtroCanal === 'todos' || a.dataset.canal === filtroCanal)
+          // buscando se ve todo: un chat resuelto no se pierde
+          && (!!q || pasaEstado(a.dataset.estado, filtroEstado)) && (filtroDe === 'todos' || a.dataset.de === filtroDe) && conEtiqueta(a);
         a.hidden = !ok; if (ok) vistos++;
       });
       // en «Pendientes» va primero el que más lleva esperando; en las demás, lo más reciente
@@ -3048,7 +3434,8 @@ function enlazar(vista) {
         : (a, b) => a.dataset.puesto - b.dataset.puesto).forEach(a => caja.insertBefore(a, nada));
       $('.lista2__nada').hidden = vistos > 0;
       // los números de Todos / Sin leer / Pendientes cuentan solo el canal elegido
-      const delCanal = $$('#lista-chats .conv2').filter(a => filtroCanal === 'todos' || a.dataset.canal === filtroCanal);
+      const delCanal = $$('#lista-chats .conv2').filter(a => (filtroCanal === 'todos' || a.dataset.canal === filtroCanal)
+        && pasaEstado(a.dataset.estado, filtroEstado) && (filtroDe === 'todos' || a.dataset.de === filtroDe) && conEtiqueta(a));
       const cuenta = { todos: delCanal.length, ...Object.fromEntries(['sinleer', 'responder', 'persona'].map(f => [f, delCanal.filter(a => a.dataset[f] === '1').length])) };
       $$('[data-filtro]').forEach(b => { const n = $('span', b); if (n) n.textContent = cuenta[b.dataset.filtro]; });
     };
@@ -3059,6 +3446,9 @@ function enlazar(vista) {
       aplicar();
     }));
     $('#filtro-canal')?.addEventListener('change', e => { filtroCanal = e.target.value; aplicar(); });
+    $('#filtro-estado')?.addEventListener('change', e => { filtroEstado = e.target.value; aplicar(); });
+    $('#filtro-de')?.addEventListener('change', e => { filtroDe = e.target.value; aplicar(); });
+    $('#filtro-etiqueta')?.addEventListener('change', e => { filtroEtiqueta = e.target.value; aplicar(); });
     aplicar();
   }
   // ficha del cliente como cajón (pantallas medianas y celular): se abre desde la cabecera del chat
@@ -3154,6 +3544,27 @@ function enlazar(vista) {
     render();
   }));
 
+  const formEq = $('#form-equipo');
+  if (formEq) formEq.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(formEq)), boton = $('button', formEq);
+    boton.disabled = true;
+    const error = await db.invitarAlEquipo(d.correo, d.nombre);
+    if (error) { boton.disabled = false; return void ($('#error-equipo').textContent = error); }
+    aviso('Invitación lista. Envíasela para que entre.'); redibujar();
+  });
+  $('#reparto')?.addEventListener('change', e => {
+    db.ponerReparto(e.target.value);
+    aviso(e.target.value === 'no' ? 'Los chats ya no se reparten solos' : 'Listo: los chats nuevos se reparten solos');
+  });
+  $$('[data-copiar-invitacion]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(textoInvitacion(b.dataset.copiarInvitacion)); aviso('Invitación copiada'); }
+    catch (_) { aviso('No se pudo copiar.', true); }
+  }));
+  $$('[data-quitar-persona]').forEach(b => b.addEventListener('click', () => dialogo('Quitar del equipo',
+    `<p>${esc(b.dataset.nombre)} dejará de ver los chats y los datos del negocio. Sus chats quedan sin asignar.</p>`,
+    () => { db.quitarDelEquipo(b.dataset.quitarPersona).then(error => { aviso(error || 'Listo, ya no está en tu equipo', !!error); redibujar(); }); }, 'Quitar')));
+
   const formN = $('#form-negocio');
   if (formN) formN.addEventListener('submit', e => {
     e.preventDefault();
@@ -3208,6 +3619,21 @@ function avisoDePago(accion) {
   return `<p class="pago-camino">${LOGO_YAPPY}<span>Plan <b>${P.nombre}</b> · ${dolares(P.precio)} al mes. ${accion} y pagas con Yappy.</span></p>`;
 }
 
+const contadorPestana = () => { const n = db.conversaciones().filter(c => c.no_leidos).length; return n ? `(${n}) ` : ''; };
+/** Llegó algo: se avisa de lo que escribieron los clientes (con equipo, solo lo mío o lo que nadie tiene). */
+function avisarNuevos() {
+  const nuevos = avisos.nuevosDe(db.conversaciones())
+    .filter(({ conv }) => !conv.asignado_a || conv.asignado_a === db.miId() || !db.hayEquipo());
+  if (!nuevos.length) return;
+  document.title = contadorPestana() + document.title.replace(/^\(\d+\) /, '');
+  // el chat que se está mirando no necesita aviso
+  const fuera = nuevos.filter(({ conv }) => document.visibilityState !== 'visible' || !location.hash.endsWith(`/${encodeURIComponent(conv.id)}`));
+  if (!fuera.length) return;
+  const { conv, mensaje } = fuera.at(-1);
+  avisos.mostrar({ titulo: db.contacto(conv.contacto_id).nombre, cuerpo: String(mensaje.texto).slice(0, 140), chat: conv.id,
+    alTocar: () => { location.hash = `#/conversaciones/${encodeURIComponent(conv.id)}`; } });
+}
+
 async function arrancar() {
   // el enlace directo al chat de un negocio (#/chat/<clave>): solo el chat, sin entrar al portal
   const suelto = /^#\/chat\/([A-Za-z0-9_-]{4,64})$/.exec(location.hash);
@@ -3222,6 +3648,7 @@ async function arrancar() {
   // Llegó un mensaje (tiempo real): se vuelve a dibujar sin perder lo que estaba escribiendo.
   // Cuando la base pone el número definitivo de una cotización o factura, se vuelve a dibujar.
   const alCambiarDatos = () => {
+    avisarNuevos();
     if (!puedeRedibujar()) return;
     // en el editor del bot y en Ajustes no se vuelve a dibujar: borraría lo que está escribiendo
     if (['bot', 'ajustes'].includes(rutaDe(location.hash))) return;
@@ -3251,6 +3678,7 @@ async function arrancar() {
   if (estado === 'recuperar') return claveNueva();
   if (estado === 'sin-negocio') return bienvenida();
   if (!location.hash || location.hash === '#/') location.hash = '#/inicio';
+  avisos.olvidarVistos(); avisos.nuevosDe(db.conversaciones());   // lo que ya estaba no se avisa
   render();
   // el plan, a dónde pagar y si es administrador de Enlaza (para el menú de la cuenta)
   if (db.enModoReal()) db.cargarSuscripcion().then(r => { if (!r?.error && puedeRedibujar()) redibujar({ soloSiCambio: true }); });

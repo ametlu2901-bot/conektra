@@ -110,6 +110,8 @@
     .m--out { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px; box-shadow: 0 1px 1px rgba(0,0,0,.05); }
     .m--in { align-self: flex-end; background: color-mix(in srgb, var(--c) 16%, #fff); border-bottom-right-radius: 4px; }
     .m--fallo { outline: 1px solid #d64545; }
+    .adj { display: block; max-width: 100%; margin-bottom: 4px; border-radius: 8px; }
+    audio.adj { width: 220px; }
     .m small { display: block; margin-top: 3px; font-size: 11px; color: #66756c; }
     .opciones { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; }
     .opciones button { border: 1.5px solid var(--c); background: #fff; color: var(--c); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -151,10 +153,22 @@
       const d = document.createElement('div'); d.className = 'm ' + clase; d.textContent = texto;
       if (pie) { const s = document.createElement('small'); s.textContent = pie; d.append(s); }
       hilo.append(d);
+      return d;
+    };
+    // lo que manda el negocio: foto, audio, video o un archivo para abrir
+    const adjunto = a => {
+      const el = document.createElement({ image: 'img', audio: 'audio', video: 'video' }[a.clase] || 'a');
+      el.className = 'adj';
+      if (el.tagName === 'A') { el.href = a.url; el.target = '_blank'; el.rel = 'noopener'; el.textContent = '📄 ' + a.nombre; }
+      else { el.src = a.url; if (el.tagName === 'IMG') el.alt = a.nombre; else el.controls = true; }
+      return el;
     };
     nodo('m--out', bienvenida);
-    mensajes.forEach(m => nodo(`m--${m.dir}${m.estado === 'fallo' ? ' m--fallo' : ''}`, m.texto,
-      m.estado === 'fallo' ? TX.fallo : m.estado === 'enviando' ? TX.enviando : hora(m.fecha)));
+    mensajes.forEach(m => {
+      const d = nodo(`m--${m.dir}${m.estado === 'fallo' ? ' m--fallo' : ''}`, m.texto,
+        m.estado === 'fallo' ? TX.fallo : m.estado === 'enviando' ? TX.enviando : hora(m.fecha));
+      if (m.archivo?.url?.startsWith('https://')) d.prepend(adjunto(m.archivo));
+    });
     // las opciones del último mensaje del negocio (si después el visitante no escribió nada)
     const ultimo = mensajes[mensajes.length - 1];
     if (ultimo && ultimo.dir === 'out' && ultimo.botones?.length) {
