@@ -102,6 +102,7 @@ export function normalizarConocimiento(k) {
     cotizar: { activo: k?.cotizar?.activo === true, envio: k?.cotizar?.envio === 'sola' ? 'sola' : 'revisar',
       tope: Number(k?.cotizar?.tope) > 0 ? Number(k.cotizar.tope) : 0, cobrar: k?.cotizar?.cobrar === true, reglas: txt(k?.cotizar?.reglas, 2000) },
     giro: ['comida', 'salud', 'belleza', 'tienda', 'servicios', 'otro'].includes(k?.giro) ? k.giro : '',   // tipo de negocio (el asistente)
+    giroOtro: txt(k?.giroOtro, 80),   // con «Otro»: de qué es el negocio, con sus palabras (igual que ia.ts)
     // lo que la IA puede hacer en el chat; ubicacion null: según si el negocio hace entregas (igual que ia.ts)
     chat: { botones: k?.chat?.botones !== false, ubicacion: typeof k?.chat?.ubicacion === 'boolean' ? k.chat.ubicacion : null },
     // qué cuidar y cuándo contesta el bot (igual que seguridad.ts)
@@ -126,6 +127,8 @@ export function textoConocimiento(k, extra = '') {
     if (g.length) L.push(`${titulo}:`, ...g.map(m => `- ${m.texto}${m.vence ? ` (hasta el ${m.vence})` : ''}`));
   }
   if (String(extra).trim()) L.push(String(extra).trim());
+  // solo acompaña: decir de qué es el negocio no basta para encender el bot
+  if (L.length && x.giro === 'otro' && x.giroOtro.trim()) L.unshift(`Tipo de negocio: ${x.giroOtro.trim()}`);
   return L.join('\n');
 }
 /** Uso del bot con IA en el mes (migración 008, ia_uso). Tope por plan, igual que en el servidor (plan.ts). */

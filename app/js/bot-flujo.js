@@ -1,7 +1,8 @@
 /* Bot de WhatsApp: una sola página en tres pasos, de arriba abajo, con el celular de prueba siempre al lado.
      1. ¿Cómo contesta tu bot? (con menú o con IA)
-     2. Saludo (con menú). Con IA: la lista «Lo que sabe tu bot», un tema abierto a la vez
+     2. Saludo (con menú)
      3. Opciones del menú: una tarjeta por botón que se abre ahí mismo para editarla.
+   Con IA es un asistente de cinco pasos (negocio, personalidad, cobros, atención y prueba): se va y se vuelve sin perder nada.
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
@@ -9,7 +10,7 @@ import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } f
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
 import * as L from './bot-lienzo.js?v=7';     // el lienzo del bot con flujo (modo «menu»)
-import * as G from './bot-guia.js?v=2';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
+import * as G from './bot-guia.js?v=3';       // «Lo que sabe tu bot»: los temas y qué falta (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
 let B = null;               // el bot que se está editando (borrador)
 let sel = '';               // la tarjeta abierta: '' | 'op:i'
@@ -21,6 +22,8 @@ let intro = false;          // primera configuración guiada (plantillas)
 let abierto = false;        // el editor ya está en pantalla: un redibujo (p. ej. al guardar el borrador) no borra la prueba ni el deshacer
 let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
 const conFlujo = () => !intro && B?.modo !== 'ia';
+const enGuia = () => !intro && B?.modo === 'ia';
+let pasoIA = 0;                            // modo IA: en qué paso del asistente va (0 a 4)
 const abiertos = new Set();                // modo IA: el tema abierto (uno a la vez)
 const abrir = id => { abiertos.clear(); abiertos.add(id); };
 const borrador = {};                       // lo escrito en «Cuéntalo con tus palabras», sin guardar
@@ -114,11 +117,13 @@ function problemas() {
   const { db } = C, P = [], b = db.normalizarBot(B);
   const corchete = t => /\[[^\]]{2,40}\]/.test(t || '');
   if (b.modo === 'ia') {
-    if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, vacio: true, sel: 'ia', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
-    if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
-    if (corchete(b.info_ia)) P.push({ sel: 'ia', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
+    if (db.textoConocimiento(b.conocimiento, b.info_ia).trim().length < 20) P.push({ error: true, vacio: true, sel: 'ia', tema: 'productos', texto: 'Enséñale a la IA sobre tu negocio: productos y precios, horario, delivery.' });
+    if (b.conocimiento.productos.some(p => p.nombre.trim() && !p.precio.trim())) P.push({ sel: 'ia', tema: 'productos', texto: 'Hay productos sin precio: si te preguntan cuánto cuesta, la IA te pasará el chat.' });
+    if (corchete(b.info_ia)) P.push({ sel: 'ia', tema: 'memoria', texto: 'Hay datos entre [corchetes] en la información para la IA.' });
     const vencidas = b.conocimiento.memoria.filter(m => m.texto.trim() && db.promoVencida(m)).length;
-    if (vencidas) P.push({ sel: 'ia', texto: `${vencidas === 1 ? 'Una promoción de la memoria ya venció' : `${vencidas} promociones de la memoria ya vencieron`}: la IA ya no la${vencidas === 1 ? '' : 's'} menciona. Quítala${vencidas === 1 ? '' : 's'} o cambia la fecha.` });
+    if (vencidas) P.push({ sel: 'ia', tema: 'memoria', texto: `${vencidas === 1 ? 'Una promoción de la memoria ya venció' : `${vencidas} promociones de la memoria ya vencieron`}: la IA ya no la${vencidas === 1 ? '' : 's'} menciona. Quítala${vencidas === 1 ? '' : 's'} o cambia la fecha.` });
+    const lim = b.conocimiento.limites;
+    if (lim.rubro === 'otro' && !lim.palabras.trim()) P.push({ sel: 'ia', tema: 'limites', texto: 'Elegiste «Otra cosa» pero no escribiste las palabras que quieres cuidar.' });
     return P;
   }
   if (B.flujo) return L.problemasDe(B.flujo, db.pagos().length > 0);
@@ -153,31 +158,48 @@ export function vista() {
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
   if (!B.flujo) B.flujo = menuAFlujo(B);
-  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); }
+  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); pasoIA = 0; }
   if (!elegido()) sel = '';
   abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
   let visto = false; try { visto = localStorage.getItem(`enlaza-bot-intro-${db.negocio().id || 'demo'}`) === '1'; } catch (_) { visto = true; }
   intro = !pub.activo && !bor && !visto && pub.opciones.filter(o => o.respuesta.trim()).length <= 1;
-  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Contesta solo cuando un cliente te escribe. Los cambios se guardan solos y llegan a tus clientes cuando publicas.</p></div>
+  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Configura cómo atiende tu negocio. Nada llega a tus clientes hasta que publiques.</p></div>
       <label class="bot__encendido"><span id="bot-enc-txt">${pub.activo ? 'Encendido' : 'Apagado'}</span><button class="interruptor" role="switch" aria-checked="${pub.activo}" id="bot-activo" aria-label="Bot encendido"><i></i></button></label></div>
-    <div class="flujo4" id="flujo-bot">
-      <div class="flujo4__barra">
-        <button type="button" class="btn btn--mini btn--suave" data-plantillas>${I.estrella} Plantillas</button>
-        <button type="button" class="btn btn--mini btn--suave" data-limites>${I.reloj} Atención y gasto</button>
-        <button type="button" class="btn btn--mini btn--suave" data-deshacer disabled title="Deshacer el último cambio">${I.deshacer} Deshacer</button>
-        <span class="flujo4__estado" id="bot-estado" role="status"></span>
-        <button type="button" class="flujo4__revisar" id="bot-revisar" hidden></button>
-        <span class="flujo4__acc">
-          <button type="button" class="btn btn--mini btn--suave" data-descartar hidden>Descartar cambios</button>
-          <button type="button" class="btn btn--suave flujo4__probar" data-probar>${I.play} Probar</button>
-          <button type="button" class="btn btn--tinta" id="bot-publicar" disabled>Publicar cambios</button>
-        </span>
-      </div>
+    <div class="flujo4${enGuia() ? ' flujo4--guia' : ''}" id="flujo-bot">
+      <div class="flujo4__barra" data-tipo="${enGuia() ? 'guia' : 'menu'}">${barra()}</div>
       <div class="flujo4__cuerpo">
         <div class="flujo4__lienzo" id="lienzo"></div>
         <aside class="flujo4__panel" id="panel" aria-label="Así lo verá tu cliente"></aside>
       </div>
+    </div>`;
+}
+
+/** Los botones de arriba. Con IA mandan publicar y probar; lo demás queda en «Más». */
+function barra() {
+  const { I } = C;
+  const deshacer = `<button type="button" class="btn btn--mini btn--suave" data-deshacer disabled title="Deshacer el último cambio">${I.deshacer} Deshacer</button>`;
+  const estado = `<span class="flujo4__estado" id="bot-estado" role="status"></span>
+        <button type="button" class="flujo4__revisar" id="bot-revisar" hidden></button>`;
+  const descartar = '<button type="button" class="btn btn--mini btn--suave" data-descartar hidden>Descartar cambios</button>';
+  const probar = `<button type="button" class="btn btn--suave flujo4__probar" data-probar>${I.play} Probar</button>`;
+  const publicar = '<button type="button" class="btn btn--tinta" id="bot-publicar" disabled>Publicar cambios</button>';
+  const plantillas = `<button type="button" class="btn btn--mini btn--suave" data-plantillas>${I.estrella} Plantillas</button>`;
+  if (!enGuia()) return `${plantillas}
+        <button type="button" class="btn btn--mini btn--suave" data-limites>${I.reloj} Límites y disponibilidad</button>
+        ${deshacer}
+        ${estado}
+        <span class="flujo4__acc">${descartar}${probar}${publicar}</span>`;
+  return `${selectorModo()}
+        ${estado}
+        <span class="flujo4__acc">${deshacer}
+          <details class="gw__mas"><summary class="btn btn--mini btn--suave">Más ${CHEVRON}</summary><div>${plantillas}${descartar}</div></details>
+          ${probar}${publicar}</span>`;
+}
+function selectorModo() {
+  return `<div class="modo-bot modo-bot--barra" role="radiogroup" aria-label="Cómo contesta el bot">
+      <button type="button" class="modo-bot__op" role="radio" aria-checked="false" data-modo="menu"><b>Con menú</b></button>
+      <button type="button" class="modo-bot__op" role="radio" aria-checked="true" data-modo="ia"><b>Con IA</b></button>
     </div>`;
 }
 
@@ -197,6 +219,17 @@ const pasoBot = (n, id, titulo, ayuda, cuerpo) => `<section class="paso4" id="pa
     <header class="paso4__cab"><i>${n}</i><div><h3>${titulo}</h3>${ayuda ? `<p>${ayuda}</p>` : ''}</div></header>
     <div class="paso4__cuerpo">${cuerpo}</div></section>`;
 
+/** «¿Cuándo contesta el bot?»: las reglas del servidor, en palabras. */
+function reglasHtml() {
+  const { I } = C;
+  const ia = B.modo === 'ia';
+  return `<details class="reglas4"><summary>${I.info} ¿Cuándo contesta el bot?</summary><ul class="ed__reglas">
+      <li>Solo contesta cuando un cliente te escribe. Nunca escribe primero.</li>
+      <li>${ia && B.conocimiento.limites.atento ? 'La IA sigue pendiente del chat: solo calla (12 horas) si tocas «Atender yo este chat», o un rato si alguien escribió hace menos de 15 minutos.' : 'Si tú respondiste ese chat en las últimas 12 horas, no se mete.'}</li>
+      ${ia ? '<li>Contesta corto y solo lo que preguntan; si no sabe algo, te pasa el chat.</li><li>Si escriben varios mensajes seguidos, contesta una sola vez.</li><li>No contesta un «ok» o un 👍 si no preguntó nada, y los temas ajenos a tu negocio los corta en una frase.</li><li>No puede leer audios, fotos ni archivos: se lo dice al cliente y te marca el chat.</li><li>Si la IA no puede contestar (por ejemplo, se acabaron las respuestas del mes), el bot sigue con lo de «Con menú».</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
+    </ul></details>`;
+}
+
 function guion() {
   const { db, I, esc } = C;
   const ia = B.modo === 'ia', puedeIA = db.permiteIA();
@@ -204,24 +237,9 @@ function guion() {
       <button type="button" class="modo-bot__op" role="radio" aria-checked="${!ia}" data-modo="menu"><b>Con menú</b><span>Tu cliente toca botones y recibe lo que escribiste.</span></button>
       <button type="button" class="modo-bot__op" role="radio" aria-checked="${ia}" data-modo="ia"${puedeIA ? '' : ' disabled'}><b>Con IA</b><span>${puedeIA ? 'Entiende lo que escribe y contesta con tu información.' : 'En los planes Negocio y Acompañado.'}</span></button>
     </div>`;
-  const reglas = `<details class="reglas4"><summary>${I.info} ¿Cuándo contesta el bot?</summary><ul class="ed__reglas">
-      <li>Solo contesta cuando un cliente te escribe. Nunca escribe primero.</li>
-      <li>${ia && B.conocimiento.limites.atento ? 'La IA sigue pendiente del chat: solo calla (12 horas) si tocas «Atender yo este chat», o un rato si alguien escribió hace menos de 15 minutos.' : 'Si tú respondiste ese chat en las últimas 12 horas, no se mete.'}</li>
-      ${ia ? '<li>Contesta corto y solo lo que preguntan; si no sabe algo, te pasa el chat.</li><li>Si escriben varios mensajes seguidos, contesta una sola vez.</li><li>No contesta un «ok» o un 👍 si no preguntó nada, y los temas ajenos a tu negocio los corta en una frase.</li><li>No puede leer audios, fotos ni archivos: se lo dice al cliente y te marca el chat.</li><li>Si la IA no puede contestar (por ejemplo, se acabaron las respuestas del mes), el bot sigue con lo de «Con menú».</li>' : '<li>El saludo con el menú sale una vez cada 12 horas por cliente; si escribe «menú», lo vuelve a ver.</li><li>El cliente también puede contestar con el número de la opción: 1, 2, 3…</li>'}
-    </ul></details>`;
+  const reglas = reglasHtml();
   const n = B.opciones.length, max = db.BOT_MAX_OPCIONES;
-  if (ia) {
-    const { hechos, total } = avance();
-    return `<div class="guion4 ia4">
-      <section class="paso4 ia4__modo" id="paso-modo">${modo.replace('class="modo-bot"', 'class="modo-bot modo-bot--mini"')}</section>
-      <section class="paso4" id="paso-ia">
-        <header class="ia4__cab"><div><h3>Lo que sabe tu bot</h3><p>Contesta solo con esto. Lo que no esté aquí, te lo pasa a ti.</p></div>
-          <div class="ia4__avance"><b id="ia4-cuenta">${hechos} de ${total}</b><span role="progressbar" aria-label="Temas listos" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
-        ${avisos('ia', true)}${editorIA()}
-      </section>
-      <section class="paso4 ia4__mas" id="paso-cotizar">${filasExtra()}</section>
-      ${reglas}</div>`;
-  }
+  if (ia) return guiaIA();
   return `<div class="guion4">
     ${pasoBot(1, 'modo', '¿Cómo contesta tu bot?', '', modo)}
     ${pasoBot(2, 'saludo', 'Saludo', 'Es lo primero que recibe tu cliente. Debajo le sale el botón «Ver opciones» con tu menú.', `${avisos('saludo')}
@@ -346,52 +364,89 @@ function avance() {
   const T = temasIA().filter(t => !t.opcional);
   return { hechos: T.filter(t => t.listo).length, total: T.length };
 }
-const resumenCotizar = () => { const c = B.conocimiento.cotizar; return c.activo ? `Encendido · ${c.envio === 'sola' ? 'se manda sola' : 'la revisas antes de que salga'}` : 'Apagado: las cotizaciones las haces tú'; };
-const resumenEstilo = () => { const K = B.conocimiento; return `${K.tono === 'formal' ? 'Trata de usted' : 'Tutea, cercano'} · ${K.chat?.botones === false ? 'solo texto' : 'con botones'}`; };
 /** Una fila de la lista: marca de listo, nombre, lo que sabe (o qué falta) y, al abrir, ahí mismo se llena. */
-function filaIA(id, nombre, resumen, cuerpo, marcaFila) {
+function filaIA(id, nombre, resumen, cuerpo, listo) {
   return `<details class="ia4__fila" data-ent="${id}" name="ia4"${abiertos.has(id) ? ' open' : ''}>
-    <summary><i class="ia4__marca${marcaFila === true ? ' ia4__marca--listo' : ''}" data-marca="${id}" aria-hidden="true">${marcaFila === true ? C.I.check : typeof marcaFila === 'string' ? marcaFila : ''}</i><span class="ia4__txt"><b>${nombre}</b><small data-resumen="${id}">${resumen}</small></span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
+    <summary><i class="ia4__marca${listo ? ' ia4__marca--listo' : ''}" data-marca="${id}" aria-hidden="true">${listo ? C.I.check : ''}</i><span class="ia4__txt"><b>${nombre}</b><small data-resumen="${id}">${resumen}</small></span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
     <div class="ia4__cuerpo">${cuerpo}</div></details>`;
 }
 /** Mientras se escribe, sin redibujar: los resúmenes y el avance. */
 function pintarResumenes() {
-  const textos = [...temasIA().map(t => [t.id, t.resumen, t.listo]), ['cotizar', resumenCotizar()], ['estilo', resumenEstilo()]];
-  for (const [id, texto, listo] of textos) {
-    const r = C.$(`[data-resumen="${id}"]`); if (r) r.textContent = texto;
-    const m = listo === undefined ? null : C.$(`[data-marca="${id}"]`);
+  for (const { id, resumen, listo } of temasIA()) {
+    const r = C.$(`[data-resumen="${id}"]`); if (r) r.textContent = resumen;
+    const m = C.$(`[data-marca="${id}"]`);
     if (m) { m.classList.toggle('ia4__marca--listo', listo); m.innerHTML = listo ? C.I.check : ''; }
   }
   const { hechos, total } = avance(), c = C.$('#ia4-cuenta'), b = C.$('#ia4-barra');
-  if (c) c.textContent = `${hechos} de ${total}`;
+  if (c) c.textContent = `${hechos} de ${total} listos`;
   if (b) b.style.width = `${Math.round(hechos / total * 100)}%`;
 }
 
-/** «Lo que sabe tu bot»: subir un documento (o contarlo) y los temas. */
-function editorIA() {
+// ------------------------------------------------------------------ modo IA: el asistente de cinco pasos
+const PASOS = [
+  { corto: 'Negocio', titulo: 'Información del negocio', ayuda: 'Tu bot contesta solo con esto. Lo que no esté aquí, te lo pasa a ti.' },
+  { corto: 'Personalidad', titulo: 'Personalidad del bot', ayuda: 'Cómo suena cuando le escriben. Ya viene con valores que funcionan.' },
+  { corto: 'Cobros', titulo: 'Cotizaciones y cobros', ayuda: 'Si la IA puede armar precios cuando alguien quiere comprar, y cuándo entras tú.' },
+  { corto: 'Atención', titulo: 'Atención y límites', ayuda: 'Cuándo contesta, cuándo te pasa el chat y cuánto puede gastar.' },
+  { corto: 'Prueba', titulo: 'Probar y publicar', ayuda: 'Conversa como cliente, revisa lo pendiente y publícalo.' },
+];
+/** Lo que se lee debajo de cada paso: en qué va, con palabras. */
+function estadoPaso(i) {
+  const K = B.conocimiento;
+  if (i === 0) { const a = avance(); return { texto: `${a.hechos} de ${a.total}`, listo: a.hechos === a.total }; }
+  if (i === 1) return { texto: K.tono === 'formal' ? 'Formal' : 'Cercano' };
+  if (i === 2) return { texto: K.cotizar.activo ? 'Cotiza' : 'Sin cotizar' };
+  if (i === 3) { const h = K.limites.horario; return { texto: h.activo ? `${h.desde} a ${h.hasta}` : 'A toda hora' }; }
+  return hayCambios() ? { texto: 'Sin publicar' } : C.db.bot().activo ? { texto: 'Encendido', listo: true } : { texto: 'Apagado' };
+}
+const dentroDelPaso = (i, e) => `<i aria-hidden="true">${e.listo && i !== pasoIA ? C.I.check : i + 1}</i><span><b>${PASOS[i].corto}</b><small>${e.texto}</small></span>`;
+function pintarPasos() {
+  for (const el of C.$$('.gw__paso')) {
+    const i = +el.dataset.gwPaso, e = estadoPaso(i), html = dentroDelPaso(i, e);
+    el.classList.toggle('gw__paso--listo', !!e.listo);
+    if (el.dataset.visto !== html) { el.innerHTML = html; el.dataset.visto = html; }
+  }
+}
+function guiaIA() {
+  const p = PASOS[pasoIA], ultimo = PASOS.length - 1;
+  const pasos = PASOS.map((x, i) => { const e = estadoPaso(i); return `<li><button type="button" class="gw__paso${i === pasoIA ? ' gw__paso--aqui' : ''}${e.listo ? ' gw__paso--listo' : ''}" data-gw-paso="${i}"${i === pasoIA ? ' aria-current="step"' : ''} title="${x.titulo}">${dentroDelPaso(i, e)}</button></li>`; }).join('');
+  return `<div class="gw ia4">
+    <nav class="gw__pasos" aria-label="Pasos para configurar el bot"><ol>${pasos}</ol></nav>
+    <div class="gw__scroll" id="gw-scroll" data-paso="${pasoIA}"><section class="gw__hoja" id="paso-ia" aria-labelledby="gw-titulo">
+      <header class="gw__cab"><h2 id="gw-titulo" tabindex="-1">${p.titulo}</h2><p>${p.ayuda}</p></header>
+      ${[pasoNegocio, pasoPersonalidad, pasoCobros, pasoAtencion, pasoProbar][pasoIA]()}
+    </section></div>
+    <footer class="gw__pie">
+      ${pasoIA ? `<button type="button" class="btn btn--suave" data-gw-paso="${pasoIA - 1}">← Atrás</button>` : '<span></span>'}
+      ${pasoIA < ultimo ? `<button type="button" class="btn btn--tinta" data-gw-paso="${pasoIA + 1}">Continuar: ${PASOS[pasoIA + 1].corto} →</button>` : ''}
+    </footer></div>`;
+}
+const chipsGiro = () => {
+  const K = B.conocimiento;
+  return `<div class="ia4__chips" role="group" aria-label="Tipo de negocio">${G.GIROS.map(([v, t]) => `<button type="button" data-guia-giro="${v}" aria-pressed="${K.giro === v}">${C.esc(t)}</button>`).join('')}</div>
+    ${K.giro === 'otro' ? `<label class="ed__campo gw__otro"><span class="ed__etq">¿De qué es tu negocio?</span><input class="ed__input" data-giro-otro value="${C.esc(K.giroOtro)}" maxlength="80" placeholder="Ej.: lavandería, floristería, estudio de fotos"></label>` : ''}`;
+};
+
+/** Paso 1: subir un documento (o contarlo) y los datos, un tema abierto a la vez. */
+function pasoNegocio() {
   const { db, I, esc } = C;
   const K = B.conocimiento, d = K.delivery;
   const filas = k => (K[k].length ? K[k] : [VACIOS[k]]);
-  const campo = (k, n, f, ph, max, clase = '') => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(filas(k)[n][f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
+  const campo = (k, n, f, ph, max, clase = '', nombre = ph) => `<input class="ed__input${clase}" data-k="${k}" data-n="${n}" data-f="${f}" value="${esc(filas(k)[n][f])}" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(nombre)}">`;
+  const [ejNombre, ejPrecio = ''] = G.guiaTema('productos', K.giro).ejemplo[0].split(' — ');
   const quitar = (k, n) => K[k].length ? `<button type="button" class="icono-btn ent__quitar" data-k-quitar="${k}:${n}" aria-label="Quitar">${I.cerrar}</button>` : '';
   const mas = (k, texto, max) => `<button type="button" class="btn btn--mini btn--suave" data-k-mas="${k}"${K[k].length >= max ? ' disabled' : ''}>${I.mas} ${texto}</button>`;
-  const prods = filas('productos').map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', 'Producto o servicio', 80)}${campo('productos', n, 'precio', 'Precio', 20, ' ent__precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
+  const prods = filas('productos').map((p, n) => `<div class="ent__fila ent__fila--prod">${campo('productos', n, 'nombre', `Ej.: ${ejNombre}`, 80, '', 'Producto o servicio')}${campo('productos', n, 'precio', `Ej.: ${ejPrecio}`, 20, ' ent__precio', 'Precio')}${campo('productos', n, 'detalle', 'Detalle (opcional)', 160, ' ent__detalle')}${quitar('productos', n)}</div>`).join('');
   const sucs = filas('sucursales').map((s, n) => `<div class="ent__fila ent__fila--suc">${campo('sucursales', n, 'horario', 'Horario (ej.: lun a sáb 8 a. m. a 6 p. m.)', 160)}${campo('sucursales', n, 'direccion', 'Dirección, o «solo por WhatsApp»', 200)}${campo('sucursales', n, 'nombre', 'Nombre de la sucursal (opcional)', 60)}${campo('sucursales', n, 'mapa', 'Enlace de Google Maps (opcional)', 300)}${quitar('sucursales', n)}</div>`).join('');
   const pregs = filas('preguntas').map((q, n) => `<div class="ent__fila ent__fila--preg">${campo('preguntas', n, 'pregunta', 'Pregunta (ej.: ¿Tienen estacionamiento?)', 160)}<textarea class="ed__texto" data-k="preguntas" data-n="${n}" data-f="respuesta" rows="2" maxlength="600" placeholder="Respuesta" aria-label="Respuesta">${esc(q.respuesta)}</textarea>${quitar('preguntas', n)}</div>`).join('');
   const mems = filas('memoria').map((m, n) => `<div class="ent__fila ent__fila--mem">
       <select class="ed__input ent__tipo" data-k="memoria" data-n="${n}" data-f="tipo" aria-label="Tipo">${db.TIPOS_MEMORIA.map(([v, t]) => `<option value="${v}"${m.tipo === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
       ${campo('memoria', n, 'texto', m.tipo === 'regla' ? 'Ej.: Los pasteles se piden con 2 días de anticipación' : m.tipo === 'promocion' ? 'Ej.: 2x1 en croissants los martes' : 'Ej.: Tenemos estacionamiento para clientes', 400)}
       ${m.tipo === 'promocion' ? `<label class="ent__vence"><span>Hasta</span><input type="date" class="ed__input" data-k="memoria" data-n="${n}" data-f="vence" value="${esc(m.vence)}" aria-label="Válida hasta">${db.promoVencida(m) ? '<b class="ent__vencida">Vencida</b>' : ''}</label>` : ''}${quitar('memoria', n)}</div>`).join('');
-  const subir = `<div class="subir4${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
-      <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Llénalo solo: sube tu menú, catálogo o lista de precios'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : 'PDF, foto, Excel o Word. Tú revisas antes de guardar.'}</small></span></label>
-      <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
-    <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${I.rayo} O cuéntalo con tus palabras</summary>
-      <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
-      <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Que la IA lo ordene'}</button></details>`;
   const dv = (f, ph, max) => `<input class="ed__input" data-k="delivery" data-f="${f}" value="${esc(d[f])}" maxlength="${max}" placeholder="${ph}" aria-label="${ph}">`;
   const frecuentes = G.frecuentes(K);
   const CUERPO = {
-    productos: () => `<div class="ent__lista">${prods}</div>
+    productos: () => `<div class="gw__cols" aria-hidden="true"><span>Producto o servicio</span><span>Precio</span></div><div class="ent__lista">${prods}</div>
       <div class="ent__acc">${mas('productos', 'Agregar otro', db.BOT_MAX_PRODUCTOS)}<button type="button" class="enlace-btn" data-pegar-productos>Pegar una lista</button></div>`,
     sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
     delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No hacemos entregas</button></div>
@@ -404,25 +459,154 @@ function editorIA() {
         <textarea class="ed__texto" id="ed-ia" data-campo="info_ia" rows="4" maxlength="6000" placeholder="Ej.: Aceptamos devoluciones hasta 7 días con factura.">${esc(B.info_ia)}</textarea></label>
       <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>`,
   };
-  return `${subir}<div class="ia4__lista">${temasIA().map(t => filaIA(t.id, t.nombre, esc(t.resumen), CUERPO[t.id](), t.listo)).join('')}</div>`;
+  const T = temasIA(), { hechos, total } = avance();
+  const conAyuda = (t, i) => {
+    const g = G.guiaTema(t.id, K.giro), sig = T[i + 1];
+    return `<div class="gw__preg"><b>${g.pregunta}</b><p>${g.ayuda}</p></div>
+      <details class="gw__ej"${t.listo ? '' : ' open'}><summary>Ver ejemplo</summary><ul>${g.ejemplo.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+      ${CUERPO[t.id]()}
+      ${sig ? `<button type="button" class="gw__sig" data-gw-tema="${sig.id}">Siguiente: ${sig.nombre} →</button>` : ''}`;
+  };
+  const avisosDatos = problemas().filter(p => !p.vacio && p.tema !== 'limites').map(p => `<li class="${p.error ? 'error' : ''}">${esc(p.texto)}</li>`).join('');
+  return `<div class="gw__tarjeta"><span class="gw__preg"><b>¿Qué tipo de negocio tienes?</b><p>${K.giro === 'otro' ? 'Escríbelo con tus palabras: el bot lo toma en cuenta al contestar.' : 'Así ves ejemplos parecidos al tuyo. Si no está, toca «Otro» y escríbelo.'}</p></span>${chipsGiro()}</div>
+    <div class="gw__tarjeta">
+      <div class="subir4${leyendo ? ' subir4--leyendo' : ''}" id="subir-zona">
+        <label class="subir4__zona" for="bot-archivo">${I.subir || I.mas}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : 'Importar catálogo o documento'}</b><small>${leyendo ? 'La IA está sacando lo que le sirve al bot. Puede tardar unos segundos.' : 'PDF, Excel, Word o imagen. Tú revisas antes de guardar.'}</small></span></label>
+        <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
+      <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${I.rayo} O cuéntalo con tus palabras</summary>
+        <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
+        <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Que la IA lo ordene'}</button></details>
+    </div>
+    <div class="gw__tarjeta gw__datos">
+      <header><h3>Datos del negocio</h3>
+        <div class="ia4__avance"><b id="ia4-cuenta">${hechos} de ${total} listos</b><span role="progressbar" aria-label="Temas listos" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
+      <p class="gw__nota">No hace falta llenar todo para publicar: con lo que sí sepa ya contesta, y lo demás te lo pasa.</p>
+      ${avisosDatos ? `<ul class="ed__avisos">${avisosDatos}</ul>` : ''}
+      <div class="ia4__lista">${T.map((t, i) => filaIA(t.id, t.opcional ? `${t.nombre} <em class="gw__opc">Opcional</em>` : t.nombre, esc(t.resumen), conAyuda(t, i), t.listo)).join('')}</div>
+    </div>`;
 }
 
-/** Lo que no es «lo que sabe»: cómo habla, cotizar y cuánto gasta. */
-function filasExtra() {
-  const { I, esc } = C;
+const ajuste = (titulo, ayuda, cuerpo) => `<div class="gw__ajuste"><span class="gw__preg"><b>${titulo}</b><p>${ayuda}</p></span>${cuerpo}</div>`;
+const elegirUno = (etiqueta, botones) => `<div class="gw__seg" role="radiogroup" aria-label="${etiqueta}">${botones.map(([dato, marcado, texto]) => `<button type="button" role="radio" ${dato} aria-checked="${marcado}">${texto}</button>`).join('')}</div>`;
+
+/** Paso 2: cómo habla. */
+function pasoPersonalidad() {
   const K = B.conocimiento;
   const pideUbicacion = typeof K.chat?.ubicacion === 'boolean' ? K.chat.ubicacion : K.delivery.hay === true;
-  const dos = (etiqueta, botones) => `<div class="ed__campo"><span class="ed__etq">${etiqueta}</span><div class="ent__si-no" role="radiogroup" aria-label="${etiqueta}">${botones}</div></div>`;
-  const radio = (dato, marcado, texto) => `<button type="button" role="radio" ${dato} aria-checked="${marcado}">${texto}</button>`;
-  const estilo = `${dos('Cómo habla con tus clientes', radio('data-tono="cercano"', K.tono === 'cercano', 'Cercano: tutea, cálido') + radio('data-tono="formal"', K.tono === 'formal', 'Formal: trata de usted'))}
-    ${dos('Botones para que el cliente elija', radio('data-chat="botones:si"', K.chat?.botones !== false, 'Sí, con botones') + radio('data-chat="botones:no"', K.chat?.botones === false, 'No, solo texto'))}
-    ${dos('Pedir la ubicación con botón (entregas o visitas)', radio('data-chat="ubicacion:si"', pideUbicacion, 'Sí') + radio('data-chat="ubicacion:no"', !pideUbicacion, 'No'))}
-    <div class="ed__campo"><span class="ed__etq">Tipo de negocio</span><div class="ia4__chips">${G.GIROS.map(([v, t]) => `<button type="button" data-guia-giro="${v}" aria-pressed="${K.giro === v}">${esc(t)}</button>`).join('')}</div></div>`;
-  return `<div class="ia4__lista">
-    ${filaIA('estilo', 'Cómo contesta', resumenEstilo(), estilo, I.chat)}
-    ${filaIA('cotizar', 'Cotizar y cobrar', resumenCotizar(), `<p class="ent__ayuda">Cuando un cliente quiere comprar, la IA le arma la cotización con tus precios.</p>${editorCotizar()}`, I.pago)}
-    ${filaIA('limites', 'Atención y gasto', resumenLimites(), `<p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p><button type="button" class="btn btn--mini btn--suave" data-limites>${I.lapiz} Cambiar cuándo atiende y cuánto gasta</button>`, I.reloj)}
+  const muestra = K.tono === 'formal' ? 'Buenas tardes. Con mucho gusto. ¿Para qué fecha lo necesita?' : '¡Hola! Claro que sí 😊 ¿Para qué día lo quieres?';
+  return `<div class="gw__tarjeta">
+    ${ajuste('Tono', 'Cómo le habla a tus clientes.', `${elegirUno('Tono', [['data-tono="cercano"', K.tono === 'cercano', 'Cercano: tutea, cálido'], ['data-tono="formal"', K.tono === 'formal', 'Formal: trata de usted']])}<p class="gw__muestra"><small>Por ejemplo</small>${muestra}</p>`)}
+    ${ajuste('Botones para elegir', 'El cliente toca una opción en vez de escribirla.', elegirUno('Botones para que el cliente elija', [['data-chat="botones:si"', K.chat?.botones !== false, 'Sí, con botones'], ['data-chat="botones:no"', K.chat?.botones === false, 'No, solo texto']]))}
+    ${ajuste('Pedir la ubicación con un botón', 'Útil para entregas o visitas a domicilio.', elegirUno('Pedir la ubicación con botón', [['data-chat="ubicacion:si"', pideUbicacion, 'Sí'], ['data-chat="ubicacion:no"', !pideUbicacion, 'No']]))}
   </div>`;
+}
+
+/** Paso 3: cotizar y cobrar. */
+function pasoCobros() {
+  return `<div class="gw__tarjeta gw__cobros">${editorCotizar()}</div>
+    <p class="gw__nota">Las formas de pago se llenan en el paso 1. <button type="button" class="enlace-btn" data-gw-tema="pagos">Revisarlas</button></p>`;
+}
+
+/** Paso 4: cuándo contesta, cuándo te pasa el chat y cuánto gasta (bots.conocimiento.limites). */
+function pasoAtencion() {
+  const { esc } = C;
+  const l = B.conocimiento.limites, h = l.horario;
+  const casilla = (dato, marcada, titulo, ayuda) => `<label class="gw__check"><input type="checkbox" data-lim="${dato}"${marcada ? ' checked' : ''}><span><b>${titulo}</b><small>${ayuda}</small></span></label>`;
+  return `<div class="gw__tarjeta">
+      <h3>Cuándo contesta</h3>
+      ${casilla('activo', h.activo, 'Solo en un horario', 'Sin marcar, contesta a toda hora.')}
+      ${h.activo ? `<div class="gw__dias" role="group" aria-label="Días">${DIAS_SEM.map((d, i) => `<label><input type="checkbox" data-lim="dia" value="${i}"${h.dias.includes(i) ? ' checked' : ''}><span>${d}</span></label>`).join('')}</div>
+      <div class="gw__horas"><label class="ed__campo"><span class="ed__etq">Desde</span><input class="ed__input" type="time" data-lim="desde" value="${h.desde}"></label>
+        <label class="ed__campo"><span class="ed__etq">Hasta</span><input class="ed__input" type="time" data-lim="hasta" value="${h.hasta}"></label></div>
+      <p class="gw__nota">Fuera de ese horario no contesta ni manda recordatorios; los mensajes quedan en Conversaciones.</p>` : ''}
+    </div>
+    <div class="gw__tarjeta">
+      <h3>Cuándo te pasa el chat</h3>
+      <label class="ed__campo"><span class="ed__etq">Si un cliente habla de esto, el bot no contesta solo</span>
+        <select class="ed__input" data-lim="rubro">${RUBROS.map(([v, t]) => `<option value="${v}"${l.rubro === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="ed__campo"><span class="ed__etq">Palabras tuyas, separadas por comas (opcional)</span>
+        <input class="ed__input" data-lim="palabras" value="${esc(l.palabras)}" maxlength="400" placeholder="Ej.: demanda, reembolso, fuga"></label>
+      <p class="gw__nota">Manda una sola respuesta segura, se apaga en ese chat y te avisa como urgente.</p>
+      ${casilla('atento', l.atento, 'La IA sigue pendiente del chat', 'Aunque ya te haya avisado o alguien haya escrito (espera 15 minutos). Solo calla 12 horas si tocas «Atender yo este chat».')}
+    </div>
+    <div class="gw__tarjeta">
+      <h3>Límites y gasto</h3>
+      <p class="ent__uso" id="ent-uso" aria-live="polite">${usoTexto()}</p>
+      <label class="ed__campo"><span class="ed__etq">Tope de respuestas automáticas por chat al día</span>
+        <select class="ed__input" data-lim="porChat">${[15, 30, 50, 100].map(n => `<option value="${n}"${l.porChat === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <p class="gw__nota">Al llegar al tope, el chat queda para una persona. Los «gracias» se contestan sin gastar IA.</p>
+    </div>
+    ${reglasHtml()}`;
+}
+/** Lo que se cambia en el paso 4 va directo al borrador, igual que desde la ventana del modo con menú. */
+function cambiarLimite(t) {
+  const l = B.conocimiento.limites, h = l.horario, k = t.dataset.lim;
+  if (k === 'palabras') return;                                   // se guarda mientras se escribe
+  if (k === 'dia') {
+    const d = +t.value, dias = t.checked ? [...h.dias, d].sort() : h.dias.filter(x => x !== d);
+    if (!dias.length) { t.checked = true; return C.aviso('Elige al menos un día.', true); }
+    foto(); h.dias = dias;
+  } else if (k === 'desde' || k === 'hasta') {
+    if (!t.value) { t.value = h[k]; return; }
+    foto(); h[k] = t.value;
+  } else {
+    foto();
+    if (k === 'atento') l.atento = t.checked;
+    else if (k === 'porChat') l.porChat = Number(t.value);
+    else if (k === 'rubro') l.rubro = t.value;
+    else if (k === 'activo') { h.activo = t.checked; if (h.activo && !h.dias.length) h.dias = [1, 2, 3, 4, 5, 6]; }
+  }
+  const volver = `[data-lim="${k}"]${k === 'dia' ? `[value="${t.value}"]` : ''}`;
+  cambio(); C.$(volver)?.focus({ preventScroll: true });
+}
+
+/** Paso 5: conversar, ver lo pendiente, publicar y encender. */
+function pasoProbar() {
+  const { db, esc } = C;
+  const P = problemas(), faltan = temasIA().filter(t => !t.listo && !t.opcional);
+  const cambios = hayCambios(), activo = db.bot().activo;
+  const fila = (clase, texto, tema, boton) => `<li class="${clase}"><span>${texto}</span><button type="button" data-gw-tema="${tema}">${boton}</button></li>`;
+  const pendientes = [
+    ...P.map(p => fila(p.error ? 'gw__revisa--error' : 'gw__revisa--aviso', `<b>${p.error ? 'Falta' : 'Revisa'}:</b> ${esc(p.texto)}`, p.tema || 'productos', 'Ir')),
+    ...faltan.map(t => fila('', `<b>Sin llenar:</b> ${t.nombre}. Si preguntan por eso, te pasa el chat.`, t.id, 'Completar')),
+  ].join('');
+  return `<div class="gw__tarjeta">
+      <h3>Conversa como cliente</h3>
+      <p class="gw__nota">Prueba lo que tienes en el borrador. A tus clientes no les llega nada.</p>
+      <div class="ia4__chips">${ideasIA().map(t => `<button type="button" data-gw-prueba="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="gw__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar prueba</button></div>
+    </div>
+    <div class="gw__tarjeta">
+      <h3>Pendiente por revisar</h3>
+      ${pendientes ? `<ul class="gw__revisa">${pendientes}</ul>` : '<p class="gw__estado gw__estado--activo">Todo listo: no falta nada por llenar.</p>'}
+    </div>
+    <div class="gw__tarjeta">
+      <h3>Publicar y encender</h3>
+      <p class="gw__estado gw__estado--${cambios ? 'borrador' : activo ? 'activo' : 'apagado'}">${cambios
+    ? `<b>Tienes cambios sin publicar.</b> ${activo ? 'Tus clientes todavía reciben la versión anterior.' : 'Publícalos y enciende el bot cuando quieras.'}`
+    : activo ? '<b>El bot está encendido</b> y contesta con lo que ves aquí.' : '<b>El bot está apagado:</b> todavía no le responde a tus clientes.'}</p>
+      <div class="gw__botones">
+        <button type="button" class="btn btn--tinta" data-gw-publicar${cambios ? '' : ' disabled'}>Publicar cambios</button>
+        <button type="button" class="btn btn--suave" data-gw-encender>${activo ? 'Apagar el bot' : 'Encender el bot'}</button>
+      </div>
+    </div>`;
+}
+
+const enAngosto = () => window.matchMedia('(max-width: 1000px)').matches;
+function irPaso(n, foco = true) {
+  pasoIA = Math.max(0, Math.min(PASOS.length - 1, n));
+  dibujarLienzo();
+  if (foco) C.$('#gw-titulo')?.focus({ preventScroll: true });
+  const arriba = C.$('.gw__pasos');
+  if (arriba && enAngosto()) window.scrollTo({ top: arriba.getBoundingClientRect().top + window.scrollY - 64 });
+}
+/** Ir a donde se arregla algo: un tema del paso 1, o el paso 4 si es de los límites. */
+function irTema(id) {
+  if (id === 'limites') return irPaso(3);
+  abrir(id); irPaso(0, false);
+  const d = C.$(`details[data-ent="${id}"]`); if (!d) return;
+  d.scrollIntoView({ block: enAngosto() ? 'center' : 'nearest' });
+  d.querySelector('.ia4__cuerpo input:not([type="file"]), .ia4__cuerpo textarea, .ia4__cuerpo button')?.focus({ preventScroll: true });
 }
 
 // ------------------------------------------------------------------ la primera vez: plantillas
@@ -442,6 +626,13 @@ function pintarPanel() {
   const { I } = C;
   const p = C.$('#panel'); if (!p) return;
   if (conFlujo()) { p.innerHTML = L.panel(); C.$$('textarea', p).forEach(crecer); return L.pintarCelular(); }
+  if (enGuia()) {
+    p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
+      <header><span class="gw__vp"><b>Vista previa</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar prueba</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
+      <div class="cel" id="cel"></div>
+    </div>`;
+    return mostrarEnCelular();
+  }
   p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
       <header><b>Así lo verá tu cliente</b><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <div class="cel" id="cel"></div>
@@ -452,18 +643,40 @@ function pintarPanel() {
 
 // ------------------------------------------------------------------ dibujar
 const crecer = t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+/** Para que un botón siga enfocado después de redibujar (con teclado no se pierde el sitio). */
+function focoEn(l) {
+  const a = document.activeElement;
+  if (!a || a.tagName !== 'BUTTON' || !l.contains(a)) return '';
+  const d = [...a.attributes].find(x => x.name.startsWith('data-'));
+  return d ? `button[${d.name}="${CSS.escape(d.value)}"]` : '';
+}
 function dibujarLienzo() {
   const l = C.$('#lienzo'); if (!l) return;
   const fl = conFlujo(), raiz = C.$('#flujo-bot');
   if (fl) L.antes();
+  const hoja = C.$('#gw-scroll'), y = hoja && hoja.dataset.paso === String(pasoIA) ? hoja.scrollTop : 0;
+  const volver = enGuia() ? focoEn(l) : '';
   raiz?.classList.toggle('flujo4--fl', fl);
+  raiz?.classList.toggle('flujo4--guia', enGuia());
   raiz?.classList.toggle('flujo4--oscuro', fl && L.esOscuro());
   l.innerHTML = intro ? bienvenida() : fl ? L.lienzo() : guion();
   if (fl) L.despues();
   C.$$('textarea', l).forEach(crecer);
+  const nueva = C.$('#gw-scroll'); if (nueva) nueva.scrollTop = y;
+  if (volver) C.$(volver)?.focus({ preventScroll: true });
   if (!uso && C.$('#ent-uso')) cargarUso();
 }
-function dibujar() { dibujarLienzo(); pintarPanel(); pintarEstado(); }
+function pintarBarra() {
+  const b = C.$('.flujo4__barra'), tipo = enGuia() ? 'guia' : 'menu';
+  if (b && b.dataset.tipo !== tipo) { b.innerHTML = barra(); b.dataset.tipo = tipo; }
+}
+/** En pantallas anchas el asistente ocupa lo que queda de alto: se desplaza por dentro, no la página. */
+function medir() {
+  const r = C.$('#flujo-bot'); if (!r) return;
+  if (!r.classList.contains('flujo4--guia')) return r.style.removeProperty('--gw-alto');
+  r.style.setProperty('--gw-alto', `${Math.max(480, window.innerHeight - (r.getBoundingClientRect().top + window.scrollY) - 14)}px`);
+}
+function dibujar() { pintarBarra(); dibujarLienzo(); pintarPanel(); pintarEstado(); medir(); }
 
 function pintarEstado(escribiendo = false) {
   const { $ } = C;
@@ -476,8 +689,14 @@ function pintarEstado(escribiendo = false) {
   est.innerHTML = escribiendo ? '<i></i>Guardando borrador…'
     : cambios ? `<i></i>Borrador guardado${ultimoGuardado ? ` ${hace(ultimoGuardado)}` : ''} · <b>sin publicar</b>`
     : `<i></i>${C.db.bot().activo ? 'Publicado: es lo que ven tus clientes' : 'Al día. El bot está apagado'}`;
+  if (enGuia()) { pintarPasos(); pintarVista(); }
   const rev = $('#bot-revisar');
   if (rev) { rev.hidden = !P.length; rev.className = 'flujo4__revisar' + (errores ? ' flujo4__revisar--error' : ''); rev.textContent = errores ? `${errores} ${errores === 1 ? 'cosa falta' : 'cosas faltan'}` : `${P.length} por revisar`; }
+}
+/** Debajo de «Vista previa»: qué es lo que se está probando. */
+function pintarVista() {
+  const el = C.$('#gw-vp-estado'); if (!el) return;
+  el.textContent = !C.db.bot().activo ? 'Prueba: el bot está apagado' : hayCambios() ? 'Borrador sin publicar' : 'Igual a lo publicado';
 }
 const hace = t => { const s = (Date.now() - t) / 1000; return s < 50 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : 'antes'; };
 
@@ -506,6 +725,7 @@ function cambio(estructura = true) {
 /** Ir a un paso o abrir una opción. alternar: si ya estaba abierta, se cierra. */
 function elegir(s, alternar = false) {
   if (s.startsWith('fl:')) return L.elegir(s);
+  if (enGuia() && (s === 'ia' || s === 'saludo' || s === 'inicio')) return irTema(problemas().find(p => p.sel === 'ia')?.tema || 'productos');
   if (s === 'inicio' || s === 'saludo' || s === 'ia') {
     const p = C.$(`#paso-${s === 'inicio' ? 'modo' : s}`); if (!p) return;
     p.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -593,17 +813,28 @@ export function iniciar() {
   const { db, $, aviso, render } = C;
   const raiz = $('#flujo-bot'); if (!raiz) return;
   dibujar();
-  const remedir = () => C.$$('#flujo-bot textarea').forEach(crecer);
+  const remedir = () => { C.$$('#flujo-bot textarea').forEach(crecer); medir(); };
+  const alCambiarTamano = () => { if (!C.$('#flujo-bot')) return window.removeEventListener('resize', alCambiarTamano); medir(); };
+  window.addEventListener('resize', alCambiarTamano);
   document.fonts?.ready.then(remedir); setTimeout(remedir, 600);
   const reloj = setInterval(() => { if (!C.$('#flujo-bot')) return clearInterval(reloj); pintarEstado(); }, 30000);
 
+  raiz.addEventListener('keydown', e => {
+    const mas = e.key === 'Escape' && C.$('.gw__mas[open]'); if (mas) { mas.open = false; C.$('summary', mas)?.focus(); }
+  });
   raiz.addEventListener('click', e => {
+    const mas = C.$('.gw__mas[open]'); if (mas && !e.target.closest('.gw__mas summary')) mas.open = false;
     if (e.target.closest('#cel') && !(conFlujo() && e.target.closest('[data-fl-cel-op], [data-fl-cel-lista], [data-fl-cel-cerrar], [data-fl-cel-saltar]'))) return;
     const t = e.target.closest('[data-sel], [data-fl-sel], button'); if (!t) return;
     const d = t.dataset;
     // las formas de pago se cambian aquí mismo, sin salir del bot
     if (clicPago(C, t, () => { if (C.$('#flujo-bot')) dibujar(); })) return;
     if (conFlujo() && L.click(t)) return;
+    if (d.gwPaso !== undefined) return irPaso(+d.gwPaso);
+    if (d.gwTema) return irTema(d.gwTema);
+    if (d.gwPrueba) { if (enAngosto()) document.body.classList.add('panel4-abierto'); return preguntarIA(d.gwPrueba); }
+    if (t.hasAttribute('data-gw-publicar')) return publicar();
+    if (t.hasAttribute('data-gw-encender')) return $('#bot-activo').click();
     if (d.masSub !== undefined) {
       const i = +d.masSub, x = B.opciones[i]; if (!x || x.opciones.length >= db.BOT_MAX_SUB) return;
       foto(); x.opciones.push({ titulo: '', respuesta: '' }); guardarBorrador(); pintarEstado();
@@ -659,7 +890,9 @@ export function iniciar() {
     if (d.guiaGiro) {
       foto(); B.conocimiento.giro = d.guiaGiro;
       if (!B.conocimiento.limites.rubro && ['comida', 'salud'].includes(d.guiaGiro)) B.conocimiento.limites.rubro = d.guiaGiro;   // lo que se cuida, según el negocio
-      return cambio();
+      cambio();
+      if (d.guiaGiro === 'otro') C.$('[data-giro-otro]')?.focus();
+      return;
     }
     if (t.hasAttribute('data-guia-contar')) {
       const texto = String(borrador.contar ?? '').trim();
@@ -707,6 +940,7 @@ export function iniciar() {
   raiz.addEventListener('change', e => {
     if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
     else if (e.target.dataset?.k === 'memoria' && e.target.dataset.f === 'vence') cambio();
+    else if (e.target.dataset?.lim) cambiarLimite(e.target);
   });
   raiz.addEventListener('dragover', e => { const z = e.target.closest?.('#subir-zona'); if (!z || leyendo) return; e.preventDefault(); z.classList.add('subir4--encima'); });
   raiz.addEventListener('dragleave', e => { e.target.closest?.('#subir-zona')?.classList.remove('subir4--encima'); });
@@ -721,6 +955,8 @@ export function iniciar() {
     const t = e.target, k = t.dataset.k;
     if (conFlujo() && t.closest('#panel') && L.entrada(t)) return;
     if (t.dataset.guiaCampo) { borrador[t.dataset.guiaCampo] = t.value; return; }
+    if (t.dataset.giroOtro !== undefined) { foto(true); B.conocimiento.giroOtro = t.value; return cambio(false); }
+    if (t.dataset.lim === 'palabras') { foto(true); B.conocimiento.limites.palabras = t.value; return cambio(false); }
     if (k && !t.closest('#cel')) {
       foto(true);
       if (k === 'delivery') B.conocimiento.delivery[t.dataset.f] = t.value;
@@ -788,12 +1024,6 @@ export function leerLista(texto) {
 }
 const RUBROS = [['', 'Nada especial'], ['comida', 'Comida: alergias, intolerancias o algo que cayó mal'], ['salud', 'Salud: síntomas graves o urgentes'], ['otro', 'Otra cosa (escribe las palabras)']];
 const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-function resumenLimites() {
-  const l = B.conocimiento.limites, h = l.horario;
-  const cuida = { comida: 'alergias y malestares', salud: 'síntomas urgentes', otro: 'tus palabras' }[l.rubro];
-  const ia = B.modo === 'ia' ? `${l.atento ? 'La IA <b>sigue pendiente</b> del chat' : 'La IA <b>se calla</b> al pasarte el chat'} · hasta <b>${l.porChat}</b> respuestas por chat al día · ` : '';
-  return `${ia}${cuida ? `Cuida <b>${cuida}</b>` : 'Sin cuidados especiales'} · ${h.activo ? `contesta <b>${h.dias.map(d => DIAS_SEM[d]).join(', ') || 'ningún día'}, ${h.desde} a ${h.hasta}</b>` : 'contesta <b>a toda hora</b>'}`;
-}
 /** Qué no contesta solo y en qué horario contesta (bots.conocimiento.limites). */
 function cuidado() {
   const { esc } = C;
@@ -802,7 +1032,7 @@ function cuidado() {
     <p class="nota">Aunque ya te haya avisado o alguien haya escrito (espera 15 minutos). Solo calla 12 horas si tocas «Atender yo este chat».</p>
     <label class="campo"><span>Tope de respuestas automáticas por chat al día</span><select name="porChat">${[15, 30, 50, 100].map(n => `<option value="${n}"${l.porChat === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <p class="nota">Al llegar al tope, el chat queda para una persona. Los «gracias» se contestan sin gastar IA.</p>`;
-  C.dialogo('Atención y gasto', `${gasto}<label class="campo"><span>Cuando un cliente hable de esto, el bot no contesta solo</span>
+  C.dialogo('Límites y disponibilidad', `${gasto}<label class="campo"><span>Cuando un cliente hable de esto, el bot no contesta solo</span>
       <select name="rubro">${RUBROS.map(([v, t]) => `<option value="${v}"${l.rubro === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="campo"><span>Palabras tuyas, separadas por comas (opcional)</span><input name="palabras" value="${esc(l.palabras)}" maxlength="400" placeholder="Ej.: demanda, reembolso, fuga"></label>
     <p class="nota">Manda una sola respuesta segura, apaga el bot en ese chat y te avisa como urgente.</p>
@@ -1009,7 +1239,7 @@ function pintarCelular() {
   const sub = paso.lista && paso.lista !== 'menu' ? filas.find(f => f.id === paso.lista) : null;
   const lista = paso.lista === 'menu' ? filas : sub?.hijos ? [...sub.hijos, { id: 'menu', titulo: 'Volver al menú' }] : null;
   cel.innerHTML = `<header class="cel__barra"><span class="mini-av">${iniciales(db.negocio().nombre)}</span><span><b>${esc(db.negocio().nombre)}</b><small>en línea</small></span></header>
-    ${db.bot().activo ? (hayCambios() ? '<p class="cel__apagado">Vista del borrador: tus clientes todavía no ven estos cambios.</p>' : '') : '<p class="cel__apagado">Prueba: el bot está apagado y todavía no responde a tus clientes.</p>'}
+    ${enGuia() ? '' : db.bot().activo ? (hayCambios() ? '<p class="cel__apagado">Vista del borrador: tus clientes todavía no ven estos cambios.</p>' : '') : '<p class="cel__apagado">Prueba: el bot está apagado y todavía no responde a tus clientes.</p>'}
     <div class="cel__chat">${chat}</div>
     ${paso.ia && paso.hist.length < 2 ? `<div class="cel__ideas">${ideasIA().map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cel__escribir" id="cel-form"><input id="cel-txt" placeholder="${paso.ia ? 'Escribe como cliente…' : 'Escribe: 1, 2, menú…'}" autocomplete="off" maxlength="300" aria-label="Mensaje del cliente"><button class="cel__enviar" aria-label="Enviar">➤</button></form>
@@ -1033,6 +1263,7 @@ function pintarCelular() {
     escribir(t); pintarCelular(); $('#cel-txt', cel)?.focus();
   });
   const hilo = $('.cel__chat', cel); hilo.scrollTop = hilo.scrollHeight;
+  if (enGuia()) pintarVista();
   const ayuda = $('#cel-ayuda');
   if (ayuda) ayuda.textContent = paso.ia ? 'Escribe una pregunta como la escribiría alguien por WhatsApp.' : 'Toca «Ver opciones», un botón del chat, o escribe un número o «menú».';
 }

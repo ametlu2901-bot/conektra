@@ -1,7 +1,7 @@
 /* Pagar el plan desde la web (enlazastudio.com/pagar/): entra con tu cuenta, elige el plan y paga con Yappy,
    sin abrir el portal. Usa la misma sesión y las mismas funciones que el portal (datos.js): el monto lo calcula
    el servidor, aquí solo se manda el plan, los meses y el número de Yappy. */
-import * as db from './datos.js?v=81';
+import * as db from './datos.js?v=82';
 
 const caja = document.getElementById('comprar');
 const $ = (s, r = document) => r.querySelector(s);
