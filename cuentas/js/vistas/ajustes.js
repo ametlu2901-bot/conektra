@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
 import { I } from '../iconos.js?v=9978ac99';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=f7402bda';
-import { hoy } from './movimientos.js?v=1bae2339';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=ed25f2a2';
+import { hoy } from './movimientos.js?v=e97fce00';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -17,6 +17,7 @@ let planInfo = null;
 let estadoDosPasos = null;
 let filtroHist = '';
 let cargoEquipo = false;
+alCambiarDeNegocio(() => { planInfo = null; usoPlan = null; planElegido = ''; planMeses = 1; planCargando = false; cargoEquipo = false; filtroHist = ''; V.historial.listo = false; V.historial.cargando = false; });
 export function tablaCategorias() {
   const cuentas = db.catalogo().filter(([c, , t]) => t === 'gasto' || /^12/.test(c));
   const opciones = actual => cuentas.map(([c, n]) => `<option value="${c}"${c === actual ? ' selected' : ''}>${c} · ${esc(n)}</option>`).join('');
@@ -153,8 +154,9 @@ async function activarDosPasos() {
 let usoPlan = null;
 function cargarPlan() {
   if (planCargando) return; planCargando = true;
-  db.preguntasUsadas().then(u => { usoPlan = u; if (u) render(); });
-  db.cobro('estado').then(r => { planInfo = r; planCargando = false; if (r?.es_admin && !r.admin_sin_dos_pasos) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); db.cobro('admin_errores').then(e => { planErrores = e?.errores ?? []; render(); }); } render(); });
+  const n = db.idNegocio();   // la respuesta de un negocio no se pinta en otro
+  db.preguntasUsadas().then(u => { if (n !== db.idNegocio()) return; usoPlan = u; if (u) render(); });
+  db.cobro('estado').then(r => { if (n !== db.idNegocio()) return; planInfo = r; planCargando = false; if (r?.es_admin && !r.admin_sin_dos_pasos) { db.cobro('admin_lista').then(a => { planAdmin = a?.pagos ?? []; render(); }); db.cobro('admin_embudo').then(e => { planEmbudo = e?.ok ? e : null; render(); }); db.cobro('admin_errores').then(e => { planErrores = e?.errores ?? []; render(); }); } render(); });
 }
 const fechaPlan = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' });
 // lo que se lee en cada tarjeta: para quién es y qué suma sobre el plan anterior (los cupos salen de planes.js)
@@ -252,13 +254,14 @@ function pasosRecorrido() {
     { ruta: 'resumen', sel: '.lado__nav a[href="#/resumen"]', titulo: 'El Resumen', texto: 'Es tu inicio: lo que tienes que hacer, cuánto dinero te queda libre y cómo va el mes.' },
     { ruta: 'resumen', sel: '.cu-hacer', titulo: 'Lo que tienes que hacer', texto: 'Facturas por revisar, pagos que vencen, el banco por cuadrar… Toca cualquiera y te lleva directo al lugar.' },
     ver && { ruta: 'resumen', sel: '.cu-plata', titulo: 'Tu dinero hoy', texto: 'Lo que tienes en caja y banco, menos lo que debes y el ITBMS por pagar: lo que de verdad te queda libre.' },
+    { sel: '.lado .cu-registrar', titulo: 'Registrar', texto: 'Desde cualquier pantalla: una venta, un gasto, un documento o un pago.' },
     { sel: '.lado__nav a[href="#/bandeja"]', titulo: 'La Bandeja', texto: 'Sube o reenvía tus facturas, extractos y comprobantes. La IA los lee y los pone donde van; lo dudoso queda aquí para que lo mires.' },
     { sel: '.lado__nav a[href="#/ventas"]', titulo: 'Ventas y gastos', texto: 'Todo lo que entra y sale. Registras a mano, importas un Excel o dejas que la Bandeja lo haga por ti.' },
     ver && { sel: '.lado__nav a[href="#/banco"]', titulo: 'El banco', texto: 'Sube el extracto del mes y cada movimiento se cuadra solo con tus ventas, gastos y pagos.' },
     ver && { sel: '.lado__nav a[href="#/libros"]', titulo: 'Para tu contador', texto: 'Libros, estados financieros y el cierre del mes, listos para revisar con tu contador.' },
     { ruta: 'resumen', sel: '#exportar', titulo: 'Excel del mes', texto: 'Un toque y descargas ventas, gastos y banco del mes, con la plantilla de Enlaza, para llevárselo a tu contador.' },
     { sel: '.cu-asis-boton', titulo: 'Tu asistente con IA', texto: 'Pregúntale «¿cómo voy este mes?» o pídele que registre un gasto. Siempre te pregunta antes de guardar algo.' },
-    { sel: '.cu-avisos-btn[data-campana]', titulo: 'Avisos', texto: 'Aquí te avisamos lo que llega y lo que necesita tu atención.' },
+    { sel: '.lado [data-campana]', titulo: 'Avisos', texto: 'Aquí te avisamos lo que llega y lo que necesita tu atención.' },
     { sel: '.lado__nav a[href="#/ajustes"]', titulo: 'Ajustes', texto: 'Tu plan, tu contador y tu equipo, el correo de facturas, la seguridad y el modo oscuro.' },
     { ruta: 'resumen', titulo: '¡Listo para empezar!', texto: 'Sigue los pasos de «Empieza aquí» en el Resumen. Si te pierdes, vuelve a ver este recorrido con «Ver el recorrido» en el menú.' },
   ].filter(Boolean);

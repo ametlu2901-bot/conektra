@@ -1,9 +1,9 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { I } from '../iconos.js?v=9978ac99';
-import { estadoDeCuenta } from './clientes.js?v=1bae2339';
-import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=f7402bda';
-import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=1bae2339';
+import { estadoDeCuenta } from './clientes.js?v=e97fce00';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=ed25f2a2';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=e97fce00';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
@@ -13,6 +13,8 @@ export const filaDeuda = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--$
 let verUrgencia = '';        // '' (todo) | 'vencida' | 'por_vencer'
 let verTodosProv = false;
 const TOPE_PROV = 12, TOPE_TRAMO = 6;
+let provTab = '';             // 'pagar' | 'directorio'; vacío = según haya deudas
+alCambiarDeNegocio(() => { verUrgencia = ''; verTodosProv = false; provTab = ''; });
 /** Las iniciales del proveedor, siempre del mismo color. */
 const avatar = nombre => {
   const p = String(nombre).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w && !/^(de|del|la|las|los|el|y|s|sa)$/i.test(w));
@@ -55,14 +57,16 @@ V.proveedores = () => {
       <td><div class="cu-prov-quien">${avatar(x.nombre)}<span><b>${esc(x.nombre)}</b><small>${x.ruc ? `RUC ${esc(x.ruc)}` : '<span class="ambar">Sin RUC</span>'}${x.credito ? ` · a crédito${x.dias_credito ? ` (${x.dias_credito} días)` : ''}` : ''}</small></span></div></td>
       <td><span class="cu-cat">${esc(x.categoria)}</span></td><td class="num">${x.delMes ? dinero(x.delMes) : '<span class="tenue">—</span>'}</td><td class="num"><b>${dinero(x.delAnio)}</b><span class="cu-barrita"><i style="width:${Math.round(x.delAnio / mayor * 100)}%"></i></span></td>
       <td class="tenue">${fechaCorta(x.ultima.fecha)} · ${dinero(x.ultima.monto)}</td><td class="num">${x.porPagar ? `<span class="pill ${x.vencido ? 'pill--vencido' : 'pill--pronto'}">${dinero(x.porPagar)}</span>` : '<span class="tenue">—</span>'}</td></tr>`).join('');
-  return `<div class="cab-vista"><div><h1>Proveedores</h1><p>A quién le compras, cuánto y qué les debes. Se arma solo con tus facturas: no tienes que registrar a nadie aparte.</p></div>
-      <div class="cu-cab">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="compra-credito">${I.mas} Compra a crédito</button>`}</div></div>
-    ${deber}
-    ${panelFiltros([F], 'prov.', `Viendo ${plural(L.length, 'proveedor', 'proveedores')} · ${dinero(suma(L, 'delAnio'))} en ${anio}`)}
+  const tab = provTab || (D.length ? 'pagar' : 'directorio');
+  const tabs = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['pagar', `Cuentas por pagar${D.length ? ` (${D.length})` : ''}`], ['directorio', 'Directorio de proveedores']].map(([id, t]) => `<button type="button" role="tab" data-prov-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}</div></div>`;
+  const directorio = `${panelFiltros([F], 'prov.', `Viendo ${plural(L.length, 'proveedor', 'proveedores')} · ${dinero(suma(L, 'delAnio'))} en ${anio}`)}
     <section class="caja caja--tabla"><div class="cu-tabla-cab"><h3>Tus proveedores <span class="tenue">(${L.length})</span></h3><input type="search" id="buscar-prov" placeholder="Buscar por nombre o RUC" aria-label="Buscar proveedor"></div>
       <table class="tabla cu-tabla cu-provs"><thead><tr><th>Proveedor</th><th>Categoría</th><th class="num">Este mes</th><th class="num">En ${anio}</th><th>Última compra</th><th class="num">Le debes</th></tr></thead>
       <tbody>${filas || '<tr><td colspan="6" class="vacio">Todavía no hay proveedores. Aparecen solos cuando registras gastos o llegan facturas a la Bandeja.</td></tr>'}</tbody></table>
       ${L.length > TOPE_PROV ? `<div class="cu-mas-banco"><span class="tenue">${verTodosProv ? `Viendo los ${L.length}.` : `Viendo los ${TOPE_PROV} a los que más les compras, de ${L.length}.`}</span><button type="button" class="btn btn--suave" data-todos-prov>${verTodosProv ? 'Ver menos' : `Ver todos (${L.length})`}</button></div>` : ''}</section>`;
+  return `<div class="cab-vista"><div><h1>Proveedores</h1><p>A quién le compras, cuánto y qué les debes. Se arma solo con tus facturas.</p></div>
+      <div class="cu-cab">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="compra-credito">${I.mas} Compra a crédito</button>`}</div></div>`
+    + tabs + (tab === 'pagar' ? deber : directorio);
 };
 export function verProveedor(clave) {
   const x = db.proveedores().find(p => p.clave === clave); if (!x) return;
@@ -95,12 +99,17 @@ export function verProveedor(clave) {
 }
 function dialogoPago(gid) {
   const x = db.porPagar().find(y => y.gasto.id === gid); if (!x) return aviso('Esa factura ya está pagada.', true);
-  dialogo(`Pago a ${x.gasto.proveedor}`, `<p class="tenue">Factura del ${fechaCorta(x.gasto.fecha)} por ${dinero(x.gasto.monto)}${x.pagado ? ` · ya abonaste ${dinero(x.pagado)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
-    ${campo('Fecha del pago', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cuánto pagaste', `<input name="monto" type="number" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
-    <details class="cu-ret"><summary>¿Le retuviste ITBMS? (solo si eres agente de retención)</summary>${campo('ITBMS que retuviste', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${db.itbmsPorRetenerCompra(x.gasto.id)}" value="0">`)}<small class="tenue">Lo pagas tú a la DGI; el proveedor recibe lo demás.</small></details>
-    ${campo('Cómo pagaste', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}${campo('Nota (opcional)', '<input name="nota" maxlength="300" placeholder="Ej.: ACH 00231">')}`, d => {
+  const g = x.gasto;
+  const factura = `<dl class="cu-factura"><div><dt>Factura</dt><dd>${g.numero_factura ? `N.º ${esc(g.numero_factura)} · ` : ''}${fechaCorta(g.fecha)}${g.concepto ? ` · ${esc(g.concepto)}` : ''}</dd></div>
+    <div><dt>Total</dt><dd>${dinero(g.monto)}</dd></div>${x.pagado ? `<div><dt>Ya abonado</dt><dd>${dinero(x.pagado)}</dd></div>` : ''}<div class="cu-factura__falta"><dt>Falta por pagar</dt><dd>${dinero(x.saldo)}</dd></div></dl>`;
+  dialogo(`Pago a ${g.proveedor}`, `${factura}
+    ${campo('Cuánto pagaste (puede ser un abono)', `<input name="monto" type="number" inputmode="decimal" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
+    <div class="cu-dos">${campo('Fecha del pago', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cómo pagaste', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}</div>
+    <details class="cu-ret"><summary>¿Le retuviste ITBMS? (solo si eres agente de retención)</summary>${campo('ITBMS que retuviste', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${db.itbmsPorRetenerCompra(g.id)}" value="0">`)}<small class="tenue">Lo pagas tú a la DGI; el proveedor recibe lo demás.</small></details>
+    ${campo('Nota (opcional)', '<input name="nota" maxlength="300" placeholder="Ej.: ACH 00231">')}
+    <p class="nota">La cuenta del banco de donde salió se ve al conciliar: cuando subas el extracto, este pago se cuadra con su movimiento.</p>`, d => {
     const r = db.registrarPago({ ...d, gasto_id: gid }); if (r.error) return r.error;
-    render(); aviso(r.saldo > 0 ? `Pago registrado. Falta ${dinero(r.saldo)}.` : `Factura de ${x.gasto.proveedor} pagada${db.banco().some(m => m.cuadra_tipo === 'pago' && m.cuadra_id === r.pago.id) ? ' y cuadrada con el banco' : ''}.`);
+    render(); aviso(r.saldo > 0 ? `Pago registrado. Falta ${dinero(r.saldo)}.` : `Factura de ${g.proveedor} pagada${db.banco().some(m => m.cuadra_tipo === 'pago' && m.cuadra_id === r.pago.id) ? ' y cuadrada con el banco' : ''}.`);
   }, 'Registrar pago');
 }
 function anularPagoDialogo(pid) {
@@ -117,6 +126,7 @@ export function enlazarProveedores(v) {
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.pagar) return dialogoPago(d.pagar);
+    if (d.provTab) { provTab = d.provTab; return render(); }
     if (d.urgencia !== undefined) { verUrgencia = verUrgencia === d.urgencia ? '' : d.urgencia; return render(); }
     if (d.todosProv !== undefined) { verTodosProv = !verTodosProv; return render(); }
   });

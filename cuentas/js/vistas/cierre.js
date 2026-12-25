@@ -1,17 +1,18 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=f5bcc24e';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=f7402bda';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=1bae2339';
-import { hoy, verGastos } from './movimientos.js?v=1bae2339';
-import { verBanco } from './banco.js?v=1bae2339';
-import { filaDeuda } from './proveedores.js?v=1bae2339';
+import { SUGERENCIAS } from './asistente.js?v=6e9ba5e2';
+import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=ed25f2a2';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=e97fce00';
+import { hoy, verGastos } from './movimientos.js?v=e97fce00';
+import { verBanco } from './banco.js?v=e97fce00';
+import { filaDeuda } from './proveedores.js?v=e97fce00';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
+alCambiarDeNegocio(() => { ajustesIsr = { noDeducibles: '', exentos: '' }; cierreTab = 'cierre'; });
 // cada pendiente de la lista lleva a donde se resuelve
 const RESOLVER = {
   banco: ['Subir extracto', () => { verBanco(false); location.hash = '#/banco'; }],
@@ -26,7 +27,6 @@ const RESOLVER = {
 };
 V.cierre = () => {
   const L = db.listaDeCierre(mes), cerrado = db.mesCerrado(mes);
-  const items = L.map(x => `<li class="${x.ok ? 'cu-ok' : 'cu-falta-item'}">${x.ok ? I.check : I.alerta}<span><b>${esc(x.texto)}</b>${x.ok ? '' : `<small>${esc(x.ayuda)}</small>`}</span>${RESOLVER[x.id] && ((!x.ok && !cerrado) || x.id === 'itbms') ? `<button type="button" class="btn btn--mini btn--suave cu-lista__ir" data-resolver="${x.id}">${RESOLVER[x.id][0]}</button>` : ''}</li>`).join('');
   // se dice antes de intentarlo: qué mes va primero y si el mes todavía no termina
   const antes = cerrado ? null : db.mesPendienteAntes(mes), aun = cerrado ? '' : db.sinTerminarAun(mes);
   const porOtro = cerrado && !db.cierres().includes(mes) ? db.cierres().filter(m => m > mes).sort()[0] : '';
@@ -39,8 +39,13 @@ V.cierre = () => {
   if (cierreTab === 'conciliaciones') return cab + panelConciliaciones();
   if (cierreTab === 'calendario') return cab + panelCalendario();
   if (cierreTab === 'anio') return cab + panelAnio();
+  const hechos = L.filter(x => x.ok).length, siguiente = cerrado ? null : L.find(x => !x.ok);
+  const boton = (x, clase = 'btn--suave') => RESOLVER[x.id] && ((!x.ok && !cerrado) || x.id === 'itbms') ? `<button type="button" class="btn btn--mini ${clase} cu-lista__ir" data-resolver="${x.id}">${RESOLVER[x.id][0]}</button>` : '';
+  const items = L.map((x, i) => `<li class="${x.ok ? 'cu-ok' : 'cu-falta-item'}${x === siguiente ? ' cu-ahora' : ''}"><i class="cu-paso__n">${x.ok ? I.check : i + 1}</i><span><b>${esc(x.texto)}</b>${x.ok ? '' : `<small>${esc(x.ayuda)}</small>`}</span>${boton(x)}</li>`).join('');
+  const avance = `<div class="cu-cierre-av"><div><b>${hechos} de ${L.length} pasos listos</b><span>${cerrado ? 'Mes cerrado' : siguiente ? 'Sigue el que está marcado' : 'Todo listo para cerrar'}</span></div><div class="cu-avance" role="progressbar" aria-label="Avance del cierre" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${hechos}"><i style="width:${Math.round(hechos / L.length * 100)}%"></i></div></div>`;
+  const paso = siguiente ? `<div class="cu-siguiente"><span><small>Siguiente paso recomendado</small><b>${esc(siguiente.texto)}</b><em>${esc(siguiente.ayuda)}</em></span>${boton(siguiente, 'btn--tinta')}</div>` : '';
   return cab + `
-    <section class="caja cu-caja"><h3>${esc(nombreMes(mes))} ${cerrado ? '<span class="pill pill--pagado">Cerrado</span>' : ''}</h3>${orden}${aun ? `<p class="cu-aviso-mini">${I.alerta}<span>${esc(aun)}</span></p>` : ''}${porOtro ? `<p class="cu-aviso-mini">${I.check}<span>Este mes ya no se puede cambiar porque <b>${esc(nombreMes(porOtro).toLowerCase())}</b>, que va después, está cerrado.</span></p>` : ''}<ul class="cu-lista">${items}</ul>
+    <section class="caja cu-caja"><h3>${esc(nombreMes(mes))} ${cerrado ? '<span class="pill pill--pagado">Cerrado</span>' : ''}</h3>${orden}${aun ? `<p class="cu-aviso-mini">${I.alerta}<span>${esc(aun)}</span></p>` : ''}${porOtro ? `<p class="cu-aviso-mini">${I.check}<span>Este mes ya no se puede cambiar porque <b>${esc(nombreMes(porOtro).toLowerCase())}</b>, que va después, está cerrado.</span></p>` : ''}${avance}${paso}<ul class="cu-lista cu-lista--pasos">${items}</ul>
       ${porOtro ? '' : cerrado ? `<button type="button" class="btn btn--suave" data-reabrir="${esc(mes)}">Reabrir ${esc(nombreMes(mes))}</button>` : `<button type="button" class="btn btn--tinta" id="cerrar-mes"${antes || aun ? ' disabled' : ''}${L.every(x => x.ok) ? '' : ' data-incompleto="1"'}>${I.check} Cerrar ${esc(nombreMes(mes))}</button>`}</section>
     ${cerrados ? `<section class="caja cu-caja"><h3>Meses cerrados</h3><ul class="cu-cerrados">${cerrados}</ul></section>` : ''}`;
 };
@@ -211,7 +216,15 @@ async function exportarCompras() {
 
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarCierre(v) {
-  $('#cerrar-mes')?.addEventListener('click', () => { const P = db.listaDeCierre(mes).filter(x => !x.ok); dialogo(`Cerrar ${nombreMes(mes)}`, `${P.length ? `<p class="dialogo__error">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul><p class="tenue">Puedes cerrar igual si tu contador lo revisó.</p>` : ''}<p>Después de cerrar, nadie puede agregar ni cambiar nada de este mes ni de los anteriores, hasta que se reabra.</p>`, () => { const r = db.cerrarMes(mes); if (r?.error) return r.error; render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'); });
+  $('#cerrar-mes')?.addEventListener('click', () => {
+    const P = db.listaDeCierre(mes).filter(x => !x.ok), R = db.mes(mes), res = C.resultados(db.libro(), `${mes}-01`, `${mes}-31`), imp = db.itbms430(mes);
+    dialogo(`Cerrar ${nombreMes(mes)}`, `<p class="tenue">Revisa las cifras antes de cerrar:</p>
+      <dl class="cu-factura"><div><dt>Ventas</dt><dd>${dinero(R.entro)}</dd></div><div><dt>Gastos</dt><dd>${dinero(R.salio)}</dd></div><div><dt>${res.utilidad >= 0 ? 'Ganancia' : 'Pérdida'} según los libros</dt><dd>${dinero(Math.abs(res.utilidad))}</dd></div>${imp.aPagar ? `<div><dt>ITBMS por pagar</dt><dd>${dinero(imp.aPagar)}</dd></div>` : ''}</dl>
+      ${P.length ? `<p class="cu-cierre-pend">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul>` : ''}
+      <p>Después de cerrar, nadie puede agregar ni cambiar nada de este mes ni de los anteriores, hasta que se reabra.</p>
+      ${P.length ? `<label class="cu-check"><input type="checkbox" name="pendientes"> Cerrar con ${plural(P.length, 'paso pendiente', 'pasos pendientes')}: mi contador ya lo revisó</label>` : ''}`,
+    x => { if (P.length && !x.pendientes) return 'Marca la casilla para cerrar con pasos pendientes.'; const r = db.cerrarMes(mes); if (r?.error) return r.error; render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes');
+  });
   if (!v) return;
   $('#nuevo-activo')?.addEventListener('click', dialogoActivo);
   $('#form-isr')?.addEventListener('change', e => { const f = e.currentTarget; if (e.target.name === 'tipo') db.ponerTipoContribuyente(e.target.value); ajustesIsr = { noDeducibles: f.noDeducibles.value, exentos: f.exentos.value }; render(); });

@@ -1,6 +1,6 @@
 // Enlaza Cuentas — datos: parte «factura» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, guardar, modo, nid, num, sb, uuid, guardarAjustes } from './base.js?v=74f31f9b';
-import { anotar } from './catalogo.js?v=74f31f9b';
+import { D, guardar, modo, nid, num, sb, uuid, guardarAjustes } from './base.js?v=33f09f0b';
+import { anotar } from './catalogo.js?v=33f09f0b';
 // ------------------------------------------------------------------ factura electrónica de la DGI (migración 029)
 const RUC_RE = /^(\d{1,2}|PE|E|N|\d{1,2}PI|\d{1,2}AV)-\d{1,4}-\d{1,9}$/i, RUC_JUR = /^\d{1,12}-\d{1,4}-\d{1,7}$/;
 export const rucValido = r => RUC_RE.test(String(r ?? '').trim()) || RUC_JUR.test(String(r ?? '').trim());

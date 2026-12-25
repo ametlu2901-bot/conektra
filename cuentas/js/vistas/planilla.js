@@ -1,16 +1,17 @@
 // Planilla: empleados, quincenas, liquidaciones y prestaciones.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { I } from '../iconos.js?v=9978ac99';
-import { $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=f7402bda';
-import { botonImprimir, impreso } from './libros.js?v=1bae2339';
-import { hoy } from './movimientos.js?v=1bae2339';
+import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=ed25f2a2';
+import { botonImprimir, impreso } from './libros.js?v=e97fce00';
+import { hoy } from './movimientos.js?v=e97fce00';
 
 let planillaTab = 'planillas';
+alCambiarDeNegocio(() => { planillaTab = 'planillas'; });
 // ------------------------------------------------------------------ planilla
 const ETQ_TASAS = [['seguroEmpleado', 'Seguro social: empleado (%)'], ['seguroPatrono', 'Seguro social: patrono (%)'], ['educativoEmpleado', 'Seguro educativo: empleado (%)'], ['educativoPatrono', 'Seguro educativo: patrono (%)'],
   ['riesgos', 'Riesgos profesionales: patrono (%) · la de tu actividad (CSS)'], ['decimoSeguroEmpleado', 'Seguro social sobre el décimo: empleado (%)'], ['decimoSeguroPatrono', 'Seguro social sobre el décimo: patrono (%)'], ['vacaciones', 'Provisión de vacaciones (%)'], ['prima', 'Prima de antigüedad (%)']];
 V.planilla = () => {
-  const tabs = [['planillas', 'Planillas'], ['empleados', `Empleados (${db.empleados().filter(e => !e.salida).length})`], ['prestaciones', 'Prestaciones'], ['tasas', 'Tasas']].map(([id, t]) => `<button type="button" role="tab" data-planilla-tab="${id}" aria-selected="${planillaTab === id}">${t}</button>`).join('');
+  const tabs = [['planillas', 'Planillas'], ['empleados', `Empleados (${db.empleados().filter(e => !e.salida).length})`], ['prestaciones', 'Prestaciones'], ['tasas', 'Configuración de tasas']].map(([id, t]) => `<button type="button" role="tab" data-planilla-tab="${id}" aria-selected="${planillaTab === id}">${t}</button>`).join('');
   let cuerpo = '';
   if (planillaTab === 'empleados') {
     const L = db.empleados();
@@ -38,12 +39,39 @@ V.planilla = () => {
   else {
     const L = [...db.planillas()].sort((a, b) => b.fecha.localeCompare(a.fecha));
     const avisoRiesgos = db.empleados().length && !db.riesgosPuestos() ? `<div class="caja cu-cerrado">${I.info}<span><b>Pon tu tarifa de riesgos profesionales.</b> Se está usando 0,98 % de ejemplo, pero la CSS la fija según tu actividad (de 0,56 % a 5,67 %). <button type="button" class="btn btn--mini btn--tinta" data-planilla-tab="tasas">Ir a Tasas</button></span></div>` : '';
-    cuerpo = avisoRiesgos + `<div class="cu-acc"><button type="button" class="btn btn--tinta" id="nueva-planilla"${db.empleados().length ? '' : ' disabled title="Primero agrega a tus empleados"'}>${I.mas} Nueva planilla</button><span class="tenue">Se calcula sola con el salario y las tasas; agrega horas extra, vacaciones o descuentos y apruébala. Su asiento va solo a los libros.</span></div>
+    cuerpo = avisoRiesgos + proximaPlanilla(L) + `<div class="cu-acc"><button type="button" class="btn btn--tinta" id="nueva-planilla"${db.empleados().length ? '' : ' disabled title="Primero agrega a tus empleados"'}>${I.mas} Nueva planilla</button><span class="tenue">Se calcula sola con el salario y las tasas; agrega horas extra, vacaciones o descuentos y apruébala. Su asiento va solo a los libros.</span></div>
       <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Planilla</th><th>Pago</th><th>Estado</th><th class="num">Empleados</th><th class="num">Bruto</th><th class="num">Neto a pagar</th><th class="num">Costo total</th></tr></thead><tbody>
       ${L.map(p => { const T = db.totalesDe(p); return `<tr class="cu-fila-link" data-abrir-planilla="${esc(p.id)}" tabindex="0"><td><b>${esc(db.nombrePlanilla(p))}</b></td><td class="tenue">${fechaCorta(p.fecha)}</td><td>${p.estado === 'aprobada' ? '<span class="pill pill--pagado">Aprobada</span>' : '<span class="pill pill--aviso">Borrador</span>'}</td><td class="num">${p.lineas.length}</td><td class="num">${dinero(T.bruto)}</td><td class="num"><b>${dinero(T.neto)}</b></td><td class="num tenue">${dinero(T.costo)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="vacio">Todavía no hay planillas.</td></tr>'}</tbody></table></div>`;
   }
   return `<div class="cab-vista"><div><h1>Planilla</h1><p>Empleados, quincenas, décimo tercer mes y prestaciones, con sus cuotas e impuesto. Todo va solo a los libros.</p></div></div><div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${tabs}</div></div>${cuerpo}`;
 };
+/** La que toca ahora: el borrador que falta aprobar o el siguiente período sin planilla. */
+function proximaPlanilla(L) {
+  const activos = db.empleados().filter(e => !e.salida);
+  if (!activos.length) return `<section class="caja cu-prox"><div class="cu-prox__txt"><small>Para empezar</small><b>Agrega a tus empleados</b><span>Con su salario y si se les paga por quincena o por mes.</span></div><button type="button" class="btn btn--tinta" data-planilla-tab="empleados">Agregar empleados</button></section>`;
+  const borrador = L.filter(p => p.estado === 'borrador').sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  let periodo, fecha, lineas;
+  if (borrador) ({ periodo, fecha, lineas } = borrador);
+  else {
+    const quincenal = activos.some(e => e.pago === 'quincenal'), hecha = new Set(L.map(p => p.periodo));
+    let [a, m] = hoy().slice(0, 7).split('-').map(Number), q = +hoy().slice(8, 10) <= 15 ? 1 : 2;
+    for (let i = 0; i < 6; i++) {
+      const mm = `${a}-${String(m).padStart(2, '0')}`;
+      periodo = quincenal ? `${mm}-${q}` : mm;
+      fecha = quincenal && q === 1 ? `${mm}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+      if (!hecha.has(periodo)) break;
+      if (quincenal && q === 1) q = 2; else { q = 1; m++; if (m > 12) { m = 1; a++; } }
+    }
+    lineas = db.previaPlanilla(periodo, fecha);
+  }
+  const neto = db.totalesDe({ lineas }).neto;
+  return `<section class="caja cu-prox">
+    <div class="cu-prox__txt"><small>${borrador ? 'Falta aprobar' : 'Próxima planilla'}</small><b>${esc(db.nombrePlanilla({ periodo, tipo: borrador?.tipo ?? 'regular', lineas }))}</b><span class="pill ${borrador ? 'pill--aviso' : 'pill--neutro'}">${borrador ? 'Borrador' : 'Sin calcular'}</span></div>
+    <dl><div><dt>Fecha de pago</dt><dd>${fechaCorta(fecha)}</dd></div><div><dt>Empleados</dt><dd>${lineas.length}</dd></div><div><dt>${borrador ? 'Neto a pagar' : 'Neto estimado'}</dt><dd>${dinero(neto)}</dd></div></dl>
+    ${borrador ? `<button type="button" class="btn btn--tinta" data-revisar-planilla="${esc(borrador.id)}">Revisar y aprobar</button>` : `<button type="button" class="btn btn--tinta" data-preparar="${esc(periodo)}" data-pago="${fecha}">Preparar esta planilla</button>`}</section>`;
+}
+/** Dónde va la planilla, de elegir el período a aprobarla. */
+const pasosPlanilla = aprobada => `<ol class="cu-pasos-pl">${['Período', 'Empleados', 'Ajustes', 'Cálculo', 'Aprobar'].map((t, i) => `<li class="${aprobada || i < 2 ? 'hecho' : i < 4 ? 'ahora' : ''}"${!aprobada && (i === 2 || i === 3) ? ' aria-current="step"' : ''}><i>${aprobada || i < 2 ? I.check : i + 1}</i>${t}</li>`).join('')}</ol>`;
 function panelPlanillaAbierta(pid) {
   const p = db.planillas().find(x => x.id === pid); if (!p) { fijar.planillaAbierta(null); return ''; }
   const T = db.totalesDe(p), borr = p.estado === 'borrador', regular = p.tipo === 'regular';
@@ -55,7 +83,7 @@ function panelPlanillaAbierta(pid) {
   const negativos = p.lineas.filter(l => l.neto < 0).map(l => `${l.nombre}: el neto queda en ${dinero(l.neto)}. Baja los descuentos para poder aprobar.`);
   const filas = p.lineas.map(l => `<tr><td><b>${esc(l.nombre)}</b>${l.cedula ? `<small>${esc(l.cedula)}</small>` : ''}</td>${regular ? `<td class="num">${diasDe(l)}</td><td class="num">${dinero(l.salario)}</td><td class="num">${inp(l, 'extras')}</td><td class="num">${inp(l, 'vacaciones')}</td><td class="num">${inp(l, 'ausencias')}</td>` : ''}
     <td class="num"><b>${dinero(l.bruto)}</b></td><td class="num">${dinero(l.seguroE + l.educativoE)}</td><td class="num">${dinero(l.isr)}</td>${regular ? `<td class="num">${inp(l, 'descuentos')}</td>` : ''}<td class="num ${l.neto < 0 ? 'rojo' : ''}"><b>${dinero(l.neto)}</b></td><td class="num tenue">${dinero(l.seguroP + l.educativoP + l.riesgos)}</td></tr>`).join('');
-  return impreso(`Planilla ${db.nombrePlanilla(p)}`) + `<div class="cu-acc"><button type="button" class="btn btn--suave" id="volver-planillas">← Planillas</button><b>${esc(db.nombrePlanilla(p))}</b><span class="tenue">pago el ${fechaCorta(p.fecha)}</span>${borr ? '<span class="pill pill--aviso">Borrador</span>' : '<span class="pill pill--pagado">Aprobada</span>'}
+  return impreso(`Planilla ${db.nombrePlanilla(p)}`) + pasosPlanilla(!borr) + `<div class="cu-acc"><button type="button" class="btn btn--suave" id="volver-planillas">← Planillas</button><b>${esc(db.nombrePlanilla(p))}</b><span class="tenue">pago el ${fechaCorta(p.fecha)}</span>${borr ? '<span class="pill pill--aviso">Borrador</span>' : '<span class="pill pill--pagado">Aprobada</span>'}
       <span class="cu-acc-min" style="margin-left:auto">${borr ? `<button type="button" class="btn btn--tinta" data-aprobar-planilla="${esc(p.id)}">${I.check} Aprobar</button><button type="button" class="btn btn--suave" data-borrar-borrador="${esc(p.id)}">Borrar borrador</button>` : `<button type="button" class="btn btn--suave" data-comprobantes="${esc(p.id)}">${I.factura} Comprobantes de pago</button>${botonImprimir}<button type="button" class="btn btn--suave" data-anular-planilla="${esc(p.id)}">Anular</button>`}</span></div>
     <div class="caja caja--tabla cu-comp"><table class="tabla cu-tabla cu-pl"><thead><tr><th>Empleado</th>${regular ? '<th class="num" title="Días que se pagan: 15 por quincena, 30 por mes">Días</th><th class="num">Salario</th><th class="num">Extras y bonos</th><th class="num">Vacaciones</th><th class="num">Ausencias</th>' : ''}<th class="num">Bruto</th><th class="num">Seguro social y educativo</th><th class="num">ISR</th>${regular ? '<th class="num">Descuentos</th>' : ''}<th class="num">Neto</th><th class="num">Patrono</th></tr></thead>
       <tbody>${filas}</tbody><tfoot><tr><td>Total</td>${regular ? `<td></td><td class="num">${dinero(T.salario)}</td><td class="num">${dinero(T.extras)}</td><td class="num">${dinero(T.vacaciones)}</td><td class="num">${dinero(T.ausencias)}</td>` : ''}<td class="num"><b>${dinero(T.bruto)}</b></td><td class="num">${dinero(T.seguroE + T.educativoE)}</td><td class="num">${dinero(T.isr)}</td>${regular ? `<td class="num">${dinero(T.descuentos)}</td>` : ''}<td class="num"><b>${dinero(T.neto)}</b></td><td class="num">${dinero(T.patrono)}</td></tr></tfoot></table></div>
@@ -86,12 +114,15 @@ function dialogoEmpleado(e = null) {
     const r = db.guardarEmpleado(d, e?.id ?? null); if (r.error) return r.error; render(); aviso(e ? 'Empleado guardado' : `Empleado agregado: ${r.empleado.nombre}`);
   }, e ? 'Guardar' : 'Agregar');
 }
-function dialogoNuevaPlanilla() {
+function dialogoNuevaPlanilla(previo = null) {
+  const activos = db.empleados().filter(e => !e.salida);
   const m = hoyMes(), [a, mm] = m.split('-').map(Number), d = +hoy().slice(8, 10), fin = new Date(Date.UTC(a, mm, 0)).toISOString().slice(0, 10);
   const opciones = [[`${m}-${d <= 15 ? 1 : 2}`, `Quincena (${d <= 15 ? '1.ª' : '2.ª'} de ${mesSolo(m)} de ${a})`], [m, `Mes (${mesSolo(m)} de ${a})`], ...[1, 2, 3].map(n => [`decimo-${a}-${n}`, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][n]} ${a}`])];
-  dialogo('Nueva planilla', `${campo('Qué planilla', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`)}
+  if (previo && !opciones.some(([v]) => v === previo.periodo)) opciones.unshift([previo.periodo, db.nombrePlanilla({ periodo: previo.periodo, tipo: 'regular', lineas: [] })]);
+  dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === previo?.periodo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
     ${campo('Otro período (opcional)', '<input name="otro" placeholder="Ej.: 2026-11-2 (2.ª quincena de noviembre) o 2026-11 (mes)" pattern="\\d{4}-\\d{2}(-[12])?">')}
-    ${campo('Fecha de pago', `<input name="fecha" type="date" required value="${d <= 15 ? `${m}-15` : fin}">`)}`, x => {
+    ${campo('Fecha de pago', `<input name="fecha" type="date" required value="${previo?.fecha ?? (d <= 15 ? `${m}-15` : fin)}">`)}
+    <p class="nota">Entran los empleados activos del período (${activos.length}: ${esc(activos.slice(0, 6).map(e => e.nombre).join(', '))}${activos.length > 6 ? '…' : ''}). Las horas extra, vacaciones y descuentos se ajustan en el paso siguiente, antes de aprobar.</p>`, x => {
     const periodo = x.otro?.trim() || x.periodo;
     const r = db.nuevaPlanilla({ tipo: periodo.startsWith('decimo') ? 'decimo' : 'regular', periodo, fecha: x.fecha }); if (r.error) return r.error;
     fijar.planillaAbierta(r.planilla.id); render(); aviso('Planilla calculada: revísala y apruébala');
@@ -110,11 +141,17 @@ function comprobantes(pid) {
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
 
+/** Desde «+ Registrar»: deja la pantalla en Planillas y abre la planilla nueva (o manda a agregar empleados). */
+export function nuevaPlanilla() {
+  planillaTab = db.empleados().length ? 'planillas' : 'empleados'; fijar.planillaAbierta(null); render();
+  if (db.empleados().length) dialogoNuevaPlanilla(); else aviso('Primero agrega a tus empleados.', true);
+}
+
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarPlanilla(v) {
   if (!v) return;
   $('#nuevo-empleado')?.addEventListener('click', () => dialogoEmpleado());
-  $('#nueva-planilla')?.addEventListener('click', dialogoNuevaPlanilla);
+  $('#nueva-planilla')?.addEventListener('click', () => dialogoNuevaPlanilla());
   $('#volver-planillas')?.addEventListener('click', () => { fijar.planillaAbierta(null); render(); });
   $$('.cu-pl-in').forEach(i => i.addEventListener('change', () => { const emp = i.dataset.plEmp, a = Object.fromEntries($$(`.cu-pl-in[data-pl-emp="${emp}"]`).map(x => [x.dataset.plK, x.value])); const r = db.ajustarLinea(planillaAbierta, emp, a); if (r.error) aviso(r.error, true); render(); }));
   $('#form-tasas')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target, T = db.tasasPlanilla(), x = Object.fromEntries(ETQ_TASAS.map(([k]) => [k, k === 'seguroPatrono' && f[k].value === '' ? 'ley' : +f[k].value || 0]));
@@ -123,6 +160,8 @@ export function enlazarPlanilla(v) {
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.planillaTab) { planillaTab = d.planillaTab; fijar.planillaAbierta(null); return render(); }
+    if (d.revisarPlanilla) { fijar.planillaAbierta(d.revisarPlanilla); return render(); }
+    if (d.preparar) return dialogoNuevaPlanilla({ periodo: d.preparar, fecha: d.pago });
     if (d.editarEmpleado) return dialogoEmpleado(db.empleados().find(x => x.id === d.editarEmpleado));
     if (d.liquidar) return dialogoLiquidar(d.liquidar);
     if (d.bajaEmpleado) { const e = db.empleados().find(x => x.id === d.bajaEmpleado); return e && dialogo(`Dar de baja: ${e.nombre}`, `<p class="tenue">Deja de entrar en las planillas nuevas. Sus prestaciones quedan para liquidar.</p>${campo('Fecha de salida', `<input name="fecha" type="date" required value="${hoy()}">`)}`, x => { const r = db.darDeBajaEmpleado(e.id, x.fecha); if (r.error) return r.error; render(); aviso('Empleado dado de baja'); }, 'Dar de baja'); }

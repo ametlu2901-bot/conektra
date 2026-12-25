@@ -1,14 +1,15 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=1bae2339';
-import { panelActivos } from './cierre.js?v=1bae2339';
-import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=f7402bda';
-import { hoy } from './movimientos.js?v=1bae2339';
+import { dentro, tablaCategorias } from './ajustes.js?v=e97fce00';
+import { panelActivos } from './cierre.js?v=e97fce00';
+import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=ed25f2a2';
+import { hoy } from './movimientos.js?v=e97fce00';
 
 let periodoTipo = 'mes';
+alCambiarDeNegocio(() => { periodoTipo = 'mes'; });
 // ------------------------------------------------------------------ contabilidad (vista del contador)
 // Como en los libros de papel: asientos numerados, saldo anterior en el mayor, saldos deudores y acreedores,
 // periodos (mes, trimestre o acumulado del año), catálogo de cuentas, e imprimir o guardar en PDF con encabezado.

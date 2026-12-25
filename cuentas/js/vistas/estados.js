@@ -1,12 +1,30 @@
 // Estados financieros: resultados, situación, comparativo y flujo.
 import * as C from '../contabilidad.js?v=d9213725';
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=f7402bda';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=1bae2339';
+import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=ed25f2a2';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=e97fce00';
 
 let estadosTab = 'resultados';
+let vistaEstados = '';   // 'ejecutiva' | 'contable'; vacío = según quién mira
+alCambiarDeNegocio(() => { estadosTab = 'resultados'; vistaEstados = ''; });
+/** Lo mismo que los estados contables, dicho en sencillo. */
+function panelEjecutivo(R, Ra, B, P, Pa) {
+  const fila = (t, v, clase = '') => `<div class="cu-ej__fila ${clase}"><span>${t}</span><b class="${v < 0 ? 'rojo' : ''}">${dinero(v)}</b></div>`;
+  const otros = R.gastos.filter(x => x.codigo !== '5101').sort((a, b) => b.monto - a.monto), arriba = otros.slice(0, 5), resto = otros.slice(5).reduce((s, x) => s + x.monto, 0);
+  const totalOtros = R.totalGastos - R.costoVentas, dif = R.utilidad - Ra.utilidad;
+  return `<div class="cu-fila"><section class="caja cu-caja cu-ej"><h3>¿Cómo te fue? <span class="tenue">· ${esc(P.texto)}</span></h3>
+      ${fila('Vendiste', R.totalIngresos)}${fila('Te costó lo que vendiste', R.costoVentas ? -R.costoVentas : 0)}${fila('Ganancia antes de los gastos', R.utilidadBruta, 'cu-ej__sub')}
+      ${fila('Gastos para funcionar', totalOtros ? -totalOtros : 0)}<ul class="cu-ej__det">${arriba.map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}${resto ? `<li><span>Lo demás</span><b>${dinero(resto)}</b></li>` : ''}</ul>
+      ${fila(R.utilidad >= 0 ? 'Ganaste' : 'Perdiste', R.utilidad, 'cu-ej__total')}
+      <p class="nota">${Ra.totalIngresos || Ra.totalGastos ? `Son ${dinero(Math.abs(dif))} ${dif >= 0 ? 'más' : 'menos'} de resultado que en ${esc(Pa.corto)}.` : 'No hay un periodo anterior con qué comparar.'} Las cifras van sin ITBMS.</p></section>
+    <section class="caja cu-caja cu-ej"><h3>¿Cómo estás? <span class="tenue">· al ${esc(fechaLarga(P.hasta))}</span></h3>
+      ${fila('Lo que tienes', B.totalActivos)}<ul class="cu-ej__det">${B.activos.filter(x => x.monto).slice(0, 6).map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>
+      ${fila('Lo que debes', B.totalPasivos)}<ul class="cu-ej__det">${B.pasivos.filter(x => x.monto).slice(0, 6).map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>
+      ${fila('Lo que de verdad es tuyo', B.totalPatrimonio, 'cu-ej__total')}
+      <p class="nota">${B.cuadra ? 'Los libros cuadran: lo que tienes es igual a lo que debes más lo tuyo.' : '<b class="rojo">Los libros no cuadran: avísale a tu contador.</b>'}</p></section></div>`;
+}
 function panelComparativo(A) {
   const K = C.comparativo(A, +mes.slice(0, 4)), cab = K.meses.map(m => `<th class="num">${esc(nombreMes(m).slice(0, 3))}</th>`).join('');
   const fila = x => `<tr><td><span class="mono tenue">${x.codigo}</span> ${esc(x.nombre)}</td>${x.montos.map(v => `<td class="num">${v ? dinero(v) : '<span class="tenue">—</span>'}</td>`).join('')}<td class="num"><b>${dinero(x.total)}</b></td></tr>`;
@@ -45,8 +63,12 @@ V.estados = () => {
       <tr class="cu-estado__grupo"><td>Pasivos</td><td></td></tr>${B.pasivos.map(filaB).join('')}<tr class="cu-estado__total"><td>Total pasivos</td><td class="num">${dinero(B.totalPasivos)}</td></tr>
       <tr class="cu-estado__grupo"><td>Patrimonio</td><td></td></tr>${B.patrimonio.map(filaB).join('')}<tr><td>Resultado acumulado</td><td class="num">${dinero(B.resultado)}</td></tr><tr class="cu-estado__total"><td>Total patrimonio</td><td class="num">${dinero(B.totalPatrimonio)}</td></tr>
       <tr class="cu-estado__final"><td>Pasivos + patrimonio ${B.cuadra ? `<span class="pill pill--pagado">${I.check} Cuadra</span>` : '<span class="pill pill--vencido">No cuadra</span>'}</td><td class="num">${dinero(B.totalPasivos + B.totalPatrimonio)}</td></tr></tbody></table></section>`;
+  const vista = vistaEstados || (db.rol() === 'contador' ? 'contable' : 'ejecutiva');
+  const vistas = `<div class="seg cu-tabs" role="group" aria-label="Cómo ver los estados">${[['ejecutiva', 'Vista ejecutiva'], ['contable', 'Vista contable']].map(([id, t]) => `<button type="button" data-estados-vista="${id}" aria-pressed="${vista === id}" aria-selected="${vista === id}">${t}</button>`).join('')}</div>`;
+  if (vista === 'ejecutiva') return cabecera('Estados financieros', 'Salen solos de los asientos. Elige el periodo.', botonImprimir) + impreso('Resumen financiero')
+    + `<div class="cu-barra-libros">${tabsE}${selectorPeriodo()}</div><div class="cu-vistas-est">${vistas}</div>` + panelEjecutivo(R, Ra, B, P, Pa);
   return cabecera('Estados financieros', 'Salen solos de los asientos. Elige el periodo; se comparan con el periodo anterior.', botonImprimir) + impreso('Estados financieros')
-    + `<div class="cu-barra-libros">${tabsE}${selectorPeriodo()}</div><div class="cu-fila">${resultados}${balance}</div>${R.costoVentas && R.totalIngresos ? `<p class="cu-margen">Costo de ventas ${dinero(R.costoVentas)} · utilidad bruta <b>${dinero(R.utilidadBruta)}</b> · margen bruto <b>${R.margenBruto} %</b></p>` : ''}<p class="nota">Las ventas y compras de contado se registran cuando entra o sale el dinero; las de crédito, al facturar (cuentas por cobrar y por pagar). Tu contador puede ajustar con asientos en Libros.</p>`;
+    + `<div class="cu-barra-libros">${tabsE}${selectorPeriodo()}</div><div class="cu-vistas-est">${vistas}</div><div class="cu-fila">${resultados}${balance}</div>${R.costoVentas && R.totalIngresos ? `<p class="cu-margen">Costo de ventas ${dinero(R.costoVentas)} · utilidad bruta <b>${dinero(R.utilidadBruta)}</b> · margen bruto <b>${R.margenBruto} %</b></p>` : ''}<p class="nota">Las ventas y compras de contado se registran cuando entra o sale el dinero; las de crédito, al facturar (cuentas por cobrar y por pagar). Tu contador puede ajustar con asientos en Libros.</p>`;
 };
 
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
@@ -59,5 +81,6 @@ export function enlazarEstados(v) {
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.estadosTab) { estadosTab = d.estadosTab; return render(); }
+    if (d.estadosVista) { vistaEstados = d.estadosVista; return render(); }
   });
 }

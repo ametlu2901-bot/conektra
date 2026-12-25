@@ -1,29 +1,34 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=9978ac99';
 import { NOMBRE_SECCION } from '../destino.js?v=20a70998';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=3d28260c';
-import { $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=f7402bda';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=1bae2339';
+import { rutaDe } from './campana.js?v=47a54ef1';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=ed25f2a2';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=e97fce00';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
 const deDonde = b => b.origen === 'correo' ? `${I.correo} Por correo${b.remitente ? ` de ${esc(b.remitente)}` : ''}` : `${I.hoja} Subida${b.remitente ? ` por ${esc(b.remitente)}` : ''}`;
 const AVISO_CLASE = { repetida: 'cu-av--rojo', mes_cerrado: 'cu-av--rojo', cambio: 'cu-av--ambar', nuevo: 'cu-av--azul', sin_fecha: 'cu-av--ambar', fecha_rara: 'cu-av--ambar', itbms: 'cu-av--ambar', sin_ia: 'cu-av--ambar', sin_ruc: 'cu-av--gris', banco: 'cu-av--verde' };
+/** Una factura de compra en una fila: qué es, cuánto, qué hay que mirar y qué hacer. */
 function tarjetaRevisar(b) {
   if (b.tipo && b.tipo !== 'factura_compra') return tarjetaDoc(b);
   const g = b.gasto, repetida = b.avisos.some(a => a.tipo === 'repetida'), rara = b.avisos.some(a => a.tipo === 'fecha_rara');
   const avisos = b.avisos.map(a => `<li class="cu-av ${AVISO_CLASE[a.tipo] || 'cu-av--gris'}">${a.tipo === 'banco' ? I.check : a.grave ? I.alerta : I.info}<span>${esc(a.texto)}</span></li>`).join('');
-  const datos = g ? `<div class="cu-doc__gasto"><div><b>${esc(g.proveedor || 'Sin proveedor')}</b><small>${esc(g.concepto || '')}${g.proveedor_ruc ? ` · RUC ${esc(g.proveedor_ruc)}` : ''}</small></div>
-      <dl><div><dt>Fecha</dt><dd>${g.fecha ? fechaCorta(g.fecha) : '<span class="ambar">Sin fecha</span>'}</dd></div><div><dt>Categoría</dt><dd>${esc(g.categoria || 'Otros')}</dd></div><div><dt>ITBMS</dt><dd>${dinero(g.itbms || 0)}</dd></div><div><dt>Total</dt><dd class="cu-doc__total">${dinero(g.monto)}</dd></div></dl></div>`
-    : `<p class="tenue">${esc(b.archivo || b.asunto || 'Documento')}: sin leer todavía.</p>`;
-  const principal = repetida ? `<button type="button" class="btn btn--tinta" data-descartar="${b.id}">Descartar: es repetida</button><button type="button" class="btn btn--suave" data-aprobar="${b.id}">Registrar igual</button>`
-    : g && !rara ? `<button type="button" class="btn btn--tinta" data-aprobar="${b.id}">${I.check} Registrar</button>` : '';
-  return `<article class="caja cu-doc"><header><span class="cu-doc__de">${deDonde(b)} · ${haceCuanto(b.recibido)}</span>${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver factura</button>` : b.archivo ? `<span class="tenue cu-doc__archivo">${esc(b.archivo)}</span>` : ''}</header>
-    ${datos}${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}
-    <footer>${principal}<button type="button" class="btn btn--suave" data-corregir="${b.id}">${I.lapiz} ${rara && !repetida ? 'Corregir la fecha y registrar' : g ? 'Corregir y registrar' : 'Registrar a mano'}</button>${repetida ? '' : `<button type="button" class="btn btn--suave" data-descartar="${b.id}">Descartar</button>`}</footer></article>`;
+  const principal = repetida ? `<button type="button" class="btn btn--tinta btn--mini" data-descartar="${b.id}">Descartar: es repetida</button>`
+    : g && !rara ? `<button type="button" class="btn btn--tinta btn--mini" data-aprobar="${b.id}">${I.check} Registrar</button>` : '';
+  const corregir = rara && !repetida ? 'Corregir la fecha y registrar' : repetida ? 'Comparar y corregir' : g ? 'Revisar y corregir' : 'Registrar a mano';
+  const ver = b.ruta ? `<button type="button" class="enlace-btn" data-ver-archivo="${b.id}">Ver factura</button>` : '';
+  return `<article class="caja cu-doc cu-doc--fila">
+    <div class="cu-doc__que"><b>${esc(g ? g.proveedor || 'Sin proveedor' : b.archivo || b.asunto || 'Documento')}</b>
+      <small>${g ? `Factura de compra · ${g.fecha ? fechaCorta(g.fecha) : '<span class="ambar">sin fecha</span>'} · ${esc(g.categoria || 'Otros')}${g.concepto ? ` · ${esc(g.concepto)}` : ''}` : 'Sin leer todavía'}</small>
+      <small class="cu-doc__de">${deDonde(b)} · ${haceCuanto(b.recibido)} ${ver}</small></div>
+    <div class="cu-doc__cuanto">${g ? `<b>${dinero(g.monto)}</b><small>ITBMS ${dinero(g.itbms || 0)}</small>` : '<small>Sin monto</small>'}</div>
+    ${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : `<ul class="cu-avisos"><li class="cu-av cu-av--verde">${I.check}<span>Datos completos: solo confirma.</span></li></ul>`}
+    <footer>${principal}<button type="button" class="btn btn--mini btn--suave" data-corregir="${b.id}">${I.lapiz} ${corregir}</button>
+      ${repetida ? `<button type="button" class="enlace-btn" data-aprobar="${b.id}">Registrar igual</button>` : `<button type="button" class="enlace-btn" data-descartar="${b.id}">Descartar</button>`}</footer></article>`;
 }
 const TIPO_DOC = { extracto_banco: 'Extracto del banco', factura_venta: 'Factura de venta', pago_cliente: 'Pago de un cliente', pago_proveedor: 'Pago a un proveedor', nota_credito: 'Nota de crédito de un proveedor', planilla: 'Documento de planilla', otro: 'Documento' };
 /** Un documento que no es factura de compra y necesita a la persona: qué es, dónde creo que va y qué falta decidir. */
@@ -38,7 +43,7 @@ function tarjetaDoc(b) {
     boton = C.length && (d.movimientos ?? []).length ? `<button type="button" class="btn btn--tinta" data-aprobar-doc="${b.id}">${I.check} Cargar en Banco</button>` : '';
   } else if (b.tipo === 'factura_venta') {
     const v = d.venta ?? {};
-    cuerpo = `<div class="cu-doc__gasto"><div><b>${esc(v.cliente || 'Sin cliente')}</b><small>${esc(v.concepto || '')}${v.numero_factura ? ` · Factura ${esc(v.numero_factura)}` : ''}</small></div><dl><div><dt>Fecha</dt><dd>${v.fecha ? fechaCorta(v.fecha) : '—'}</dd></div><div><dt>Forma</dt><dd>${esc(v.forma === 'credito' ? `Crédito${v.vence ? `, vence ${fechaCorta(v.vence)}` : ''}` : FORMA[v.forma] || 'Otro')}</dd></div><div><dt>Total</dt><dd><b>${dinero(v.monto)}</b></dd></div></dl></div>`;
+    cuerpo = `<p><b>${esc(v.cliente || 'Sin cliente')}</b> · ${v.fecha ? fechaCorta(v.fecha) : 'sin fecha'} · ${esc(v.forma === 'credito' ? `a crédito${v.vence ? `, vence ${fechaCorta(v.vence)}` : ''}` : FORMA[v.forma] || 'Otro')}${v.concepto ? ` · ${esc(v.concepto)}` : ''}${v.numero_factura ? ` · Factura ${esc(v.numero_factura)}` : ''}</p>`;
     boton = `<button type="button" class="btn btn--tinta" data-aprobar-doc="${b.id}">${I.check} Registrar en Ventas</button>`;
   } else if (b.tipo === 'pago_cliente') {
     const p = d.pago ?? {}, abiertas = db.porCobrar(), cand = (d.candidatas?.length ? abiertas.filter(x => d.candidatas.includes(x.venta.id)) : abiertas);
@@ -59,9 +64,15 @@ function tarjetaDoc(b) {
   } else if (b.tipo === 'planilla') {
     boton = `<a class="btn btn--suave" href="#/planilla">Ver la planilla</a><button type="button" class="btn btn--tinta" data-guardar-doc="${b.id}">${I.check} Ya lo revisé</button>`;
   } else boton = `<button type="button" class="btn btn--suave" data-guardar-doc="${b.id}">Guardarlo</button>`;
-  return `<article class="caja cu-doc"><header><span class="cu-doc__de"><span class="pill pill--info">${esc(TIPO_DOC[b.tipo] || 'Documento')}</span> ${deDonde(b)} · ${haceCuanto(b.recibido)}</span>${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver documento</button>` : b.archivo ? `<span class="tenue">${esc(b.archivo)}</span>` : ''}</header>
-    ${b.resumen ? `<p class="cu-doc__resumen">${esc(b.resumen)}${b.destino && b.destino !== 'bandeja' ? ` · <span class="tenue">va en ${esc(NOMBRE_SECCION[b.destino])}</span>` : ''}</p>` : ''}${cuerpo}${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}
-    <footer>${boton}<button type="button" class="btn btn--suave" data-descartar="${b.id}">Descartar</button></footer></article>`;
+  const n = (d.movimientos ?? []).length, monto = d.venta?.monto ?? d.pago?.monto ?? d.nota?.monto;
+  const cuanto = b.tipo === 'extracto_banco' ? `<b>${n}</b><small>movimiento${n === 1 ? '' : 's'}</small>` : monto ? `<b>${dinero(monto)}</b>` : '';
+  const ver = b.ruta ? `<button type="button" class="enlace-btn" data-ver-archivo="${b.id}">Ver documento</button>` : '';
+  return `<article class="caja cu-doc cu-doc--fila">
+    <div class="cu-doc__que"><b>${esc(TIPO_DOC[b.tipo] || 'Documento')}</b>${b.resumen ? `<small>${esc(b.resumen)}${b.destino && b.destino !== 'bandeja' ? ` · va en ${esc(NOMBRE_SECCION[b.destino])}` : ''}</small>` : ''}
+      <small class="cu-doc__de">${deDonde(b)} · ${haceCuanto(b.recibido)}${b.archivo ? ` · ${esc(b.archivo)}` : ''} ${ver}</small></div>
+    <div class="cu-doc__cuanto">${cuanto}</div>
+    <div class="cu-doc__falta">${cuerpo}${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}</div>
+    <footer>${boton.replace(/class="btn /g, 'class="btn btn--mini ')}<button type="button" class="enlace-btn" data-descartar="${b.id}">Descartar</button></footer></article>`;
 }
 /** Las facturas fijas (alquiler, luz, internet…): cuáles llegaron, cuáles faltan y cuáles están por llegar. */
 export function faltanFijas() {
@@ -132,24 +143,32 @@ function seccionRemitentes() {
     <div class="cu-chips">${R.map(r => `<span class="cu-chip-r"><b>${esc(r.correo)}</b>${r.nombre ? `<small>${esc(r.nombre)}</small>` : ''}<button type="button" class="icono-btn" data-quitar-remitente="${esc(r.correo)}" aria-label="Quitar ${esc(r.correo)}">${I.cerrar}</button></span>`).join('') || '<span class="tenue">Todavía ninguno: agrega los correos de tus proveedores.</span>'}</div>
     <form id="form-remitente" class="cu-form-remitente">${campo('Correo', '<input name="correo" type="email" required maxlength="120" placeholder="facturas@proveedor.com">')}${campo('Quién es (opcional)', '<input name="nombre" maxlength="80" placeholder="Ej.: Distribuidora Digital">')}<button class="btn btn--suave">${I.mas} Agregar</button></form></section>`;
 }
+let bandejaTab = 'revisar';
+alCambiarDeNegocio(() => { bandejaTab = 'revisar'; });
 V.bandeja = () => {
   const B = db.bandeja(), pend = db.porRevisar(), dir = db.direccionFacturas();
-  const solos = B.filter(b => ['registrado', 'archivado', 'descartado'].includes(b.estado) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 12);
+  const solos = B.filter(b => ['registrado', 'archivado', 'descartado'].includes(b.estado) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 30);
   const fallos = B.filter(b => b.estado === 'error').slice(0, 6);
-  const correo = dir ? `<section class="caja cu-buzon"><div><span class="cu-buzon__etq">Tu correo de facturas${db.enModoReal() ? '' : ' (ejemplo)'}</span><code id="dir-facturas">${esc(dir)}</code>
-      <small>Conecta tu propio correo (Gmail, Outlook…) para que las facturas que te llegan entren solas, o pídele a tus proveedores que manden la factura electrónica aquí.</small></div>
-      <span class="cu-acc-min"><button type="button" class="btn btn--tinta" id="conectar-correo">${I.enchufe} Conectar mi correo</button><button type="button" class="btn btn--suave" id="copiar-dir">${I.copiar} Copiar</button></span></section>${codigoGmail('banda')}` : '';
-  const como = `<ol class="cu-pasos"><li><b>Llega</b><span>por correo o la subes aquí (PDF, foto, Word o Excel)</span></li><li><b>La IA ve qué es</b><span>factura de compra o de venta, extracto del banco, pago de un cliente, nota de crédito o planilla, y lo compara con lo que ya tienes</span></li><li><b>Lo pone en su sección</b><span>y te avisa en la campana; aquí queda solo lo que necesita tu ojo</span></li></ol>`;
-  const lista = pend.length ? pend.map(tarjetaRevisar).join('')
-    : `<div class="caja vacio cu-todo-bien">${I.check}<b>Nada por revisar.</b><span>Cuando llegue una factura dudosa (repetida, un servicio que subió, un proveedor nuevo), aparece aquí.</span></div>`;
   const filasSolos = solos.map(b => (b.tipo ?? 'factura_compra') === 'factura_compra'
     ? `<li><span><b>${esc(b.gasto?.proveedor || '')}</b> ${dinero(b.gasto?.monto)} <small>${esc(b.gasto?.categoria || '')} · ${haceCuanto(b.recibido)}${b.avisos.some(a => a.tipo === 'banco') ? ' · cuadró con el banco' : ''}</small></span><span class="cu-acc-min"><a class="btn btn--mini btn--suave" href="#/gastos" data-visto="${b.id}">Ver en Gastos</a><button type="button" class="btn btn--mini btn--suave" data-deshacer="${b.id}">${I.deshacer} Deshacer</button></span></li>`
     : `<li><span>${esc(db.avisoDe(b))} <small>${haceCuanto(b.recibido)}</small></span><a class="btn btn--mini btn--suave" href="${rutaDe(b)}" data-visto="${b.id}">Ver en ${esc(NOMBRE_SECCION[b.destino] || 'Enlaza Cuentas')}</a></li>`).join('');
   const filasFallos = fallos.map(b => `<li><span><b>${esc(b.archivo || b.asunto || 'Documento')}</b> <small>${esc(b.nota)} · ${haceCuanto(b.recibido)}</small></span><span class="cu-acc-min">${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver</button>` : ''}<button type="button" class="btn btn--mini btn--suave" data-descartar="${b.id}">Quitar</button></span></li>`).join('');
-  return cabecera('Bandeja', 'Lo que te llega por correo o subes aquí: Enlaza Cuentas ve qué es, lo pone en su sección y te avisa. Aquí queda lo que necesita tu ojo.') + correo + (dir && db.enModoReal() ? seccionRemitentes() : '') + como + zona('bandeja')
-    + `<h2 class="cu-h2">Para revisar ${pend.length ? `<span class="pill pill--aviso">${pend.length}</span>` : ''}</h2>${lista}` + seccionFijas()
-    + (filasSolos ? `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3><ul class="cu-solos">${filasSolos}</ul></section>` : '')
-    + (filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '');
+
+  const porRevisar = pend.length ? pend.map(tarjetaRevisar).join('')
+    : `<div class="caja vacio cu-todo-bien">${I.check}<b>Nada por revisar.</b><span>Cuando llegue una factura dudosa (repetida, un servicio que subió, un proveedor nuevo), aparece aquí.</span></div>`;
+  const registrados = `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3>${filasSolos ? `<ul class="cu-solos">${filasSolos}</ul>` : '<p class="tenue">Todavía no se ha registrado nada solo.</p>'}</section>`;
+  const malos = filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '';
+  const cuerpo = bandejaTab === 'registrados' ? registrados
+    : bandejaTab === 'todos' ? porRevisar + registrados + malos
+    : porRevisar + seccionFijas() + malos;
+  const tabs = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['revisar', `Para revisar${pend.length ? ` (${pend.length})` : ''}`], ['registrados', 'Registrados'], ['todos', 'Todos']].map(([id, t]) => `<button type="button" role="tab" data-bandeja-tab="${id}" aria-selected="${bandejaTab === id}">${t}</button>`).join('')}</div></div>`;
+
+  // la primera vez (todavía no ha llegado nada) la explicación sale abierta
+  const como = `<details class="cu-como"${B.length ? '' : ' open'}><summary>¿Cómo funciona?</summary><ol class="cu-pasos"><li><b>Llega</b><span>por correo o la subes aquí (PDF, foto, Word o Excel)</span></li><li><b>La IA ve qué es</b><span>factura de compra o de venta, extracto del banco, pago de un cliente, nota de crédito o planilla, y lo compara con lo que ya tienes</span></li><li><b>Lo pone en su sección</b><span>y te avisa en la campana; aquí queda solo lo que necesita tu ojo</span></li></ol></details>`;
+  const correo = dir ? `<div class="cu-entrada"><span>${I.correo} Tu correo de facturas${db.enModoReal() ? '' : ' (ejemplo)'}: <code id="dir-facturas">${esc(dir)}</code></span><button type="button" class="btn btn--mini btn--suave" id="copiar-dir">${I.copiar} Copiar</button></div>${codigoGmail('banda')}` : '';
+
+  return `<div class="cab-vista"><div><h1>Bandeja de documentos</h1><p>Primero lo que necesita tu ojo; lo demás se registra solo.</p></div><div class="cu-cab">${dir ? `<button type="button" class="btn btn--suave" id="conectar-correo">${I.enchufe} Conectar mi correo</button>` : ''}</div></div>`
+    + `<div class="cu-bandeja">${zona('bandeja')}${correo}${como}</div>` + tabs + cuerpo + (dir && db.enModoReal() ? `<details class="cu-rem-plegado"><summary>Quién te manda facturas (${db.remitentes().length})</summary>${seccionRemitentes()}</details>` : '');
 };
 /** Un Excel o CSV se importa sin IA y no gasta documentos del plan: se pregunta qué trae. Devuelve lo elegido, o null. */
 function queEsLaTabla(nombre) {
@@ -196,13 +215,33 @@ export async function procesarBandeja(lista) {
   if (partes.length) aviso(`${partes.join(' · ')}.${notas.length ? ' ' + notas.join(' ') : ''}`);
   else aviso(notas.join(' ') || 'No encontramos facturas.', true);
 }
+/** El archivo original dentro de la ventana: el PDF tal cual; la foto se baja primero (así lo permite la seguridad de la página). */
+export async function pintarArchivo(caja, ruta, url) {
+  const sin = texto => `<div class="cu-revisar__sin">${I.recibo}<p>${texto}</p></div>`;
+  const otra = `<a class="btn btn--mini btn--suave" href="${esc(url)}" target="_blank" rel="noopener">Abrir en otra pestaña</a>`;
+  if (/\.pdf$/i.test(ruta)) { caja.innerHTML = `<iframe src="${esc(url)}" title="Documento original"></iframe>${otra}`; return ''; }
+  if (/\.(jpe?g|png|webp|gif)$/i.test(ruta)) {
+    try { const r = await fetch(url); if (!r.ok) throw new Error(); const u = URL.createObjectURL(await r.blob()); caja.innerHTML = `<img src="${u}" alt="Documento original">${otra}`; return u; } catch { /* abajo */ }
+  }
+  caja.innerHTML = sin('Este tipo de archivo no se puede ver aquí.') + otra; return '';
+}
 function corregirBandeja(b) {
   const g = b.gasto ?? {};
-  dialogo(g.proveedor ? `Corregir: ${g.proveedor}` : 'Registrar factura', camposGasto({ ...g, fecha: g.fecha || hoy() }), d => {
-    const e = validar(d); if (e) return e;
-    const r = db.aprobar(b.id, { ...conItbms(d), monto: +d.monto, itbms: +conItbms(d).itbms || 0 }); if (r.error) return r.error;
+  const avisos = (b.avisos ?? []).map(a => `<li class="cu-av ${AVISO_CLASE[a.tipo] || 'cu-av--gris'}">${a.grave ? I.alerta : I.info}<span>${esc(a.texto)}</span></li>`).join('');
+  const sin = texto => `<div class="cu-revisar__sin">${I.recibo}<p>${texto}</p></div>`;
+  const d = dialogo(g.proveedor ? `Revisar: ${g.proveedor}` : 'Registrar factura', `<div class="cu-revisar__doc"><small>${deDonde(b)}${b.archivo ? ` · ${esc(b.archivo)}` : ''}</small><div class="cu-revisar__vista">${sin(b.ruta ? 'Abriendo el archivo…' : db.enModoReal() ? 'Este documento no tiene archivo guardado.' : 'En la demostración no hay archivos. Con tu cuenta, aquí ves la foto o el PDF mientras revisas los datos.')}</div></div>
+    <div class="cu-revisar__datos">${avisos ? `<ul class="cu-avisos">${avisos}</ul>` : ''}${camposGasto({ ...g, fecha: g.fecha || hoy() })}</div>`, x => {
+    const e = validar(x); if (e) return e;
+    const r = db.aprobar(b.id, { ...conItbms(x), monto: +x.monto, itbms: +conItbms(x).itbms || 0 }); if (r.error) return r.error;
     render(); aviso(`Registrado. La próxima factura de ${r.gasto.proveedor || 'este proveedor'} ya sale así.`);
   }, 'Registrar');
+  d.classList.add('cu-revisar');
+  if (b.ruta) db.verArchivo(b.id).then(async u => {
+    const caja = $('.cu-revisar__vista', d); if (!caja || !d.isConnected) return;
+    if (!u) { caja.innerHTML = sin('No se encontró el archivo.'); return; }
+    const temporal = await pintarArchivo(caja, b.ruta, u);
+    if (temporal) d.addEventListener('close', () => URL.revokeObjectURL(temporal));
+  });
 }
 
 
@@ -214,6 +253,7 @@ export function enlazarBandeja(v) {
   if (!v) return;
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.bandejaTab) { bandejaTab = d.bandejaTab; return render(); }
     if (d.aprobarDoc) { const t = e.target.closest('.cu-doc'), el = {}; $$('[data-doc-k]', t).forEach(s => el[s.dataset.docK] = s.value); const r = db.aprobarDoc(d.aprobarDoc, el); if (r.error) return aviso(r.error, true); render(); return aviso(db.avisoDe(db.bandeja().find(x => x.id === d.aprobarDoc)).replace(/^Te llegó /, 'Listo: ')); }
     if (d.guardarDoc) { db.aprobarDoc(d.guardarDoc, { guardar: true }); render(); return aviso('Guardado'); }
     if (d.copiarCodigo) return navigator.clipboard.writeText(d.copiarCodigo).then(() => aviso('Código copiado'), () => aviso('No se pudo copiar.', true));

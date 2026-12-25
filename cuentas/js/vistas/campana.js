@@ -1,9 +1,9 @@
 // La campana: lo que llegó y dónde se puso.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { I } from '../iconos.js?v=9978ac99';
 import { DESTINOS, RUTAS as RUTA_DESTINO, partesAviso } from '../destino.js?v=20a70998';
-import { haceCuanto } from './bandeja.js?v=3d28260c';
-import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=f7402bda';
+import { haceCuanto } from './bandeja.js?v=47a54ef1';
+import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=ed25f2a2';
 
 // ------------------------------------------------------------------ campana: lo que llegó y dónde se puso
 export const rutaDe = b => RUTA_DESTINO[b.estado === 'para_revisar' || b.estado === 'error' ? 'bandeja' : b.destino || DESTINOS[b.tipo || 'factura_compra']] || '#/bandeja';
@@ -24,7 +24,7 @@ export function cajaCampana() {
         <small>${haceCuanto(b.recibido)}${b.origen === 'correo' ? ' · por correo' : ' · subido'}</small></div>
       <a class="btn btn--mini ${x.estado === 'revisar' ? 'btn--tinta' : 'btn--suave'}" href="${rutaDe(b)}" data-visto="${esc(b.id)}">${x.estado === 'revisar' ? 'Revisar' : x.estado === 'error' ? 'Abrir' : 'Ver'}</a></li>`; };
   const grupo = (t, l) => l.length ? `<h4>${t} <span>${l.length}</span></h4><ul>${l.map(fila).join('')}</ul>` : '';
-  return `<div class="cu-campana__caja" id="caja-avisos" role="dialog" aria-label="Avisos" tabindex="-1"><header><b>Avisos</b>${n ? `<span class="cu-av2__nuevos">${plural(n, 'nuevo', 'nuevos')}</span><button type="button" class="cu-enlace" id="todo-visto">Marcar todo como visto</button>` : ''}</header>
+  return `<div class="cu-campana__caja" id="caja-avisos" role="dialog" aria-label="Avisos" tabindex="-1"><header><b>Avisos${db.negocios().length > 1 ? ` de ${esc(db.negocio().nombre)}` : ''}</b>${n ? `<span class="cu-av2__nuevos">${plural(n, 'nuevo', 'nuevos')}</span><button type="button" class="cu-enlace" id="todo-visto">Marcar todo como visto</button>` : ''}</header>
       <div class="cu-campana__lista">${B.length ? grupo('Necesita tu ojo', revisar) + grupo('Ya quedó', listo) : `<p class="cu-av2__vacio">${I.check}<span>Todavía no ha llegado nada. Lo que llegue a tu correo de facturas aparece aquí.</span></p>`}</div>
       <a class="cu-campana__todo" href="#/bandeja">Ver todo en la Bandeja →</a></div>`;
 }

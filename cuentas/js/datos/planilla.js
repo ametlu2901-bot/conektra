@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, diasDelPeriodo, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=74f31f9b';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=74f31f9b';
-import { activos } from './impuestos.js?v=74f31f9b';
-import { mesCerrado } from './movimientos.js?v=74f31f9b';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=33f09f0b';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=33f09f0b';
+import { activos } from './impuestos.js?v=33f09f0b';
+import { mesCerrado } from './movimientos.js?v=33f09f0b';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});
@@ -52,6 +52,17 @@ export function liquidarEmpleado(empleadoId, { fecha, indemnizacion = 0, otros =
   enSupabase(sb?.from('planillas').insert({ ...p, negocio_id: nid() })); guardar(); return { planilla: p };
 }
 /** Una planilla nueva en borrador con los empleados que corresponden (quincena: los de pago quincenal; mes: los mensuales). */
+/** Las líneas de una planilla regular de ese período: quien entró o salió en medio cobra solo sus días. */
+function lineasDe(periodo, T) {
+  const pago = periodo.length > 7 ? 'quincenal' : 'mensual', [a, m] = periodo.slice(0, 7).split('-').map(Number);
+  const ini = periodo.endsWith('-2') ? `${periodo.slice(0, 7)}-16` : `${periodo.slice(0, 7)}-01`, fin = periodo.endsWith('-1') ? `${periodo.slice(0, 7)}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+  return empleados().filter(e => e.pago === pago && e.ingreso <= fin && (!e.salida || e.salida >= ini)).map(e => {
+    const dias = diasDelPeriodo(periodo, e.ingreso, e.salida), ajustes = dias < (pago === 'quincenal' ? 15 : 30) ? { dias } : {};
+    return { ...calcularLinea(e, pago, ajustes, T), ajustes };
+  });
+}
+/** Cómo saldría la planilla de un período, sin guardar nada. */
+export const previaPlanilla = (periodo, fecha) => lineasDe(periodo, tasasParaFecha(tasasPlanilla(), fecha));
 export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
   if (!FECHA.test(fecha ?? '')) return { error: 'Pon la fecha de pago.' };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
@@ -66,14 +77,8 @@ export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
     if (!lineas.length) return { error: `No hay décimo acumulado entre el ${desde} y el ${hasta} (sale de las planillas aprobadas de esas fechas).` };
   } else {
     if (!/^\d{4}-\d{2}(-[12])?$/.test(periodo ?? '')) return { error: 'Elige el período.' };
-    const pago = periodo.length > 7 ? 'quincenal' : 'mensual', [a, m] = periodo.slice(0, 7).split('-').map(Number);
-    const ini = periodo.endsWith('-2') ? `${periodo.slice(0, 7)}-16` : `${periodo.slice(0, 7)}-01`, fin = periodo.endsWith('-1') ? `${periodo.slice(0, 7)}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
-    // quien entró o salió en medio del período cobra solo sus días
-    lineas = empleados().filter(e => e.pago === pago && e.ingreso <= fin && (!e.salida || e.salida >= ini)).map(e => {
-      const dias = diasDelPeriodo(periodo, e.ingreso, e.salida), ajustes = dias < (pago === 'quincenal' ? 15 : 30) ? { dias } : {};
-      return { ...calcularLinea(e, pago, ajustes, T), ajustes };
-    });
-    if (!lineas.length) return { error: `No hay empleados con pago ${pago} activos en ese período.` };
+    lineas = lineasDe(periodo, T);
+    if (!lineas.length) return { error: `No hay empleados con pago ${periodo.length > 7 ? 'quincenal' : 'mensual'} activos en ese período.` };
   }
   const p = { id: uuid(), tipo, periodo, fecha, estado: 'borrador', lineas, tasas: T };
   (D.planillas ??= []).push(p); anotar('planillas', p.id, 'crear', null, { periodo, tipo });

@@ -1,6 +1,6 @@
 // Enlaza Cuentas — datos: parte «catalogo» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=74f31f9b';
-import { mesCerrado } from './movimientos.js?v=74f31f9b';
+import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=33f09f0b';
+import { mesCerrado } from './movimientos.js?v=33f09f0b';
 // ------------------------------------------------------------------ catálogos
 export const FORMAS = [['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['yappy', 'Yappy'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
 export const CATEGORIAS = ['Compras e insumos', 'Alquiler', 'Planilla', 'Servicios (luz, agua, internet)', 'Transporte y combustible', 'Publicidad', 'Comisiones y bancos', 'Impuestos', 'Mantenimiento', 'Otros'];
@@ -28,12 +28,14 @@ export function diferencia(a, b) {
   for (const k of Object.keys({ ...a, ...b })) if (JSON.stringify(a?.[k]) !== JSON.stringify(b?.[k])) { antes[k] = a?.[k] ?? null; despues[k] = b?.[k] ?? null; }
   return Object.keys(antes).length ? { antes, despues } : null;
 }
-let historialReal = null;
+let historialReal = null, historialDe = '';   // de qué negocio es: nunca se muestra en otro
 /** Los últimos cambios (quién, qué, cuándo y cómo estaba antes). */
-export const historial = () => modo === 'real' ? historialReal ?? [] : D?.historial ?? [];
+export const historial = () => modo === 'real' ? (historialDe === D?.negocio?.id ? historialReal ?? [] : []) : D?.historial ?? [];
 export async function cargarHistorial() {
   if (modo !== 'real') return true;
-  const { data, error } = await sb.from('cuadre_historial').select('*').eq('negocio_id', nid()).order('cuando', { ascending: false }).limit(300);
+  const n = nid();
+  const { data, error } = await sb.from('cuadre_historial').select('*').eq('negocio_id', n).order('cuando', { ascending: false }).limit(300);
+  historialDe = n;
   if (error) { historialReal = []; return false; }
   historialReal = data ?? []; return true;
 }

@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import { I } from '../iconos.js?v=9978ac99';
 
 let numCampo = 0;
@@ -37,6 +37,27 @@ export let limiteBanco = 100;
 export let planillaAbierta = null;
 export let libroTab = 'diario';
 export let cuentaMayor = '1102';
+// Lo que una pantalla recuerda (búsquedas, filtros, lo elegido, lo escrito) es del negocio abierto: al cambiar, se olvida.
+const olvidos = [], esperas = [];
+export const alCambiarDeNegocio = fn => olvidos.push(fn);
+export const antesDeCambiarDeNegocio = fn => esperas.push(fn);   // fn() = hay algo a medias de este negocio
+let cambiandoNegocio = false;
+/** Cambia de negocio si no hay nada a medias: lo que se está leyendo o preguntando es de este. Devuelve si cambió. */
+export async function cambiarDeNegocio(id) {
+  if (cambiandoNegocio) return false;
+  if (leyendo || ordenando || esperas.some(f => f())) { aviso('Espera a que termine lo que está en curso: es de este negocio.', true); return false; }
+  cambiandoNegocio = true;
+  const de = db.negocio().id;
+  let ok = false;
+  try { ok = await db.cambiarNegocio(id); } finally { cambiandoNegocio = false; }
+  if (db.negocio().id !== de) {
+    quitarFiltros(''); mes = hoyMes(); campanaAbierta = false; planillaAbierta = null; conteoAbierto = null; ventasTab = 'ventas';
+    bancoTab = 'movimientos'; cuentaSel = '1102'; cuentaMayor = '1102'; periodoBanco = 'mes'; limiteBanco = 100; libroTab = 'diario';
+    for (const f of olvidos) f();
+  }
+  if (!ok) aviso('No se pudo abrir ese negocio.', true);
+  return ok;
+}
 export const fijar = {
   campanaAbierta: v => (campanaAbierta = v),
   menuAbierto: v => (menuAbierto = v),
@@ -95,13 +116,15 @@ export const campo = (etq, html) => { const id = `c-${++numCampo}`; return `<lab
 
 // ------------------------------------------------------------------ estado de la pantalla
 // Menú corto: el historial de cambios va dentro de Libros; tu contador, conexiones y seguridad, dentro de Ajustes.
-export const RUTAS = [['resumen', 'Resumen', 'grafica'], ['bandeja', 'Bandeja', 'correo'], ['ventas', 'Ventas', 'pago'], ['gastos', 'Gastos', 'recibo'], ['proveedores', 'Proveedores', 'tienda'], ['planilla', 'Planilla', 'usuario'], ['banco', 'Banco', 'banco'],
-  ['libros', 'Libros', 'hoja'], ['estados', 'Estados financieros', 'factura'], ['cierre', 'Cierre del mes', 'check'], ['ajustes', 'Ajustes', 'ajustes'], ['despacho', 'Mis clientes', 'usuario']];
+export const RUTAS = [['resumen', 'Resumen', 'grafica'], ['bandeja', 'Bandeja de documentos', 'correo'], ['ventas', 'Ventas', 'pago'], ['gastos', 'Gastos', 'recibo'], ['proveedores', 'Proveedores', 'tienda'], ['planilla', 'Planilla', 'usuario'], ['banco', 'Banco y conciliación', 'banco'],
+  ['libros', 'Libros contables', 'hoja'], ['estados', 'Estados financieros', 'factura'], ['cierre', 'Cierre del mes', 'check'], ['ajustes', 'Ajustes', 'ajustes'], ['despacho', 'Cartera de clientes', 'usuario']];
 // el panel del contador aparece si lleva más de un negocio (en la demostración, siempre)
 const conDespacho = () => !db.enModoReal() || db.negocios().filter(x => x.rol === 'dueno' || x.rol === 'contador').length > 1;
 export const GRUPOS = () => db.rol() === 'registra' ? [['Tu trabajo', ['bandeja', 'ventas', 'gastos']], ['Cuenta', ['ajustes']]]
-  : [...(conDespacho() && db.rol() !== 'mira' ? [['Despacho', ['despacho']]] : []), ['Tu negocio', ['resumen', 'bandeja', 'ventas', 'gastos', 'proveedores', 'planilla', 'banco']], ['Contabilidad', ['libros', 'estados', 'cierre']], ['Cuenta', ['ajustes']]];
-const rutasPermitidas = () => GRUPOS().flatMap(([, rs]) => rs);
+  : [['Principal', ['resumen', 'bandeja']], ['Operaciones', ['ventas', 'gastos', 'proveedores', 'planilla']], ['Dinero', ['banco']], ['Contabilidad', ['libros', 'estados', 'cierre']], ['Administración', ['ajustes']]];
+// la cartera es del contador, no de un negocio: tiene su propio menú (en la demostración se respeta el «Ver como»)
+export const puedeDespacho = () => conDespacho() && (db.enModoReal() || !['mira', 'registra'].includes(db.rol()));
+const rutasPermitidas = () => [...GRUPOS().flatMap(([, rs]) => rs), ...(puedeDespacho() ? ['despacho'] : [])];
 export const ROL_TXT = { registra: ['Registras ventas, gastos y facturas.', 'El banco, los libros y la planilla los ve el dueño o el contador.'], mira: ['Puedes mirar todo.', 'No puedes cambiar nada: es acceso de solo lectura.'] };
 // las direcciones de antes siguen sirviendo (#/historial, #/contador, #/conexiones, #/seguridad)
 const ALIAS = { clientes: ['ventas', () => { ventasTab = 'clientes'; }], historial: ['libros', () => { libroTab = 'historial'; }], contador: ['ajustes', () => { ajustesTab = 'contador'; }], conexiones: ['ajustes', () => { ajustesTab = 'conexiones'; }], seguridad: ['ajustes', () => { ajustesTab = 'seguridad'; }] };
@@ -133,6 +156,23 @@ export function filtroAutomatico(id, etiqueta, lista, grupoDe, montoDe, mas = 'M
     ${resto.length ? `<select class="cu-filtro" data-filtro-mas="${id}" aria-label="${esc(mas)}"><option value="">${esc(mas)} (${resto.length})…</option>${resto.map(g => `<option value="${esc(g.clave)}">${esc(g.nombre)} · ${g.n} · ${dinero(g.total)}</option>`).join('')}</select>` : ''}</div></div>`;
   return { barra, elegido, pasa };
 }
+/** El mismo filtro, en una sola lista desplegable («Proveedor: Todos»): para las pantallas donde los botones ocupan demasiado. */
+export function filtroCompacto(id, etiqueta, lista, grupoDe, montoDe) {
+  const G = new Map(), de = new Map();
+  for (const x of lista) {
+    const [clave, nombre] = grupoDe(x);
+    const g = G.get(clave) ?? G.set(clave, { clave, nombre, n: 0, total: 0 }).get(clave);
+    g.n++; g.total += montoDe(x); de.set(x, clave);
+  }
+  const elegido = (G.size > 1 && G.get(filtros[id])) || null; if (!elegido) filtros[id] = '';
+  const pasa = x => !elegido || de.get(x) === elegido.clave;
+  if (G.size < 2) return { barra: '', elegido, pasa };
+  const L = [...G.values()].sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
+  const barra = `<select class="cu-filtro-lista${elegido ? ' activo' : ''}" data-filtro-mas="${id}" data-todos aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><option value="">${esc(etiqueta)}: todos</option>${L.map(g => `<option value="${esc(g.clave)}"${g === elegido ? ' selected' : ''}>${esc(g.nombre)} (${g.n} · ${dinero(g.total)})</option>`).join('')}</select>`;
+  return { barra, elegido, pasa };
+}
+/** Las cifras de arriba de una pantalla: título, número y una línea que lo explica. */
+export const cifras = L => `<div class="cu-tres">${L.map(c => `<div class="cu-tres__c${c.clase ? ` ${c.clase}` : ''}"><small>${c.t}</small><b>${c.v}</b><span>${c.s ?? ''}</span></div>`).join('')}</div>`;
 /** La tarjeta con todos los filtros de una pantalla; si hay algo elegido, dice cuánto se está viendo y deja quitarlo. */
 export function panelFiltros(filtrosDe, prefijo, viendo) {
   const barras = filtrosDe.map(f => f.barra).join('');
@@ -163,6 +203,8 @@ export function anular(tipo, id) {
   }, 'Anular');
   return d;
 }
+/** Dónde empieza cada quien al entrar: el dueño en el resumen; el contador en sus clientes o en el cierre; quien registra, en la Bandeja. */
+export const rutaInicial = () => db.rol() === 'contador' ? (puedeDespacho() ? 'despacho' : 'cierre') : db.rol() === 'registra' ? 'bandeja' : 'resumen';
 export const rutaActual = () => {
   let r = location.hash.split('/')[1] || 'resumen';
   if (ALIAS[r]) { const [a, poner] = ALIAS[r]; poner(); history.replaceState(null, '', `#/${a}`); r = a; }

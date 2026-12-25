@@ -1,9 +1,9 @@
 // El asistente con IA (el panel flotante).
-import * as db from '../datos.js?v=e91ac810';
+import * as db from '../datos.js?v=28f981ca';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=9978ac99';
-import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=debbfc5a';
-import { $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=f7402bda';
+import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=50a33067';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=ed25f2a2';
 
 let preguntasPedidas = false;
 let preguntasIA = null;
@@ -11,8 +11,18 @@ let pendiente = null;
 let borrador = '';
 let charlaDe = '';
 let charla = null;
+antesDeCambiarDeNegocio(() => !!charla?.ocupado);   // también con una propuesta sin contestar: es de este negocio
+alCambiarDeNegocio(() => { pendiente = null; borrador = ''; preguntasPedidas = false; preguntasIA = null; charla = null; charlaDe = ''; });
 // ------------------------------------------------------------------ el asistente con IA
 export const SUGERENCIAS = ['¿Cómo voy este mes?', '¿Qué me falta para cerrar el mes?', '¿Cuánto ITBMS me toca pagar?', '¿Quién me debe?'];
+const POR_SECCION = {
+  resumen: ['¿Cómo va mi negocio este mes?', '¿Qué pagos tengo pendientes?', '¿Qué gastos aumentaron?', '¿Qué necesito para cerrar el mes?'],
+  banco: ['¿Por qué hay movimientos pendientes en el banco?', '¿Con qué facturas podrían coincidir?', '¿Qué necesito para cerrar el mes?'],
+  gastos: ['¿En qué estoy gastando más?', '¿Hay gastos que parecen repetidos?', '¿Qué pagos tengo pendientes?'],
+};
+// la demostración no tiene IA: solo se ofrece lo que sabe contestar
+const SIN_EJEMPLO = /aumentaron|repetidos/;
+const sugerencias = () => (POR_SECCION[rutaActual()] ?? SUGERENCIAS).filter(t => db.enModoReal() || !SIN_EJEMPLO.test(t));
 export function laCharla() {
   const clave = `cuadre-asistente-${db.idNegocio()}`;
   if (charla && charlaDe === clave) return charla;
@@ -37,9 +47,7 @@ export function contextoAsistente() {
     db.permisos().dueno && db.guiaDeInicio().some(x => !x.ok) ? `Guía de inicio sin terminar: ${db.guiaDeInicio().filter(x => !x.ok).map(x => x.texto).join('; ')}.` : ''].filter(Boolean).join('\n');
 }
 export function panelAsistente() {
-  // la primera vez (hasta que lo abre) el botón invita con una burbuja; después queda solo el botón
-  let visto = true; try { visto = localStorage.getItem('cuadre-asistente-visto') === '1'; } catch (_) {}
-  const boton = `<div class="cu-asis-lanzador${asistenteAbierto ? ' abierto' : ''}">${visto || !/^(#\/resumen)?$/.test(location.hash) ? '' : '<span class="cu-asis-burbuja" aria-hidden="true">¿Dudas? Pregúntame cómo vas, qué te falta o regístralo conmigo</span>'}<button type="button" class="cu-asis-boton" id="abrir-asistente" aria-expanded="${asistenteAbierto}" aria-controls="panel-asistente" aria-label="Abrir el asistente con IA"><i class="cu-asis-boton__ic">${I.estrella}</i><span>Asistente <b>IA</b></span></button></div>`;
+  const boton = `<div class="cu-asis-lanzador${asistenteAbierto ? ' abierto' : ''}"><button type="button" class="cu-asis-boton" id="abrir-asistente" aria-expanded="${asistenteAbierto}" aria-controls="panel-asistente" aria-label="Abrir el asistente con IA"><i class="cu-asis-boton__ic">${I.estrella}</i><span>Asistente <b>IA</b></span></button></div>`;
   if (!asistenteAbierto) return boton;
   if (!db.asistenteActivo()) return boton + `<aside class="cu-asis" id="panel-asistente" aria-label="Asistente"><header><b>${I.estrella} Asistente</b><button type="button" class="icono-btn" id="cerrar-asistente" aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="cu-asis__vacio"><p><b>Un asistente que conoce tu contabilidad.</b> Le preguntas cómo vas, qué te falta o cuánto ITBMS pagas, y te responde con tus números; registra gastos y ventas contigo y te guía por Enlaza Cuentas.</p><p class="tenue">Viene en el plan más completo de Enlaza Cuentas. Escríbenos para activarlo.</p></div></aside>`;
@@ -53,11 +61,11 @@ export function panelAsistente() {
   const cuota = quedan === null ? '' : `<span class="cu-asis__cuota${quedan <= 10 ? ' cu-asis__cuota--poco' : ''}" title="Tu plan trae ${preguntasIA.tope_mes} preguntas al mes y hasta ${preguntasIA.tope_dia} al día. El 1 de cada mes se renuevan.">${quedan === 0 ? 'Sin preguntas este mes' : `Te quedan ${quedan} preguntas este mes`}</span>`;
   return boton + `<aside class="cu-asis" id="panel-asistente" aria-label="Asistente"><header><b>${I.estrella} Asistente <span class="cu-asis__nivel">${esc(db.nivelIA())}</span>${cuota}</b>${B.length ? '<button type="button" class="cu-enlace" id="asis-nueva">Nueva conversación</button>' : ''}<button type="button" class="icono-btn" id="cerrar-asistente" aria-label="Cerrar">${I.cerrar}</button></header>
     <div class="cu-asis__lista" id="asis-lista" aria-live="polite">${bienvenida}${B.map(burbuja).join('')}${ch.ocupado && !pendiente ? '<div class="cu-asis__msg cu-asis__msg--asistente cu-asis__pensando"><i></i><i></i><i></i></div>' : ''}${tarjeta}</div>
-    ${!B.length ? `<div class="cu-asis__sug">${SUGERENCIAS.map(t => `<button type="button" class="cu-asis__chip" data-sugerencia="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${!B.length ? `<div class="cu-asis__sug">${sugerencias().map(t => `<button type="button" class="cu-asis__chip" data-sugerencia="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cu-asis__form" id="asis-form"><textarea id="asis-texto" rows="1" maxlength="4000" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"${ch.ocupado ? ' disabled' : ''}>${esc(borrador)}</textarea><button class="btn btn--tinta" ${ch.ocupado ? 'disabled' : ''} aria-label="Enviar">${I.arriba}</button></form></aside>`;
 }
 export function enlazarAsistente() {
-  $('#abrir-asistente')?.addEventListener('click', () => { fijar.asistenteAbierto(!asistenteAbierto); try { localStorage.setItem('cuadre-asistente-visto', '1'); } catch (_) {} render(); if (asistenteAbierto) $('#asis-texto')?.focus(); });
+  $('#abrir-asistente')?.addEventListener('click', () => { fijar.asistenteAbierto(!asistenteAbierto); render(); if (asistenteAbierto) $('#asis-texto')?.focus(); });
   $('#cerrar-asistente')?.addEventListener('click', () => { fijar.asistenteAbierto(false); render(); $('#abrir-asistente')?.focus(); });
   const lista = $('#asis-lista'); if (lista) lista.scrollTop = lista.scrollHeight;
   const t = $('#asis-texto');

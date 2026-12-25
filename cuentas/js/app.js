@@ -1,24 +1,25 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=e91ac810';
+import * as db from './datos.js?v=28f981ca';
 import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=1bae2339';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=f5bcc24e';
-import { enlazarBanco } from './vistas/banco.js?v=1bae2339';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=3d28260c';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=3d28260c';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=1bae2339';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=1bae2339';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, filtros, quitarFiltros } from './vistas/comun.js?v=f7402bda';
-import { enlazarConexiones } from './vistas/conexiones.js?v=10996961';
-import { enlazarDespacho } from './vistas/despacho.js?v=9324db5a';
-import { enlazarEstados } from './vistas/estados.js?v=53342d08';
-import { enlazarInventario } from './vistas/inventario.js?v=1bae2339';
-import { enlazarLibros } from './vistas/libros.js?v=1bae2339';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=1bae2339';
-import { enlazarPlanilla } from './vistas/planilla.js?v=5ff42217';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=1bae2339';
-import { enlazarResumen } from './vistas/resumen.js?v=eaf6d9e1';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=e97fce00';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=6e9ba5e2';
+import { enlazarBanco } from './vistas/banco.js?v=e97fce00';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=47a54ef1';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=47a54ef1';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=e97fce00';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=e97fce00';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=ed25f2a2';
+import { enlazarConexiones } from './vistas/conexiones.js?v=c0412363';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=92c81c54';
+import { enlazarEstados } from './vistas/estados.js?v=81819aa2';
+import { enlazarInventario } from './vistas/inventario.js?v=e97fce00';
+import { enlazarLibros } from './vistas/libros.js?v=e97fce00';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=e97fce00';
+import { enlazarPlanilla } from './vistas/planilla.js?v=9e490d44';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=e97fce00';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=93ce8eb0';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=e3e933be';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -36,34 +37,40 @@ function marco(ruta, cuerpo) {
   const contador = r => r === 'banco' && ordenando ? '<i class="cu-ord cu-ord--mini" role="img" aria-label="La IA está ordenando el banco" title="La IA está ordenando el banco"><i></i><i></i><i></i><i></i><i></i></i>'
     : r === 'bandeja' && pend ? `<b title="${plural(pend, 'factura por revisar', 'facturas por revisar')}">${pend}</b>` : r === 'banco' && R.sinCuadrar ? `<b title="${plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar')}">${R.sinCuadrar}</b>` : '';
   const candado = r => (r === 'planilla' || r === 'proveedores') && !db.permite(r) ? `<i class="cu-plan-tag" title="Viene en el plan ${PLAN_TXT[db.FUNCION_PLAN[r]]}">${PLAN_TXT[db.FUNCION_PLAN[r]]}</i>` : '';
-  const enlace = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''}>${I[ic]}<span>${t}</span>${contador(r)}${candado(r)}</a>`; };
-  const menu = GRUPOS().map(([g, rs]) => `<span class="lado__grupo">${g}</span>${rs.map(enlace).join('')}`).join('');
-  const varios = db.negocios().length > 1 ? `<label class="cu-negocio"><span>Negocio</span><select id="cambiar-negocio">${db.negocios().map(x => `<option value="${esc(x.id)}"${x.id === N.id ? ' selected' : ''}>${esc(x.nombre)}${x.rol === 'contador' ? ' (contador)' : ''}</option>`).join('')}</select></label>` : '';
+  const enlace = r => { const [, nombre, ic] = RUTAS.find(x => x[0] === r), t = r === 'bandeja' ? 'Documentos' : nombre; return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''}>${I[ic]}<span>${t}</span>${contador(r)}${candado(r)}</a>`; };
+  const cartera = ruta === 'despacho', llevaVarios = puedeDespacho() && db.negocios().length > 1;
+  const menu = cartera ? menuDespacho(N) : GRUPOS().map(([g, rs]) => `<span class="lado__grupo">${g}</span>${rs.map(enlace).join('')}`).join('');
+  const opcionesNegocio = db.negocios().map(x => `<option value="${esc(x.id)}"${x.id === N.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
+  const contexto = !cartera && llevaVarios ? `<nav class="cu-contexto" aria-label="Negocio abierto"><a href="#/despacho">← <span class="cu-contexto__largo">Volver a la cartera</span><span class="cu-contexto__corto">Cartera</span></a><span class="cu-contexto__miga">Despacho ›</span><select id="cambiar-negocio" aria-label="Negocio abierto">${opcionesNegocio}</select></nav>` : '';
+  const varios = !puedeDespacho() && db.negocios().length > 1 ? `<label class="cu-negocio"><span>Negocio</span><select id="cambiar-negocio">${db.negocios().map(x => `<option value="${esc(x.id)}"${x.id === N.id ? ' selected' : ''}>${esc(x.nombre)}${x.rol === 'contador' ? ' (contador)' : ''}</option>`).join('')}</select></label>` : '';
   return `<div class="portal${menuAbierto ? ' menu-abierto' : ''}">
     <button type="button" class="cu-saltar" id="saltar">Ir al contenido</button>
     <aside class="lado" id="lado">
-      <div class="cu-marca-fila"><a class="cu-logo cu-logo--lado" href="#/resumen" aria-label="Enlaza Cuentas, ir al resumen">${LOGO_CUENTAS('cu-m')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a></div>
-      ${varios}<nav class="lado__nav" aria-label="Enlaza Cuentas">${menu}</nav>
+      <div class="cu-marca-fila"><a class="cu-logo cu-logo--lado" href="#/${cartera ? 'despacho' : 'resumen'}" aria-label="Enlaza Cuentas, ir al inicio">${LOGO_CUENTAS('cu-m')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cartera ? '' : campana()}</div>
+      ${!cartera && puedeRegistrar() ? `<button type="button" class="btn btn--tinta cu-registrar" data-registrar>${I.mas} Registrar</button>` : ''}
+      ${cartera ? '' : varios}<nav class="lado__nav" aria-label="Enlaza Cuentas">${menu}</nav>
       <div class="lado__pie">
-        ${campana(true)}
-        <button type="button" class="cu-avisos-btn" id="ver-recorrido">${I.info}<span>Ver el recorrido</span></button>
-        <a class="cu-otro cu-opinion" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola, tengo un comentario sobre Enlaza Cuentas (pantalla ${RUTAS.find(x => x[0] === ruta)?.[1] ?? ruta}, plan ${PLAN_TXT[db.plan()]}): `)}" target="_blank" rel="noopener" title="Cuéntanos qué mejorar o qué no entendiste: te leemos nosotros">${I.estrella}<span>Danos tu opinión</span></a>
-        <a class="cu-otro" href="/app/" title="El sistema de WhatsApp y otros canales">${I.chat}<span>Enlaza canales</span></a>
-        <div class="lado__cuenta"><span class="mini-av">${esc((N.nombre || '?').slice(0, 2).toUpperCase())}</span><span><b>${esc(N.nombre)}</b><small>${db.enModoReal() ? `${esc(db.correoUsuario())}${db.rol() === 'contador' ? ' · contador' : ''}` : 'Demostración'}</small></span></div>
+        <div class="lado__cuenta"><span class="mini-av">${esc((cartera ? 'DC' : (N.nombre || '?').slice(0, 2)).toUpperCase())}</span><span><b>${cartera ? 'Tu despacho' : esc(N.nombre)}</b><small>${db.enModoReal() ? `${esc(db.correoUsuario())}${!cartera && db.rol() === 'contador' ? ' · contador' : ''}` : 'Demostración'}</small></span></div>
         ${db.enModoReal() ? `<span class="cu-guardado" id="guardado" aria-live="polite">${textoGuardado()}</span>` : ''}
-        <button type="button" class="btn btn--suave btn--mini" id="salir">${I.salir} ${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}</button>
+        <div class="cu-pie-iconos">
+          <button type="button" class="icono-btn" id="ver-recorrido" title="Ver el recorrido" aria-label="Ver el recorrido">${I.info}</button>
+          <a class="icono-btn cu-opinion" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola, tengo un comentario sobre Enlaza Cuentas (pantalla ${RUTAS.find(x => x[0] === ruta)?.[1] ?? ruta}, plan ${PLAN_TXT[db.plan()]}): `)}" target="_blank" rel="noopener" title="Danos tu opinión: qué mejorar o qué no entendiste" aria-label="Danos tu opinión">${I.estrella}</a>
+          <a class="icono-btn" href="/app/" title="Enlaza canales: WhatsApp y otros canales" aria-label="Enlaza canales">${I.chat}</a>
+          <button type="button" class="icono-btn cu-salir" id="salir" title="${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}" aria-label="${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}">${I.salir}</button>
+        </div>
       </div>
     </aside>
     ${menuAbierto ? '<div class="cu-velo" id="velo"></div>' : ''}
     <div class="cuerpo">
-      <header class="cu-movil"><button type="button" class="icono-btn" id="abrir-menu" aria-controls="lado" aria-expanded="${menuAbierto}" aria-label="Menú">${I.menu}</button><a class="cu-logo cu-logo--movil" href="#/resumen" aria-label="Enlaza Cuentas">${LOGO_CUENTAS('cu-c')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${campana()}</header>
-      ${db.enModoReal() ? '' : '<div class="demo-banda">' + I.info + '<span><b>Demostración con datos de ejemplo.</b> Nada de esto es de un negocio real. Lo que cambies se guarda solo en este navegador.</span><label class="cu-ver-como">Ver como <select id="ver-como">' + [['dueno', 'Dueño'], ...db.ROLES.map(([r, t]) => [r, t])].map(([r, t]) => `<option value="${r}"${db.rol() === r ? ' selected' : ''}>${t}</option>`).join('') + '</select></label><label class="cu-ver-como">Plan <select id="ver-plan">' + ['esencial', 'negocio', 'completo'].map(p => `<option value="${p}"${db.plan() === p ? ' selected' : ''}>${PLAN_TXT[p]}</option>`).join('') + '</select></label><span class="demo-banda__botones"><button type="button" class="btn btn--suave btn--mini" id="demo-salir">' + I.salir + ' Salir</button><button type="button" class="btn btn--tinta btn--mini" id="demo-crear">Crear mi cuenta</button></span></div>'}
+      <header class="cu-movil"><button type="button" class="icono-btn" id="abrir-menu" aria-controls="lado" aria-expanded="${menuAbierto}" aria-label="Menú">${I.menu}</button><a class="cu-logo cu-logo--movil" href="#/resumen" aria-label="Enlaza Cuentas">${LOGO_CUENTAS('cu-c')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${!cartera && puedeRegistrar() ? `<button type="button" class="cu-registrar-movil" data-registrar aria-label="Registrar">${I.mas}</button>` : ''}${cartera ? '' : campana()}</header>
+      ${contexto}
+      ${db.enModoReal() ? '' : '<div class="demo-banda">' + I.info + '<span><b>Demostración.</b> Datos de ejemplo; lo que cambies se queda en este navegador.</span><label class="cu-ver-como">Ver como <select id="ver-como">' + [['dueno', 'Dueño'], ...db.ROLES.map(([r, t]) => [r, t])].map(([r, t]) => `<option value="${r}"${db.rol() === r ? ' selected' : ''}>${t}</option>`).join('') + '</select></label><label class="cu-ver-como">Plan <select id="ver-plan">' + ['esencial', 'negocio', 'completo'].map(p => `<option value="${p}"${db.plan() === p ? ' selected' : ''}>${PLAN_TXT[p]}</option>`).join('') + '</select></label><span class="demo-banda__botones"><button type="button" class="btn btn--suave btn--mini" id="demo-salir">' + I.salir + ' Salir</button><button type="button" class="btn btn--tinta btn--mini" id="demo-crear">Crear mi cuenta</button></span></div>'}
       ${db.listo() ? '' : '<div class="caja cu-falta">Enlaza Cuentas todavía no está activado en tu cuenta. Escríbenos y lo activamos.</div>'}
       ${db.pruebaHasta() ? (() => { const h = Math.max(1, Math.round((new Date(db.pruebaHasta()) - Date.now()) / 36e5)); return `<div class="caja cu-prueba">${I.estrella}<span><b>Prueba gratis:</b> te ${h === 1 ? 'queda 1 hora' : h < 48 ? `quedan ${h} horas` : `quedan ${Math.round(h / 24)} días`} con el plan Negocio. Todo lo que registres se queda contigo.</span><a href="#/ajustes" class="btn btn--tinta btn--mini" data-ir-plan>Elegir mi plan</a></div>`; })() : ''}
       ${db.estadoGuardado().fallidos ? `<div class="caja cu-no-guardado" role="alert">${I.alerta}<span><b>${plural(db.estadoGuardado().fallidos, 'cambio no se guardó', 'cambios no se guardaron')}.</b> Recarga para ver lo que de verdad quedó guardado y vuelve a hacer lo que faltó.</span><button type="button" class="btn btn--tinta btn--mini" id="recargar-datos">Recargar</button></div>` : ''}
       ${ROL_TXT[db.rol()] ? `<div class="caja cu-rol">${I.info}<span><b>${ROL_TXT[db.rol()][0]}</b> ${ROL_TXT[db.rol()][1]}</span></div>` : ''}
       <main class="vista" id="vista" tabindex="-1">${cuerpo}</main>
-    </div>${cajaCampana()}${panelAsistente()}</div>`;
+    </div>${cartera ? '' : cajaCampana() + panelAsistente()}</div>`;
 }
 for (const [r, titulo] of [['planilla', 'Planilla'], ['proveedores', 'Proveedores']]) {
   const vista = V[r];
@@ -76,7 +83,7 @@ function enlazar() {
   $('#salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#demo-salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#demo-crear')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname + '#registro'); registro(); });
-  $('#cambiar-negocio')?.addEventListener('change', async e => { if (await db.cambiarNegocio(e.target.value)) { render(); aviso(`Ahora ves ${db.negocio().nombre}`); } else aviso('No se pudo abrir ese negocio.', true); });
+  $('#cambiar-negocio')?.addEventListener('change', async e => { const ok = await cambiarDeNegocio(e.target.value); render(); if (ok) aviso(`Ahora ves ${db.negocio().nombre}`); });
   const v = $('#vista');
   enlazarCampana(v);
   enlazarBanco(v);
@@ -96,6 +103,7 @@ function enlazar() {
   if (!v) return;
   v.addEventListener('click', e => { const a = e.target.closest('a[data-ir-mes]'); if (a) fijar.mes(a.dataset.irMes); }, true);
   $('#ver-recorrido')?.addEventListener('click', abrirRecorrido);
+  $$('[data-registrar]').forEach(b => b.addEventListener('click', abrirRegistrar));
   $$('[data-ir-plan]').forEach(a => a.addEventListener('click', () => { fijar.ajustesTab('plan'); }));
   $('#ver-plan')?.addEventListener('change', e => { db.verPlanDemo(e.target.value); render(); aviso(`Ahora ves Enlaza Cuentas con el plan ${PLAN_TXT[e.target.value]}.`); });
   $('#ver-como')?.addEventListener('change', e => { const r = e.target.value; db.verComoDemo(r); render(); aviso(`Ahora ves Enlaza Cuentas como ${r === 'dueno' ? 'el dueño' : `«${(db.ROLES.find(x => x[0] === r) ?? [])[1]}»`}`); });
@@ -119,13 +127,14 @@ function enlazar() {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.mes) { fijar.mes(moverMes(mes, +d.mes)); return render(); }
     if (d.guiaAccion === 'apertura') return dialogoApertura();
+    if (d.guiaAccion === 'fiscal') return dialogoFiscal();
     if (d.filtro) { filtros[d.filtro] = d.valor; return render(); }
     if (d.quitarFiltros) { quitarFiltros(d.quitarFiltros); return render(); }
     if (d.irMes) { fijar.mes(d.irMes); fijar.periodoBanco('mes'); fijar.limiteBanco(100); if (d.irConc) fijar.bancoTab('conciliacion'); render(); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
   });
   v.addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.filtroMas && t.value) { filtros[t.dataset.filtroMas] = t.value; return render(); }
+    if (t.dataset.filtroMas && (t.value || t.dataset.todos !== undefined)) { filtros[t.dataset.filtroMas] = t.value; return render(); }
     if (t.id === 'archivo' && t.files?.length) return $('#zona')?.dataset.tipo === 'bandeja' ? procesarBandeja(t.files) : procesar($('#zona')?.dataset.tipo || 'gastos', t.files);
   });
 }
@@ -142,7 +151,7 @@ function render() {
 }
 definirRender(render);
 // solo mira: se apagan los controles que cambian algo (la base igual no lo deja); registra: no anula, no edita, no cobra ni paga
-const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], [data-activar-dos-pasos], [data-quitar-dos-pasos], #form-clave-nueva input, #form-clave-nueva button, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
+const SIEMPRE = '[role=tab], [data-mes], [data-libro], [data-estados-tab], [data-estados-vista], [data-cierre-tab], [data-planilla-tab], [data-gastos-tab], [data-ventas-tab], [data-banco-tab], [data-ajustes-tab], [data-cuenta-sel], [data-ver-archivo], [data-ver-mayor], [data-abrir-planilla], [data-abrir-conteo], [data-campana], #todo-visto, #salir, #cambiar-negocio, #cuenta-mayor, .cu-imprimir, #exportar, #exportar-libros, #descargar-json, #descargar-excel, #resumen-semanal, [data-tipo-banco], [data-activar-dos-pasos], [data-quitar-dos-pasos], #form-clave-nueva input, #form-clave-nueva button, #recargar-datos, #volver-conteos, [data-periodo], [data-comprobantes], [data-ver-como], [data-abrir-negocio], [name=buscar], [type=search], select[id^=periodo], #ver-como';
 const NO_REGISTRA = '[data-anular-venta], [data-anular-gasto], [data-anular-cobro], [data-anular-pago], [data-anular-conteo], [data-editar-venta], [data-editar-gasto], [data-cobrar], [data-pagar], [data-aprobar-conteo], [data-borrar-conteo], [data-quitar-producto], [data-editar-producto], [data-deshacer], #nuevo-producto, #pegar-productos';
 function limitarPorRol() {
   const r = db.rol(), v = $('#vista'); if (!v || (r !== 'mira' && r !== 'registra')) return;
@@ -150,7 +159,7 @@ function limitarPorRol() {
   $$('button, input, select, textarea', v).forEach(el => { if (!el.matches(SIEMPRE)) { el.disabled = true; if (el.tagName === 'BUTTON') el.title = 'Solo puedes mirar'; } });
   $$('.cu-zona, .zona', v).forEach(z => z.remove());
 }
-document.addEventListener('change', e => { if (e.target.matches?.('dialog select[name=forma]')) { const v = e.target.closest('dialog').querySelector('[data-vence]'); if (v) v.hidden = e.target.value !== 'credito'; } });
+document.addEventListener('change', e => { if (e.target.matches?.('dialog [name=forma]')) { const v = e.target.closest('dialog').querySelector('[data-vence]'); if (v) v.hidden = e.target.value !== 'credito'; } });
 // la campana: «Ver» marca el aviso como visto; un clic fuera o Esc la cierra
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-visto]');
@@ -332,7 +341,7 @@ function seguir(estado) {
   if (estado === 'sin-negocio') return bienvenida();
   if (db.faltaBienvenida()) return bienvenida();
   if (porCambiarClave) { porCambiarClave = false; fijar.ajustesTab('seguridad'); location.hash = '#/ajustes'; render(); return aviso('Ya entraste. Ahora pon tu contraseña nueva.'); }
-  if (!location.hash.startsWith('#/')) location.hash = '#/resumen';
+  if (!location.hash.startsWith('#/')) location.hash = `#/${rutaInicial()}`;
   render();
 }
 let porCambiarClave = false;
@@ -351,7 +360,6 @@ function vigilarInactividad() {
 }
 
 // al bajar por la página, se esconde el globo de ayuda del asistente para no tapar nada
-addEventListener('scroll', () => document.body.classList.toggle('asis-mini', scrollY > 160), { passive: true });
 
 // ------------------------------------------------------------------ arranque
 (async () => {

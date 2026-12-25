@@ -1,18 +1,18 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=d9213725';
-import { banco, trabaDeCuadre } from './banco.js?v=74f31f9b';
-import { bandeja } from './bandeja.js?v=74f31f9b';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=74f31f9b';
-import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=74f31f9b';
-import { clientes, cobranzas } from './clientes.js?v=74f31f9b';
-import { extracto, guardarExtracto } from './conciliacion.js?v=74f31f9b';
-import { activos, anularActivo } from './impuestos.js?v=74f31f9b';
-import { conteos } from './inventario.js?v=74f31f9b';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=74f31f9b';
-import { planillas } from './planilla.js?v=74f31f9b';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=74f31f9b';
-import { notas } from './notas.js?v=74f31f9b';
-import { pagos, proveedores } from './proveedores.js?v=74f31f9b';
+import { banco, trabaDeCuadre } from './banco.js?v=33f09f0b';
+import { bandeja } from './bandeja.js?v=33f09f0b';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=33f09f0b';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=33f09f0b';
+import { clientes, cobranzas } from './clientes.js?v=33f09f0b';
+import { extracto, guardarExtracto } from './conciliacion.js?v=33f09f0b';
+import { activos, anularActivo } from './impuestos.js?v=33f09f0b';
+import { conteos } from './inventario.js?v=33f09f0b';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=33f09f0b';
+import { planillas } from './planilla.js?v=33f09f0b';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=33f09f0b';
+import { notas } from './notas.js?v=33f09f0b';
+import { pagos, proveedores } from './proveedores.js?v=33f09f0b';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
@@ -127,11 +127,13 @@ export function anularApertura(motivo) {
 // ------------------------------------------------------------------ guía de inicio
 /** Lo que conviene hacer al empezar, con lo que ya está hecho. */
 export function guiaDeInicio() {
+  let fiscal = false; try { fiscal = localStorage.getItem(`cuadre-fiscal-${D?.negocio?.id}`) === '1'; } catch (_) {}
   return [
-    { id: 'cuentas', ok: (D?.cuentas ?? []).length > 0, texto: 'Agrega tus cuentas bancarias', ayuda: 'Corriente, ahorros, Yappy…: cada una con sus movimientos.', ir: '#/banco' },
+    { id: 'fiscal', ok: fiscal || !!D?.negocio?.cobra_itbms, texto: 'Confirma tu configuración fiscal', ayuda: 'Si tus precios incluyen ITBMS y si eres persona natural o jurídica.', accion: 'fiscal' },
     { id: 'apertura', ok: !!apertura(), texto: 'Carga tus saldos iniciales', ayuda: 'Lo que tenías el día antes de empezar: banco, caja, lo que te deben y lo que debes.', accion: 'apertura' },
+    { id: 'cuentas', ok: (D?.cuentas ?? []).length > 0, texto: 'Agrega tus cuentas bancarias', ayuda: 'Corriente, ahorros, Yappy…: cada una con sus movimientos.', ir: '#/banco' },
+    { id: 'documentos', ok: bandeja().length > 0, texto: 'Importa tus primeros documentos', ayuda: 'Súbelos o conecta tu correo de facturas: la IA los lee y tú los revisas.', ir: '#/bandeja' },
     { id: 'extracto', ok: banco().length > 0, texto: 'Sube el extracto del banco', ayuda: 'Excel o CSV: cada movimiento se cuadra con tus ventas y gastos.', ir: '#/banco' },
-    { id: 'correo', ok: bandeja().some(b => b.origen === 'correo'), texto: 'Conecta tu correo de facturas', ayuda: 'Las facturas que te llegan entran solas a la Bandeja.', ir: '#/bandeja' },
-    { id: 'contador', ok: rol() === 'contador' || equipo().contadores.length > 0 || equipo().invitaciones.length > 0, texto: 'Invita a tu contador', ayuda: 'Ve tus libros y estados, sin ver tus chats.', ir: '#/contador' },
+    { id: 'contador', ok: rol() === 'contador' || equipo().contadores.length > 0 || equipo().invitaciones.length > 0, texto: 'Invita a tu contador (si tienes)', ayuda: 'Ve tus libros y estados, sin ver tus chats.', ir: '#/contador' },
   ];
 }

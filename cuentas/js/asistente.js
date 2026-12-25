@@ -196,6 +196,8 @@ export function asistenteDeEjemplo(correr) {
         : t === 'resumen_del_mes' ? `En **${r.mes}** entraron **${usd(r.entro)}** y salieron **${usd(r.salio)}**: te quedan **${usd(r.queda)}**.\n${r.gastos_por_categoria.slice(0, 3).map(x => `- ${x.categoria}: ${usd(x.monto)}`).join('\n')}${r.banco_sin_cuadrar ? `\nTienes ${r.banco_sin_cuadrar} movimientos del banco sin cuadrar. [Ir a Banco](#/banco)` : ''}`
         : t === 'pendientes' ? `Esto es lo que te falta:\n${[r.por_revisar_en_bandeja ? `- ${r.por_revisar_en_bandeja} documentos por revisar en la [Bandeja](#/bandeja)` : '', r.banco_sin_cuadrar ? `- ${r.banco_sin_cuadrar} movimientos sin cuadrar en el [Banco](#/banco)` : '', r.por_cobrar_vencido ? `- ${usd(r.por_cobrar_vencido)} por cobrar vencido` : '', r.por_pagar_vencido ? `- ${usd(r.por_pagar_vencido)} vencido a proveedores` : '', ...(r.falta_para_cerrar_el_mes ?? []).slice(0, 3).map(x => `- Para cerrar el mes: ${x}`)].filter(Boolean).join('\n') || '- Nada: estás al día.'}`
         : t === 'itbms' ? `ITBMS de **${r.mes}**: cobraste **${usd(r.itbms_cobrado)}** y pagaste **${usd(r.credito_fiscal)}** en compras con RUC. ${r.a_pagar ? `Te toca pagar **${usd(r.a_pagar)}**` : `Quedas con **${usd(r.saldo_a_favor_siguiente)}** a favor`}, a más tardar el 15 del mes siguiente. Confírmalo con tu contador antes de declarar.`
+        : t === 'por_pagar' ? (r.facturas.length ? `Debes **${usd(r.total)}** a proveedores:\n${r.facturas.slice(0, 5).map(f => `- ${f.proveedor}: ${usd(f.saldo)}`).join('\n')}\nEstán en [Proveedores](#/proveedores).` : 'No le debes nada a ningún proveedor.')
+        : t === 'sugerencias_del_banco' ? (r.grupos.length ? `Esto es lo que se parece a tus movimientos pendientes:\n${r.grupos.map(g => `- ${g.que_es}: ${g.cantidad} por ${usd(g.total)}`).join('\n')}\nRevísalos en [Banco](#/banco): nada se concilia sin tu confirmación.` : 'No encontré coincidencias para lo pendiente. En [Banco](#/banco) puedes compararlos uno por uno.')
         : t === 'registrar_gasto' ? `Listo: registré el gasto de **${r.registrado.proveedor}** por **${usd(r.registrado.monto)}** en [Gastos](#/gastos).`
         : t === 'ir_a' ? 'Te llevé allá.' : 'Listo.';
       return { content: [{ type: 'text', text: texto }], stop_reason: 'end_turn' };
@@ -205,6 +207,9 @@ export function asistenteDeEjemplo(correr) {
     const gasto = /registra(r)?\s+(un\s+)?gasto\s+(de|a)\s+(.+?)\s+(por|de)\s+\$?\s*([\d.,]+)/.exec(q);
     if (gasto) return herramienta('registrar_gasto', { fecha: new Date().toISOString().slice(0, 10), proveedor: gasto[4].replace(/\b\w/g, c => c.toUpperCase()), monto: +gasto[6].replace(',', ''), categoria: 'Otros', forma: 'efectivo' });
     if (/itbms|impuesto/.test(q)) return herramienta('itbms');
+    if (/pago|debo/.test(q)) return herramienta('por_pagar');
+    if (/movimiento|coincidir/.test(q)) return herramienta('sugerencias_del_banco');
+    if (/gastando/.test(q)) return herramienta('resumen_del_mes');
     if (/falta|pendiente|cerrar|que hago|que tengo/.test(q)) return herramienta('pendientes');
     if (/como voy|vendi|resumen|gane|mes/.test(q)) return herramienta('resumen_del_mes');
     if (/banco/.test(q)) return herramienta('ir_a', { seccion: 'banco' }, 'Te llevo al Banco: ahí cuadras cada movimiento con una venta, un cobro, un gasto o un pago.');

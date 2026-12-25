@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=943dbdc9';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
 import { revisar } from '../revision.js?v=21894e52';
-import { integraciones, mes } from './ajustes.js?v=74f31f9b';
-import { banco } from './banco.js?v=74f31f9b';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=74f31f9b';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=74f31f9b';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=74f31f9b';
-import { clientes, cobranzas } from './clientes.js?v=74f31f9b';
-import { extractosDemo, reglas } from './conciliacion.js?v=74f31f9b';
-import { activos, cuentasContables } from './impuestos.js?v=74f31f9b';
-import { categorias } from './inicio.js?v=74f31f9b';
-import { contar, conteos, productos } from './inventario.js?v=74f31f9b';
-import { equipo } from './libros.js?v=74f31f9b';
-import { llegadasDemo } from './llego.js?v=74f31f9b';
-import { cierres, gastos, ventas } from './movimientos.js?v=74f31f9b';
-import { notas } from './notas.js?v=74f31f9b';
-import { empleados, planillas } from './planilla.js?v=74f31f9b';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=74f31f9b';
+import { integraciones, mes } from './ajustes.js?v=33f09f0b';
+import { banco } from './banco.js?v=33f09f0b';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=33f09f0b';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=33f09f0b';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=33f09f0b';
+import { clientes, cobranzas } from './clientes.js?v=33f09f0b';
+import { extractosDemo, reglas } from './conciliacion.js?v=33f09f0b';
+import { activos, cuentasContables } from './impuestos.js?v=33f09f0b';
+import { categorias } from './inicio.js?v=33f09f0b';
+import { contar, conteos, productos } from './inventario.js?v=33f09f0b';
+import { equipo } from './libros.js?v=33f09f0b';
+import { llegadasDemo } from './llego.js?v=33f09f0b';
+import { cierres, gastos, ventas } from './movimientos.js?v=33f09f0b';
+import { notas } from './notas.js?v=33f09f0b';
+import { empleados, planillas } from './planilla.js?v=33f09f0b';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=33f09f0b';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -28,7 +28,7 @@ import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=7
    Modo demostración: datos de ejemplo en el navegador (localStorage). Modo real: tablas ventas, gastos,
    movimientos_banco e integraciones (supabase/migraciones/001-cuadre.sql). */
 
-const CLAVE = 'enlaza-cuadre-demo-v20';
+const CLAVE = 'enlaza-cuadre-demo-v23';
 const SESION_DEMO = 'enlaza-cuadre-sesion';
 export const DIA = 864e5;
 const hace = d => new Date(Date.now() - d * DIA).toISOString();
@@ -54,7 +54,7 @@ export function memo(clave, fn) {
   return memoria.get(k);
 }
 const cambio = () => { version++; };
-export const guardar = () => { cambio(); if (modo !== 'demo' || D?.__local) return; try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (_) { /* sin almacenamiento */ } };
+export const guardar = () => { cambio(); if (modo !== 'demo' || D?.__local) return; try { localStorage.setItem(claveDemo(D.negocio.id), JSON.stringify(D)); } catch (_) { /* sin almacenamiento */ } };
 /** Guarda en Supabase sin hacer esperar a la pantalla; si falla, avisa. */
 const pendientes = new Set();
 let fallidos = 0, alGuardar = () => {};
@@ -175,8 +175,8 @@ export async function cliente() {
   sb = createClient(SUPABASE.url, SUPABASE.anonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
   return sb;
 }
-const marcaDemo = () => { try { return localStorage.getItem(SESION_DEMO) === '1'; } catch (_) { return false; } };
-const ponerMarcaDemo = si => { try { if (si) localStorage.setItem(SESION_DEMO, '1'); else localStorage.removeItem(SESION_DEMO); } catch (_) {} };
+const marcaDemo = () => { try { return localStorage.getItem(SESION_DEMO) === '1' || sessionStorage.getItem(SESION_DEMO) === '1'; } catch (_) { return false; } };
+const ponerMarcaDemo = si => { try { if (si) localStorage.setItem(SESION_DEMO, '1'); else { localStorage.removeItem(SESION_DEMO); sessionStorage.removeItem(SESION_DEMO); } } catch (_) {} };
 export let errorDelEnlace = '';
 
 /** 'demo' | 'real' | 'sin-negocio' | 'fuera' | 'sin-cdn' | 'error' */
@@ -185,6 +185,8 @@ export async function iniciar() {
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('datos');
   if (local) { const ok = await cargarLocal(local); if (ok) return 'demo'; }
   if (location.hash === '#demo') { ponerMarcaDemo(true); history.replaceState(null, '', location.pathname + '#/resumen'); }
+  // «Explorar con datos de ejemplo»: la demostración dura lo que dure esa pestaña y no toca la sesión de las demás
+  if (location.hash === '#ejemplo') { try { sessionStorage.setItem(SESION_DEMO, '1'); } catch (_) {} history.replaceState(null, '', location.pathname + '#/resumen'); }
   const url = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
   if (url.get('error') || url.get('error_code')) { errorDelEnlace = 'No se pudo entrar con ese enlace. Inténtalo otra vez.'; history.replaceState(null, '', location.pathname); }
   const vieneDeVuelta = location.hash.includes('access_token=');
@@ -461,20 +463,35 @@ export function verComoDemo(r) { if (modo === 'real' || !['dueno', 'contador', '
 export const ROLES = [['contador', 'Contador', 'Lleva toda la contabilidad: banco, libros, planilla, cierre.'], ['registra', 'Registra', 'Anota ventas, gastos y facturas, y cuenta el inventario. No ve el banco, los libros ni los salarios.'], ['mira', 'Solo mira', 'Ve todo (libros, estados, banco) y no cambia nada. Para un socio o un gerente.']];
 /** El panel del contador: cómo va cada negocio que lleva (sin abrirlo). */
 export async function despacho() {
-  if (modo !== 'real') {
-    const R = mes(hoyPanama().slice(0, 7)), ult = cierres().slice().sort().pop() ?? null;
-    return [{ id: 'demo', nombre: negocio().nombre, rol: 'dueno', ultimo_cierre: ult, por_revisar: porRevisar().length, sin_cuadrar: R.sinCuadrar, ventas_mes: R.entro, gastos_mes: R.salio, ultimo_registro: hoyPanama(), por_pagar_vencido: porPagar().filter(x => x.estado === 'vencida').reduce((s, x) => s + x.saldo, 0) },
-      { id: 'demo-2', nombre: 'Taller Díaz', rol: 'contador', ultimo_cierre: mesAtras(3), por_revisar: 7, sin_cuadrar: 23, ventas_mes: 4120, gastos_mes: 2890.5, ultimo_registro: hoyPanama(), por_pagar_vencido: 640 },
-      { id: 'demo-3', nombre: 'Clínica Sonrisa', rol: 'contador', ultimo_cierre: mesAtras(1), por_revisar: 0, sin_cuadrar: 2, ventas_mes: 11850, gastos_mes: 6230.2, ultimo_registro: mesAtras(0) + '-03', por_pagar_vencido: 0 }];
-  }
+  if (modo !== 'real') return carteraDemo();
   const { data, error } = await sb.rpc('cuadre_despacho');
   return error ? null : (data ?? []).map(x => ({ ...x, ventas_mes: num(x.ventas_mes), gastos_mes: num(x.gastos_mes), por_pagar_vencido: num(x.por_pagar_vencido) }));
 }
+function carteraDemo() {
+  const abierto = D, desde = new Date(Date.parse(`${hoyPanama()}T12:00Z`) - 120 * DIA).toISOString().slice(0, 10);
+  const filas = (abierto.__local ? [{ id: abierto.negocio.id, nombre: abierto.negocio.nombre, rol: 'dueno' }] : DEMO_CLIENTES).map(c => {
+    D = c.id === abierto.negocio.id ? abierto : leerDemo(c.id); if (!D) crearDemo(c.id);
+    cambio();
+    const R = mes(hoyPanama().slice(0, 7));
+    return { id: c.id, nombre: D.negocio.nombre, rol: c.rol, ultimo_cierre: cierres().slice().sort().pop() ?? null, por_revisar: porRevisar().length,
+      sin_cuadrar: banco().filter(m => !m.cuadra_tipo && !m.contra_cuenta && m.fecha >= desde).length, ventas_mes: R.entro, gastos_mes: R.salio, ultimo_registro: hoyPanama(),
+      por_pagar_vencido: centavos(porPagar().filter(x => x.estado === 'vencida').reduce((s, x) => s + x.saldo, 0)) };
+  });
+  D = abierto; cambio();
+  return filas;
+}
 /** Cambia al negocio elegido (un contador lleva varios) y recarga todo. */
 export async function cambiarNegocio(id) {
-  try { localStorage.setItem(ELEGIDO, id); } catch (_) {}
-  if (modo !== 'real') return true;
-  return (await cargarReal()) === true;
+  if (modo !== 'real') {
+    if (D?.__local || !DEMO_CLIENTES.some(c => c.id === id)) return false;
+    try { sessionStorage.setItem(DEMO_ELEGIDO, id); } catch (_) {}
+    cargarDemo(); return true;
+  }
+  await guardadoListo();   // lo de este negocio termina de guardarse antes de abrir el otro
+  let antes = null; try { antes = localStorage.getItem(ELEGIDO); localStorage.setItem(ELEGIDO, id); } catch (_) {}
+  if (canal) { try { await sb.removeChannel(canal); } catch (_) {} canal = null; }   // ningún aviso en vivo del anterior cae en el nuevo
+  if ((await cargarReal()) !== true) { try { if (antes) localStorage.setItem(ELEGIDO, antes); } catch (_) {} escucharVentas(); return false; }
+  return D.negocio.id === id;   // si le quitaron el acceso, se abrió otro: se avisa
 }
 // tablero en vivo: una venta nueva (p. ej. de una conexión) se ve sin recargar
 export let canal = null, alCambiar = () => {};
@@ -519,10 +536,61 @@ async function cargarLocal(ruta) {
     modo = 'demo'; cambio(); return true;
   } catch (e) { console.error('[cuadre] datos locales', e); return false; }
 }
+// La cartera de la demostración: cada negocio guarda sus propios datos, así se puede entrar a cualquiera y volver.
+const DEMO_CLIENTES = [{ id: 'demo', nombre: 'Panadería Demo', rol: 'dueno' }, { id: 'demo-2', nombre: 'Taller Díaz', rol: 'contador' }, { id: 'demo-3', nombre: 'Clínica Sonrisa', rol: 'contador' }];
+const DEMO_ELEGIDO = 'enlaza-cuadre-demo-negocio';
+const claveDemo = id => id === 'demo' || !id ? CLAVE : `${CLAVE}-${id}`;
+const demoElegido = () => { try { const x = sessionStorage.getItem(DEMO_ELEGIDO); if (DEMO_CLIENTES.some(c => c.id === x)) return x; } catch (_) {} return 'demo'; };
+const leerDemo = id => { try { const d = JSON.parse(localStorage.getItem(claveDemo(id))); return d?.ventas && d.asientos && d.bandeja ? d : null; } catch (_) { return null; } };
 function cargarDemo() {
   modo = 'demo'; cambio();
-  try { D = JSON.parse(localStorage.getItem(CLAVE)); } catch (_) { D = null; }
-  if (!D?.ventas || !D.asientos || !D.bandeja) { D = semilla(); D.extractos = extractosDemo(); llegadasDemo(); guardar(); }
+  const id = demoElegido();
+  D = leerDemo(id); if (!D) crearDemo(id);
+  cambio();
+}
+function crearDemo(id) {
+  D = semilla();
+  if (id !== 'demo') adaptarDemo(id);
+  D.extractos = extractosDemo(); llegadasDemo();
+  if (id !== 'demo') ponerSituacion(id);
+  guardar();
+}
+/** Los otros dos clientes de la demostración: el mismo ejemplo, con su nombre, sus proveedores, sus clientes y sus montos. */
+const DISFRAZ = {
+  'demo-2': { factor: 1.35, cambios: [['Harina, azúcar y mantequilla', 'Filtros, frenos y bujías'], ['Harina, huevos y azúcar', 'Frenos y amortiguadores'], ['Harina y mantequilla', 'Filtros y correas'], ['Harina y azúcar', 'Bujías y baterías'],
+    ['Harina de trigo (10 sacos)', 'Aceite de motor (10 cajas)'], ['Harina de trigo (8 sacos)', 'Aceite de motor (8 cajas)'], ['Leche, huevos y mantequilla', 'Grasa y desengrasante'], ['Harina de trigo', 'Aceite 10W-40'], ['Azúcar', 'Filtro de aceite'], ['Mantequilla', 'Pastillas de freno'], ['Huevos', 'Bujías'], ['Levadura', 'Refrigerante'], ['Cajas para pasteles', 'Llantas'], ['Cajas para pastel', 'Correas'],
+    ['DISTRIBUIDORA LA ECONOMICA', 'REPUESTOS DEL ISTMO'], ['Distribuidora La Económica', 'Repuestos del Istmo'], ['MOLINOS DEL ISTMO', 'LUBRICANTES PANAMA'], ['Molinos del Istmo', 'Lubricantes Panamá'], ['Empaques del Istmo', 'Llantas y Más'], ['Empaques y desechables', 'Insumos de taller'], ['Horno de convección', 'Elevador de autos'],
+    ['Pan para desayunos', 'Mantenimiento de flota'], ['Pan quemado en un pedido', 'Repuesto defectuoso'], ['Bocadillos para eventos', 'Servicio de motos'], ['Pedido para evento', 'Revisión general'], ['HOTEL LAS AMÉRICAS', 'TRANSPORTES DEL ESTE'], ['Hotel Las Américas', 'Transportes del Este'], ['TALLER DÍAZ', 'COLEGIO SAN JOSÉ'], ['Taller Díaz', 'Colegio San José'], ['CLÍNICA SONRISA', 'MENSAJERÍA VELOZ'], ['Clínica Sonrisa', 'Mensajería Veloz'],
+    ['Insumos de cocina', 'Insumos del taller'], ['Mantenimiento de la cocina', 'Mantenimiento del local'], ['Panadero', 'Mecánico']] },
+  'demo-3': { factor: 2.4, cambios: [['Harina, azúcar y mantequilla', 'Guantes, gasas y jeringas'], ['Harina, huevos y azúcar', 'Resinas y anestesia'], ['Harina y mantequilla', 'Material de curación'], ['Harina y azúcar', 'Mascarillas y alcohol'],
+    ['Harina de trigo (10 sacos)', 'Exámenes de laboratorio (lote)'], ['Harina de trigo (8 sacos)', 'Prótesis de laboratorio'], ['Leche, huevos y mantequilla', 'Material de limpieza'], ['Harina de trigo', 'Guantes de nitrilo'], ['Azúcar', 'Jeringas'], ['Mantequilla', 'Resina dental'], ['Huevos', 'Gasas'], ['Levadura', 'Alcohol'], ['Cajas para pasteles', 'Guantes y baberos'], ['Cajas para pastel', 'Mascarillas'],
+    ['DISTRIBUIDORA LA ECONOMICA', 'INSUMOS MEDICOS DEL ISTMO'], ['Distribuidora La Económica', 'Insumos Médicos del Istmo'], ['MOLINOS DEL ISTMO', 'LABORATORIO CENTRAL'], ['Molinos del Istmo', 'Laboratorio Central'], ['Empaques del Istmo', 'Dental Supply'], ['Empaques y desechables', 'Desechables clínicos'], ['Horno de convección', 'Sillón odontológico'],
+    ['Pan para desayunos', 'Consultas de asegurados'], ['Pan quemado en un pedido', 'Cobro duplicado'], ['Bocadillos para eventos', 'Limpiezas dentales'], ['Pedido para evento', 'Tratamiento'], ['HOTEL LAS AMÉRICAS', 'ASEGURADORA DEL PACÍFICO'], ['Hotel Las Américas', 'Aseguradora del Pacífico'], ['CLÍNICA SONRISA', 'COLEGIO SAN JOSÉ'], ['Clínica Sonrisa', 'Colegio San José'], ['TALLER DÍAZ', 'FAMILIA RUIZ'], ['Taller Díaz', 'Familia Ruiz'],
+    ['Insumos de cocina', 'Insumos de consultorio'], ['Mantenimiento de la cocina', 'Mantenimiento del consultorio'], ['Panadero', 'Odontólogo']] },
+};
+function adaptarDemo(id) {
+  const { factor, cambios } = DISFRAZ[id], quien = DEMO_CLIENTES.find(c => c.id === id);
+  let t = JSON.stringify(D); for (const [de, a] of cambios) t = t.replaceAll(de, a); D = JSON.parse(t);
+  const crecer = x => { if (typeof x.monto === 'number') x.monto = centavos(x.monto * factor); if (typeof x.itbms === 'number') x.itbms = centavos(x.itbms * factor); };
+  for (const lista of [D.ventas, D.gastos, D.pagos, D.cobranzas, D.notas]) for (const x of lista ?? []) crecer(x);
+  for (const m of D.banco) if (!/PLANILLA|CSS/.test(m.descripcion)) m.monto = centavos(m.monto * factor);
+  D.negocio = { ...D.negocio, id, nombre: quien.nombre, dueno: '' }; D.rol = quien.rol;
+  D.negocios = DEMO_CLIENTES.map(c => ({ ...c }));   // los nombres de la cartera no se disfrazan
+}
+/** Cómo va cada uno: el taller atrasado y la clínica casi al día. */
+function ponerSituacion(id) {
+  if (id === 'demo-2') {
+    D.cierres = [mesAtras(4), mesAtras(3)];
+    const desde = `${mesAtras(2)}-01`, abiertos = D.banco.filter(m => m.fecha >= desde && m.cuadra_tipo && !m.contra_cuenta);
+    let faltan = 23 - D.banco.filter(m => !m.cuadra_tipo && !m.contra_cuenta && m.fecha >= desde).length;
+    for (const m of abiertos) { if (faltan-- <= 0) break; m.cuadra_tipo = null; m.cuadra_id = null; }
+  } else {
+    D.cierres = [mesAtras(3), mesAtras(2), mesAtras(1)];
+    let quedan = 2; D.banco = D.banco.filter(m => m.cuadra_tipo || m.contra_cuenta || quedan-- > 0);
+    D.bandeja = D.bandeja.filter(b => b.estado !== 'para_revisar' && b.estado !== 'error');
+    for (const x of porPagar().filter(x => x.estado === 'vencida')) D.pagos.push({ id: uuid(), gasto_id: x.gasto.id, fecha: hoyPanama(), monto: x.saldo, forma: 'efectivo', nota: '' });
+  }
+  cambio();
 }
 function semilla() {
   const V = [[0, 'Mostrador', 'Ventas de la mañana', 'Sucursal Obarrio', 186.3, 'tarjeta', 'invu'], [0, 'Mostrador', 'Ventas de la mañana', 'Sucursal Costa del Este', 142.8, 'yappy', 'invu'],
@@ -619,7 +687,7 @@ function semilla() {
   const conteos = [contar(mesAtras(2), [12, 6, 4, 20, 10, 8]), contar(mesAtras(1), [9, 5, 3, 16, 8, 12])];
   const ctx = { gastos, banco, cierres: [] };
   const bandeja = llegaron.map(([d, origen, remitente, asunto, archivo, g]) => { const r = revisar(g, ctx);
-    return { id: uuid(), origen, remitente, asunto, archivo, ruta: null, estado: 'para_revisar', automatico: false, gasto: r.sugerido, avisos: r.avisos, gasto_id: null, nota: '', recibido: hace(d) }; });
+    return { id: uuid(), origen, remitente, asunto, archivo, ruta: archivo === 'FE-00981.pdf' ? 'ejemplo/factura.pdf' : null, estado: 'para_revisar', automatico: false, gasto: r.sugerido, avisos: r.avisos, gasto_id: null, nota: '', recibido: hace(d) }; });
   const solo = { id: uuid(), fecha: dia(1), proveedor: 'Super 99', proveedor_ruc: '', concepto: 'Leche, huevos y mantequilla', categoria: 'Compras e insumos', monto: 96.3, itbms: 2.34, forma: 'tarjeta' };
   gastos.push(solo);
   bandeja.push({ id: uuid(), origen: 'correo', remitente: 'facturas@ejemplo.com', asunto: 'Comprobante de compra', archivo: 'comprobante.pdf', ruta: null, estado: 'registrado', automatico: true, gasto: solo, avisos: [], gasto_id: solo.id, nota: '', recibido: hace(0.8) },
@@ -646,7 +714,7 @@ function semilla() {
   ].sort((a, b) => b.cuando.localeCompare(a.cuando));
   return {
     bandeja, buzon: 'demo1234', historial,
-    negocios: [{ id: 'demo', nombre: 'Panadería Demo', rol: 'dueno' }], rol: 'dueno',
+    negocios: DEMO_CLIENTES.map(c => ({ ...c })), rol: 'dueno',
     negocio: { id: 'demo', nombre: 'Panadería Demo', dueno: 'Amet', cobra_itbms: true }, listo: true,
     asientos: [asientoAporte], cuentas: [cuentaPrincipal, ahorros], reglas, extractos: null,
     activos: [{ id: uuid(), nombre: 'Horno de convección', fecha: hornoGasto.fecha, costo: 2500, vida_meses: 60, valor_residual: 0, cuenta_activo: '1201', pagado_con: '1102', gasto_id: hornoGasto.id, baja_el: null, nota: 'Factura FE-0004512' }],

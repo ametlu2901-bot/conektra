@@ -46,7 +46,6 @@ html[data-tema="oscuro"] .cu-asis__chip { background: #191e26; color: var(--tint
 html[data-tema="oscuro"] .cu-asis__chip:hover { background: #242a3d; border-color: #4a4f80; }
 html[data-tema="oscuro"] .cu-asis__ir { background: #2a2346; color: #cbbdfb !important; }
 html[data-tema="oscuro"] .cu-asis__msg--asistente li::marker { color: #a78bfa; }
-html[data-tema="oscuro"] .cu-asis-burbuja { background: #1c2129; color: var(--tinta); border-color: #3a3560; }
 html[data-tema="oscuro"] .cu-campana__caja { background: #151920; border-color: var(--borde); }
 html[data-tema="oscuro"] .cu-campana__caja li.cu-av2:hover { background: rgba(255, 255, 255, .04); }
 html[data-tema="oscuro"] .cu-campana__caja li.cu-av2.nuevo { background: #1d2236; }
