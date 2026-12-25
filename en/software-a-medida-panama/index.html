@@ -44,8 +44,18 @@ html{scroll-behavior:smooth}
 .sm-puntos li::before{content:"✓ ";color:#4be39a;font-weight:700}
 .sm-cielo{position:relative;width:100%}
 .sm-cielo svg{display:block;width:100%;height:auto;overflow:visible}
-.sm-rot{position:absolute;transform:translate(-50%,-50%);font-size:clamp(12.5px,1.25vw,15.5px);font-weight:600;color:#d7e8df;white-space:nowrap;padding:4px 6px}
-.sm-rot:hover{color:#4be39a}
+.sm-rot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1.25;color:#d7e8df;white-space:nowrap;padding:4px 6px}
+.sm-rot b{font-size:clamp(13px,1.3vw,16px);font-weight:600;transition:color .25s}
+.sm-rot small{font-size:11.5px;color:#7f968b;transition:color .25s}
+.sm-rot:hover b,.sm-rot.on b{color:#4be39a}
+.sm-rot.on small{color:#d7e8df}
+.sm-detalle{text-align:center;margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sm-detalle p{min-height:74px;max-width:42ch;animation:sm-entra .35s ease both}
+.sm-detalle p[hidden]{display:none}
+.sm-detalle p b{display:block;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#4be39a;margin-bottom:5px}
+.sm-detalle p span{font-size:16.5px;line-height:1.45;color:#eaf5ef}
+.sm-detalle a{font-size:13.5px;font-weight:600;color:var(--t2);border-bottom:1px solid var(--linea2);padding-bottom:2px}
+.sm-detalle a:hover{color:#4be39a;border-color:#4be39a}
 .sm-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;text-align:center;line-height:1.2;font-size:clamp(14px,1.7vw,21px);color:#fff;pointer-events:none}
 .sm-orbita{fill:none;stroke:#2b4a3b;stroke-dasharray:2 9;animation:sm-gira 14s linear infinite}
 @keyframes sm-gira{to{stroke-dashoffset:-220}}
@@ -54,7 +64,9 @@ html{scroll-behavior:smooth}
 .sm-nucleo{fill:#1f9d60}
 .sm-onda{fill:none;stroke:#4be39a;transform-origin:300px 270px;animation:sm-onda 3.3s ease-out infinite;opacity:0}
 @keyframes sm-onda{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5}
+.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5;transition:fill .3s,stroke-width .3s}
+.sm-nodo__p.on{fill:#4be39a;stroke:rgba(75,227,154,.3);stroke-width:12}
+.sm-hilo.on{stroke:#4be39a;stroke-width:2.6}
 .sm-indice{position:sticky;top:72px;z-index:20;background:var(--bg);border-bottom:1px solid var(--linea)}
 .sm-indice .w{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}
 .sm-indice a{flex:none;padding:14px 0;font-size:14px;font-weight:600;color:var(--t2);border-bottom:2px solid transparent}
@@ -216,7 +228,7 @@ html{scroll-behavior:smooth}
 .sm-js .sm-casos li:not(.visto) i{transform:scaleX(0)}
 @media (max-width:1000px){
   .sm-hero__caja,.sm-momento,.sm-faq,.sm-fin .w{grid-template-columns:minmax(0,1fr)}
-  .sm-cielo{max-width:520px;margin:10px auto 0}
+  .sm-diagrama{width:100%;max-width:520px;margin:10px auto 0}
   .sm-idx{min-height:0}
   .sm-it h3{width:100%}
   .sm-it__p{position:static;padding:18px 0 26px}
@@ -237,6 +249,7 @@ html{scroll-behavior:smooth}
 @media (max-width:640px){
   .sm-indice{top:66px}
   .sm-hero .pg-miga{margin-bottom:20px}
+  .sm-rot small{display:none}
   .sm-aviso::before{display:none}
   .sm-btns .btn{width:100%;justify-content:center}
   .sm-flujo{grid-template-columns:1fr;gap:30px}
@@ -289,16 +302,17 @@ html{scroll-behavior:smooth}
       <div class="sm-hero__caja">
         <div>
           <p class="sm-etq">Custom software · Panama</p>
-          <h1><span>Your company's system,</span> <em>built around how you work</em></h1>
+          <h1><span>Your whole company,</span> <em>in a single system</em></h1>
           <p class="sm-hero__sub">CRM, ERP, inventory, staff, finance, customer portals and integrations. We start from your problem, not from an off-the-shelf program.</p>
           <div class="sm-btns"><a class="btn btn--v" href="https://wa.me/50765523134?text=Hi%20Enlaza%20Studio%2C%20I%20want%20to%20tell%20you%20my%20case%20for%20custom%20software." target="_blank" rel="noopener">Tell us your case</a><a class="sm-enlace" href="#ejemplo">See a full example <span aria-hidden="true">↓</span></a></div>
           <ul class="sm-puntos"><li>Free assessment</li><li>Fixed price per stage</li><li>Code and data in your name</li></ul>
         </div>
-        <div class="sm-cielo" role="group" aria-label="Your system at the center, connected to every area of the company">
+        <div class="sm-diagrama"><div class="sm-cielo" role="group" aria-label="Your system at the center, connected to every area of the company">
       <svg viewBox="0 0 600 540" aria-hidden="true"><ellipse class="sm-orbita" cx="300" cy="270" rx="205" ry="200"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:0.0s"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:1.1s"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:2.2s"/><path id="sm-c0" class="sm-hilo" d="M300 70Q348 165 300 270"/><path id="sm-c1" class="sm-hilo" d="M445 129Q410 229 300 270"/><path id="sm-c2" class="sm-hilo" d="M505 270Q408 317 300 270"/><path id="sm-c3" class="sm-hilo" d="M445 411Q342 377 300 270"/><path id="sm-c4" class="sm-hilo" d="M300 470Q252 375 300 270"/><path id="sm-c5" class="sm-hilo" d="M155 411Q190 311 300 270"/><path id="sm-c6" class="sm-hilo" d="M95 270Q192 223 300 270"/><path id="sm-c7" class="sm-hilo" d="M155 129Q258 163 300 270"/><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-0.00s" repeatCount="indefinite"><mpath href="#sm-c0"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-0.37s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c1"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.6s" begin="-0.74s" repeatCount="indefinite"><mpath href="#sm-c2"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-1.11s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c3"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-1.48s" repeatCount="indefinite"><mpath href="#sm-c4"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.6s" begin="-1.85s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c5"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-2.22s" repeatCount="indefinite"><mpath href="#sm-c6"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-2.59s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c7"/></animateMotion></circle>
-      <circle class="sm-nucleo" cx="300" cy="270" r="62"/><circle class="sm-nodo__p" cx="300" cy="70" r="8"/><circle class="sm-nodo__p" cx="445" cy="129" r="8"/><circle class="sm-nodo__p" cx="505" cy="270" r="8"/><circle class="sm-nodo__p" cx="445" cy="411" r="8"/><circle class="sm-nodo__p" cx="300" cy="470" r="8"/><circle class="sm-nodo__p" cx="155" cy="411" r="8"/><circle class="sm-nodo__p" cx="95" cy="270" r="8"/><circle class="sm-nodo__p" cx="155" cy="129" r="8"/></svg>
-      <b class="sm-centro">Your system</b><a class="sm-rot" href="#area-1" data-area="0" style="left:50.0%;top:7.8%">Customers</a><a class="sm-rot" href="#area-2" data-area="1" style="left:74.2%;top:18.6%">Inventory</a><a class="sm-rot" href="#area-3" data-area="2" style="left:84.2%;top:55.6%">Staff</a><a class="sm-rot" href="#area-4" data-area="3" style="left:74.2%;top:81.7%">Finance</a><a class="sm-rot" href="#area-5" data-area="4" style="left:50.0%;top:92.6%">Reports</a><a class="sm-rot" href="#area-6" data-area="5" style="left:25.8%;top:81.7%">Online</a><a class="sm-rot" href="#area-7" data-area="6" style="left:15.8%;top:55.6%">Connections</a><a class="sm-rot" href="#area-8" data-area="7" style="left:25.8%;top:18.6%">AI</a>
+      <circle class="sm-nucleo" cx="300" cy="270" r="62"/><circle class="sm-nodo__p" id="sm-n0" cx="300" cy="70" r="8"/><circle class="sm-nodo__p" id="sm-n1" cx="445" cy="129" r="8"/><circle class="sm-nodo__p" id="sm-n2" cx="505" cy="270" r="8"/><circle class="sm-nodo__p" id="sm-n3" cx="445" cy="411" r="8"/><circle class="sm-nodo__p" id="sm-n4" cx="300" cy="470" r="8"/><circle class="sm-nodo__p" id="sm-n5" cx="155" cy="411" r="8"/><circle class="sm-nodo__p" id="sm-n6" cx="95" cy="270" r="8"/><circle class="sm-nodo__p" id="sm-n7" cx="155" cy="129" r="8"/></svg>
+      <b class="sm-centro">Your system</b><a class="sm-rot" href="#area-1" data-area="0" style="left:50.0%;top:6.3%"><b>Customers</b><small>history and follow-up</small></a><a class="sm-rot" href="#area-2" data-area="1" style="left:74.2%;top:17.1%"><b>Inventory</b><small>stock and waste</small></a><a class="sm-rot" href="#area-3" data-area="2" style="left:84.2%;top:57.0%"><b>Staff</b><small>shifts and bonuses</small></a><a class="sm-rot" href="#area-4" data-area="3" style="left:74.2%;top:83.2%"><b>Finance</b><small>cash and bank</small></a><a class="sm-rot" href="#area-5" data-area="4" style="left:50.0%;top:94.1%"><b>Reports</b><small>live sales</small></a><a class="sm-rot" href="#area-6" data-area="5" style="left:25.8%;top:83.2%"><b>Online</b><small>orders and payments</small></a><a class="sm-rot" href="#area-7" data-area="6" style="left:15.8%;top:57.0%"><b>Connections</b><small>your other programs</small></a><a class="sm-rot" href="#area-8" data-area="7" style="left:25.8%;top:17.1%"><b>AI</b><small>bot and invoices</small></a>
     </div>
+    <div class="sm-detalle"><p data-d="0"><b>Customers</b><span>A customer writes on WhatsApp and their record fills itself in, with their full history.</span></p><p data-d="1" hidden><b>Inventory</b><span>A product sells, stock goes down and you're warned before it runs out.</span></p><p data-d="2" hidden><b>Staff</b><span>The team clocks in and late arrivals already count toward the bonus.</span></p><p data-d="3" hidden><b>Finance</b><span>A payment comes in, it's matched to its order and the drawer balances at closing.</span></p><p data-d="4" hidden><b>Reports</b><span>You open the dashboard and see which branch is selling most today.</span></p><p data-d="5" hidden><b>Online</b><span>Your customer orders, pays and checks their order from their phone.</span></p><p data-d="6" hidden><b>Connections</b><span>What happens at your point of sale arrives on its own, with no double entry.</span></p><p data-d="7" hidden><b>AI</b><span>The bot answers at night, takes the order and lets your team know.</span></p><a href="#construimos" data-ir>See everything about this part <span aria-hidden="true">↓</span></a></div></div>
       </div>
     </div>
   </section>
@@ -475,7 +489,13 @@ lista("[data-v]").forEach(function(x){io.observe(x)})}
 var areas=lista(".sm-it");
 function area(n){areas.forEach(function(a,i){a.classList.toggle("es",i===n);a.querySelector("button").setAttribute("aria-expanded",i===n?"true":"false")})}
 areas.forEach(function(a,i){var b=a.querySelector("button");b.addEventListener("click",function(){area(i)});b.addEventListener("mouseenter",function(){if(matchMedia("(min-width:1001px)").matches)area(i)})});
-lista(".sm-rot").forEach(function(n){n.addEventListener("click",function(ev){ev.preventDefault();area(Number(n.dataset.area));document.getElementById("construimos").scrollIntoView()})});
+var rot=lista(".sm-rot"),det=lista(".sm-detalle p"),en=0,giro=null,elegido=false;
+function nodo(n){en=(n+rot.length)%rot.length;rot.forEach(function(x,i){var si=i===en;x.classList.toggle("on",si);det[i].hidden=!si;document.getElementById("sm-n"+i).classList.toggle("on",si);document.getElementById("sm-c"+i).classList.toggle("on",si)})}
+function elige(n){elegido=true;clearInterval(giro);nodo(n)}
+rot.forEach(function(x,i){x.addEventListener("click",function(ev){ev.preventDefault();elige(i)});x.addEventListener("mouseenter",function(){elige(i)});x.addEventListener("focus",function(){elige(i)})});
+var ir=document.querySelector("[data-ir]");if(ir)ir.addEventListener("click",function(ev){ev.preventDefault();area(en);document.getElementById("construimos").scrollIntoView()});
+nodo(0);
+if(!quieto&&"IntersectionObserver" in window&&rot.length){new IntersectionObserver(function(es){clearInterval(giro);if(es[0].isIntersecting&&!elegido)giro=setInterval(function(){nodo(en+1)},3200)},{threshold:.4}).observe(document.querySelector(".sm-diagrama"))}
 // el día de ejemplo: avanza solo mientras se ve, hasta que la persona lo toca
 var t=lista('.sm-linea [role="tab"]'),linea=document.querySelector(".sm-linea"),actual=0,reloj=null,tocado=false;
 function ve(n){actual=(n+t.length)%t.length;t.forEach(function(b,i){var si=i===actual;b.setAttribute("aria-selected",si?"true":"false");b.tabIndex=si?0:-1;b.classList.toggle("paso",i<actual);document.getElementById("sm-p"+i).hidden=!si});

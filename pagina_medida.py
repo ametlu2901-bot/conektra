@@ -39,13 +39,28 @@ def _cortos():
             e("Reportes", "Reports"), e("En línea", "Online"), e("Conexiones", "Connections"), e("IA", "AI")]
 
 
+def _detalles():
+    """(dos o tres palabras bajo el nombre, lo que pasa en el sistema) en el mismo orden que _cortos()."""
+    return [
+        (e("historial y seguimiento", "history and follow-up"), e("Un cliente escribe por WhatsApp y su ficha se llena sola, con todo su historial.", "A customer writes on WhatsApp and their record fills itself in, with their full history.")),
+        (e("existencias y mermas", "stock and waste"), e("Se vende un producto, las existencias bajan y te avisa antes de que se acabe.", "A product sells, stock goes down and you're warned before it runs out.")),
+        (e("turnos y bonos", "shifts and bonuses"), e("El equipo marca su entrada y las tardanzas ya cuentan para el bono.", "The team clocks in and late arrivals already count toward the bonus.")),
+        (e("caja y banco", "cash and bank"), e("Entra un pago, se une a su pedido y la caja cuadra al cerrar.", "A payment comes in, it's matched to its order and the drawer balances at closing.")),
+        (e("ventas en vivo", "live sales"), e("Abres el tablero y ves cuál sucursal vende más hoy.", "You open the dashboard and see which branch is selling most today.")),
+        (e("pedidos y pagos", "orders and payments"), e("Tu cliente pide, paga y consulta su pedido desde el celular.", "Your customer orders, pays and checks their order from their phone.")),
+        (e("tus otros programas", "your other programs"), e("Lo que pasa en tu punto de venta llega solo, sin digitarlo dos veces.", "What happens at your point of sale arrives on its own, with no double entry.")),
+        (e("bot y facturas", "bot and invoices"), e("El bot responde de noche, toma el pedido y avisa a tu equipo.", "The bot answers at night, takes the order and lets your team know.")),
+    ]
+
+
 # ------------------------------------------------------------------------------------------------ portada de la página
 def _constelacion():
     """El sistema al centro y las ocho áreas alrededor, con la información viajando entre ellas.
     Los nombres van en HTML encima del dibujo: el traductor no entra en los svg."""
     cx, cy = 300, 270
     lineas, puntos, nodos, rotulos = "", "", "", ""
-    for i, nombre in enumerate(_cortos()):
+    detalle = ""
+    for i, (nombre, (sub, pasa)) in enumerate(zip(_cortos(), _detalles())):
         a = math.radians(-90 + i * 45)
         x, y = cx + 205 * math.cos(a), cy + 200 * math.sin(a)
         mx, my = cx + 118 * math.cos(a + .42), cy + 115 * math.sin(a + .42)
@@ -54,15 +69,17 @@ def _constelacion():
         vuelta = ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' if i % 2 else ""
         puntos += (f'<circle class="sm-dato" r="4"><animateMotion dur="{2.6 + (i % 3) * .5:.1f}s" begin="-{i * .37:.2f}s" repeatCount="indefinite"{vuelta}>'
                    f'<mpath href="#sm-c{i}"/></animateMotion></circle>')
-        nodos += f'<circle class="sm-nodo__p" cx="{x:.0f}" cy="{y:.0f}" r="8"/>'
-        ty = y - 28 if y < cy - 40 else y + 30
-        rotulos += f'<a class="sm-rot" href="#area-{i + 1}" data-area="{i}" style="left:{x / 6:.1f}%;top:{ty / 5.4:.1f}%">{nombre}</a>'
+        nodos += f'<circle class="sm-nodo__p" id="sm-n{i}" cx="{x:.0f}" cy="{y:.0f}" r="8"/>'
+        ty = y - 36 if y < cy - 40 else y + 38
+        detalle += f'<p data-d="{i}"{"" if not i else " hidden"}><b>{nombre}</b><span>{pasa}</span></p>'
+        rotulos += f'<a class="sm-rot" href="#area-{i + 1}" data-area="{i}" style="left:{x / 6:.1f}%;top:{ty / 5.4:.1f}%"><b>{nombre}</b><small>{sub}</small></a>'
     ondas = "".join(f'<circle class="sm-onda" cx="{cx}" cy="{cy}" r="62" style="animation-delay:{i * 1.1}s"/>' for i in range(3))
-    return f'''<div class="sm-cielo" role="group" aria-label="{e("Tu sistema al centro, conectado con cada área de la empresa", "Your system at the center, connected to every area of the company")}">
+    return f'''<div class="sm-diagrama"><div class="sm-cielo" role="group" aria-label="{e("Tu sistema al centro, conectado con cada área de la empresa", "Your system at the center, connected to every area of the company")}">
       <svg viewBox="0 0 600 540" aria-hidden="true"><ellipse class="sm-orbita" cx="{cx}" cy="{cy}" rx="205" ry="200"/>{ondas}{lineas}{puntos}
       <circle class="sm-nucleo" cx="{cx}" cy="{cy}" r="62"/>{nodos}</svg>
       <b class="sm-centro">{e("Tu sistema", "Your system")}</b>{rotulos}
-    </div>'''
+    </div>
+    <div class="sm-detalle">{detalle}<a href="#construimos" data-ir>{e("Ver todo sobre esta parte", "See everything about this part")} <span aria-hidden="true">↓</span></a></div></div>'''
 
 
 def _hero(wa):
@@ -74,7 +91,7 @@ def _hero(wa):
       <div class="sm-hero__caja">
         <div>
           <p class="sm-etq">{e("Software a medida · Panamá", "Custom software · Panama")}</p>
-          <h1><span>{e("El sistema de tu empresa,", "Your company's system,")}</span> <em>{e("hecho para cómo trabajas", "built around how you work")}</em></h1>
+          <h1><span>{e("Toda tu empresa,", "Your whole company,")}</span> <em>{e("en un solo sistema", "in a single system")}</em></h1>
           <p class="sm-hero__sub">{e("CRM, ERP, inventario, personal, finanzas, portales para clientes e integraciones. Partimos de tu problema, no de un programa ya armado.", "CRM, ERP, inventory, staff, finance, customer portals and integrations. We start from your problem, not from an off-the-shelf program.")}</p>
           <div class="sm-btns"><a class="btn btn--v" href="{wa}" target="_blank" rel="noopener">{e("Cuéntanos tu caso", "Tell us your case")}</a><a class="sm-enlace" href="#ejemplo">{e("Ver un ejemplo completo", "See a full example")} <span aria-hidden="true">↓</span></a></div>
           <ul class="sm-puntos">{puntos}</ul>
@@ -329,8 +346,18 @@ html{scroll-behavior:smooth}
 .sm-puntos li::before{content:"✓ ";color:#4be39a;font-weight:700}
 .sm-cielo{position:relative;width:100%}
 .sm-cielo svg{display:block;width:100%;height:auto;overflow:visible}
-.sm-rot{position:absolute;transform:translate(-50%,-50%);font-size:clamp(12.5px,1.25vw,15.5px);font-weight:600;color:#d7e8df;white-space:nowrap;padding:4px 6px}
-.sm-rot:hover{color:#4be39a}
+.sm-rot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1.25;color:#d7e8df;white-space:nowrap;padding:4px 6px}
+.sm-rot b{font-size:clamp(13px,1.3vw,16px);font-weight:600;transition:color .25s}
+.sm-rot small{font-size:11.5px;color:#7f968b;transition:color .25s}
+.sm-rot:hover b,.sm-rot.on b{color:#4be39a}
+.sm-rot.on small{color:#d7e8df}
+.sm-detalle{text-align:center;margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sm-detalle p{min-height:74px;max-width:42ch;animation:sm-entra .35s ease both}
+.sm-detalle p[hidden]{display:none}
+.sm-detalle p b{display:block;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#4be39a;margin-bottom:5px}
+.sm-detalle p span{font-size:16.5px;line-height:1.45;color:#eaf5ef}
+.sm-detalle a{font-size:13.5px;font-weight:600;color:var(--t2);border-bottom:1px solid var(--linea2);padding-bottom:2px}
+.sm-detalle a:hover{color:#4be39a;border-color:#4be39a}
 .sm-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;text-align:center;line-height:1.2;font-size:clamp(14px,1.7vw,21px);color:#fff;pointer-events:none}
 .sm-orbita{fill:none;stroke:#2b4a3b;stroke-dasharray:2 9;animation:sm-gira 14s linear infinite}
 @keyframes sm-gira{to{stroke-dashoffset:-220}}
@@ -339,7 +366,9 @@ html{scroll-behavior:smooth}
 .sm-nucleo{fill:#1f9d60}
 .sm-onda{fill:none;stroke:#4be39a;transform-origin:300px 270px;animation:sm-onda 3.3s ease-out infinite;opacity:0}
 @keyframes sm-onda{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5}
+.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5;transition:fill .3s,stroke-width .3s}
+.sm-nodo__p.on{fill:#4be39a;stroke:rgba(75,227,154,.3);stroke-width:12}
+.sm-hilo.on{stroke:#4be39a;stroke-width:2.6}
 .sm-indice{position:sticky;top:72px;z-index:20;background:var(--bg);border-bottom:1px solid var(--linea)}
 .sm-indice .w{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}
 .sm-indice a{flex:none;padding:14px 0;font-size:14px;font-weight:600;color:var(--t2);border-bottom:2px solid transparent}
@@ -501,7 +530,7 @@ html{scroll-behavior:smooth}
 .sm-js .sm-casos li:not(.visto) i{transform:scaleX(0)}
 @media (max-width:1000px){
   .sm-hero__caja,.sm-momento,.sm-faq,.sm-fin .w{grid-template-columns:minmax(0,1fr)}
-  .sm-cielo{max-width:520px;margin:10px auto 0}
+  .sm-diagrama{width:100%;max-width:520px;margin:10px auto 0}
   .sm-idx{min-height:0}
   .sm-it h3{width:100%}
   .sm-it__p{position:static;padding:18px 0 26px}
@@ -522,6 +551,7 @@ html{scroll-behavior:smooth}
 @media (max-width:640px){
   .sm-indice{top:66px}
   .sm-hero .pg-miga{margin-bottom:20px}
+  .sm-rot small{display:none}
   .sm-aviso::before{display:none}
   .sm-btns .btn{width:100%;justify-content:center}
   .sm-flujo{grid-template-columns:1fr;gap:30px}
@@ -555,7 +585,13 @@ lista("[data-v]").forEach(function(x){io.observe(x)})}
 var areas=lista(".sm-it");
 function area(n){areas.forEach(function(a,i){a.classList.toggle("es",i===n);a.querySelector("button").setAttribute("aria-expanded",i===n?"true":"false")})}
 areas.forEach(function(a,i){var b=a.querySelector("button");b.addEventListener("click",function(){area(i)});b.addEventListener("mouseenter",function(){if(matchMedia("(min-width:1001px)").matches)area(i)})});
-lista(".sm-rot").forEach(function(n){n.addEventListener("click",function(ev){ev.preventDefault();area(Number(n.dataset.area));document.getElementById("construimos").scrollIntoView()})});
+var rot=lista(".sm-rot"),det=lista(".sm-detalle p"),en=0,giro=null,elegido=false;
+function nodo(n){en=(n+rot.length)%rot.length;rot.forEach(function(x,i){var si=i===en;x.classList.toggle("on",si);det[i].hidden=!si;document.getElementById("sm-n"+i).classList.toggle("on",si);document.getElementById("sm-c"+i).classList.toggle("on",si)})}
+function elige(n){elegido=true;clearInterval(giro);nodo(n)}
+rot.forEach(function(x,i){x.addEventListener("click",function(ev){ev.preventDefault();elige(i)});x.addEventListener("mouseenter",function(){elige(i)});x.addEventListener("focus",function(){elige(i)})});
+var ir=document.querySelector("[data-ir]");if(ir)ir.addEventListener("click",function(ev){ev.preventDefault();area(en);document.getElementById("construimos").scrollIntoView()});
+nodo(0);
+if(!quieto&&"IntersectionObserver" in window&&rot.length){new IntersectionObserver(function(es){clearInterval(giro);if(es[0].isIntersecting&&!elegido)giro=setInterval(function(){nodo(en+1)},3200)},{threshold:.4}).observe(document.querySelector(".sm-diagrama"))}
 // el día de ejemplo: avanza solo mientras se ve, hasta que la persona lo toca
 var t=lista('.sm-linea [role="tab"]'),linea=document.querySelector(".sm-linea"),actual=0,reloj=null,tocado=false;
 function ve(n){actual=(n+t.length)%t.length;t.forEach(function(b,i){var si=i===actual;b.setAttribute("aria-selected",si?"true":"false");b.tabIndex=si?0:-1;b.classList.toggle("paso",i<actual);document.getElementById("sm-p"+i).hidden=!si});

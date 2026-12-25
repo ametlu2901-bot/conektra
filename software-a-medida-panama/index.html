@@ -44,8 +44,18 @@ html{scroll-behavior:smooth}
 .sm-puntos li::before{content:"✓ ";color:#4be39a;font-weight:700}
 .sm-cielo{position:relative;width:100%}
 .sm-cielo svg{display:block;width:100%;height:auto;overflow:visible}
-.sm-rot{position:absolute;transform:translate(-50%,-50%);font-size:clamp(12.5px,1.25vw,15.5px);font-weight:600;color:#d7e8df;white-space:nowrap;padding:4px 6px}
-.sm-rot:hover{color:#4be39a}
+.sm-rot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1.25;color:#d7e8df;white-space:nowrap;padding:4px 6px}
+.sm-rot b{font-size:clamp(13px,1.3vw,16px);font-weight:600;transition:color .25s}
+.sm-rot small{font-size:11.5px;color:#7f968b;transition:color .25s}
+.sm-rot:hover b,.sm-rot.on b{color:#4be39a}
+.sm-rot.on small{color:#d7e8df}
+.sm-detalle{text-align:center;margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sm-detalle p{min-height:74px;max-width:42ch;animation:sm-entra .35s ease both}
+.sm-detalle p[hidden]{display:none}
+.sm-detalle p b{display:block;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#4be39a;margin-bottom:5px}
+.sm-detalle p span{font-size:16.5px;line-height:1.45;color:#eaf5ef}
+.sm-detalle a{font-size:13.5px;font-weight:600;color:var(--t2);border-bottom:1px solid var(--linea2);padding-bottom:2px}
+.sm-detalle a:hover{color:#4be39a;border-color:#4be39a}
 .sm-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;text-align:center;line-height:1.2;font-size:clamp(14px,1.7vw,21px);color:#fff;pointer-events:none}
 .sm-orbita{fill:none;stroke:#2b4a3b;stroke-dasharray:2 9;animation:sm-gira 14s linear infinite}
 @keyframes sm-gira{to{stroke-dashoffset:-220}}
@@ -54,7 +64,9 @@ html{scroll-behavior:smooth}
 .sm-nucleo{fill:#1f9d60}
 .sm-onda{fill:none;stroke:#4be39a;transform-origin:300px 270px;animation:sm-onda 3.3s ease-out infinite;opacity:0}
 @keyframes sm-onda{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5}
+.sm-nodo__p{fill:#07130e;stroke:#4be39a;stroke-width:2.5;transition:fill .3s,stroke-width .3s}
+.sm-nodo__p.on{fill:#4be39a;stroke:rgba(75,227,154,.3);stroke-width:12}
+.sm-hilo.on{stroke:#4be39a;stroke-width:2.6}
 .sm-indice{position:sticky;top:72px;z-index:20;background:var(--bg);border-bottom:1px solid var(--linea)}
 .sm-indice .w{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}
 .sm-indice a{flex:none;padding:14px 0;font-size:14px;font-weight:600;color:var(--t2);border-bottom:2px solid transparent}
@@ -216,7 +228,7 @@ html{scroll-behavior:smooth}
 .sm-js .sm-casos li:not(.visto) i{transform:scaleX(0)}
 @media (max-width:1000px){
   .sm-hero__caja,.sm-momento,.sm-faq,.sm-fin .w{grid-template-columns:minmax(0,1fr)}
-  .sm-cielo{max-width:520px;margin:10px auto 0}
+  .sm-diagrama{width:100%;max-width:520px;margin:10px auto 0}
   .sm-idx{min-height:0}
   .sm-it h3{width:100%}
   .sm-it__p{position:static;padding:18px 0 26px}
@@ -237,6 +249,7 @@ html{scroll-behavior:smooth}
 @media (max-width:640px){
   .sm-indice{top:66px}
   .sm-hero .pg-miga{margin-bottom:20px}
+  .sm-rot small{display:none}
   .sm-aviso::before{display:none}
   .sm-btns .btn{width:100%;justify-content:center}
   .sm-flujo{grid-template-columns:1fr;gap:30px}
@@ -289,16 +302,17 @@ html{scroll-behavior:smooth}
       <div class="sm-hero__caja">
         <div>
           <p class="sm-etq">Software a medida · Panamá</p>
-          <h1><span>El sistema de tu empresa,</span> <em>hecho para cómo trabajas</em></h1>
+          <h1><span>Toda tu empresa,</span> <em>en un solo sistema</em></h1>
           <p class="sm-hero__sub">CRM, ERP, inventario, personal, finanzas, portales para clientes e integraciones. Partimos de tu problema, no de un programa ya armado.</p>
           <div class="sm-btns"><a class="btn btn--v" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20contarles%20mi%20caso%20para%20un%20software%20a%20medida." target="_blank" rel="noopener">Cuéntanos tu caso</a><a class="sm-enlace" href="#ejemplo">Ver un ejemplo completo <span aria-hidden="true">↓</span></a></div>
           <ul class="sm-puntos"><li>Diagnóstico gratis</li><li>Precio cerrado por etapa</li><li>El código y los datos a tu nombre</li></ul>
         </div>
-        <div class="sm-cielo" role="group" aria-label="Tu sistema al centro, conectado con cada área de la empresa">
+        <div class="sm-diagrama"><div class="sm-cielo" role="group" aria-label="Tu sistema al centro, conectado con cada área de la empresa">
       <svg viewBox="0 0 600 540" aria-hidden="true"><ellipse class="sm-orbita" cx="300" cy="270" rx="205" ry="200"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:0.0s"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:1.1s"/><circle class="sm-onda" cx="300" cy="270" r="62" style="animation-delay:2.2s"/><path id="sm-c0" class="sm-hilo" d="M300 70Q348 165 300 270"/><path id="sm-c1" class="sm-hilo" d="M445 129Q410 229 300 270"/><path id="sm-c2" class="sm-hilo" d="M505 270Q408 317 300 270"/><path id="sm-c3" class="sm-hilo" d="M445 411Q342 377 300 270"/><path id="sm-c4" class="sm-hilo" d="M300 470Q252 375 300 270"/><path id="sm-c5" class="sm-hilo" d="M155 411Q190 311 300 270"/><path id="sm-c6" class="sm-hilo" d="M95 270Q192 223 300 270"/><path id="sm-c7" class="sm-hilo" d="M155 129Q258 163 300 270"/><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-0.00s" repeatCount="indefinite"><mpath href="#sm-c0"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-0.37s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c1"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.6s" begin="-0.74s" repeatCount="indefinite"><mpath href="#sm-c2"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-1.11s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c3"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-1.48s" repeatCount="indefinite"><mpath href="#sm-c4"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.6s" begin="-1.85s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c5"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="2.6s" begin="-2.22s" repeatCount="indefinite"><mpath href="#sm-c6"/></animateMotion></circle><circle class="sm-dato" r="4"><animateMotion dur="3.1s" begin="-2.59s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#sm-c7"/></animateMotion></circle>
-      <circle class="sm-nucleo" cx="300" cy="270" r="62"/><circle class="sm-nodo__p" cx="300" cy="70" r="8"/><circle class="sm-nodo__p" cx="445" cy="129" r="8"/><circle class="sm-nodo__p" cx="505" cy="270" r="8"/><circle class="sm-nodo__p" cx="445" cy="411" r="8"/><circle class="sm-nodo__p" cx="300" cy="470" r="8"/><circle class="sm-nodo__p" cx="155" cy="411" r="8"/><circle class="sm-nodo__p" cx="95" cy="270" r="8"/><circle class="sm-nodo__p" cx="155" cy="129" r="8"/></svg>
-      <b class="sm-centro">Tu sistema</b><a class="sm-rot" href="#area-1" data-area="0" style="left:50.0%;top:7.8%">Clientes</a><a class="sm-rot" href="#area-2" data-area="1" style="left:74.2%;top:18.6%">Inventario</a><a class="sm-rot" href="#area-3" data-area="2" style="left:84.2%;top:55.6%">Personal</a><a class="sm-rot" href="#area-4" data-area="3" style="left:74.2%;top:81.7%">Finanzas</a><a class="sm-rot" href="#area-5" data-area="4" style="left:50.0%;top:92.6%">Reportes</a><a class="sm-rot" href="#area-6" data-area="5" style="left:25.8%;top:81.7%">En línea</a><a class="sm-rot" href="#area-7" data-area="6" style="left:15.8%;top:55.6%">Conexiones</a><a class="sm-rot" href="#area-8" data-area="7" style="left:25.8%;top:18.6%">IA</a>
+      <circle class="sm-nucleo" cx="300" cy="270" r="62"/><circle class="sm-nodo__p" id="sm-n0" cx="300" cy="70" r="8"/><circle class="sm-nodo__p" id="sm-n1" cx="445" cy="129" r="8"/><circle class="sm-nodo__p" id="sm-n2" cx="505" cy="270" r="8"/><circle class="sm-nodo__p" id="sm-n3" cx="445" cy="411" r="8"/><circle class="sm-nodo__p" id="sm-n4" cx="300" cy="470" r="8"/><circle class="sm-nodo__p" id="sm-n5" cx="155" cy="411" r="8"/><circle class="sm-nodo__p" id="sm-n6" cx="95" cy="270" r="8"/><circle class="sm-nodo__p" id="sm-n7" cx="155" cy="129" r="8"/></svg>
+      <b class="sm-centro">Tu sistema</b><a class="sm-rot" href="#area-1" data-area="0" style="left:50.0%;top:6.3%"><b>Clientes</b><small>historial y seguimiento</small></a><a class="sm-rot" href="#area-2" data-area="1" style="left:74.2%;top:17.1%"><b>Inventario</b><small>existencias y mermas</small></a><a class="sm-rot" href="#area-3" data-area="2" style="left:84.2%;top:57.0%"><b>Personal</b><small>turnos y bonos</small></a><a class="sm-rot" href="#area-4" data-area="3" style="left:74.2%;top:83.2%"><b>Finanzas</b><small>caja y banco</small></a><a class="sm-rot" href="#area-5" data-area="4" style="left:50.0%;top:94.1%"><b>Reportes</b><small>ventas en vivo</small></a><a class="sm-rot" href="#area-6" data-area="5" style="left:25.8%;top:83.2%"><b>En línea</b><small>pedidos y pagos</small></a><a class="sm-rot" href="#area-7" data-area="6" style="left:15.8%;top:57.0%"><b>Conexiones</b><small>tus otros programas</small></a><a class="sm-rot" href="#area-8" data-area="7" style="left:25.8%;top:17.1%"><b>IA</b><small>bot y facturas</small></a>
     </div>
+    <div class="sm-detalle"><p data-d="0"><b>Clientes</b><span>Un cliente escribe por WhatsApp y su ficha se llena sola, con todo su historial.</span></p><p data-d="1" hidden><b>Inventario</b><span>Se vende un producto, las existencias bajan y te avisa antes de que se acabe.</span></p><p data-d="2" hidden><b>Personal</b><span>El equipo marca su entrada y las tardanzas ya cuentan para el bono.</span></p><p data-d="3" hidden><b>Finanzas</b><span>Entra un pago, se une a su pedido y la caja cuadra al cerrar.</span></p><p data-d="4" hidden><b>Reportes</b><span>Abres el tablero y ves cuál sucursal vende más hoy.</span></p><p data-d="5" hidden><b>En línea</b><span>Tu cliente pide, paga y consulta su pedido desde el celular.</span></p><p data-d="6" hidden><b>Conexiones</b><span>Lo que pasa en tu punto de venta llega solo, sin digitarlo dos veces.</span></p><p data-d="7" hidden><b>IA</b><span>El bot responde de noche, toma el pedido y avisa a tu equipo.</span></p><a href="#construimos" data-ir>Ver todo sobre esta parte <span aria-hidden="true">↓</span></a></div></div>
       </div>
     </div>
   </section>
@@ -475,7 +489,13 @@ lista("[data-v]").forEach(function(x){io.observe(x)})}
 var areas=lista(".sm-it");
 function area(n){areas.forEach(function(a,i){a.classList.toggle("es",i===n);a.querySelector("button").setAttribute("aria-expanded",i===n?"true":"false")})}
 areas.forEach(function(a,i){var b=a.querySelector("button");b.addEventListener("click",function(){area(i)});b.addEventListener("mouseenter",function(){if(matchMedia("(min-width:1001px)").matches)area(i)})});
-lista(".sm-rot").forEach(function(n){n.addEventListener("click",function(ev){ev.preventDefault();area(Number(n.dataset.area));document.getElementById("construimos").scrollIntoView()})});
+var rot=lista(".sm-rot"),det=lista(".sm-detalle p"),en=0,giro=null,elegido=false;
+function nodo(n){en=(n+rot.length)%rot.length;rot.forEach(function(x,i){var si=i===en;x.classList.toggle("on",si);det[i].hidden=!si;document.getElementById("sm-n"+i).classList.toggle("on",si);document.getElementById("sm-c"+i).classList.toggle("on",si)})}
+function elige(n){elegido=true;clearInterval(giro);nodo(n)}
+rot.forEach(function(x,i){x.addEventListener("click",function(ev){ev.preventDefault();elige(i)});x.addEventListener("mouseenter",function(){elige(i)});x.addEventListener("focus",function(){elige(i)})});
+var ir=document.querySelector("[data-ir]");if(ir)ir.addEventListener("click",function(ev){ev.preventDefault();area(en);document.getElementById("construimos").scrollIntoView()});
+nodo(0);
+if(!quieto&&"IntersectionObserver" in window&&rot.length){new IntersectionObserver(function(es){clearInterval(giro);if(es[0].isIntersecting&&!elegido)giro=setInterval(function(){nodo(en+1)},3200)},{threshold:.4}).observe(document.querySelector(".sm-diagrama"))}
 // el día de ejemplo: avanza solo mientras se ve, hasta que la persona lo toca
 var t=lista('.sm-linea [role="tab"]'),linea=document.querySelector(".sm-linea"),actual=0,reloj=null,tocado=false;
 function ve(n){actual=(n+t.length)%t.length;t.forEach(function(b,i){var si=i===actual;b.setAttribute("aria-selected",si?"true":"false");b.tabIndex=si?0:-1;b.classList.toggle("paso",i<actual);document.getElementById("sm-p"+i).hidden=!si});
