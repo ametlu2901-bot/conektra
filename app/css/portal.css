@@ -885,6 +885,9 @@ a.kpi:hover { box-shadow: 0 1px 2px rgba(25, 59, 50, .06), 0 12px 26px -12px rgb
   .lado-mini .portal { grid-template-columns: 108px minmax(0, 1fr); }
   .lado-mini .lado { padding: 14px 10px; }
   .lado-mini .lado__marca span, .lado-mini .lado a span, .lado-mini .lado__plegar span, .lado-mini .lado__negocio > span:last-child { display: none; }
+  /* la ventanita de la cuenta vive en la barra recogida: ahí los enlaces llevan su nombre y van como los demás */
+  .lado-mini .lado .micuenta__menu a span { display: inline; }
+  body.lado-mini .portal .lado .micuenta__menu a:not(.lado__marca) { justify-content: flex-start; padding: 8px 9px; }
   .lado-mini .lado__marca { justify-content: center; padding: 6px 0 16px; }
   .lado-mini .lado a:not(.lado__marca), .lado-mini .lado__plegar { position: relative; justify-content: center; padding: 12px; }
   .lado-mini .lado a b { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: .62rem; }
