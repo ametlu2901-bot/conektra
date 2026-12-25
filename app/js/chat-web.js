@@ -15,6 +15,7 @@
        posicion: 'izquierda',     // por defecto, derecha
        saludo: '¡Hola!…',         // el mensaje de bienvenida (si no, el del negocio)
        texto: '¿Te ayudamos?',    // globito junto al botón (data-texto)
+       globito: 'escritorio',     // el globito solo en pantallas anchas (data-globito)
        idioma: 'en',              // textos de la burbuja en inglés (por defecto, español)
        alListo: () => {…},        // se llama cuando la burbuja está lista
      };
@@ -83,6 +84,7 @@
   const host = document.createElement('div');
   host.id = 'enlaza-chat';
   if (izquierda) host.classList.add('izq');
+  if (opcion('globito') === 'escritorio') host.classList.add('sin-globito');
   const raiz = host.attachShadow({ mode: 'open' });
   raiz.innerHTML = `<style>
     :host { all: initial; }
@@ -98,6 +100,8 @@
     :host(.izq) .boton, :host(.izq) .panel { right: auto; left: 20px; }
     :host(.izq) .globito { right: auto; left: 88px; border-radius: 14px 14px 14px 4px; }
     .panel[hidden], .globito[hidden], .contador[hidden] { display: none; }
+    /* data-globito="escritorio": en pantallas angostas solo queda el botón, sin el letrerito encima del contenido */
+    @media (max-width: 600px) { :host(.sin-globito) .globito { display: none; } }
     @media (max-width: 480px) { .panel, :host(.izq) .panel { right: 0; left: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
     /* enlace directo: el chat es la página (centrado en computadora, toda la pantalla en el celular) */
     .panel.completa, :host(.izq) .panel.completa { left: 50%; right: auto; bottom: 0; top: 0; transform: translateX(-50%); width: min(640px, 100vw); height: 100dvh; border-radius: 0; box-shadow: 0 0 60px rgba(0,0,0,.12); }

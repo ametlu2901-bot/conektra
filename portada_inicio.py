@@ -8,6 +8,7 @@ Para volver a la portada anterior basta con no llamar a aplicar() en build.py. E
 """
 import hashlib
 import os
+import re
 
 import portada_principal as P
 
@@ -144,6 +145,10 @@ def aplicar(html):
     main, precios = _sacar(main, "precios")
     a, _, _ = _seccion(main, lambda e: 'id="dudas"' in e, "dudas")
     main = main[:a] + precios + "\n  " + main[a:]
+    # en celular la demostración se enseña con la pantalla de celular, no con la de computadora en miniatura
+    for clase, movil in (("hero__screenshot", "canales"), ("hero-cuentas__img", "cuentas")):
+        main = re.sub(rf'<img class="{clase}"[^>]*>', lambda m, movil=movil: (
+            f'<picture class="mv-foto"><source media="(max-width: 700px)" srcset="/img/hero-{movil}-movil.webp">{m.group(0)}</picture>'), main, count=1)
     html = html[:ini] + main + html[fin:]
     html = html.replace("</head>", f'<link rel="stylesheet" href="/css/inicio.css?v={_version("css/inicio.css")}">\n</head>', 1)
     return html.replace("</body>", f'<script src="/js/inicio.js?v={_version("js/inicio.js")}" defer></script>\n</body>', 1)

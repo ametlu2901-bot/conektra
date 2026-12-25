@@ -4808,3 +4808,51 @@ body .portal .vista .caja--tabla:has(> .tabla--cobros) { padding: 0; border: 1px
   .ln__dato > small { grid-row: auto; }
   .ln__acc .btn--tinta, .ln__acc > .btn--suave[data-ln-enviar] { flex: 1 0 100%; order: 9; justify-content: center; }
 }
+
+/* ================= celular: repaso de dic 2026 (entrada, chat al escribir, clientes, reportes, inicio) ================= */
+@media (max-width: 860px) {
+  /* entrar: correo, contraseña y «Entrar» primero y juntos, para que quepan con el teclado abierto */
+  html body .entrar .entrar__caja:has(#form-entrar) { gap: 9px; margin-top: 0; padding: 14px 0 24px; }
+  html body .entrar .entrar__caja:has(#form-entrar) > .lado__marca { order: -3; padding-bottom: 0; }
+  html body .entrar .entrar__caja:has(#form-entrar) > h1 { order: -2; margin: 0; font-size: 1.55rem; letter-spacing: -.02em; }
+  html body .entrar .entrar__caja:has(#form-entrar) > h1 em { display: inline; padding: 0; background: none; font-size: 1.2em; line-height: 1.1; }
+  html body .entrar .entrar__caja:has(#form-entrar) > h1 + p { display: none; }
+  html body .entrar .entrar__caja:has(#form-entrar) > .pronto-aviso, html body .entrar .entrar__caja:has(#form-entrar) > .pago-camino { order: -1; }
+  html body .entrar .entrar__caja:has(#form-entrar) > form { order: 1; margin-top: 0; gap: 9px; }
+  html body .entrar .entrar__caja:has(#form-entrar) > form .campo input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 46px; }
+  html body .entrar .entrar__caja:has(#form-entrar) > form .entrar__olvide { margin-top: 2px; }
+  html body .entrar .entrar__caja:has(#form-entrar) > .separador { order: 2; }
+  html body .entrar .entrar__caja:has(#form-entrar) > #caja-google { order: 3; }
+  html body .entrar .entrar__caja:has(#form-entrar) > #caja-google .separador { display: none; }
+  html body .entrar .entrar__caja:has(#form-entrar) > #demo { order: 4; }
+  html body .entrar .entrar__caja:has(#form-entrar) > .entrar__registro, html body .entrar .entrar__caja:has(#form-entrar) > .nota { order: 5; }
+  html body .entrar .entrar__caja:has(#form-entrar) > .entrar__seguro { order: 6; margin-top: 8px; }
+
+  /* chat: mientras se escribe, fuera el estado y el responsable: el teclado deja poco alto */
+  body.chat-abierto .portal .vista .bandeja2 .chat2:has(.chat2__escribir textarea:focus) .chat2__manejo { display: none; }
+
+  /* clientes: lápiz y WhatsApp arriba a la derecha, sin una fila entera para ellos */
+  body .portal .tabla--clientes tr { position: relative; }
+  body .portal .tabla--clientes td:first-child { padding-right: 88px; }
+  body .portal .tabla--clientes td.acciones { position: absolute; top: 10px; right: 6px; flex: none; }
+
+  /* reportes: las tres preguntas en una sola fila */
+  body .portal .rpreg__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 0; }
+  body .portal .rpreg__tabs button { padding: 8px 4px 7px; font-size: .8rem; line-height: 1.25; }
+
+  /* inicio: las cuatro cifras, a la altura de su contenido */
+  body .portal .vista .ini__kpis.kpis > .kpi { min-height: 0; height: auto; align-self: start; justify-content: flex-start; }
+}
+
+/* la comparación de «Cobrado» salía en blanco sobre la tarjeta blanca */
+body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--sube { background: #e3f5ea; color: var(--esmeralda) !important; }
+body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { background: #fff0eb; color: #b8361a !important; }
+@media (max-width: 860px) {
+  /* automatizaciones: cada dato en su renglón, con el nombre delante */
+  body .portal .auto__datos > div { margin-top: 4px; }
+  body .portal .auto__datos dt, body .portal .auto__datos dd { display: inline; }
+  body .portal .auto__datos dt::after { content: ": "; }
+  /* «Crea tu cuenta» y su flecha, juntas */
+  html body .entrar .entrar__registro a { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  html body .entrar .entrar__registro a svg { flex: none; }
+}

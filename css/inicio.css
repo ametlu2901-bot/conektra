@@ -74,3 +74,49 @@ html:not(#z) body #empezar, html:not(#z) body #servicios, html:not(#z) body #pre
   html:not(#z) body .pi-nota--2 { right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { html:not(#z) body .pi-nota, html:not(#z) body .pi-ruta i { transition: none; } }
+
+/* ================= repaso en celular (dic 2026): menos para bajar, una cosa a la vez ================= */
+.mv-tabs, .mv-mira { display: none; }
+@media (max-width: 700px) {
+  /* los dos sistemas: uno a la vez, con pestañas */
+  html:not(#z) body .mv-tabs { display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 14px; border: 1px solid rgba(127, 127, 127, .25); }
+  html:not(#z) body .mv-tabs button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: none; color: inherit; font: 600 .92rem/1.2 inherit; font-family: inherit; cursor: pointer; }
+  html:not(#z) body .mv-tabs button[aria-selected="true"] { background: #0f6e47; color: #fff; }
+  html:not(#z) body .mv-tabs button[data-mv="cuentas"][aria-selected="true"] { background: #3b3394; }
+  html:not(#z) body .home-sistema[data-mv-oculto] { display: none; }
+
+  /* software a medida: el ejemplo grande se ve en su página; aquí queda lo esencial, centrado */
+  html:not(#z) body #medida .md__mesa, html:not(#z) body #medida .md__otro { display: none; }
+  html:not(#z) body #medida .md__cab { text-align: center; }
+
+  /* la demostración: la pantalla de celular, entera y legible */
+  html:not(#z) body #demo-mira .hero__screenshot, html:not(#z) body #demo-mira .hero-cuentas__img { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; aspect-ratio: 39 / 64; object-fit: cover; object-position: top; cursor: pointer; }
+  html:not(#z) body #demo-mira .demo-vivo__accion { display: none; }
+
+  /* razones y planes: se pasan con el dedo, asomando la siguiente */
+  html:not(#z) body .razones3__grid, html:not(#z) body .planes { display: flex; align-items: stretch; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding: 16px 16px 4px; scroll-padding-inline: 16px; }
+  html:not(#z) body .razones3__grid::-webkit-scrollbar, html:not(#z) body .planes::-webkit-scrollbar { display: none; }
+  html:not(#z) body .razones3__grid > .r3, html:not(#z) body .planes > .plan { flex: 0 0 84%; scroll-snap-align: center; margin: 0; }
+  html:not(#z) body .mv-puntos { display: flex; justify-content: center; gap: 7px; margin: 10px 0 0; }
+  html:not(#z) body .mv-puntos i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .22; transition: opacity .2s, width .2s; }
+  html:not(#z) body .mv-puntos i.activo { width: 18px; border-radius: 4px; opacity: .8; }
+
+  /* la lista de cada plan, junta: las tarjetas quedan del mismo alto sin repartir huecos */
+  html:not(#z) body .planes > .plan ul { flex: 0 0 auto; align-content: start; }
+  html:not(#z) body .planes > .plan ul + * { margin-top: auto; }
+
+  /* «Conoce cada parte»: todas las pestañas a la vista */
+  html:not(#z) body .pi-pestanas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; height: auto; overflow: visible; }
+  html:not(#z) body .pi-pestanas > * { min-width: 0; min-height: 46px; margin: 0; padding: 6px 4px; font-size: .8rem; line-height: 1.2; white-space: normal !important; text-align: center; justify-content: center; width: 100%; height: auto; overflow: visible; }
+
+  /* pie: cada columna se abre al tocarla */
+  html:not(#z) body footer.pie .pie__grid.pie__grid--5 { display: flex; flex-direction: column; gap: 0; }
+  html:not(#z) body footer.pie .pie__grid--5 > div { width: 100%; }
+  html:not(#z) body .pie__grid--5 .pie__marca { margin-bottom: 14px; }
+  html:not(#z) body .mv-pliega { border-top: 1px solid rgba(127, 127, 127, .22); }
+  html:not(#z) body .mv-pliega > :first-child { display: flex; justify-content: space-between; align-items: center; min-height: 50px; margin: 0; cursor: pointer; }
+  html:not(#z) body .mv-pliega > :first-child::after { content: "+"; font-size: 1.3rem; font-weight: 400; opacity: .6; }
+  html:not(#z) body .mv-pliega.abierto > :first-child::after { content: "\2212"; }
+  html:not(#z) body .mv-pliega > :not(:first-child) { display: none; }
+  html:not(#z) body .mv-pliega.abierto > :not(:first-child) { display: block; padding-bottom: 12px; }
+}

@@ -256,6 +256,8 @@ SELECTOR_CSS = (
     ".idioma-aviso b{display:block;margin-bottom:8px;font-weight:600}.idioma-aviso a{display:inline-block;margin-right:12px;padding:8px 14px;"
     "border-radius:999px;background:#36c98a;color:#04140d;font-weight:700;text-decoration:none}.idioma-aviso button{background:none;border:0;"
     "color:#f1f0e7;opacity:.75;cursor:pointer;font:inherit;text-decoration:underline}"
+    ".nv__idioma{display:block;padding:12px;text-align:center;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:inherit}"
+    "@media (max-width:900px){.idioma-fijo.idioma-fijo--menu{display:none}.idioma-aviso{bottom:92px}}"
 )
 
 
@@ -268,9 +270,15 @@ def _selector(html, ruta, en_pagina):
     boton = "Ver en español" if en_pagina else "View in English"
     cerrar = "No, gracias" if en_pagina else "No, thanks"
     esp = "true" if en_pagina else "false"
+    # si la página tiene el menú de arriba, en celular el cambio de idioma queda ahí adentro
+    nombre_largo = "Español" if en_pagina else "English"
+    html, en_menu = re.subn(r'(<li class="nv__movil">.*?)(</li>)', lambda m: (
+        f'{m.group(1)}<a class="nv__idioma" href="{destino}" hreflang="{otro}" lang="{otro}" data-idioma="{otro}">{nombre_largo}</a>{m.group(2)}'),
+        html, count=1, flags=re.S)
+    clase = "idioma-fijo idioma-fijo--menu" if en_menu else "idioma-fijo"
     bloque = (
         f'<style>{SELECTOR_CSS}</style>'
-        f'<a class="idioma-fijo" href="{destino}" hreflang="{otro}" lang="{otro}" data-idioma="{otro}" aria-label="{nombre}">{etiqueta}</a>'
+        f'<a class="{clase}" href="{destino}" hreflang="{otro}" lang="{otro}" data-idioma="{otro}" aria-label="{nombre}">{etiqueta}</a>'
         f'<div class="idioma-aviso" id="idioma-aviso" role="status"><b>{aviso}</b>'
         f'<a href="{destino}" data-idioma="{otro}">{boton}</a><button type="button" id="idioma-no">{cerrar}</button></div>'
         "<script>(function(){try{var g=localStorage,p=g.getItem('enlaza-idioma');"

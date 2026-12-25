@@ -1818,6 +1818,11 @@ html[data-tema="oscuro"] .ln__sub > summary small { color: var(--gris); }
 @media (max-width: 1000px) {
   html[data-tema="oscuro"] .ln__flota { box-shadow: 0 8px 22px rgba(11, 31, 24, .28); }
 }
+@media (max-width: 860px) {
+  html[data-tema="oscuro"] body .entrar .entrar__caja:has(#form-entrar) > h1 em { background-color: transparent; background-image: none; }
+}
+html[data-tema="oscuro"] body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--sube { background-color: #222f29; background-image: none; color: #62d2a0 !important; }
+html[data-tema="oscuro"] body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { background-color: #311d16; background-image: none; color: #ed9582 !important; }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

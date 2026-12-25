@@ -72,3 +72,57 @@
   addEventListener('hashchange', function () { irA(location.hash.slice(1), true); });
   addEventListener('load', function () { irA(location.hash.slice(1)); });
 })();
+
+/* repaso en celular (dic 2026): pestañas de los dos sistemas, puntos para deslizar y pie plegado. css/inicio.css */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 700px)').matches) return;
+  // tocar la demostración la abre a pantalla completa
+  document.addEventListener('click', function (e) {
+    var canales = e.target.closest('#demo-mira .demo-vivo'), cuentas = e.target.closest('#demo-mira .hero-cuentas');
+    if (!canales && !cuentas) return;
+    e.preventDefault(); e.stopPropagation(); location.href = canales ? '/app/#demo' : '/cuentas/#demo';
+  }, true);
+  var dos = document.querySelector('.home-sistemas');
+  if (dos) {
+    var cajas = [].slice.call(dos.querySelectorAll('.home-sistema'));
+    var barra = document.createElement('div'); barra.className = 'mv-tabs'; barra.setAttribute('role', 'tablist');
+    var elegir = function (i) {
+      cajas.forEach(function (c, k) { if (k === i) { c.removeAttribute('data-mv-oculto'); c.classList.add('visto'); c.style.opacity = 1; c.style.transform = 'none'; } else c.setAttribute('data-mv-oculto', ''); });
+      [].forEach.call(barra.children, function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+    };
+    cajas.forEach(function (c, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+      b.textContent = c.querySelector('h3').textContent; b.setAttribute('data-mv', /--cuentas/.test(c.className) ? 'cuentas' : 'canales');
+      b.addEventListener('click', function () { elegir(i); }); barra.appendChild(b);
+    });
+    dos.parentNode.insertBefore(barra, dos); elegir(0);
+  }
+  [].forEach.call(document.querySelectorAll('.razones3__grid, .planes'), function (fila) {
+    var hijos = [].slice.call(fila.children), puntos = document.createElement('div');
+    puntos.className = 'mv-puntos'; puntos.setAttribute('aria-hidden', 'true');
+    hijos.forEach(function () { puntos.appendChild(document.createElement('i')); });
+    fila.parentNode.insertBefore(puntos, fila.nextSibling);
+    var marcar = function () {
+      var medio = fila.scrollLeft + fila.clientWidth / 2, mejor = 0, d = 1e9;
+      hijos.forEach(function (h, k) { var x = Math.abs(h.offsetLeft - fila.offsetLeft + h.offsetWidth / 2 - medio); if (x < d) { d = x; mejor = k; } });
+      [].forEach.call(puntos.children, function (p, k) { p.className = k === mejor ? 'activo' : ''; });
+    };
+    fila.addEventListener('scroll', marcar, { passive: true }); marcar();
+    // en los planes se empieza por el recomendado (cuando la fila ya se ve y mide algo)
+    var rec = fila.querySelector('.plan--dest');
+    if (rec && window.IntersectionObserver) {
+      var ojo = new IntersectionObserver(function (v) {
+        if (!v[0].isIntersecting) return;
+        ojo.disconnect(); fila.scrollLeft = rec.offsetLeft - fila.offsetLeft - (fila.clientWidth - rec.offsetWidth) / 2; marcar();
+      }, { rootMargin: '200px 0px' });
+      ojo.observe(fila);
+    }
+  });
+  [].forEach.call(document.querySelectorAll('.pie__grid > div:not(.pie__marca)'), function (col) {
+    var t = col.firstElementChild; if (!t) return;
+    col.classList.add('mv-pliega'); t.setAttribute('role', 'button'); t.tabIndex = 0; t.setAttribute('aria-expanded', 'false');
+    var abrir = function () { var si = col.classList.toggle('abierto'); t.setAttribute('aria-expanded', String(si)); };
+    t.addEventListener('click', abrir);
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+  });
+})();
