@@ -155,7 +155,7 @@ function repartir(lineas, leerLista, r) {
   const envio = { hay: '', zonas: '', costo: '', tiempo: '', minimo: '' };
   const memoria = (tipo, texto) => r.memoria.push({ tipo, texto: celda(texto).slice(0, 400), vence: '', contradice: '' });
   // una frase puede traer varias cosas: «El corte cuesta $12 y abrimos de lunes a sábado de 9 a 6»
-  const frases = lineas.flatMap(l => l.split(/(?<=[^.\s]{3}[.;!])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])|\s+y\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)|,\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)/i));
+  const frases = lineas.flatMap(l => l.split(/(?<=[^.\s]{3}[.;!])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])|\s+y\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)|,\s+(?=(?:abrimos|atendemos|estamos|aceptamos|hacemos|no hacemos)\b)|\s+y\s+(?=(?:el|la|los|las)\s+[^,;.$]{2,40}?\s+(?:cuesta|cuestan|vale|valen)\b)/i));
   for (const l of frases) {
     const t = sinAcentos(l), dinero = /\$|b\/\./.test(t);
     const mapa = l.match(/https?:\/\/(maps\.|goo\.gl\/maps|maps\.app|www\.google\.[a-z.]+\/maps)\S*/i)?.[0];

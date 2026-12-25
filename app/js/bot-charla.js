@@ -1,6 +1,6 @@
-// «Configurar con asistente»: la conversación con el dueño del negocio (no con sus clientes). Aquí se decide qué
-// preguntar según lo que falta, qué significan las respuestas cortas y cómo se ajusta una lectura a la pregunta que se
-// hizo. Sin pantalla ni red, para probarlo solo; la charla se dibuja en bot-asistente.js.
+// Lo que la línea de tiempo le pregunta al dueño (no a sus clientes): qué preguntar según lo que falta, qué significan
+// las respuestas cortas y cómo se ajusta una lectura a la pregunta que se hizo. Sin pantalla ni red, para probarlo
+// solo; se dibuja en bot-linea.js.
 import { norm } from './bot-importar.js?v=2';
 
 const lleno = v => String(v ?? '').trim().length > 0;
@@ -53,6 +53,13 @@ export function siguiente(K, { pagos = [], omitidas = [], despues = [], hechas =
   return p ? { id: p.id, seccion: p.seccion, opcional: !!p.opcional, texto: p.texto(K), ejemplo: p.ejemplo(K), no: p.no ?? '', si: p.si ?? '' } : null;
 }
 export const preguntaPorId = id => PREGUNTAS.find(q => q.id === id);
+/** La pregunta que toca dentro de una sección de la línea de tiempo, o null si ahí no falta nada. */
+export function preguntaDe(seccion, K, { pagos = [], saltadas = [] } = {}) {
+  const secciones = seccion === 'extras' ? ['preguntas', 'garantias', 'promos'] : [seccion];
+  const p = PREGUNTAS.find(q => secciones.includes(q.seccion) && !saltadas.includes(q.id) && !(K.noAplica ?? []).includes(NO_APLICA[q.id])
+    && !(q.id === 'giro' ? !!K.giro : q.listo(K, { pagos, hechas: [] })));
+  return p ? { id: p.id, texto: p.texto(K), ejemplo: p.ejemplo(K), no: p.no ?? '', si: p.si ?? '' } : null;
+}
 
 /** Respuestas que se entienden sin IA: saltar, no aplica, sí o no. null = hay que leer el mensaje. */
 export function respuestaCorta(id, texto) {

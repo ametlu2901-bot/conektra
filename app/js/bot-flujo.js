@@ -6,10 +6,11 @@
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
-import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=9';
+import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 import * as Imp from './bot-importar.js?v=2';
-import * as As from './bot-asistente.js?v=1';
-import * as Ch from './bot-charla.js?v=1';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
+import * as Ln from './bot-linea.js?v=1';     // la línea de tiempo del modo «ia»
+import * as Pa from './bot-pasos.js?v=1';
+import * as Ch from './bot-charla.js?v=2';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
 import * as L from './bot-lienzo.js?v=7';     // el lienzo del bot con flujo (modo «menu»)
@@ -26,8 +27,7 @@ let abierto = false;        // el editor ya está en pantalla: un redibujo (p. e
 let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
 const conFlujo = () => !intro && B?.modo !== 'ia';
 const enGuia = () => !intro && B?.modo === 'ia';
-let pasoIA = 0;                            // modo IA: en qué paso del asistente va (0 a 4)
-const abiertos = new Set();                // modo IA: el tema abierto (uno a la vez)
+const abiertos = new Set();                // modo IA: la parte abierta dentro de «Preguntas y políticas» (una a la vez)
 const abrir = id => { abiertos.clear(); abiertos.add(id); };
 const borrador = {};                       // lo escrito en «Cuéntalo con tus palabras», sin guardar
 // una fila en blanco de cada lista: se ve lista para escribir y solo se guarda cuando se escribe
@@ -35,8 +35,6 @@ const VACIOS = { productos: { nombre: '', precio: '', detalle: '' }, sucursales:
 let leyendo = '';                          // lo que la IA está leyendo, p. ej. «menu.pdf» (1 de 3)
 let leyendoEn = '';                        // la sección desde la que se importó ('' = importación general)
 let pendiente = null;                      // lo importado que falta revisar (bot-importar.js → revision)
-let pegando = '';                          // sección con la caja de «Pegar texto» abierta
-let nuevas = new Set();                    // secciones que recibieron datos y todavía no se han abierto
 let uso = null;                    // { usadas, tope } del bot con IA este mes
 const cifra = n => Number(n).toLocaleString('en-US');
 function usoTexto() {
@@ -59,7 +57,7 @@ export const configurar = ctx => {
 };
 /** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
 export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
-export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto'); }
+export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto', 'panel4-grande'); }
 
 // Qué pasa cuando el cliente toca un botón (en el orden en que más se usan)
 const QUE_HACE = [['texto', 'Responde con un mensaje'], ['submenu', 'Muestra más opciones'], ['pagos', 'Manda tus formas de pago'], ['humano', 'Te pasa el chat']];
@@ -156,7 +154,7 @@ const problemasDe = s => problemas().filter(p => p.sel === s || (s.split(':').le
 // ------------------------------------------------------------------ vista
 export function vista() {
   const { db, I } = C;
-  document.body.classList.remove('panel4-abierto');
+  document.body.classList.remove('panel4-abierto', 'panel4-grande');
   const pub = db.bot(), bor = leerBorrador();
   B = bor?.bot ? db.normalizarBot(bor.bot) : pub;
   B.activo = pub.activo;
@@ -165,8 +163,7 @@ export function vista() {
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
   if (!B.flujo) B.flujo = menuAFlujo(B);
-  if (!abierto) As.iniciar(paraAsistente());
-  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); pasoIA = 0; pendiente = null; pegando = ''; nuevas = new Set(); }
+  if (!abierto) { L.reiniciar(); paso = {}; historia = []; subFoco = null; abiertos.clear(); pendiente = null; Ln.iniciar(paraLinea()); }
   if (!elegido()) sel = '';
   abierto = true;
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
@@ -366,89 +363,35 @@ function editorCotizar() {
     <p class="ent__ayuda">El total lo suma el sistema con tus precios. Si algo no cuadra (un descuento o un precio que no está en tu lista), no se manda: te la deja para revisar.</p>`;
 }
 
-// ------------------------------------------------------------------ modo IA: secciones plegables, una abierta a la vez
-const temasIA = () => G.temas(B.conocimiento, { pagos: C.db.pagos().map(p => p.titulo), info: B.info_ia, nuevas, hoy: C.db.hoyPanama() });
-function avance() {
-  const T = temasIA().filter(t => !t.opcional);
-  return { hechos: T.filter(t => t.listo).length, total: T.length };
-}
-const ESTADOS = { configurado: 'Configurado', revisar: 'Por revisar', sin: 'Sin configurar', opcional: 'Opcional', noaplica: 'No aplica' };
-const insignia = t => `<em class="est est--${t.nuevo ? 'nuevo' : t.estado}" data-estado="${t.id}">${t.nuevo ? 'Nuevo: revísalo' : ESTADOS[t.estado]}</em>`;
-const accion = t => (t.listo ? 'Editar' : t.opcional ? 'Agregar' : 'Completar');
-/** Una sección: nombre, estado, lo que sabe (o para qué es) y, al abrir, ahí mismo se llena. */
-function filaIA(t, cuerpo) {
-  return `<details class="ia4__fila ia4__fila--${t.nuevo ? 'nuevo' : t.estado}" data-ent="${t.id}" name="ia4"${abiertos.has(t.id) ? ' open' : ''}>
-    <summary><i class="ia4__marca${t.listo ? ' ia4__marca--listo' : ''}" data-marca="${t.id}" aria-hidden="true">${t.listo ? C.I.check : ''}</i><span class="ia4__txt"><span class="ia4__nombre"><b>${t.nombre}</b>${insignia(t)}</span><small data-resumen="${t.id}">${C.esc(t.resumen)}</small></span><span class="ia4__editar" aria-hidden="true">${accion(t)}</span><span class="ia4__flecha" aria-hidden="true">${CHEVRON}</span></summary>
-    <div class="ia4__cuerpo">${cuerpo}</div></details>`;
-}
-const textoAvance = (h, n) => `${h} de ${n} necesarias`;
-/** Mientras se escribe, sin redibujar: los resúmenes, los estados y el avance. */
+// ------------------------------------------------------------------ modo IA: la línea de tiempo (bot-linea.js)
+const temasIA = () => G.temas(B.conocimiento, { pagos: C.db.pagos().map(p => p.titulo), info: B.info_ia, hoy: C.db.hoyPanama() });
+/** Mientras se escribe, sin redibujar: estados, resúmenes y avance. */
 function pintarResumenes() {
-  for (const t of temasIA()) {
-    const r = C.$(`[data-resumen="${t.id}"]`); if (r) r.textContent = t.resumen;
-    const e = C.$(`[data-estado="${t.id}"]`); if (e) e.outerHTML = insignia(t);
-    const m = C.$(`[data-marca="${t.id}"]`);
-    if (m) { m.classList.toggle('ia4__marca--listo', t.listo); m.innerHTML = t.listo ? C.I.check : ''; }
-  }
-  const { hechos, total } = avance(), c = C.$('#ia4-cuenta'), b = C.$('#ia4-barra');
-  if (c) c.textContent = textoAvance(hechos, total);
-  if (b) b.style.width = `${Math.round(hechos / total * 100)}%`;
+  for (const t of temasIA()) { const r = C.$(`[data-resumen="${t.id}"]`); if (r) r.textContent = t.resumen; }
+  Ln.refrescar();
 }
-
-// ------------------------------------------------------------------ modo IA: el asistente de cinco pasos
-const PASOS = [
-  { corto: 'Negocio', titulo: 'Información del negocio', ayuda: 'Tu bot contesta solo con esto. Lo que no esté aquí, te lo pasa a ti.' },
-  { corto: 'Personalidad', titulo: 'Personalidad del bot', ayuda: 'Cómo suena cuando le escriben. Ya viene con valores que funcionan.' },
-  { corto: 'Cobros', titulo: 'Cotizaciones y cobros', ayuda: 'Si la IA puede armar precios cuando alguien quiere comprar, y cuándo entras tú.' },
-  { corto: 'Atención', titulo: 'Atención y límites', ayuda: 'Cuándo contesta, cuándo te pasa el chat y cuánto puede gastar.' },
-  { corto: 'Revisión', titulo: 'Revisión y publicación', ayuda: 'Mira lo que sabe tu bot, completa lo que falte y publícalo.' },
-];
-/** Lo que se lee debajo de cada paso: en qué va, con palabras. */
-function estadoPaso(i) {
-  const K = B.conocimiento;
-  if (i === 0) { if (pendiente) return { texto: 'Por revisar' }; const a = avance(); return { texto: `${a.hechos} de ${a.total}`, listo: a.hechos === a.total }; }
-  if (i === 1) return { texto: K.tono === 'formal' ? 'Formal' : 'Cercano' };
-  if (i === 2) return { texto: K.cotizar.activo ? 'Cotiza' : 'Sin cotizar' };
-  if (i === 3) { const h = K.limites.horario; return { texto: h.activo ? `${h.desde} a ${h.hasta}` : 'A toda hora' }; }
-  return hayCambios() ? { texto: 'Sin publicar' } : C.db.bot().activo ? { texto: 'Encendido', listo: true } : { texto: 'Apagado' };
-}
-const dentroDelPaso = (i, e) => `<i aria-hidden="true">${e.listo && i !== pasoIA ? C.I.check : i + 1}</i><span><b>${PASOS[i].corto}</b><small>${e.texto}</small></span>`;
-function pintarPasos() {
-  for (const el of C.$$('.gw__paso')) {
-    const i = +el.dataset.gwPaso, e = estadoPaso(i), html = dentroDelPaso(i, e);
-    el.classList.toggle('gw__paso--listo', !!e.listo);
-    if (el.dataset.visto !== html) { el.innerHTML = html; el.dataset.visto = html; }
-  }
-}
-const vistas = v => `<div class="gw__vistas" role="tablist" aria-label="Cómo configurar">${[['asistente', 'Configurar con asistente'], ['datos', 'Datos del negocio']]
-    .map(([id, t]) => `<button type="button" role="tab" data-vista="${id}" aria-selected="${v === id}">${t}</button>`).join('')}</div>`;
-/** Lo que el asistente usa de este editor. */
-const paraAsistente = () => ({
-  get db() { return C.db; }, get I() { return C.I; }, esc: t => C.esc(t), $: s => C.$(s), aviso: (...a) => C.aviso(...a), dialogo: (...a) => C.dialogo(...a), corto,
-  K: () => B.conocimiento, temas: () => temasIA(), avance, foto, itemRevision,
+/** Lo que la línea de tiempo usa de este editor. */
+const paraLinea = () => ({
+  get db() { return C.db; }, get I() { return C.I; }, esc: t => C.esc(t), $: s => C.$(s), aviso: (...a) => C.aviso(...a), corto,
+  K: () => B.conocimiento, temas: () => temasIA(), foto, itemRevision, problemas, hayCambios,
+  chipsGiro, campos: camposSeccion, importarHtml, publicarHtml: pasoPublicar,
+  ajustesHtml: id => (id === 'personalidad' ? pasoPersonalidad() : pasoCobros() + pasoAtencion()),
   pintar: () => { dibujarLienzo(); pintarEstado(); },
-  // cambió un dato desde la charla: se guarda el borrador y la prueba arranca de nuevo con él
+  // cambió un dato: se guarda el borrador y la prueba arranca de nuevo con él
   cambiaron: () => { guardarBorrador(); paso = {}; mostrarEnCelular(); },
-  aplicar: items => { const r = aplicarItems(items); nuevas = new Set(r.secciones); guardarBorrador(); paso = {}; mostrarEnCelular(); return r; },
+  aplicar: items => { const r = aplicarItems(items); guardarBorrador(); paso = {}; mostrarEnCelular(); return r; },
   leer: (materiales, o) => leerMateriales(materiales, o),
-  irPaso: n => irPaso(n),
+  // se abrió otra sección: la prueba sugiere preguntas de eso
+  abierta: () => { if (paso.ia) pintarCelular(); },
 });
 function guiaIA() {
-  if (As.vista() === 'asistente') return `<div class="gw gw--asistente ia4">${vistas('asistente')}${As.html()}</div>`;
-  const revisando = pasoIA === 0 && !!pendiente;
-  const p = revisando ? { titulo: 'Revisa lo que encontramos', ayuda: `De ${pendiente.fuentes.map(f => `«${C.esc(corto(f, 40))}»`).join(', ')}. Todavía no se guarda nada.` } : PASOS[pasoIA], ultimo = PASOS.length - 1;
-  const pasos = PASOS.map((x, i) => { const e = estadoPaso(i); return `<li><button type="button" class="gw__paso${i === pasoIA ? ' gw__paso--aqui' : ''}${e.listo ? ' gw__paso--listo' : ''}" data-gw-paso="${i}"${i === pasoIA ? ' aria-current="step"' : ''} title="${x.titulo}">${dentroDelPaso(i, e)}</button></li>`; }).join('');
-  return `<div class="gw ia4">${vistas('datos')}
-    <nav class="gw__pasos" aria-label="Pasos para configurar el bot"><ol>${pasos}</ol></nav>
-    <div class="gw__scroll" id="gw-scroll" data-paso="${pasoIA}"><section class="gw__hoja" id="paso-ia" aria-labelledby="gw-titulo">
-      <header class="gw__cab"><h2 id="gw-titulo" tabindex="-1">${p.titulo}</h2><p>${p.ayuda}</p></header>
-      ${revisando ? revisionHtml() : [pasoNegocio, pasoPersonalidad, pasoCobros, pasoAtencion, pasoPublicar][pasoIA]()}
+  if (!pendiente) return Ln.html();
+  return `<div class="gw ia4">
+    <div class="gw__scroll" id="gw-scroll" data-paso="revision"><section class="gw__hoja" id="paso-ia" aria-labelledby="gw-titulo">
+      <header class="gw__cab"><h2 id="gw-titulo" tabindex="-1">Revisa lo que encontramos</h2><p>De ${pendiente.fuentes.map(f => `«${C.esc(corto(f, 40))}»`).join(', ')}. Todavía no se guarda nada.</p></header>
+      ${revisionHtml()}
     </section></div>
-    <footer class="gw__pie">
-      ${revisando ? pieRevision() : `${pasoIA ? `<button type="button" class="btn btn--suave" data-gw-paso="${pasoIA - 1}">← Atrás</button>` : '<span></span>'}
-      ${botonProbar()}
-      ${pasoIA < ultimo ? `<button type="button" class="btn btn--tinta" data-gw-paso="${pasoIA + 1}"><span>Continuar<span class="gw__largo">: ${PASOS[pasoIA + 1].corto}</span> →</span></button>` : '<span class="gw__hueco"></span>'}`}
-    </footer></div>`;
+    <footer class="gw__pie">${pieRevision()}</footer></div>`;
 }
 // en el celular, «Probar bot» va abajo, siempre a la mano
 const botonProbar = () => `<button type="button" class="btn btn--suave flujo4__probar" data-probar>${C.I.play} Probar<span class="gw__largo"> bot</span></button>`;
@@ -458,29 +401,24 @@ const chipsGiro = () => {
     ${K.giro === 'otro' ? `<label class="ed__campo gw__otro"><span class="ed__etq">¿De qué es tu negocio?</span><input class="ed__input" data-giro-otro value="${C.esc(K.giroOtro)}" maxlength="80" placeholder="Ej.: lavandería, floristería, estudio de fotos"></label>` : ''}`;
 };
 
-// cómo se importa en cada sección: el botón de archivo (null = sin él), el de pegar y un ejemplo de lo que se pega
-const IMPORTAR = {
-  productos: { archivo: 'Subir catálogo', acepta: ACEPTA_CATALOGO + ',.jpg,.jpeg,.png,.webp,.txt', pegar: 'Pegar lista de precios', ejemplo: 'Pan de masa madre - $4.50\nCroissant $2.25\nPastel de chocolate (8 porciones): $28' },
-  sucursales: { archivo: 'Subir archivo', pegar: 'Pegar horario y dirección', ejemplo: 'Lunes a sábado de 8 a. m. a 6 p. m.\nEstamos en Calle 50, local 4' },
-  delivery: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: 'Entregamos en toda la ciudad. Cuesta $3.50 y es gratis desde $30. Demora 45 minutos.' },
-  pagos: { pegar: 'Pegar texto', ejemplo: 'Aceptamos Yappy al 6000-0000 y efectivo al recibir.' },
-  preguntas: { archivo: 'Subir archivo', pegar: 'Pegar preguntas', ejemplo: '¿Tienen estacionamiento? Sí, para clientes.\n¿Dan factura? Sí, factura fiscal.' },
-  garantias: { archivo: 'Subir políticas', pegar: 'Pegar texto', ejemplo: 'Cambios hasta 7 días con la factura. No hay devolución de dinero en productos abiertos.' },
-  promos: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: '2x1 en croissants los martes hasta el 31 de enero.\nLos pasteles se piden con 2 días de anticipación.' },
-  memoria: { archivo: 'Subir archivo', pegar: 'Pegar texto', ejemplo: 'Tenemos estacionamiento. Damos factura fiscal.' },
-};
-/** Las tres maneras de llenar una sección: subir un archivo, pegar un texto o escribirlo abajo. */
-function metodos(id) {
-  const m = IMPORTAR[id], { I: ico, esc } = C;
-  if (leyendo && leyendoEn === id) return `<p class="imp__leyendo" role="status">${ico.rayo} Leyendo ${esc(leyendo)}…</p>`;
-  const subir = m.archivo ? `<label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${ico.subir || ico.mas} ${m.archivo}<input type="file" data-importar="${id}" accept="${m.acepta || ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>` : '';
-  return `<div class="imp__metodos">${subir}<button type="button" class="btn btn--mini btn--suave" data-pegar="${id}" aria-expanded="${pegando === id}">${ico.lapiz} ${m.pegar}</button><span class="gw__nota">o escríbelo abajo</span></div>
-    ${pegando === id ? `<div class="imp__pegar"><textarea class="ed__texto" data-guia-campo="pegar-${id}" rows="4" maxlength="20000" placeholder="${esc('Ej.: ' + m.ejemplo)}" aria-label="${m.pegar}">${esc(borrador[`pegar-${id}`] ?? '')}</textarea>
-      <div class="imp__acc"><button type="button" class="btn btn--mini btn--tinta" data-pegar-enviar="${id}"${leyendo ? ' disabled' : ''}>Ordenar con IA</button><button type="button" class="enlace-btn" data-pegar="${id}">Cancelar</button></div></div>` : ''}`;
+/** «Importar información del negocio»: cerrado es una franja; abierto, archivos o texto para varias secciones. */
+function importarHtml(abrirlo) {
+  const { I: ico, esc } = C;
+  const general = !!leyendo && !leyendoEn, ver = abrirlo || general || !!borrador.contar;
+  return `<div class="ln__importar${ver ? ' ln__importar--abierto' : ''}" id="subir-zona">
+    <div class="ln__importar-cab"><i class="ln__chispa" aria-hidden="true">✨</i>
+      <span><b>Importar información del negocio</b><small>${general ? `Leyendo ${esc(leyendo)}…` : 'Sube documentos o pega texto para completar varios pasos.'}</small></span>
+      <button type="button" class="btn btn--mini btn--suave" data-ln-importar aria-expanded="${ver}">${ver ? 'Cerrar' : `${ico.subir || ico.mas} <span>Importar<span class="gw__largo"> información</span></span>`}</button></div>
+    ${ver ? `<div class="ln__importar-c">
+      <textarea class="ed__texto" data-guia-campo="contar" rows="3" maxlength="20000" placeholder="Pega aquí lo que tengas. Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50 y aceptamos Yappy…" aria-label="Pega la información de tu negocio">${esc(borrador.contar ?? '')}</textarea>
+      <div class="ln__acc"><label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${ico.subir || ico.mas} Elegir archivos<input type="file" id="bot-archivo" accept="${ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>
+        <small class="gw__nota">PDF, Word, Excel, fotos o texto. Revisas antes de guardar.</small><span class="ln__sep"></span>
+        <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Ordenar con IA'}</button></div></div>` : ''}
+  </div>`;
 }
 
-/** Paso 1: importar (archivos o texto) y las secciones, una abierta a la vez. */
-function pasoNegocio() {
+/** «Llenar campo por campo»: los campos de una sección de la línea de tiempo. */
+function camposSeccion(seccion) {
   const { db, I: ico, esc } = C;
   const K = B.conocimiento, d = K.delivery;
   const filas = k => (K[k].length ? K[k] : [VACIOS[k]]);
@@ -516,7 +454,7 @@ function pasoNegocio() {
     sucursales: () => `<div class="ent__lista">${sucs}</div><div class="ent__acc">${mas('sucursales', 'Agregar otra sucursal', db.BOT_MAX_SUCURSALES)}</div>`,
     delivery: () => `<div class="ent__si-no" role="radiogroup" aria-label="¿Haces entregas?"><button type="button" role="radio" data-delivery="si" aria-checked="${d.hay === true}">Sí, hacemos entregas</button><button type="button" role="radio" data-delivery="no" aria-checked="${d.hay === false}">No ofrecemos entregas</button></div>
       ${d.hay === true ? `<div class="ent__delivery">${dv('zonas', 'Zonas', 'Ej.: toda la ciudad y San Miguelito', 300)}${dv('costo', 'Costo', 'Ej.: $3.50, gratis desde $30', 120)}${dv('tiempo', 'Tiempo', 'Ej.: 45 a 60 minutos', 120)}${dv('minimo', 'Pedido mínimo (opcional)', 'Ej.: $10', 120)}</div>` : ''}`,
-    pagos: () => listaPagos(C),
+    pagos: () => `<div class="ln__pagos">${listaPagos(C)}</div>`,
     preguntas: () => `${frecuentes.length ? `<div class="ia4__chips">${frecuentes.map(p => `<button type="button" data-preg-add="${esc(p)}">${ico.mas} ${esc(p)}</button>`).join('')}</div>` : ''}
       <div class="ent__lista">${pregs}</div><div class="ent__acc">${mas('preguntas', 'Agregar otra', db.BOT_MAX_PREGUNTAS)}</div>`,
     garantias: () => `${K.noAplica.includes('garantias') ? '' : listaMem('garantias', 'garantia', 'Agregar otra')}${K.memoria.some(m => m.tipo === 'garantia' && m.texto.trim()) ? '' : noAplica('garantias', 'No manejamos garantías ni devoluciones')}`,
@@ -526,33 +464,12 @@ function pasoNegocio() {
         <textarea class="ed__texto" id="ed-ia" data-campo="info_ia" rows="4" maxlength="6000" placeholder="Ej.: Atendemos en español e inglés.">${esc(B.info_ia)}</textarea></label>
       <div class="ed__pie"><small class="ed__cuenta" data-cuenta-de="ed-ia">${B.info_ia.length} / 6000</small></div>`,
   };
-  const T = temasIA(), { hechos, total } = avance();
-  const conAyuda = (t, i) => {
-    const g = G.guiaTema(t.id, K.giro), sig = T[i + 1];
-    return `<div class="gw__preg"><b>${g.pregunta}</b><p>${g.ayuda}</p></div>
-      ${K.noAplica.includes(t.id) ? '' : metodos(t.id)}
-      ${CUERPO[t.id]()}
-      <details class="gw__ej"><summary>Ver ejemplo</summary><ul>${g.ejemplo.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
-      ${sig ? `<button type="button" class="gw__sig" data-gw-tema="${sig.id}">Siguiente: ${sig.nombre} →</button>` : ''}`;
-  };
-  const avisosDatos = problemas().filter(p => !p.vacio && p.tema !== 'limites').map(p => `<li class="${p.error ? 'error' : ''}">${esc(p.texto)}</li>`).join('');
-  const general = leyendo && !leyendoEn;
-  return `<div class="gw__tarjeta imp" id="imp-general">
-      <div class="subir4${general ? ' subir4--leyendo' : ''}" id="subir-zona">
-        <label class="subir4__zona" for="bot-archivo">${ico.subir || ico.mas}<span><b>${general ? `Leyendo ${esc(leyendo)}…` : 'Importar información del negocio'}</b><small>${general ? 'La IA está repartiendo lo que encuentra. Puede tardar unos segundos.' : 'Sube uno o varios archivos: PDF, Word, Excel, fotos o texto. Revisas antes de guardar.'}</small></span></label>
-        <input type="file" id="bot-archivo" accept="${ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>
-      <details class="ia4__contar"${borrador.contar ? ' open' : ''}><summary>${ico.lapiz} O pega texto / cuéntalo con tus palabras</summary>
-        <textarea class="ed__texto" data-guia-campo="contar" rows="4" maxlength="20000" placeholder="Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50 y aceptamos Yappy…" aria-label="Cuéntale de tu negocio">${esc(borrador.contar ?? '')}</textarea>
-        <button type="button" class="btn btn--mini btn--tinta" data-guia-contar${leyendo ? ' disabled' : ''}>${leyendo ? 'Leyendo…' : 'Ordenar con IA'}</button></details>
-    </div>
-    <div class="gw__tarjeta gw__giro"><span class="gw__preg"><b>¿Qué tipo de negocio tienes?</b><p>${K.giro === 'otro' ? 'Escríbelo con tus palabras: el bot lo toma en cuenta al contestar.' : 'Así ves ejemplos parecidos al tuyo. Si no está, toca «Otro».'}</p></span>${chipsGiro()}</div>
-    <div class="gw__tarjeta gw__datos">
-      <header><h3>Lo que sabe tu bot</h3>
-        <div class="ia4__avance"><b id="ia4-cuenta">${textoAvance(hechos, total)}</b><span role="progressbar" aria-label="Secciones necesarias listas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><i id="ia4-barra" style="width:${Math.round(hechos / total * 100)}%"></i></span></div></header>
-      <p class="gw__nota">La barra cuenta las necesarias: productos, horario y dirección, entregas y formas de pago. Lo marcado «Opcional» no frena la publicación.</p>
-      ${avisosDatos ? `<ul class="ed__avisos">${avisosDatos}</ul>` : ''}
-      <div class="ia4__lista">${T.map((t, i) => filaIA(t, conAyuda(t, i))).join('')}</div>
-    </div>`;
+  if (seccion !== 'extras') return CUERPO[seccion]?.() ?? '';
+  const T = temasIA();
+  return `<div class="ln__subs">${['preguntas', 'garantias', 'promos', 'memoria'].map(id => {
+    const t = T.find(x => x.id === id);
+    return `<details class="ln__sub" data-ent="${id}" name="ln-extra"${abiertos.has(id) ? ' open' : ''}><summary><b>${t.nombre}</b><small data-resumen="${id}">${esc(t.resumen)}</small></summary><div class="ln__sub-c">${CUERPO[id]()}</div></details>`;
+  }).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ revisar lo importado antes de guardar
@@ -597,9 +514,11 @@ function revisionHtml() {
     [cuenta('nuevo') + cuenta('completa'), 'nuevo', 'nuevos'], [cuenta('cambia'), 'no coincide con lo guardado', 'no coinciden con lo guardado'], [cuenta('elegir'), 'por elegir', 'por elegir'],
   ].filter(([n]) => n).map(([n, uno, varios]) => `<b>${n}</b> ${n === 1 ? uno : varios}`);
   if (repetidos) partes.push(`${repetidos} ya ${repetidos === 1 ? 'lo tenías' : 'los tenías'}`);
+  const cuantas = new Set(items.map(i => Pa.seccionDeTema(i.seccion === 'negocio' ? 'negocio' : i.seccion))).size;
   const choca = items.some(i => i.campos.some(c => c.elegir && c.antes));
   const grupos = Imp.ORDEN.map(sec => [sec, items.filter(i => i.seccion === sec)]).filter(([, l]) => l.length);
   return `<div class="gw__tarjeta rev__resumen">
+      <p><b>✨ Encontramos información para ${cuantas === 1 ? '1 sección' : `${cuantas} secciones`}.</b></p>
       <p>${partes.join(' · ')}</p>
       ${notas.map(n => `<p class="gw__nota">${C.esc(n)}</p>`).join('')}
       ${fuera ? '<p class="gw__nota">El material también trae datos de otras secciones: para sumarlos, usa «Importar información del negocio».</p>' : ''}
@@ -611,12 +530,12 @@ function revisionHtml() {
 }
 const botonGuardar = () => {
   const n = pendiente.items.filter(i => i.incluir).length;
-  return `<button type="button" class="btn btn--tinta" data-rev-guardar${n ? '' : ' disabled'}>${n ? `Guardar ${n}<span class="gw__largo">en mi borrador</span>` : 'Nada marcado'}</button>`;
+  return `<button type="button" class="btn btn--tinta" data-rev-guardar${n ? '' : ' disabled'}>${n ? `<span>Guardar ${n}<span class="gw__largo"> en mi borrador</span></span>` : 'Nada marcado'}</button>`;
 };
 const pieRevision = () => `<button type="button" class="btn btn--suave" data-rev-descartar>Descartar</button>${botonProbar()}${botonGuardar()}`;
 function pintarBotonGuardar() { const b = C.$('[data-rev-guardar]'); if (b) b.outerHTML = botonGuardar(); }
-const enAsistente = () => enGuia() && As.vista() === 'asistente';
-const itemDe = id => (enAsistente() ? As.items() : pendiente?.items)?.find(i => i.id === id);
+// la revisión de una importación general o lo detectado dentro de una sección
+const itemDe = id => (pendiente?.items ?? Ln.items())?.find(i => i.id === id);
 /** Escribe en el borrador lo que el dueño aceptó. */
 function aplicarItems(items) {
   const { db } = C;
@@ -640,11 +559,11 @@ function guardarImportado() {
   const items = pendiente.items;
   pendiente = null; abiertos.clear();
   const r = aplicarItems(items);
-  nuevas = new Set(r.secciones);
+  Ln.importado(`Guardamos ${r.guardados === 1 ? '1 dato' : `${r.guardados} datos`}. Revisa las secciones que quedaron completas.`, r.secciones);
   cambio(); paso = {}; mostrarEnCelular();
   const tope = r.sinLugar ? ` ${r.sinLugar} no cupieron (llegaste al máximo).` : '';
   aviso(`Guardamos ${r.guardados === 1 ? '1 dato' : `${r.guardados} datos`} en tu borrador.${conPagos ? ' Las formas de pago quedaron guardadas.' : ''}${tope} Publica para que tus clientes lo reciban.`);
-  C.$('.gw__datos')?.scrollIntoView({ block: 'start' });
+  C.$('#gw-titulo')?.focus({ preventScroll: true });
 }
 
 const ajuste = (titulo, ayuda, cuerpo) => `<div class="gw__ajuste"><span class="gw__preg"><b>${titulo}</b><p>${ayuda}</p></span>${cuerpo}</div>`;
@@ -665,7 +584,7 @@ function pasoPersonalidad() {
 /** Paso 3: cotizar y cobrar. */
 function pasoCobros() {
   return `<div class="gw__tarjeta gw__cobros">${editorCotizar()}</div>
-    <p class="gw__nota">Las formas de pago se llenan en el paso 1. <button type="button" class="enlace-btn" data-gw-tema="pagos">Revisarlas</button></p>`;
+    <p class="gw__nota">Las formas de pago van en su propia sección. <button type="button" class="enlace-btn" data-gw-tema="pagos">Revisarlas</button></p>`;
 }
 
 /** Paso 4: cuándo contesta, cuándo te pasa el chat y cuánto gasta (bots.conocimiento.limites). */
@@ -721,7 +640,7 @@ function cambiarLimite(t) {
   cambio(); C.$(volver)?.focus({ preventScroll: true });
 }
 
-/** Paso 5: cómo quedó cada sección, lo que conviene completar y publicar. */
+/** La última sección: lo que conviene completar y publicar (cómo quedó cada una ya se ve en la línea). */
 function pasoPublicar() {
   const { db, esc } = C;
   const P = problemas(), T = temasIA();
@@ -729,61 +648,27 @@ function pasoPublicar() {
   const faltan = T.filter(t => !t.listo && !t.opcional);
   const fila = (clase, texto, tema, boton) => `<li class="${clase}"><span>${texto}</span><button type="button" data-gw-tema="${tema}">${boton}</button></li>`;
   const pendientes = [
-    pendiente ? fila('gw__revisa--aviso', '<b>Sin revisar:</b> hay datos importados que todavía no guardas.', 'importado', 'Revisar') : '',
     ...P.map(p => fila(p.error ? 'gw__revisa--error' : 'gw__revisa--aviso', `<b>${p.error ? 'Falta' : 'Revisa'}:</b> ${esc(p.texto)}`, p.tema || 'productos', 'Ir')),
     ...faltan.map(t => fila('', `<b>Sin configurar:</b> ${t.nombre}. Si preguntan por eso, te pasa el chat.`, t.id, 'Completar')),
   ].join('');
-  return `<div class="gw__tarjeta">
-      <h3>Lo que sabe tu bot</h3>
-      <ul class="res">${T.map(t => `<li><span class="res__txt"><span class="ia4__nombre"><b>${t.nombre}</b>${insignia(t)}</span><small>${esc(t.resumen)}</small></span><button type="button" data-gw-tema="${t.id}">${accion(t)}</button></li>`).join('')}</ul>
-      <p class="gw__nota">Tono ${B.conocimiento.tono === 'formal' ? 'formal' : 'cercano'} · ${B.conocimiento.cotizar.activo ? 'prepara cotizaciones' : 'no cotiza'} · ${B.conocimiento.limites.horario.activo ? `contesta de ${B.conocimiento.limites.horario.desde} a ${B.conocimiento.limites.horario.hasta}` : 'contesta a toda hora'}</p>
-    </div>
-    <div class="gw__tarjeta">
-      <h3>${faltan.length || P.length || pendiente ? 'Conviene completar' : 'Todo listo'}</h3>
-      ${pendientes ? `<ul class="gw__revisa">${pendientes}</ul><p class="gw__nota">Lo opcional puede quedar vacío: se puede publicar así.</p>` : '<p class="gw__estado gw__estado--activo">No falta nada necesario.</p>'}
-    </div>
-    <div class="gw__tarjeta">
-      <h3>Publicar y encender</h3>
-      <p class="gw__estado gw__estado--${cambios ? 'borrador' : activo ? 'activo' : 'apagado'}">${cambios
+  return `${pendientes ? `<ul class="gw__revisa">${pendientes}</ul><p class="gw__nota">Se puede publicar así; lo que falte, el bot te lo pasa a ti.</p>` : ''}
+    <p class="gw__estado gw__estado--${cambios ? 'borrador' : activo ? 'activo' : 'apagado'}">${cambios
     ? `<b>Tienes cambios sin publicar.</b> ${activo ? 'Tus clientes todavía reciben la versión anterior.' : 'Publícalos y enciende el bot cuando quieras.'}`
     : activo ? '<b>El bot está encendido</b> y contesta con lo que ves aquí.' : '<b>El bot está apagado:</b> todavía no le responde a tus clientes.'}</p>
-      <div class="gw__botones">
-        <button type="button" class="btn btn--tinta" data-gw-publicar${cambios ? '' : ' disabled'}>Publicar cambios</button>
-        <button type="button" class="btn btn--suave" data-probar>${C.I.play} Probar el bot</button>
-        <button type="button" class="btn btn--suave" data-gw-encender>${activo ? 'Apagar el bot' : 'Encender el bot'}</button>
-      </div>
+    <div class="gw__botones">
+      <button type="button" class="btn btn--tinta" data-gw-publicar${cambios ? '' : ' disabled'}>Publicar cambios</button>
+      <button type="button" class="btn btn--suave" data-probar>${C.I.play} Probar el bot</button>
+      <button type="button" class="btn btn--suave" data-gw-encender>${activo ? 'Apagar el bot' : 'Encender el bot'}</button>
     </div>`;
 }
 
 const enAngosto = () => window.matchMedia('(max-width: 1000px)').matches;
-function irPaso(n, foco = true) {
-  As.ponerVista('datos');
-  pasoIA = Math.max(0, Math.min(PASOS.length - 1, n));
-  dibujarLienzo();
-  if (foco) C.$('#gw-titulo')?.focus({ preventScroll: true });
-  const arriba = C.$('.gw__pasos');
-  if (arriba && enAngosto()) window.scrollTo({ top: arriba.getBoundingClientRect().top + window.scrollY - 64 });
-}
-/** Ir a donde se arregla algo: un tema del paso 1, o el paso 4 si es de los límites. */
+/** Ir a donde se arregla algo: un tema (o los límites) abre su sección. */
 function irTema(id) {
-  if (id === 'limites') return irPaso(3);
-  if (id === 'importado' || pendiente) return irPaso(0);
-  abrir(id); nuevas.delete(id); irPaso(0, false);
-  const d = C.$(`details[data-ent="${id}"]`); if (!d) return;
-  d.scrollIntoView({ block: enAngosto() ? 'center' : 'nearest' });
-  d.querySelector('.ia4__cuerpo input:not([type="file"]), .ia4__cuerpo textarea, .ia4__cuerpo button')?.focus({ preventScroll: true });
-}
-
-// ------------------------------------------------------------------ la primera vez: plantillas
-function bienvenida() {
-  const { I, esc } = C;
-  return `<div class="intro">
-    <span class="intro__ico">${I.bot}</span>
-    <h2>Arma tu bot en un minuto</h2>
-    <p>Elige tu tipo de negocio y te dejamos un bot listo para ajustar. Nada llega a tus clientes hasta que lo publiques.</p>
-    <div class="intro__tipos">${PLANTILLAS.map(p => `<button type="button" class="intro__tipo" data-plantilla="${p.id}"><span class="intro__emoji" aria-hidden="true">${I[p.ico]}</span><b>${esc(p.nombre)}</b><small>${p.opciones.slice(0, 3).map(o => esc(o.titulo)).join(' · ')}</small></button>`).join('')}</div>
-    <div class="intro__otras"><button type="button" class="btn btn--suave" data-plantilla="cero">Empezar desde cero</button></div>
-  </div>`;
+  if (id === 'importado' || pendiente) { dibujarLienzo(); return C.$('#gw-titulo')?.focus({ preventScroll: true }); }
+  const seccion = Pa.seccionDeTema(id);
+  if (seccion === 'extras') abrir(id);
+  Ln.abrir(seccion, { enfocar: true });
 }
 
 // ------------------------------------------------------------------ el celular (siempre al lado)
@@ -793,7 +678,7 @@ function pintarPanel() {
   if (conFlujo()) { p.innerHTML = L.panel(); C.$$('textarea', p).forEach(crecer); return L.pintarCelular(); }
   if (enGuia()) {
     p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
-      <header><span class="gw__vp"><b>Vista previa</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar prueba</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
+      <header><span class="gw__vp"><b>Vista previa del bot</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="btn btn--mini btn--suave ln__ampliar" data-ln-ampliar aria-pressed="${document.body.classList.contains('panel4-grande')}">${document.body.classList.contains('panel4-grande') ? 'Reducir' : 'Ampliar'}</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <p class="gw__vpnota" id="gw-vp-nota"></p>
       <div class="cel" id="cel"></div>
     </div>`;
@@ -820,7 +705,7 @@ function dibujarLienzo() {
   const l = C.$('#lienzo'); if (!l) return;
   const fl = conFlujo(), raiz = C.$('#flujo-bot');
   if (fl) L.antes();
-  const hoja = C.$('#gw-scroll'), y = hoja && hoja.dataset.paso === String(pasoIA) ? hoja.scrollTop : 0;
+  const hoja = C.$('#gw-scroll'), y = hoja && hoja.dataset.paso === (pendiente ? 'revision' : 'linea') ? hoja.scrollTop : 0;
   const volver = enGuia() ? focoEn(l) : '';
   raiz?.classList.toggle('flujo4--fl', fl);
   raiz?.classList.toggle('flujo4--guia', enGuia());
@@ -829,7 +714,7 @@ function dibujarLienzo() {
   if (fl) L.despues();
   C.$$('textarea', l).forEach(crecer);
   const nueva = C.$('#gw-scroll'); if (nueva) nueva.scrollTop = y;
-  if (C.$('#ch-hilo')) As.despuesDeDibujar();
+  if (C.$('.ln')) Ln.despuesDeDibujar();
   if (volver) C.$(volver)?.focus({ preventScroll: true });
   if (!uso && C.$('#ent-uso')) cargarUso();
 }
@@ -856,7 +741,7 @@ function pintarEstado(escribiendo = false) {
   est.innerHTML = escribiendo ? '<i></i>Guardando borrador…'
     : cambios ? `<i></i>Borrador guardado${ultimoGuardado ? ` ${hace(ultimoGuardado)}` : ''} · <b>sin publicar</b>`
     : `<i></i>${C.db.bot().activo ? 'Publicado: es lo que ven tus clientes' : 'Al día. El bot está apagado'}`;
-  if (enGuia()) { pintarPasos(); pintarVista(); }
+  if (enGuia()) pintarVista();
   const rev = $('#bot-revisar');
   if (rev) { rev.hidden = !P.length; rev.className = 'flujo4__revisar' + (errores ? ' flujo4__revisar--error' : ''); rev.textContent = errores ? `${errores} ${errores === 1 ? 'cosa falta' : 'cosas faltan'}` : `${P.length} por revisar`; }
 }
@@ -989,10 +874,11 @@ export function iniciar() {
   document.fonts?.ready.then(remedir); setTimeout(remedir, 600);
   const reloj = setInterval(() => { if (!C.$('#flujo-bot')) return clearInterval(reloj); pintarEstado(); }, 30000);
 
-  // el cuadro del asistente: Enter envía (Mayús+Enter hace otra línea); en el celular, el botón
-  raiz.addEventListener('submit', e => { if (!e.target.hasAttribute?.('data-ch-form')) return; e.preventDefault(); As.enviar(C.$('[data-ch-texto]').value); });
+  // el cuadro de cada sección: Enter envía (Mayús+Enter hace otra línea); en el celular, el botón
   raiz.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset?.chTexto !== undefined && !enAngosto()) { e.preventDefault(); return As.enviar(e.target.value); }
+    const id = e.target.dataset?.lnTexto;
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && id && !enAngosto()) { e.preventDefault(); return Ln.enviar(id); }
+    if (e.key === 'Escape' && document.body.classList.contains('panel4-grande')) { document.body.classList.remove('panel4-grande'); return pintarPanel(); }
     const mas = e.key === 'Escape' && C.$('.gw__mas[open]'); if (mas) { mas.open = false; C.$('summary', mas)?.focus(); }
   });
   raiz.addEventListener('click', e => {
@@ -1004,11 +890,9 @@ export function iniciar() {
     // las formas de pago se cambian aquí mismo, sin salir del bot
     if (clicPago(C, t, () => { if (C.$('#flujo-bot')) dibujar(); })) return;
     if (conFlujo() && L.click(t)) return;
-    if (d.vista) { As.ponerVista(d.vista); dibujarLienzo(); pintarEstado(); return C.$(`[data-vista="${d.vista}"]`)?.focus({ preventScroll: true }); }
-    if (enAsistente() && As.click(t)) return;
-    if (d.gwPaso !== undefined) return irPaso(+d.gwPaso);
+    if (enGuia() && !pendiente && Ln.click(t)) return;
+    if (t.hasAttribute('data-ln-ampliar')) { document.body.classList.toggle('panel4-grande'); pintarPanel(); return C.$('[data-ln-ampliar]')?.focus({ preventScroll: true }); }
     if (d.gwTema) return irTema(d.gwTema);
-    if (d.gwPrueba) { if (enAngosto()) document.body.classList.add('panel4-abierto'); return preguntarIA(d.gwPrueba); }
     if (t.hasAttribute('data-gw-publicar')) return publicar();
     if (t.hasAttribute('data-gw-encender')) return $('#bot-activo').click();
     if (d.masSub !== undefined) {
@@ -1018,7 +902,7 @@ export function iniciar() {
     }
     if (d.sel !== undefined) return elegir(d.sel, !t.hasAttribute('data-arbol'));   // en el árbol, siempre abre
     if (t.hasAttribute('data-cerrar-op')) { sel = ''; subFoco = null; dibujarLienzo(); return mostrarEnCelular(); }
-    if (t.hasAttribute('data-cerrar-panel')) { document.body.classList.remove('panel4-abierto'); return; }
+    if (t.hasAttribute('data-cerrar-panel')) { document.body.classList.remove('panel4-abierto', 'panel4-grande'); return; }
     if (t.hasAttribute('data-probar')) {
       document.body.classList.add('panel4-abierto');
       if (conFlujo()) { L.probar(); dibujarLienzo(); return pintarPanel(); }
@@ -1050,12 +934,6 @@ export function iniciar() {
       if (k === 'memoria' ? !lista.some(m => Imp.seccionDeMemoria(m.tipo) === Imp.seccionDeMemoria(tipo)) : !lista.length) lista.push({ ...vacio });
       lista.push(vacio); abrir(k === 'memoria' ? Imp.seccionDeMemoria(tipo) : k); cambio();
       return C.$(`[data-k="${k}"][data-n="${lista.length - 1}"][data-f="${k === 'memoria' ? 'texto' : Object.keys(VACIOS[k])[0]}"]`)?.focus();
-    }
-    if (d.pegar) { pegando = pegando === d.pegar ? '' : d.pegar; dibujarLienzo(); return C.$(`[data-guia-campo="pegar-${pegando}"]`)?.focus(); }
-    if (d.pegarEnviar) {
-      const texto = String(borrador[`pegar-${d.pegarEnviar}`] ?? '').trim();
-      if (texto.length < 4) return aviso('Pega o escribe el texto primero.', true);
-      return procesarArchivos([textoComoArchivo(texto, 'lo que pegaste.txt')], d.pegarEnviar, `pegar-${d.pegarEnviar}`);
     }
     if (d.kQuitar) { const [k, n] = d.kQuitar.split(':'); foto(); B.conocimiento[k]?.splice(+n, 1); return cambio(); }
     if (d.delivery) { foto(); B.conocimiento.delivery.hay = d.delivery === 'si'; abrir('delivery'); return cambio(); }
@@ -1121,15 +999,13 @@ export function iniciar() {
     if (!ent) return;
     if (!e.target.open) return abiertos.delete(ent);
     abiertos.add(ent); C.$$('textarea', e.target).forEach(crecer);
-    if (nuevas.delete(ent)) pintarResumenes();
   }, true);
   // «Sube tu catálogo»: elegir el archivo o soltarlo encima de la zona
   raiz.addEventListener('change', e => {
     const d = e.target.dataset ?? {};
-    if (e.target.hasAttribute?.('data-ch-archivo')) { const f = [...e.target.files]; e.target.value = ''; return As.adjuntar(f); }
-    if ((pendiente || As.items()) && cambioRevision(e.target)) return void As.recordar();
+    if (d.lnArchivo) { const f = [...e.target.files]; e.target.value = ''; return Ln.adjuntar(d.lnArchivo, f); }
+    if ((pendiente || Ln.items()) && cambioRevision(e.target)) return void Ln.recordar();
     if (e.target.id === 'bot-archivo' && e.target.files?.length) procesarArchivos(e.target.files);
-    else if (d.importar && e.target.files?.length) procesarArchivos(e.target.files, d.importar);
     else if (d.noaplica) {
       foto(); const K = B.conocimiento;
       K.noAplica = e.target.checked ? [...K.noAplica, d.noaplica] : K.noAplica.filter(x => x !== d.noaplica);
@@ -1151,10 +1027,10 @@ export function iniciar() {
     const t = e.target, k = t.dataset.k;
     if (conFlujo() && t.closest('#panel') && L.entrada(t)) return;
     if (t.dataset.rev) {
-      const [id, n] = t.dataset.rev.split(':'), c = itemDe(id)?.campos[+n]; if (c) c.valor = t.value; if (enAsistente()) As.recordar();
+      const [id, n] = t.dataset.rev.split(':'), c = itemDe(id)?.campos[+n]; if (c) c.valor = t.value; if (!pendiente) Ln.recordar();
       return;
     }
-    if (t.dataset.chTexto !== undefined) return As.escribio(t);
+    if (t.dataset.lnTexto !== undefined) return Ln.escribio(t);
     if (t.dataset.guiaCampo) { borrador[t.dataset.guiaCampo] = t.value; return; }
     if (t.dataset.giroOtro !== undefined) { foto(true); B.conocimiento.giroOtro = t.value; return cambio(false); }
     if (t.dataset.lim === 'palabras') { foto(true); B.conocimiento.limites.palabras = t.value; return cambio(false); }
@@ -1336,12 +1212,11 @@ async function procesarArchivos(lista, seccion = '', caja = '') {
     return aviso(`${porque}${notas.length ? ' ' + notas.join(' ') : ''}`, !r.repetidos);
   }
   if (caja) delete borrador[caja];
-  pegando = '';
   pendiente = { ...r, notas };
-  pasoIA = 0; dibujarLienzo();
+  dibujarLienzo();
   C.$('#gw-scroll')?.scrollTo(0, 0);
   C.$('#gw-titulo')?.focus({ preventScroll: true });
-  if (enAngosto()) C.$('.gw__pasos')?.scrollIntoView();
+  if (enAngosto()) C.$('#flujo-bot')?.scrollIntoView();
   pintarEstado();
 }
 /** Los botones de la revisión. Devuelve true si el clic era de ahí. */
@@ -1384,7 +1259,7 @@ function nuevaCharla() {
   if (B.modo === 'ia') { paso = { hist: [{ nota: 'Escribe como si fueras un cliente. La IA contesta con lo que le enseñaste de tu negocio.' }], lista: null, pausado: false, ia: true }; return; }
   paso = { hist: [{ lado: 'out', texto: 'Hola, buenas' }, saludoMsg()], lista: null, pausado: false };
 }
-const ideasIA = () => [...G.preguntasDePrueba(B.conocimiento, !!C.db.textoPagos()).slice(0, 3), 'Quiero hablar con alguien'];
+const ideasIA = () => Pa.ideasDe(enGuia() ? Ln.abierta() : '', B.conocimiento, !!C.db.textoPagos());
 // Modo IA: el mensaje va al servidor (bot-probar) con lo que está escrito, aunque no esté publicado.
 async function preguntarIA(texto, ubicacion = false) {
   const { db } = C;
@@ -1447,7 +1322,7 @@ function pintarCelular() {
   cel.innerHTML = `<header class="cel__barra"><span class="mini-av">${iniciales(db.negocio().nombre)}</span><span><b>${esc(db.negocio().nombre)}</b><small>en línea</small></span></header>
     ${enGuia() ? '' : db.bot().activo ? (hayCambios() ? '<p class="cel__apagado">Vista del borrador: tus clientes todavía no ven estos cambios.</p>' : '') : '<p class="cel__apagado">Prueba: el bot está apagado y todavía no responde a tus clientes.</p>'}
     <div class="cel__chat">${chat}</div>
-    ${paso.ia && paso.hist.length < 2 ? `<div class="cel__ideas">${ideasIA().map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${paso.ia && (enGuia() || paso.hist.length < 2) ? `<div class="cel__ideas${paso.hist.length < 2 ? '' : ' cel__ideas--fila'}">${ideasIA().map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cel__escribir" id="cel-form"><input id="cel-txt" placeholder="${paso.ia ? 'Escribe como cliente…' : 'Escribe: 1, 2, menú…'}" autocomplete="off" maxlength="300" aria-label="Mensaje del cliente"><button class="cel__enviar" aria-label="Enviar">➤</button></form>
     ${lista ? `<div class="cel__hoja"><header><button type="button" class="icono-btn" id="cel-cerrar" aria-label="Cerrar">${I.cerrar}</button><b>${esc(sub ? sub.titulo : 'Opciones')}</b></header>
         <ul>${lista.map(f => `<li><button type="button" data-fila="${f.id}">${esc(f.titulo)}<i></i></button></li>`).join('')}</ul></div>` : ''}`;

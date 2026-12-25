@@ -47,7 +47,7 @@ def _productos():
     funciones = _col("Funciones de Canales", [_a("/" + v["ruta"], v["ico"], v["menu"]) for v in p.values()])
     canales = _col("Canales que conectas", [_a("/" + v["ruta"], v["ico"], v["menu"], extra=sitio._estado(v)) for v in T.CANALES.values()])
     tarjeta = ('<div class="nv__tarjeta">'
-               '<a class="nv__foto" href="/app/#demo" tabindex="-1" aria-hidden="true"><img src="/img/portada-bandeja.webp" alt="" width="2160" height="1290" loading="lazy"></a>'
+               '<a class="nv__foto" href="/app/#demo" tabindex="-1" aria-hidden="true"><img src="/img/portada-bandeja.webp?v=3" alt="" width="2160" height="1290" loading="lazy"></a>'
                '<ul>'
                '<li><a href="/app/#demo"><b>Ver la demostración</b><small>El sistema real, con datos de ejemplo.</small></a></li>'
                '<li><a href="/precios/"><b>Comparar planes</b></a></li>'
