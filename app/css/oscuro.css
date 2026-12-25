@@ -1823,6 +1823,26 @@ html[data-tema="oscuro"] .ln__sub > summary small { color: var(--gris); }
 }
 html[data-tema="oscuro"] body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--sube { background-color: #222f29; background-image: none; color: #62d2a0 !important; }
 html[data-tema="oscuro"] body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { background-color: #311d16; background-image: none; color: #ed9582 !important; }
+@media (min-width: 861px) {
+  html[data-tema="oscuro"] body .portal .arriba { background-color: #19221d; background-image: none; border-bottom-color: var(--borde); }
+  html[data-tema="oscuro"] body .portal .arriba__marca { color: var(--tinta); }
+  html[data-tema="oscuro"] body .portal .arriba__marca svg { background-color: #0f2b21; background-image: none; }
+  html[data-tema="oscuro"] body .portal .arriba__marca svg path:first-child { stroke: #8be4be; }
+  html[data-tema="oscuro"] body .portal .arriba__marca svg path + path { stroke: #fff; }
+  html[data-tema="oscuro"] body .portal .arriba__menu a, html[data-tema="oscuro"] body .portal .arriba__mas > summary { color: var(--gris); }
+  html[data-tema="oscuro"] body .portal .arriba__menu a:hover, html[data-tema="oscuro"] body .portal .arriba__mas > summary:hover { color: var(--tinta); }
+  html[data-tema="oscuro"] body .portal .arriba__menu a.activo, html[data-tema="oscuro"] body .portal .arriba__mas > summary.activo { color: var(--tinta); }
+  html[data-tema="oscuro"] body .portal .arriba__menu > a.activo::after, html[data-tema="oscuro"] body .portal .arriba__mas > summary.activo::after { background-color: var(--esmeralda); background-image: none; }
+  html[data-tema="oscuro"] body .portal .arriba__menu b { background-color: #371d19; background-image: none; color: #ed9582; }
+  html[data-tema="oscuro"] body .portal .arriba__menu b.lado__num--chat { background: #1fcf85; color: #06251a; }
+  html[data-tema="oscuro"] body .portal .arriba__mas > div { border-color: var(--borde); background-color: #19221d; background-image: none; box-shadow: 0 18px 40px -18px rgba(11, 31, 24, .35); }
+  html[data-tema="oscuro"] body .portal .arriba__mas > div a:hover, html[data-tema="oscuro"] body .portal .arriba__mas > div a.activo { background-color: #1f2b25; background-image: none; }
+  html[data-tema="oscuro"] body .portal .arriba__plan { background-color: #1fe08a; background-image: none; color: #05291b; }
+  html[data-tema="oscuro"] body .portal .arriba__plan--calmo { background-color: #1f2b25; background-image: none; color: #62d2a0; }
+  html[data-tema="oscuro"] body .portal .arriba__plan--urgente { background-color: #392d19; background-image: none; color: #edc682; }
+  html[data-tema="oscuro"] body .portal .arriba__ico { background-color: transparent; background-image: none; color: var(--gris); }
+  html[data-tema="oscuro"] body .portal .arriba__ico:hover, html[data-tema="oscuro"] body .portal .arriba__ico.activo { background-color: #1f2b25; background-image: none; color: #62d2a0; }
+}
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

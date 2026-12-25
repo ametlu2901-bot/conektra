@@ -3433,14 +3433,12 @@ body .portal .rtab .rep-mejores .crece { flex-basis: auto; min-width: 0; }
 }
 
 /* Conversaciones sin barra arriba: la cuenta vive al pie del menú */
-body.sin-barra .portal .barra { display: none; }
 body .portal .lado .micuenta--lado { padding-top: 4px; }
 body .portal .lado .micuenta--lado > summary { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px; border-radius: 8px; font-size: .84rem; }
 body .portal .lado .micuenta--lado > summary > span:nth-child(2) { display: block; min-width: 0; flex: 1; }
 body .portal .lado .micuenta--lado > summary b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
 body .portal .lado .micuenta--lado > summary > svg { display: block; flex: none; transform: rotate(180deg); }
 body .portal .lado .micuenta--lado[open] > summary > svg { transform: none; }
-body.sin-barra .portal .lado { z-index: 30; }
 body .portal .lado .micuenta--lado .micuenta__menu { position: fixed; left: 8px; right: auto; }
 body.lado-mini .portal .lado .micuenta--lado > summary { justify-content: center; padding: 6px 0; }
 body.lado-mini .portal .lado .micuenta--lado > summary > span:nth-child(2), body.lado-mini .portal .lado .micuenta--lado > summary > svg { display: none; }
@@ -4855,4 +4853,60 @@ body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { backgro
   /* «Crea tu cuenta» y su flecha, juntas */
   html body .entrar .entrar__registro a { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
   html body .entrar .entrar__registro a svg { flex: none; }
+}
+
+/* ================= computadora: la navegación arriba, en una sola barra (dueño, 2026-12-25) ================= */
+.arriba { display: none; }
+@media (min-width: 861px) {
+  html body .portal.portal.portal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  html body .portal > .lado, html body .portal .principal > .barra { display: none; }
+  html body .portal .principal { min-height: 0; }
+  body .portal .arriba { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 22px; height: 60px; padding: 0 18px; background: #fff; border-bottom: 1px solid var(--borde); }
+  body .portal .arriba__marca { display: flex; align-items: center; gap: 9px; flex: none; color: var(--tinta); font-size: 15px; font-weight: 700; white-space: nowrap; }
+  body .portal .arriba__marca svg { width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: #0f2b21; }
+  body .portal .arriba__marca svg path:first-child { stroke: #3fd394; }
+  body .portal .arriba__marca svg path + path { stroke: #fff; }
+  body .portal .arriba__menu { display: flex; align-items: stretch; gap: 2px; align-self: stretch; min-width: 0; }
+  body .portal .arriba__menu a, body .portal .arriba__mas > summary { position: relative; display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 11px; color: var(--gris); font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  body .portal .arriba__menu a:hover, body .portal .arriba__mas > summary:hover { color: var(--tinta); }
+  body .portal .arriba__menu a.activo, body .portal .arriba__mas > summary.activo { color: var(--tinta); }
+  body .portal .arriba__menu > a.activo::after, body .portal .arriba__mas > summary.activo::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--esmeralda); }
+  body .portal .arriba__menu b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fbe3df; color: #b8361a; font-size: 10.5px; font-weight: 700; }
+  body .portal .arriba__menu b.lado__num--chat { background: #1fcf85; color: #06251a; }
+  body .portal .arriba__mas { position: relative; display: none; }
+  body .portal .arriba__mas > summary { list-style: none; }
+  body .portal .arriba__mas > summary::-webkit-details-marker { display: none; }
+  body .portal .arriba__mas > div { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--borde); border-radius: 12px; background: #fff; box-shadow: 0 18px 40px -18px rgba(11, 31, 24, .35); }
+  body .portal .arriba__mas > div a { height: 38px; border-radius: 8px; }
+  body .portal .arriba__mas > div a:hover, body .portal .arriba__mas > div a.activo { background: #eef7f1; }
+  body .portal .arriba__der { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+  body .portal .arriba__plan { display: flex; align-items: center; gap: 7px; height: 34px; margin-right: 4px; padding: 0 13px; border-radius: 9px; background: #1fe08a; color: #05291b; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  body .portal .arriba__plan svg { width: 16px; height: 16px; }
+  body .portal .arriba__plan--calmo { background: #eef7f1; color: var(--esmeralda); }
+  body .portal .arriba__plan--urgente { background: #fbefdc; color: #8a5800; }
+  body .portal .arriba__ico { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--gris); cursor: pointer; }
+  body .portal .arriba__ico:hover, body .portal .arriba__ico.activo { background: #eef7f1; color: var(--esmeralda); }
+  body .portal .arriba__ico svg { width: 20px; height: 20px; }
+  body .portal .arriba .micuenta__btn { gap: 6px; }
+  body .portal .arriba .micuenta__nom { max-width: 130px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+  body.en-chat .portal { height: 100vh; min-height: 0; }
+  body .portal .plan-pagar { top: 76px; }
+  /* con un menú abierto, la barra pasa por encima del aviso para responder */
+  body .portal .arriba:has(details[open]) { z-index: 95; }
+  /* el aviso para responder sale debajo de la barra, sin tapar la cuenta */
+  body .recordar { top: 70px; }
+  body:has(.recordar) .aviso { top: 244px; }
+}
+/* pantallas angostas de computadora: Bot y Automatizaciones, en «Herramientas»; el nombre de la marca se guarda */
+@media (min-width: 861px) and (max-width: 1239px) {
+  body .portal .arriba { gap: 12px; padding: 0 12px; }
+  body .portal .arriba__menu > a.arriba__extra { display: none; }
+  body .portal .arriba__mas { display: flex; align-items: stretch; }
+  body .portal .arriba__marca span, body .portal .arriba .micuenta__nom { display: none; }
+}
+@media (min-width: 861px) and (max-width: 999px) {
+  body .portal .arriba { gap: 6px; }
+  body .portal .arriba__menu a, body .portal .arriba__mas > summary { padding: 0 7px; font-size: 13px; }
+  body .portal .arriba__menu > a.activo::after { left: 7px; right: 7px; }
+  body .portal .arriba__plan span { display: none; }
 }

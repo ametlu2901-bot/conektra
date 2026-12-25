@@ -258,6 +258,13 @@ function tarjetaPlan(ruta) {
   return `<a href="#/plan" class="lado__plan lado__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${titulo}: ${esc(t.texto)}"><i class="lado__plan-ico">${calmo ? I.pago : chispa}</i><div class="lado__plan-txt"><b>${titulo}</b><small>${esc(estado)}</small></div><div class="lado__plan-pie">${precio}<em class="lado__plan-btn">${calmo ? t.boton : `${t.boton} →`}</em></div></a>`;
 }
 
+/** La entrada a «Tu plan» en la barra de arriba: un botón, con el estado al pasar el puntero. */
+function planArriba(ruta) {
+  const t = planCorto(), calmo = t.tono === 'calmo';
+  const texto = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renovar plan' : 'Activar plan';
+  return `<a href="#/plan" class="arriba__plan arriba__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${esc(t.texto)}">${I.pago}<span>${texto}</span></a>`;
+}
+
 /** Cómo está el plan, en una frase (Tu plan y Ajustes). */
 function textoPlan() {
   const N = db.negocio(), p = db.prueba(), e = db.estadoPlan(), nombre = db.nombrePlan(N.plan);
@@ -298,7 +305,25 @@ function marco(ruta, contenido) {
   const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  // En computadora la navegación va arriba, en una sola barra; la lateral queda como cajón del celular (≤860px).
+  // En pantallas angostas, Bot y Automatizaciones se guardan en «Herramientas».
+  const herramientas = ['bot', 'automatizaciones'];
+  const delMenu = MENU.flatMap(([, rs]) => rs).filter(r => dueno || r !== 'bot');
+  const enlaceArriba = (r, clase = '') => { const [, t] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${[clase, r === ruta ? 'activo' : ''].join(' ').trim()}"${r === ruta ? ' aria-current="page"' : ''}>${t}${contador(r)}</a>`; };
+  const guardadas = delMenu.filter(r => herramientas.includes(r));
+  const arriba = `<header class="arriba">
+      <a class="arriba__marca" href="#/inicio" title="Inicio">${LOGO}<span>Enlaza Studio</span></a>
+      <nav class="arriba__menu" aria-label="Secciones">${delMenu.map(r => enlaceArriba(r, herramientas.includes(r) ? 'arriba__extra' : '')).join('')}${guardadas.length ? `<details class="arriba__mas" data-flota><summary class="${guardadas.includes(ruta) ? 'activo' : ''}">Herramientas <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>${guardadas.map(r => enlaceArriba(r)).join('')}</div></details>` : ''}</nav>
+      <div class="arriba__der">
+        ${dueno ? planArriba(ruta) : ''}
+        <button type="button" class="arriba__ico" id="arriba-buscar" title="Buscar clientes" aria-label="Buscar clientes">${I.lupa}</button>
+        <a href="#/ajustes" class="arriba__ico${ruta === 'ajustes' ? ' activo' : ''}"${ruta === 'ajustes' ? ' aria-current="page"' : ''} title="${dueno ? 'Ajustes y canales' : 'Tu equipo'}" aria-label="${dueno ? 'Ajustes y canales' : 'Tu equipo'}">${ICONO_MENU.ajustes}</a>
+        <button type="button" class="arriba__ico" data-ayuda title="¿Tienes dudas? Pregúntanos" aria-label="¿Tienes dudas?">${ICONO_MENU.dudas}</button>
+        <span id="arriba-cuenta"></span>
+      </div>
+    </header>`;
   return `<div class="portal">
+    ${arriba}
     <aside class="lado" id="lado">
       <a class="lado__marca" href="#/inicio">${LOGO}<span>Enlaza Studio</span></a>
       <nav class="lado__menu">${menu}</nav>
@@ -3155,14 +3180,14 @@ function subirCabecera() {
   sitio.replaceWith(cab);
 }
 
-// La cuenta se abre en un solo sitio: el nombre del negocio, al pie del menú (dueño, 2026-12-24). En Conversaciones,
-// además, se quita la barra de arriba (solo repetía el nombre); en el celular se queda: ahí está el botón del menú.
+// La cuenta se abre en un solo sitio: en computadora, el círculo arriba a la derecha; en el celular, el nombre del
+// negocio al pie del cajón (ahí la barra chica de arriba se queda: tiene el botón del menú).
 const MENU_AL_LADO = window.matchMedia('(min-width: 861px)');
 MENU_AL_LADO.addEventListener('change', () => { if (puedeRedibujar()) redibujar(); });
 function quitarBarraEnChat() {
-  const cuenta = $('#cuenta'), negocio = $('.lado__negocio');
-  document.body.classList.toggle('sin-barra', document.body.classList.contains('en-chat') && MENU_AL_LADO.matches && !!cuenta && !!negocio);
+  const cuenta = $('#cuenta'), negocio = $('.lado__negocio'), hueco = $('#arriba-cuenta');
   if (!cuenta || !negocio) return;
+  if (MENU_AL_LADO.matches && hueco) { hueco.replaceWith(cuenta); return; }
   $('.micuenta__nom', cuenta).replaceWith(negocio.lastElementChild);
   cuenta.classList.add('micuenta--lado');
   negocio.replaceWith(cuenta);
@@ -3254,7 +3279,16 @@ function enlazar(vista) {
   abrirMenu.addEventListener('click', () => abrirMenu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
   $$('.lado a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-abierto'); abrirMenu.setAttribute('aria-expanded', 'false'); }));
   // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
-  $('#pedir-ayuda')?.addEventListener('click', e => { e.preventDefault(); abrirAyuda(); });
+  $$('#pedir-ayuda, [data-ayuda]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); abrirAyuda(); }));
+  $('#arriba-buscar')?.addEventListener('click', () => {
+    const poner = () => $('#filtro-cli')?.focus();
+    if ($('#filtro-cli')) return poner();
+    window.addEventListener('hashchange', () => setTimeout(poner, 0), { once: true });
+    location.hash = '#/clientes';
+  });
+  // «Herramientas» se cierra al tocar fuera o al elegir
+  const mas = $('.arriba__mas');
+  if (mas) document.addEventListener('click', e => { if (mas.open && (!mas.contains(e.target) || e.target.closest('a'))) mas.open = false; });
   $('#plegar').addEventListener('click', () => {
     const mini = document.body.classList.toggle('lado-mini');
     try { localStorage.setItem('lado-mini', mini ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
