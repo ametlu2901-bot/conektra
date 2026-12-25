@@ -24,10 +24,35 @@ export function proximoItbms(hoy) {
  * comprometido = [{ concepto, monto }] (ITBMS por declarar, facturas fijas que faltan pagar, cuentas por pagar…).
  */
 export function dineroLibre(saldos, comprometido = []) {
-  const caja = c2(saldos.get('1101')?.saldo ?? 0), bancos = c2(saldos.get('1102')?.saldo ?? 0);
+  // el banco son todas las cuentas bancarias: la principal (1102) y las demás (1102-02, 1102-03…)
+  const caja = c2(saldos.get('1101')?.saldo ?? 0), bancos = c2([...saldos].filter(([c]) => c === '1102' || c.startsWith('1102-')).reduce((s, [, x]) => s + x.saldo, 0));
   const lista = comprometido.filter(x => c2(x.monto) > 0).map(x => ({ ...x, monto: c2(x.monto) }));
   const total = c2(lista.reduce((s, x) => s + x.monto, 0)), disponible = c2(caja + bancos);
   return { caja, bancos, disponible, comprometido: lista, totalComprometido: total, libre: c2(disponible - total) };
+}
+
+// lo que ya se debe según los libros y todavía no sale de la caja ni del banco (2108, prestaciones, se paga más adelante)
+const DEUDAS = [['2103', 'CSS de planilla por pagar'], ['2109', 'Salarios por pagar'], ['2107', 'Impuesto sobre la renta retenido a empleados'], ['2106', 'ITBMS retenido a proveedores por pagar'], ['2105', 'Impuesto sobre la renta por pagar']];
+export const deudasDeLibros = saldos => DEUDAS.map(([c, concepto]) => ({ concepto, monto: c2(-(saldos.get(c)?.saldo ?? 0)) }));
+
+const inicial = a => a.origen === 'manual' && String(a.descripcion).startsWith('Saldos iniciales al ');
+/** Lo pagado a la DGI en un mes: lo que se le bajó a 2102 con dinero (banco o asiento), sin contar el neteo con el crédito. */
+export function itbmsPagado(A, mes, hasta = `${mes}-31`) {
+  let s = 0;
+  for (const a of A) {
+    if (!['banco', 'manual', 'recurrente'].includes(a.origen) || inicial(a) || !a.fecha.startsWith(mes) || a.fecha > hasta) continue;
+    const de = (cuenta, lado) => a.lineas.filter(l => l.cuenta === cuenta).reduce((x, l) => x + l[lado], 0);
+    s += Math.max(0, de('2102', 'debe') - de('1104', 'haber') - de('1105', 'haber'));
+  }
+  return c2(s);
+}
+/** El ITBMS que se debe hoy: lo atrasado de meses terminados y lo del mes en curso (delMes = lo que da su formulario 430). */
+export function itbmsSinPagar(A, hoy, delMes) {
+  const m = hoy.slice(0, 7);
+  let antes = 0;
+  for (const a of A) if (a.fecha < `${m}-01` || inicial(a)) for (const l of a.lineas) if (l.cuenta === '2102') antes += l.haber - l.debe;
+  const pagado = itbmsPagado(A, m, hoy);
+  return { atrasado: Math.max(0, c2(antes - pagado)), delMes: Math.max(0, c2(delMes - Math.max(0, pagado - Math.max(0, antes)))) };
 }
 
 /** Ventas, gastos y ganancia (sin ITBMS) entre dos fechas, solo con ventas y gastos. La pantalla pasa en «cifras» las del

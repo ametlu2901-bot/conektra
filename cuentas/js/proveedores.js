@@ -4,7 +4,7 @@
      • resumenProveedores: cada proveedor con lo que se le compra (este año, este mes, promedio), su última compra,
        lo que se le debe y sus datos (teléfono, días de crédito…);
      • venceSugerido: la fecha de vencimiento según los días de crédito del proveedor. */
-import { porProveedor, claveFijo } from './fijos.js?v=943dbdc9';
+import { porProveedor, claveConFicha, claveFijo } from './fijos.js?v=8ea75b67';
 
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const masDias = (f, d) => new Date(Date.parse(f + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10);
@@ -42,7 +42,7 @@ export function resumenProveedores(gastos, pagos, hoy, detalles = {}, notas = []
   const anio = hoy.slice(0, 4), mes = hoy.slice(0, 7), deuda = porPagar(gastos, pagos, hoy, notas);
   const meses = [5, 4, 3, 2, 1, 0].map(k => moverMes(mes, -k));
   return porProveedor(gastos.filter(g => !g.anulado_el)).map(grupo => {
-    const ultima = grupo[grupo.length - 1], clave = claveFijo(ultima), d = detalles[clave] ?? {};
+    const ultima = grupo[grupo.length - 1], clave = claveConFicha(detalles, grupo, claveFijo, 'proveedor_ruc'), d = detalles[clave] ?? {};
     const suma = l => c2(l.reduce((s, g) => s + g.monto, 0));
     const debe = deuda.filter(x => grupo.includes(x.gasto));
     const conRuc = [...grupo].reverse().find(g => g.proveedor_ruc);

@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «ajustes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { proveedoresConocidos } from '../revision.js?v=21894e52';
-import { banco } from './banco.js?v=33f09f0b';
-import { D, centavos, cliente, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid, guardarAjustes } from './base.js?v=33f09f0b';
-import { ITBMS, SISTEMAS } from './catalogo.js?v=33f09f0b';
-import { categorias } from './inicio.js?v=33f09f0b';
-import { cobrosCanales, fotoDeCierre, gastos, ventas } from './movimientos.js?v=33f09f0b';
-import { asistenteLocal } from './plan.js?v=33f09f0b';
+import { banco } from './banco.js?v=cae875ac';
+import { D, centavos, cliente, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid, guardarAjustes } from './base.js?v=cae875ac';
+import { ITBMS, SISTEMAS } from './catalogo.js?v=cae875ac';
+import { categorias } from './inicio.js?v=cae875ac';
+import { cobrosCanales, fotoDeCierre, gastos, ventas } from './movimientos.js?v=cae875ac';
+import { asistenteLocal } from './plan.js?v=cae875ac';
 // ------------------------------------------------------------------ ajustes, conexiones y el mes
 export const cobraItbms = () => !!D?.negocio?.cobra_itbms;
 export function ponerCobraItbms(si) {

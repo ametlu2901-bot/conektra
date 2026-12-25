@@ -19,6 +19,15 @@ const mediana = xs => { const s = [...xs].sort((a, b) => a - b); return s[Math.f
 /** La clave con la que se recuerda un proveedor fijo (para ocultarlo): su RUC o su nombre comparable. */
 export const claveFijo = g => String(g.proveedor_ruc || '').replace(/[^0-9a-z]/gi, '').toUpperCase() || normal(g.proveedor);
 
+/**
+ * Bajo qué clave están guardados los datos de un grupo (cliente o proveedor). Se busca primero por RUC y luego por nombre:
+ * que lo último se haya anotado sin RUC no puede esconder su ficha (teléfono, días de crédito, límite…).
+ */
+export function claveConFicha(detalles, grupo, claveDe, campoRuc) {
+  const nuevos = [...grupo].reverse(), conRuc = nuevos.filter(x => x[campoRuc]);
+  return [...conRuc.map(claveDe), ...nuevos.map(x => claveDe({ ...x, [campoRuc]: '' }))].find(k => detalles[k]) ?? claveDe(conRuc[0] ?? nuevos[0]);
+}
+
 /** Agrupa los gastos por proveedor (mismo RUC o mismo nombre comparable). */
 export const porProveedor = gastos => agrupar(gastos.filter(x => x.fecha && (x.proveedor || x.proveedor_ruc)), g => g.proveedor_ruc, g => g.proveedor);
 /**

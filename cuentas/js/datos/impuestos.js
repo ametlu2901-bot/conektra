@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=33f09f0b';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
 import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=d9213725';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=08520527';
-import { mes } from './ajustes.js?v=33f09f0b';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { cobranzas } from './clientes.js?v=33f09f0b';
-import { cuentasBancarias } from './conciliacion.js?v=33f09f0b';
-import { apertura } from './inicio.js?v=33f09f0b';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=33f09f0b';
-import { facturaDe, notas } from './notas.js?v=33f09f0b';
+import { mes } from './ajustes.js?v=cae875ac';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=cae875ac';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { cobranzas } from './clientes.js?v=cae875ac';
+import { cuentasBancarias } from './conciliacion.js?v=cae875ac';
+import { apertura } from './inicio.js?v=cae875ac';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=cae875ac';
+import { facturaDe, notas } from './notas.js?v=cae875ac';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
@@ -35,7 +35,7 @@ export function guardarActivo(datos) {
   if (!(costo > 0)) return { error: 'Escribe el costo (sin ITBMS).' };
   if (!(vida >= 1 && vida <= 600)) return { error: 'La vida útil va en meses (de 1 a 600).' };
   if (residual >= costo) return { error: 'El valor residual tiene que ser menor que el costo.' };
-  if (!FECHA.test(datos.fecha ?? '')) return { error: 'Pon la fecha de compra.' };
+  if (!FECHA_ANTIGUA.test(datos.fecha ?? '')) return { error: 'Pon la fecha de compra.' };
   if (mesCerrado(datos.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const g = datos.gasto_id ? gastos().find(x => x.id === datos.gasto_id) : null;
   if (datos.gasto_id && !g) return { error: 'No se encontró ese gasto.' };
@@ -48,7 +48,7 @@ export function guardarActivo(datos) {
 }
 export function darDeBaja(id, fecha) {
   const a = activos().find(x => x.id === id); if (!a) return { error: 'No se encontró.' };
-  if (!FECHA.test(fecha ?? '') || fecha < a.fecha) return { error: 'Pon una fecha de baja válida.' };
+  if (!FECHA_HECHA.test(fecha ?? '') || fecha < a.fecha) return { error: 'Pon una fecha de baja válida.' };
   if (a.baja_el) return { error: 'Ese activo ya se dio de baja.' };
   const ultimoCerrado = [...cierres()].sort().pop();
   if (mesCerrado(fecha) || (ultimoCerrado && fecha.slice(0, 7) < ultimoCerrado)) return { error: 'Esa fecha cae en un mes cerrado. Reábrelo primero.' };

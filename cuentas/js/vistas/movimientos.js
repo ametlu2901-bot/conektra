@@ -1,15 +1,15 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=28f981ca';
+import * as db from '../datos.js?v=07248ad3';
 import { I } from '../iconos.js?v=0392ac11';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=3a2f6d66';
 import { fechaRara } from '../revision.js?v=21894e52';
-import { cuentaActual } from './banco.js?v=cc4551ef';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=cc4551ef';
-import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=d873c6eb';
-import { dialogoFactura } from './conexiones.js?v=c62c0e27';
-import { panelInventario } from './inventario.js?v=cc4551ef';
+import { cuentaActual } from './banco.js?v=558c5836';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=558c5836';
+import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=17f8ee6a';
+import { dialogoFactura } from './conexiones.js?v=8809efd3';
+import { panelInventario } from './inventario.js?v=558c5836';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
@@ -126,6 +126,7 @@ export const camposGasto = (g = {}) => montoGrande('¿Cuánto pagaste? <small>To
     campo('Qué se compró', `<input name="concepto" maxlength="160" value="${esc(g.concepto || '')}">`) + tasaYMonto(g, 'ITBMS de la factura', ''));
 const cerradoEn = (...fechas) => { const f = fechas.find(x => x && db.mesCerrado(x)); return f ? `${nombreMes(f.slice(0, 7))} está cerrado: cambia la fecha o reabre el mes en Cierre del mes.` : null; };
 export const validar = (d, antes = null) => !(+d.monto > 0) ? 'Escribe el total.' : +d.itbms > +d.monto ? 'El ITBMS no puede ser mayor que el total.'
+  : db.fechaRara(d.fecha) ? db.fechaRara(d.fecha)
   : cerradoEn(d.fecha, antes?.fecha) ? cerradoEn(d.fecha, antes?.fecha)
   // X6: con el plan que trae Planilla, los salarios salen de Planilla (así van el Seguro Social, el décimo y las vacaciones);
   // un gasto que ya estaba en «Planilla» se puede seguir editando
@@ -136,7 +137,9 @@ export const conItbms = d => { const t = d.tasa_itbms === undefined ? 7 : +d.tas
 // Tablas (Excel, CSV, JSON): vista previa con columnas, como el asistente de Excel; nada entra sin verlo.
 // Fotos, PDF y Word de gastos o del banco: los lee la IA y se muestran para marcar antes de agregar.
 function guardarImportados(tipo, todas, notas = []) {
-  const filas = todas.filter(f => !(f.fecha && db.mesCerrado(f.fecha))), cerradas = todas.length - filas.length;
+  const posibles = todas.filter(f => !db.fechaRara(f.fecha)), raras = todas.length - posibles.length;
+  if (raras) notas = [...notas, `${raras === 1 ? '1 fila no entró: su año está' : `${raras} filas no entraron: su año está`} fuera de lo posible.`];
+  const filas = posibles.filter(f => !(f.fecha && db.mesCerrado(f.fecha))), cerradas = posibles.length - filas.length;
   if (cerradas) notas = [...notas, `${cerradas === 1 ? '1 fila no entró: es' : `${cerradas} filas no entraron: son`} de un mes cerrado.`];
   const ultimo = filas.map(f => f.fecha).filter(Boolean).sort().pop(); if (ultimo) fijar.mes(ultimo.slice(0, 7));
   const cola = notas.length ? ' ' + notas.join(' ') : '';
@@ -145,10 +148,8 @@ function guardarImportados(tipo, todas, notas = []) {
     render(); return aviso(`${plural(nuevos, 'movimiento agregado', 'movimientos agregados')}${repetidos ? ` (${repetidos} ya estaban)` : ''} · ${cuadrados} cuadraron solos.${cola}`);
   }
   if (tipo === 'ventas') {
-    const ya = new Set(db.ventas().filter(v => v.origen === 'archivo' && v.referencia).map(v => v.referencia));
-    const sin = filas.filter(v => !v.referencia || !ya.has(v.referencia)), repetidas = filas.length - sin.length;
-    const nuevas = db.agregarVentas(sin, 'archivo'), cuadrados = db.cuadrarSolos();
-    render(); return aviso(`${plural(nuevas.length, 'venta importada', 'ventas importadas')}${repetidas ? ` (${repetidas} ya estaban)` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
+    const nuevas = db.agregarVentas(filas, 'archivo', { evitarRepetidos: true }), cuadrados = db.cuadrarSolos(), repetidas = nuevas.repetidas;
+    render(); return aviso(`${plural(nuevas.length, 'venta importada', 'ventas importadas')}${repetidas ? ` (${repetidas} ya ${repetidas === 1 ? 'estaba' : 'estaban'})` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);
   }
   const nuevos = db.agregarGastos(filas, { evitarRepetidos: true }), cuadrados = db.cuadrarSolos();
   render(); aviso(`${plural(nuevos.length, 'gasto agregado', 'gastos agregados')}${nuevos.repetidos ? ` (${nuevos.repetidos} ya ${nuevos.repetidos === 1 ? 'estaba' : 'estaban'})` : ''}${cuadrados ? ` · ${cuadrados} cuadraron con el banco` : ''}.${cola}`);

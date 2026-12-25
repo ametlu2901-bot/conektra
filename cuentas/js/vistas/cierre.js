@@ -1,14 +1,15 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=28f981ca';
+import * as db from '../datos.js?v=07248ad3';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=0392ac11';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=6ba70b80';
-import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=d873c6eb';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=cc4551ef';
-import { hoy, verGastos } from './movimientos.js?v=cc4551ef';
-import { verBanco } from './banco.js?v=cc4551ef';
-import { filaDeuda } from './proveedores.js?v=cc4551ef';
+import { SUGERENCIAS } from './asistente.js?v=b5074998';
+import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=17f8ee6a';
+import { itbmsPagado } from '../resumen.js?v=a7387825';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=558c5836';
+import { hoy, verGastos } from './movimientos.js?v=558c5836';
+import { verBanco } from './banco.js?v=558c5836';
+import { filaDeuda } from './proveedores.js?v=558c5836';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -141,7 +142,7 @@ function panelItbms() {
       ${fila('Compras gravadas con RUC (sin ITBMS)', dinero(I.comprasGravadas))}${I.devolucionesCompras ? fila('− ITBMS de notas de crédito de proveedores', dinero(I.devolucionesCompras)) : ''}${fila('ITBMS de tus compras', `<b>${dinero(I.credito)}</b>`, 'cu-dl__total')}</dl>
       ${I.facturasSinRuc.length ? `<p class="cu-aviso-mini">${I.alerta || ''}<span>${plural(I.facturasSinRuc.length, 'factura con ITBMS no tiene', 'facturas con ITBMS no tienen')} RUC del proveedor (${dinero(I.creditoSinRuc)} de ITBMS): no cuentan como crédito. <a href="#/gastos">Agrega el RUC</a>.</span></p><p class="nota">En tus libros, el crédito fiscal del mes (cuenta 1104) es ${dinero(I.credito + I.creditoSinRuc)} y en esta declaración ${dinero(I.credito)}: la diferencia, ${dinero(I.creditoSinRuc)}, es el ITBMS de esas facturas sin RUC, que los libros llevan a crédito fiscal hasta que agregues el RUC o tu contador lo pase a gasto.</p>` : ''}</section></div>
     <section class="caja cu-caja cu-itbms-final"><dl class="cu-dl">${fila('ITBMS de ventas', dinero(I.debito))}${fila('− ITBMS de compras', dinero(I.credito))}${fila('− Saldo a favor del mes anterior', dinero(I.saldoAnterior))}${I.retenciones ? fila('− ITBMS que te retuvieron tus clientes', dinero(I.retenciones)) : ''}
-      ${I.aPagar ? fila(`Por pagar a la DGI (vence el ${fechaCorta(vence)})`, `<b>${dinero(I.aPagar)}</b>`, 'cu-dl__total') : fila('Saldo a favor para el mes siguiente', `<b class="verde">${dinero(I.saldoSiguiente)}</b>`, 'cu-dl__total')}</dl>
+      ${I.aPagar ? fila(`Por pagar a la DGI (vence el ${fechaCorta(vence)})`, `<b>${dinero(I.aPagar)}</b>`, 'cu-dl__total') : fila('Saldo a favor para el mes siguiente', `<b class="verde">${dinero(I.saldoSiguiente)}</b>`, 'cu-dl__total')}${(() => { const sig = moverMes(mes, 1), p = I.aPagar ? itbmsPagado(db.libro(), sig) : 0; return p ? fila(`− Pagado a la DGI en ${mesSolo(sig)}`, dinero(p)) + fila('Falta por pagar', `<b>${dinero(Math.max(0, Math.round((I.aPagar - p) * 100) / 100))}</b>`, 'cu-dl__total') : ''; })()}</dl>
       <p class="nota">Base para el formulario 430 con lo registrado en Enlaza Cuentas. Tu contador lo revisa y lo presenta en la DGI (e-Tax).${(() => { const r = db.pagos().filter(p => p.fecha.startsWith(mes)).reduce((s, p) => s + (p.itbms_retenido || 0), 0); return r ? ` Además, retuviste ${dinero(r)} de ITBMS a proveedores: eso se declara y paga aparte.` : ''; })()}</p>${botonImprimir}</section>`;
 }
 function panelCompras() {

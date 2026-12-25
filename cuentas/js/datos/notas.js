@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=33f09f0b';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { FECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { porCobrar } from './clientes.js?v=33f09f0b';
-import { mesCerrado } from './movimientos.js?v=33f09f0b';
-import { porPagar } from './proveedores.js?v=33f09f0b';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=cae875ac';
+import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { porCobrar } from './clientes.js?v=cae875ac';
+import { mesCerrado } from './movimientos.js?v=cae875ac';
+import { porPagar } from './proveedores.js?v=cae875ac';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -29,7 +29,7 @@ export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero
   }
   const iv = itbms === '' || itbms === undefined || itbms === null ? centavos(f.monto ? monto * (f.itbms || 0) / f.monto : 0) : Math.min(Math.abs(centavos(itbms)), monto);
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama() < f.fecha ? f.fecha : hoyPanama();
-  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (!FECHA_HECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < f.fecha) return { error: `La nota no puede ser antes de la factura (${f.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const n = { id: uuid(), tipo, ref_id, fecha, monto, itbms: iv, forma, numero: String(numero).trim().slice(0, 40), motivo: String(motivo).trim().slice(0, 300) };

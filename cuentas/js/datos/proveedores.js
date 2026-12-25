@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveFijo, fijosDelMes } from '../fijos.js?v=943dbdc9';
-import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=90a96547';
-import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=33f09f0b';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=33f09f0b';
-import { notas } from './notas.js?v=33f09f0b';
+import { claveFijo, fijosDelMes } from '../fijos.js?v=8ea75b67';
+import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=199aeabe';
+import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=cae875ac';
+import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { fichaPorNombre, gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=cae875ac';
+import { notas } from './notas.js?v=cae875ac';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
@@ -29,7 +29,7 @@ export const pagosDe = gid => pagos().filter(p => p.gasto_id === gid);
 /** Las facturas a crédito que todavía se deben (vencidas primero). */
 export const porPagar = () => memo('porPagar', () => calcularPorPagar(gastosConApertura(), pagos(), hoyPanama(), notas()));
 /** Los datos guardados de un proveedor (teléfono, días de crédito…), por su RUC o su nombre. */
-export const detalleProveedor = g => D?.proveedores?.[claveFijo(g)] ?? null;
+export const detalleProveedor = g => D?.proveedores?.[claveFijo(g)] ?? fichaPorNombre(D?.proveedores, g?.proveedor);
 /** Cada proveedor con lo que se le compra, lo que se le debe y sus datos. */
 export const proveedores = () => memo('proveedores', () => resumenProveedores(gastosConApertura(), pagos(), hoyPanama(), D?.proveedores ?? {}, notas()));
 export function guardarProveedor(clave, datos) {
@@ -61,7 +61,7 @@ export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia',
   const porRetener = itbmsPorRetenerCompra(gasto_id);
   if (ret > porRetener + 0.004) return { error: porRetener < (g.itbms || 0) ? `De esta factura solo queda ${dineroTexto(porRetener)} de ITBMS por retener.` : 'La retención no puede pasar el ITBMS de la factura.' };
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
-  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (!FECHA_HECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < g.fecha) return { error: `El pago no puede ser antes de la factura (${g.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const p = { id: uuid(), gasto_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };

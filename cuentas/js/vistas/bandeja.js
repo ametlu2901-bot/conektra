@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=28f981ca';
+import * as db from '../datos.js?v=07248ad3';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=0392ac11';
 import { NOMBRE_SECCION } from '../destino.js?v=20a70998';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=4a574f75';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=d873c6eb';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=cc4551ef';
+import { rutaDe } from './campana.js?v=2d809c32';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=17f8ee6a';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=558c5836';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -143,11 +143,13 @@ function seccionRemitentes() {
     <div class="cu-chips">${R.map(r => `<span class="cu-chip-r"><b>${esc(r.correo)}</b>${r.nombre ? `<small>${esc(r.nombre)}</small>` : ''}<button type="button" class="icono-btn" data-quitar-remitente="${esc(r.correo)}" aria-label="Quitar ${esc(r.correo)}">${I.cerrar}</button></span>`).join('') || '<span class="tenue">Todavía ninguno: agrega los correos de tus proveedores.</span>'}</div>
     <form id="form-remitente" class="cu-form-remitente">${campo('Correo', '<input name="correo" type="email" required maxlength="120" placeholder="facturas@proveedor.com">')}${campo('Quién es (opcional)', '<input name="nombre" maxlength="80" placeholder="Ej.: Distribuidora Digital">')}<button class="btn btn--suave">${I.mas} Agregar</button></form></section>`;
 }
-let bandejaTab = 'revisar';
+let bandejaTab = 'revisar', ultimaAccion = 0;
 alCambiarDeNegocio(() => { bandejaTab = 'revisar'; });
 V.bandeja = () => {
   const B = db.bandeja(), pend = db.porRevisar(), dir = db.direccionFacturas();
-  const solos = B.filter(b => ['registrado', 'archivado', 'descartado'].includes(b.estado) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 30);
+  const repetido = b => b.estado === 'descartado' && b.nota === 'Ya estaban cargados';   // lo descartó el sistema, no la persona
+  const solos = B.filter(b => (['registrado', 'archivado'].includes(b.estado) || repetido(b)) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 30);
+  const filasDescartadas = B.filter(b => b.estado === 'descartado' && !repetido(b)).slice(0, 20).map(b => `<li><span><b>${esc(b.gasto?.proveedor || b.archivo || b.asunto || 'Documento')}</b> ${b.gasto?.monto ? dinero(b.gasto.monto) : ''} <small>${haceCuanto(b.recibido)}</small></span><button type="button" class="btn btn--mini btn--suave" data-recuperar="${b.id}">${I.deshacer} Recuperar</button></li>`).join('');
   const fallos = B.filter(b => b.estado === 'error').slice(0, 6);
   const filasSolos = solos.map(b => (b.tipo ?? 'factura_compra') === 'factura_compra'
     ? `<li><span><b>${esc(b.gasto?.proveedor || '')}</b> ${dinero(b.gasto?.monto)} <small>${esc(b.gasto?.categoria || '')} · ${haceCuanto(b.recibido)}${b.avisos.some(a => a.tipo === 'banco') ? ' · cuadró con el banco' : ''}</small></span><span class="cu-acc-min"><a class="btn btn--mini btn--suave" href="#/gastos" data-visto="${b.id}">Ver en Gastos</a><button type="button" class="btn btn--mini btn--suave" data-deshacer="${b.id}">${I.deshacer} Deshacer</button></span></li>`
@@ -158,8 +160,9 @@ V.bandeja = () => {
     : `<div class="caja vacio cu-todo-bien">${I.check}<b>Nada por revisar.</b><span>Cuando llegue una factura dudosa (repetida, un servicio que subió, un proveedor nuevo), aparece aquí.</span></div>`;
   const registrados = `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3>${filasSolos ? `<ul class="cu-solos">${filasSolos}</ul>` : '<p class="tenue">Todavía no se ha registrado nada solo.</p>'}</section>`;
   const malos = filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '';
-  const cuerpo = bandejaTab === 'registrados' ? registrados
-    : bandejaTab === 'todos' ? porRevisar + registrados + malos
+  const descartadas = filasDescartadas ? `<section class="caja cu-caja"><h3>Lo que descartaste</h3><ul class="cu-solos">${filasDescartadas}</ul></section>` : '';
+  const cuerpo = bandejaTab === 'registrados' ? registrados + descartadas
+    : bandejaTab === 'todos' ? porRevisar + registrados + descartadas + malos
     : porRevisar + seccionFijas() + malos;
   const tabs = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['revisar', `Para revisar${pend.length ? ` (${pend.length})` : ''}`], ['registrados', 'Registrados'], ['todos', 'Todos']].map(([id, t]) => `<button type="button" role="tab" data-bandeja-tab="${id}" aria-selected="${bandejaTab === id}">${t}</button>`).join('')}</div></div>`;
 
@@ -253,6 +256,11 @@ export function enlazarBandeja(v) {
   if (!v) return;
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    // un doble clic no actúa dos veces: al irse la tarjeta, la siguiente sube bajo el cursor y recibiría el segundo clic
+    if (['aprobarDoc', 'guardarDoc', 'aprobar', 'descartar', 'deshacer', 'recuperar'].some(k => k in d)) {
+      if (e.detail > 1 || Date.now() - ultimaAccion < 600) return;
+      ultimaAccion = Date.now();
+    }
     if (d.bandejaTab) { bandejaTab = d.bandejaTab; return render(); }
     if (d.aprobarDoc) { const t = e.target.closest('.cu-doc'), el = {}; $$('[data-doc-k]', t).forEach(s => el[s.dataset.docK] = s.value); const r = db.aprobarDoc(d.aprobarDoc, el); if (r.error) return aviso(r.error, true); render(); return aviso(db.avisoDe(db.bandeja().find(x => x.id === d.aprobarDoc)).replace(/^Te llegó /, 'Listo: ')); }
     if (d.guardarDoc) { db.aprobarDoc(d.guardarDoc, { guardar: true }); render(); return aviso('Guardado'); }
@@ -262,7 +270,8 @@ export function enlazarBandeja(v) {
     if (d.mostrarFijo) { db.mostrarFijo(d.mostrarFijo); render(); return aviso('Se vuelve a esperar cada mes.'); }
     if (d.aprobar) { const r = db.aprobar(d.aprobar); if (r.error) return aviso(r.error, true); render(); return aviso(`${r.gasto.proveedor || 'Gasto'} registrado${db.banco().some(m => m.cuadra_id === r.gasto.id) ? ' y cuadrado con el banco' : ''}.`); }
     if (d.corregir) { const b = db.bandeja().find(x => x.id === d.corregir); return b && corregirBandeja(b); }
-    if (d.descartar) { db.descartar(d.descartar); render(); return aviso('Descartada'); }
+    if (d.descartar) { db.descartar(d.descartar); render(); return aviso('Descartada. Si fue un error, recupérala en «Registrados».'); }
+    if (d.recuperar) { if (db.recuperar(d.recuperar)) { render(); aviso('Recuperada'); } return; }
     if (d.deshacer) { if (!db.deshacer(d.deshacer)) return aviso('No se pudo deshacer (¿el mes está cerrado?).', true); render(); return aviso('Deshecho: volvió a «Para revisar».'); }
     if (d.verArchivo) { return db.verArchivo(d.verArchivo).then(u => u ? window.open(u, '_blank', 'noopener') : aviso(db.enModoReal() ? 'No se encontró el archivo.' : 'En la demostración no hay archivos guardados.', true)); }
     if (d.quitarRemitente) { db.quitarRemitente(d.quitarRemitente); render(); return aviso('Quitado. Lo que mande ese correo quedará para revisar a mano.'); }

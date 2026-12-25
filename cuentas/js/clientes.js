@@ -5,7 +5,7 @@
      • resumenClientes: cada cliente con lo que compra, lo que debe, su límite de crédito y sus datos;
      • recordatorio: el texto para recordarle a un cliente lo que debe (por WhatsApp o correo). */
 import { normal } from './revision.js?v=21894e52';
-import { agrupar } from './fijos.js?v=943dbdc9';
+import { agrupar, claveConFicha } from './fijos.js?v=8ea75b67';
 
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const masDias = (f, d) => new Date(Date.parse(f + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ export function resumenClientes(ventas, cobranzas, hoy, detalles = {}, notas = [
   const grupos = agrupar(ventas.filter(x => !x.anulado_el && esClienteReal(x)), v => v.cliente_ruc, v => v.cliente);
   const meses = [5, 4, 3, 2, 1, 0].map(k => moverMes(mes, -k));
   return grupos.map(grupo => {
-    const ultima = grupo[grupo.length - 1], clave = claveCliente(ultima), d = detalles[clave] ?? {};
+    const ultima = grupo[grupo.length - 1], clave = claveConFicha(detalles, grupo, claveCliente, 'cliente_ruc'), d = detalles[clave] ?? {};
     const suma = l => c2(l.reduce((s, v) => s + v.monto, 0)), debe = deuda.filter(x => grupo.includes(x.venta));
     const porCobrarCli = c2(debe.reduce((s, x) => s + x.saldo, 0)), limite = d.limite_credito ?? null;
     return {

@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=e4077c8f';
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=33f09f0b';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=33f09f0b';
-import { notas } from './notas.js?v=33f09f0b';
+import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=1871bd85';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=cae875ac';
+import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=cae875ac';
+import { notas } from './notas.js?v=cae875ac';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
@@ -42,7 +42,7 @@ export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia'
   const porRetener = itbmsPorRetener(venta_id);
   if (ret > porRetener + 0.004) return { error: porRetener < (v.itbms || 0) ? `De esta venta solo queda ${dineroTexto(porRetener)} de ITBMS por retener.` : 'La retención no puede pasar el ITBMS de la venta.' };
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
-  if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
+  if (!FECHA_HECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < v.fecha) return { error: `El cobro no puede ser antes de la venta (${v.fecha}).` };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const c = { id: uuid(), venta_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };

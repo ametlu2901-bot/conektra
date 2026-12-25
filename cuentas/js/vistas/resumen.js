@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=28f981ca';
+import * as db from '../datos.js?v=07248ad3';
 import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=0392ac11';
-import { comoVa, dineroLibre, proximoItbms } from '../resumen.js?v=363ebf2d';
+import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
 import { resultados } from '../contabilidad.js?v=d9213725';
-import { faltanFijas } from './bandeja.js?v=4a574f75';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=d873c6eb';
-import { exportar, hoy } from './movimientos.js?v=cc4551ef';
+import { faltanFijas } from './bandeja.js?v=2d809c32';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=17f8ee6a';
+import { exportar, hoy } from './movimientos.js?v=558c5836';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -41,8 +41,9 @@ function pendientesHoy() {
   for (const f of faltanFijas()) lista.push({ grave: true, ir: '#/bandeja', boton: 'Ver facturas fijas', texto: `No ha llegado la factura de ${f.proveedor}`, ayuda: `${dinero(f.monto)} · suele llegar cerca del ${f.dia}${f.banco ? ' · el pago ya salió en el banco' : ''}` });
   const sinCuadrar = db.mes(m).sinCuadrar + (db.mesCerrado(ant) ? 0 : db.mes(ant).sinCuadrar);
   if (sinCuadrar) lista.push({ grave: false, ir: '#/banco', boton: 'Ir al banco', texto: plural(sinCuadrar, 'movimiento del banco sin cuadrar', 'movimientos del banco sin cuadrar'), ayuda: 'Puede ser algo que falta registrar.' });
-  const I7 = proximoItbms(hoy()), itbms = db.itbms430(I7.mes).aPagar;
-  if (I7.dias <= 10) lista.push({ grave: I7.dias <= 5, ir: '#/cierre', boton: 'Ver ITBMS', mes: I7.mes, texto: `Declarar el ITBMS de ${mesSolo(I7.mes)}: ${dinero(itbms)}`, ayuda: `Vence el ${fechaCorta(I7.vence)} (${I7.dias === 0 ? 'hoy' : I7.dias === 1 ? 'mañana' : `en ${I7.dias} días`}). Formulario 430.` });
+  const I7 = proximoItbms(hoy()), itbms = db.itbms430(I7.mes).aPagar, pagado = itbmsPagado(db.libro(), moverMes(I7.mes, 1), hoy());
+  const falta = Math.max(0, Math.round((itbms - pagado) * 100) / 100);
+  if (I7.dias <= 10 && (falta > 0 || !pagado)) lista.push({ grave: I7.dias <= 5, ir: '#/cierre', boton: 'Ver ITBMS', mes: I7.mes, texto: `${pagado ? 'Falta pagar' : 'Declarar'} el ITBMS de ${mesSolo(I7.mes)}: ${dinero(falta)}`, ayuda: `Vence el ${fechaCorta(I7.vence)} (${I7.dias === 0 ? 'hoy' : I7.dias === 1 ? 'mañana' : `en ${I7.dias} días`}). Formulario 430.` });
   const R = db.mes(ant);
   if (!db.mesCerrado(ant) && (R.ventas.length || R.gastos.length) && Number(hoy().slice(8, 10)) >= 5) lista.push({ grave: false, ir: '#/cierre', boton: 'Ver el cierre', mes: ant, texto: `Cerrar ${mesSolo(ant)}`, ayuda: 'Revisa la lista con tu contador y ciérralo para que no cambie.' });
   const deuda = db.porPagar(), vencidas = deuda.filter(x => x.estado === 'vencida'), pronto = deuda.filter(x => x.estado === 'por_vencer');
@@ -57,10 +58,12 @@ function pendientesHoy() {
 }
 function dineroHoy() {
   const m = hoyMes(), I7 = proximoItbms(hoy()), A = db.libro(), S = C.saldos(A, '', hoy());
-  const itbms = [...new Set([I7.mes, m])].map(x => ({ concepto: x === I7.mes ? `ITBMS de ${mesSolo(x)} (vence el ${fechaCorta(I7.vence)})` : `ITBMS acumulado de ${mesSolo(x)}`, monto: db.itbms430(x).aPagar }));
-  const fijas = [...faltanFijas().filter(f => f.mes !== m), ...db.fijos(m).filter(f => f.estado !== 'llego')].filter(f => !f.banco);
+  const I = itbmsSinPagar(A, hoy(), db.itbms430(m).aPagar), ant = moverMes(m, -1);
+  const itbms = [{ concepto: `ITBMS sin pagar hasta ${mesSolo(ant)}${I7.mes === ant ? ` (vence el ${fechaCorta(I7.vence)})` : ''}`, monto: I.atrasado }, { concepto: `ITBMS acumulado de ${mesSolo(m)}`, monto: I.delMes }];
+  // una factura fija sigue pendiente hasta que se registre, aunque su pago ya se vea en el banco: el saldo de los libros todavía no bajó
+  const fijas = [...faltanFijas().filter(f => f.mes !== m), ...db.fijos(m).filter(f => f.estado !== 'llego')];
   const cxp = -(S.get('2101')?.saldo ?? 0);
-  return dineroLibre(S, [...itbms, ...(fijas.length ? [{ concepto: `Facturas fijas por pagar (${fijas.map(f => f.proveedor).join(', ')})`, monto: fijas.reduce((x, f) => x + f.monto, 0) }] : []), { concepto: 'Facturas de proveedores por pagar', monto: cxp }]);
+  return dineroLibre(S, [...itbms, ...(fijas.length ? [{ concepto: `Facturas fijas por pagar (${fijas.map(f => f.proveedor).join(', ')})`, monto: fijas.reduce((x, f) => x + f.monto, 0) }] : []), { concepto: 'Facturas de proveedores por pagar', monto: cxp }, ...deudasDeLibros(S)]);
 }
 /** Ventas por día del mes: cada día hasta hoy (o hasta fin de mes), con líneas de referencia en dólares. */
 function graficaDias(porDia, m, enCurso, que = 'ventas') {
@@ -128,6 +131,7 @@ V.resumen = () => {
       <dl class="cu-dl"><div><dt>Caja (efectivo)</dt><dd>${dinero(Dn.caja)}</dd></div><div><dt>Banco</dt><dd>${dinero(Dn.bancos)}</dd></div>
         ${Dn.comprometido.map(x => `<div class="cu-dl__menos"><dt>${esc(x.concepto)}</dt><dd>−${dinero(x.monto)}</dd></div>`).join('')}
         <div class="cu-dl__total"><dt>Libre</dt><dd>${dinero(Dn.libre)}</dd></div></dl>
+      ${(() => { const p = -(C.saldos(db.libro(), '', hoy()).get('2108')?.saldo ?? 0); return p > 0.004 ? `<p class="nota">No resta lo acumulado de décimo, vacaciones y prima (${dinero(p)}), que se paga más adelante.</p>` : ''; })()}
       ${(() => { const t = db.porCobrar().reduce((s, x) => s + x.saldo, 0); return t ? `<p class="cu-te-deben"><a href="#/clientes">Además, tus clientes te deben <b>${dinero(t)}</b></a> (no cuenta como libre hasta que te paguen).</p>` : ''; })()}
       <label class="cu-check"><input type="checkbox" id="cobra-itbms"${db.cobraItbms() ? ' checked' : ''}> Mis precios incluyen ITBMS (7 %)</label>
       <p class="nota">Según lo registrado en Enlaza Cuentas. El ITBMS es aproximado: confírmalo con tu contador antes de declarar.</p></details>`;

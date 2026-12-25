@@ -1,12 +1,22 @@
 // Enlaza Cuentas — datos: parte «catalogo» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { mesCerrado } from './movimientos.js?v=33f09f0b';
+import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=cae875ac';
+import { mesCerrado } from './movimientos.js?v=cae875ac';
 // ------------------------------------------------------------------ catálogos
 export const FORMAS = [['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['yappy', 'Yappy'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
 export const CATEGORIAS = ['Compras e insumos', 'Alquiler', 'Planilla', 'Servicios (luz, agua, internet)', 'Transporte y combustible', 'Publicidad', 'Comisiones y bancos', 'Impuestos', 'Mantenimiento', 'Otros'];
 export const SISTEMAS = [['invu', 'Invu POS'], ['loyverse', 'Loyverse'], ['square', 'Square'], ['shopify', 'Shopify'], ['woocommerce', 'WooCommerce'], ['otro', 'Otro sistema']];
 export const ITBMS = 0.07;
-export const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+// un año mal tecleado (1900, 2031) manda el registro a un mes que nadie ve y puede trabar los cierres
+const FORMATO = /^\d{4}-\d{2}-\d{2}$/, MINIMA = '2000-01-01';
+const enDias = n => new Date(Date.now() - 5 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+/** Una fecha con un año posible (un vencimiento puede quedar lejos). */
+export const FECHA = { test: f => FORMATO.test(f ?? '') && f >= MINIMA && f <= enDias(3660) };
+/** La fecha de algo que ya pasó o pasa pronto: una venta, un gasto, un pago… */
+export const FECHA_HECHA = { test: f => FORMATO.test(f ?? '') && f >= MINIMA && f <= enDias(31) };
+/** Algo que viene de muchos años: cuándo entró un empleado o cuándo se compró un equipo. */
+export const FECHA_ANTIGUA = { test: f => FORMATO.test(f ?? '') && f >= '1950-01-01' && f <= enDias(31) };
+/** Qué decirle a la persona cuando la fecha está escrita pero el año no puede ser. */
+export const fechaRara = f => FORMATO.test(f ?? '') && !FECHA_HECHA.test(f) ? 'Revisa el año de la fecha.' : '';
 export const formaValida = f => FORMAS.some(([x]) => x === f) ? f : 'otro';
 /** Para ventas: además, «a crédito» (el cliente paga después; queda en Por cobrar hasta su vencimiento). */
 export const FORMAS_VENTA = [...FORMAS.slice(0, 4), ['credito', 'A crédito (te paga después)'], ['otro', 'Otro']];

@@ -1,25 +1,26 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=28f981ca';
+import * as db from './datos.js?v=07248ad3';
+import { comaDecimal } from './numeros.js?v=8ef6958c';
 import { I, LOGO_CUENTAS } from './iconos.js?v=0392ac11';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=cc4551ef';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=6ba70b80';
-import { enlazarBanco } from './vistas/banco.js?v=cc4551ef';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=4a574f75';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=4a574f75';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=cc4551ef';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=cc4551ef';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=d873c6eb';
-import { enlazarConexiones } from './vistas/conexiones.js?v=c62c0e27';
-import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=b8992278';
-import { enlazarEstados } from './vistas/estados.js?v=d57de370';
-import { enlazarInventario } from './vistas/inventario.js?v=cc4551ef';
-import { enlazarLibros } from './vistas/libros.js?v=cc4551ef';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=cc4551ef';
-import { enlazarPlanilla } from './vistas/planilla.js?v=e6ca604f';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=cc4551ef';
-import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=90a15b8c';
-import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=f0764dad';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=558c5836';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=b5074998';
+import { enlazarBanco } from './vistas/banco.js?v=558c5836';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=2d809c32';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=2d809c32';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=558c5836';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=558c5836';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=17f8ee6a';
+import { enlazarConexiones } from './vistas/conexiones.js?v=8809efd3';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=2504fc61';
+import { enlazarEstados } from './vistas/estados.js?v=7345c61f';
+import { enlazarInventario } from './vistas/inventario.js?v=558c5836';
+import { enlazarLibros } from './vistas/libros.js?v=558c5836';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=558c5836';
+import { enlazarPlanilla } from './vistas/planilla.js?v=4544205c';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=558c5836';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=e59a5a2b';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=81818a8a';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -212,6 +213,7 @@ setInterval(() => {
   if (db.enModoReal() || !document.querySelector('.portal') || document.querySelector('dialog[open]') || !['resumen', 'ventas'].includes(rutaActual()) || mes !== hoyMes()) return;
   const v = db.ventaDemo(); if (v) { render(); aviso(`Venta nueva en ${v.sucursal}: ${dinero(v.monto)}`); }
 }, 20000);
+comaDecimal();
 window.addEventListener('hashchange', () => { V.historial.listo = false; if (document.querySelector('.portal')) render(); });
 
 // ------------------------------------------------------------------ entrar con la cuenta de Enlaza

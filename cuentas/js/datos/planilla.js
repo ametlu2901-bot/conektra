@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, diasDelPeriodo, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=33f09f0b';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { activos } from './impuestos.js?v=33f09f0b';
-import { mesCerrado } from './movimientos.js?v=33f09f0b';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=cae875ac';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { activos } from './impuestos.js?v=cae875ac';
+import { mesCerrado } from './movimientos.js?v=cae875ac';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});
@@ -21,7 +21,7 @@ export function guardarEmpleado(datos, id = null) {
     salario: centavos(+datos.salario), pago: datos.pago === 'mensual' ? 'mensual' : 'quincenal', ingreso: datos.ingreso, nota: String(datos.nota ?? '').trim().slice(0, 300) };
   if (!x.nombre) return { error: 'Escribe el nombre.' };
   if (!(x.salario > 0)) return { error: 'Escribe el salario mensual.' };
-  if (!FECHA.test(x.ingreso ?? '')) return { error: 'Pon la fecha de ingreso.' };
+  if (!FECHA_ANTIGUA.test(x.ingreso ?? '')) return { error: 'Pon la fecha de ingreso.' };
   D.empleados ??= [];
   let e = id ? D.empleados.find(y => y.id === id) : null;
   if (e) { const dif = diferencia(e, { ...e, ...x }); Object.assign(e, x); if (dif) anotar('empleados', id, 'cambiar', dif.antes, { ...dif.despues, nombre: e.nombre }); enSupabase(sb?.from('empleados').update(x).eq('id', id)); }
@@ -30,7 +30,7 @@ export function guardarEmpleado(datos, id = null) {
 }
 export function darDeBajaEmpleado(id, fecha) {
   const e = empleados().find(x => x.id === id); if (!e) return { error: 'No se encontró.' };
-  if (!FECHA.test(fecha ?? '') || fecha < e.ingreso) return { error: 'Pon una fecha de salida válida.' };
+  if (!FECHA_HECHA.test(fecha ?? '') || fecha < e.ingreso) return { error: 'Pon una fecha de salida válida.' };
   e.salida = fecha; anotar('empleados', id, 'cambiar', { salida: null }, { salida: fecha, nombre: e.nombre });
   enSupabase(sb?.from('empleados').update({ salida: fecha }).eq('id', id)); guardar(); return { ok: true };
 }
@@ -40,7 +40,7 @@ export const nombrePlanilla = p => p.tipo === 'liquidacion' ? `Liquidación de $
     aprobadas) más lo que se agregue (indemnización, otros pagos, descuentos). Se revisa, se aprueba y va a los libros. */
 export function liquidarEmpleado(empleadoId, { fecha, indemnizacion = 0, otros = 0, descuentos = 0 } = {}) {
   const e = empleados().find(x => x.id === empleadoId); if (!e) return { error: 'No se encontró el empleado.' };
-  if (!FECHA.test(fecha ?? '') || fecha < e.ingreso) return { error: 'Pon la fecha de salida.' };
+  if (!FECHA_HECHA.test(fecha ?? '') || fecha < e.ingreso) return { error: 'Pon la fecha de salida.' };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
   if (planillas().some(p => p.tipo === 'liquidacion' && p.lineas.some(l => l.empleado_id === empleadoId))) return { error: 'Ese empleado ya tiene su liquidación.' };
   const acum = calcularPrestaciones(planillas(), [e])[0], T = tasasParaFecha(tasasPlanilla(), fecha);
@@ -64,7 +64,7 @@ function lineasDe(periodo, T) {
 /** Cómo saldría la planilla de un período, sin guardar nada. */
 export const previaPlanilla = (periodo, fecha) => lineasDe(periodo, tasasParaFecha(tasasPlanilla(), fecha));
 export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
-  if (!FECHA.test(fecha ?? '')) return { error: 'Pon la fecha de pago.' };
+  if (!FECHA_HECHA.test(fecha ?? '')) return { error: 'Pon la fecha de pago.' };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
   if (planillas().some(p => p.periodo === periodo)) return { error: 'Ya hay una planilla de ese período.' };
   const T = tasasParaFecha(tasasPlanilla(), fecha);   // la cuota patronal de la CSS que toca en la fecha de pago
@@ -73,7 +73,9 @@ export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
     const [, anio, n] = /^decimo-(\d{4})-([123])$/.exec(periodo) ?? [];
     if (!anio) return { error: 'Elige la partida del décimo.' };
     const { desde, hasta } = periodoDecimo(+anio, +n, T), acum = decimoAcumulado(planillas(), desde, hasta);
-    lineas = empleados().filter(e => acum.get(e.id) > 0).map(e => calcularDecimo(e, acum.get(e.id), T));
+    // no más de lo que todavía se le debe: lo ya pagado en una liquidación o en otra partida no se paga otra vez
+    const debe = new Map(prestacionesActuales().map(x => [x.empleado.id, x.decimo]));
+    lineas = empleados().map(e => [e, centavos(Math.min(acum.get(e.id) || 0, debe.get(e.id) || 0))]).filter(([, monto]) => monto > 0).map(([e, monto]) => calcularDecimo(e, monto, T));
     if (!lineas.length) return { error: `No hay décimo acumulado entre el ${desde} y el ${hasta} (sale de las planillas aprobadas de esas fechas).` };
   } else {
     if (!/^\d{4}-\d{2}(-[12])?$/.test(periodo ?? '')) return { error: 'Elige el período.' };
@@ -100,8 +102,18 @@ export function aprobarPlanilla(pid) {
   if (mesCerrado(p.fecha)) return { error: 'Ese mes está cerrado.' };
   const mal = p.lineas.find(l => l.neto < 0);
   if (mal) return { error: `El neto de ${mal.nombre} queda en ${dineroTexto(mal.neto)}: baja los descuentos antes de aprobar.` };
+  const yaPagado = yaSePago(p);
+  if (yaPagado) return { error: `A ${yaPagado.nombre} ya se le pagó parte de esto en otra planilla: borra este borrador y vuélvelo a calcular.` };
   p.estado = 'aprobada'; p.aprobada_el = new Date().toISOString(); anotar('planillas', pid, 'cambiar', { estado: 'borrador' }, { estado: 'aprobada', periodo: p.periodo });
   enSupabase(sb?.from('planillas').update({ estado: 'aprobada' }).eq('id', pid)); guardar(); return { ok: true };
+}
+/** La línea de un décimo o una liquidación que pagaría más de lo que todavía se le debe al empleado (o null). */
+function yaSePago(p) {
+  if (p.tipo !== 'decimo' && p.tipo !== 'liquidacion') return null;
+  const debe = new Map(prestacionesActuales().map(x => [x.empleado.id, x]));
+  const pasa = (monto, saldo) => (monto || 0) > (saldo || 0) + 0.005;
+  return p.lineas.find(l => { const d = debe.get(l.empleado_id) ?? {};
+    return p.tipo === 'decimo' ? pasa(l.bruto, d.decimo) : pasa(l.decimoPagado, d.decimo) || pasa(l.vacaciones, d.vacaciones) || pasa(l.primaPagada, d.prima); }) ?? null;
 }
 export function borrarBorrador(pid) {
   const p = planillas().find(x => x.id === pid); if (!p || p.estado !== 'borrador') return { error: 'Solo se borra un borrador.' };

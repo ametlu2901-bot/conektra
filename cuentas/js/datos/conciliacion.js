@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
 import { mayor as mayorDe } from '../contabilidad.js?v=d9213725';
-import { mes } from './ajustes.js?v=33f09f0b';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=33f09f0b';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { anotar, diferencia } from './catalogo.js?v=33f09f0b';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=33f09f0b';
-import { apertura } from './inicio.js?v=33f09f0b';
-import { libro } from './libros.js?v=33f09f0b';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=33f09f0b';
-import { facturaDe, notas } from './notas.js?v=33f09f0b';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=33f09f0b';
+import { mes } from './ajustes.js?v=cae875ac';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=cae875ac';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=cae875ac';
+import { anotar, diferencia } from './catalogo.js?v=cae875ac';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=cae875ac';
+import { apertura } from './inicio.js?v=cae875ac';
+import { libro } from './libros.js?v=cae875ac';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=cae875ac';
+import { facturaDe, notas } from './notas.js?v=cae875ac';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=cae875ac';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {

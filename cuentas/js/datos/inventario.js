@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «inventario» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { ajustesInventario, valorConteo } from '../inventario.js?v=cbf456e8';
-import { D, enSupabase, guardar, nid, sb, uuid } from './base.js?v=33f09f0b';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=33f09f0b';
-import { apertura } from './inicio.js?v=33f09f0b';
-import { mesCerrado } from './movimientos.js?v=33f09f0b';
+import { D, enSupabase, guardar, nid, sb, uuid } from './base.js?v=cae875ac';
+import { FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=cae875ac';
+import { apertura } from './inicio.js?v=cae875ac';
+import { mesCerrado } from './movimientos.js?v=cae875ac';
 // ------------------------------------------------------------------ inventario periódico
 export const productos = () => (D?.productos ?? []).filter(p => p.activo !== false);
 export const conteos = () => (D?.conteos ?? []).filter(c => !c.anulado_el);
@@ -32,7 +32,7 @@ export function desactivarProducto(id) {
 }
 /** Un conteo nuevo en borrador con todos los productos (cantidad vacía, costo de hoy). */
 export function nuevoConteo(fecha) {
-  if (!FECHA.test(fecha ?? '')) return { error: 'Pon la fecha del conteo.' };
+  if (!FECHA_HECHA.test(fecha ?? '')) return { error: 'Pon la fecha del conteo.' };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
   if (!productos().length) return { error: 'Primero agrega los productos que cuentas.' };
   if (conteos().some(c => c.fecha === fecha)) return { error: 'Ya hay un conteo de esa fecha.' };
