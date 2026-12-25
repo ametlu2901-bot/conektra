@@ -564,7 +564,7 @@ __TEL_CSS__
     <div class="sec__cab">
       <span class="etiqueta">__TARJETA__ Precios</span>
       <h2>Un precio fijo al mes, sin contratos</h2>
-      <p>Precios en dólares, más ITBMS.</p>
+      <p>Precios en dólares. Aparte, Meta cobra los mensajes de WhatsApp directo a tu negocio: no es otra mensualidad.</p>
     </div>
     <div class="planes">
       <div class="plan"><h3>Inicial</h3><p>Para empezar a ordenar tus chats.</p><div class="plan__precio">$19<small>/mes</small></div>
@@ -597,7 +597,7 @@ __TEL_CSS__
       <details><summary>¿Sigo usando WhatsApp en mi celular?</summary><p>Sí. Con la coexistencia de Meta sigues con tu WhatsApp Business de siempre y el sistema trabaja a la par.</p></details>
       <details><summary>¿La IA puede inventar cosas?</summary><p>Solo contesta con la información que tú le das. Si no sabe algo, lo dice y te pasa el chat.</p></details>
       <details><summary>¿Tengo que saber de tecnología?</summary><p>No. Todo se arma con textos simples y, si te trabas, te ayudamos por WhatsApp.</p></details>
-      <details><summary>¿Cuánto cobra WhatsApp?</summary><p>Meta cobra aparte y directo a tu negocio. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan.</p></details>
+      <details><summary>¿Cuánto cobra WhatsApp?</summary><p>Meta cobra aparte y directo a tu negocio: no es una mensualidad, se paga por mensaje. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan.</p></details>
       <details><summary>¿Mis datos son míos?</summary><p>Sí. Cada negocio ve solo lo suyo y puedes pedir tus datos o borrarlos cuando quieras.</p></details>
     </div>
   </section>

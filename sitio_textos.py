@@ -6,7 +6,7 @@ y sale en el menú de arriba. Regla: no prometer lo que no está listo. Instagra
 Acompañado.
 """
 
-PRECIO_DESDE = "$26.75 al mes con ITBMS"
+PRECIO_DESDE = "$25 al mes"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Producto
@@ -164,7 +164,7 @@ CANALES = {
                  ("Cotizaciones y cobros", "Con botones, dentro del mismo chat."),
                  ("Recordatorios", "Mensajes automáticos con plantillas aprobadas por Meta.")],
         faq=[("¿Pierdo mi número o mis chats?", "No. Conectas el mismo número que ya usas y sigues con WhatsApp Business en tu celular."),
-             ("¿Cuánto cobra WhatsApp?", "Meta cobra aparte y directo a tu negocio. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
+             ("¿Cuánto cobra WhatsApp?", "Meta cobra aparte y directo a tu negocio: no es una mensualidad, se paga por mensaje. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
              ("¿Necesito WhatsApp Business o sirve el normal?", "Necesitas WhatsApp Business. Si usas el normal, pasarte es gratis y te ayudamos."),
              ("¿Cuánto tarda conectarlo?", "Unos minutos: inicias sesión con Facebook, eliges tu número y listo.")],
         rel=["web", "bandeja", "bot", "cobros"]),
@@ -214,7 +214,7 @@ CANALES = {
                  ("Equipo", "Cualquiera de tu equipo puede contestar."),
                  ("Plan Acompañado", "Viene con el plan Acompañado, con todo armado por nosotros.")],
         faq=[("¿Puedo usar mi correo actual?", "Puedes reenviar tu correo actual a la dirección que te damos, y los mensajes entran a la bandeja."),
-             ("¿En qué plan viene?", "En el plan Acompañado ($95.23 al mes con ITBMS)."),
+             ("¿En qué plan viene?", "En el plan Acompañado ($89 al mes)."),
              ("¿El cliente ve algo raro?", "No. Recibe tu respuesta como un correo normal."),
              ("¿Incluye los demás canales?", "Sí. El plan Acompañado trae WhatsApp, el chat de tu página y el correo, y te lo dejamos todo armado.")],
         rel=["bandeja", "whatsapp", "web", "inmobiliarias"]),
@@ -521,14 +521,13 @@ MENU_PRECIOS = [
 
 PRECIOS = dict(
     ruta="precios/",
-    titulo="Precios de Enlaza: planes desde $26.75 al mes con ITBMS | Enlaza Studio",
-    meta="Planes de Enlaza en dólares con ITBMS incluido: Inicial $26.75, Negocio $52.43 y Acompañado $95.23 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.",
-    h1="Precios claros, con ITBMS incluido",
+    titulo="Precios de Enlaza: planes desde $25 al mes | Enlaza Studio",
+    meta="Planes de Enlaza en dólares: Inicial $25, Negocio $49 y Acompañado $89 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.",
+    h1="Precios claros, sin sorpresas",
     sub="Sin contratos ni costos de instalación. Pruébalo un día gratis, sin tarjeta, y elige tu plan cuando estés listo.",
-    faq=[("¿Los precios incluyen ITBMS?", "Sí. El precio que ves ya incluye el 7 % de ITBMS."),
-         ("¿Hay contrato?", "No. Pagas mes a mes y cancelas cuando quieras."),
+    faq=[("¿Hay contrato?", "No. Pagas mes a mes y cancelas cuando quieras."),
          ("¿Cómo funciona la prueba?", "Tienes un día gratis. Las 24 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine."),
-         ("¿WhatsApp cobra aparte?", "Meta cobra aparte y directo a tu negocio. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
+         ("¿WhatsApp cobra aparte?", "Meta cobra aparte y directo a tu negocio: no es una mensualidad, se paga por mensaje. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
          ("¿Qué pasa si se acaban las respuestas con IA?", "Te avisamos al 80 % y al llegar al tope. El bot sigue con su menú de botones hasta el mes siguiente."),
          ("¿Cómo pago?", "Por Yappy o transferencia. Escríbenos y te mandamos los datos.")],
 )

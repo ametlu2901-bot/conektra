@@ -250,7 +250,7 @@ pays.forEach(function(p){
 def render(p, wa, btns_html, ico_fn, canales_html, faq_html, rel_html, pasos, icon_map):
     """Genera el contenido <main> y el cierre para /producto/cotizaciones-y-cobros/."""
     nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span>'
-            '<span><i>✓</i>Desde $26.75 al mes con ITBMS</span>'
+            '<span><i>✓</i>Desde $25 al mes</span>'
             '<span><i>✓</i>Hecho en Panamá</span></p>')
 
     h1 = 'Cotiza con un botón y <em>cobra sin perseguir a nadie.</em>'
