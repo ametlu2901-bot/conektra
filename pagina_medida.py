@@ -52,7 +52,7 @@ def _constelacion():
         camino = f"M{x:.0f} {y:.0f}Q{mx:.0f} {my:.0f} {cx} {cy}"
         lineas += f'<path id="sm-c{i}" class="sm-hilo" d="{camino}"/>'
         vuelta = ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' if i % 2 else ""
-        puntos += (f'<circle class="sm-dato" r="4"><animateMotion dur="{2.6 + (i % 3) * .5:.1f}s" begin="{i * .37:.2f}s" repeatCount="indefinite"{vuelta}>'
+        puntos += (f'<circle class="sm-dato" r="4"><animateMotion dur="{2.6 + (i % 3) * .5:.1f}s" begin="-{i * .37:.2f}s" repeatCount="indefinite"{vuelta}>'
                    f'<mpath href="#sm-c{i}"/></animateMotion></circle>')
         nodos += f'<circle class="sm-nodo__p" cx="{x:.0f}" cy="{y:.0f}" r="8"/>'
         ty = y - 28 if y < cy - 40 else y + 30
