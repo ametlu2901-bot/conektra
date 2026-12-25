@@ -7,7 +7,7 @@ import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensaje
 import * as flujo from './bot-flujo.js?v=41';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
-import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy } from './hoy.js?v=2';
+import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad } from './hoy.js?v=3';
 
 try { if (localStorage.getItem('lado-mini') === '1') document.body.classList.add('lado-mini'); } catch { /* sin almacenamiento */ }
 
@@ -616,8 +616,9 @@ function tareasDeHoy() {
   };
   // 1. clientes que escribieron y esperan respuesta
   for (const c of db.conversaciones().filter(porResponder)) {
-    const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1);
-    T.push({ orden: 0, id: c.id, cid: c.contacto_id, desde: esperaDesde(c.mensajes) ?? c.ultimo_entrante, monto: db.cotizacionesAbiertas(c.contacto_id)[0]?.monto, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
+    if (c.estado === 'resuelta' || soloAgradece(c.mensajes)) continue;   // ya está atendido, o solo dio las gracias
+    const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1), desde = esperaDesde(c.mensajes) ?? c.ultimo_entrante;
+    T.push({ motivo: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te envió un archivo', chip: desde ? `${cuanto(desde)} esperando` : 'Sin responder', orden: 0, id: c.id, cid: c.contacto_id, desde: esperaDesde(c.mensajes) ?? c.ultimo_entrante, monto: db.cotizacionesAbiertas(c.contacto_id)[0]?.monto, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
       boton: `<a class="btn btn--mini btn--verde" href="#/conversaciones/${encodeURIComponent(c.id)}">${I.chat} Responder</a>` });
   }
   // 2. cobros vencidos, que vencen pronto o con comprobante por revisar
@@ -625,7 +626,7 @@ function tareasDeHoy() {
     const e = db.estadoCobro(cb), x = db.contacto(cb.contacto_id);
     if (!['vencido', 'pronto', 'por_confirmar'].includes(e.id)) continue;
     const revisar = e.id === 'por_confirmar';
-    T.push({ orden: revisar ? 1 : 2, id: cb.id, desde: cb.vence, cid: cb.contacto_id, accion: revisar ? 'Revisar el pago' : 'Cobrar', quien: x.nombre,
+    T.push({ motivo: cb.concepto, chip: e.texto, monto: cb.monto, vencido: e.id === 'vencido', orden: revisar ? 1 : 2, id: cb.id, desde: cb.vence, cid: cb.contacto_id, accion: revisar ? 'Revisar el pago' : 'Cobrar', quien: x.nombre,
       que: `${dinero(cb.monto)} · ${esc(cb.concepto)} · <span class="pill pill--${e.id}">${e.texto}</span>`, fecha: ultimaDe(cb.contacto_id), html: true,
       boton: `<a class="btn btn--mini ${revisar ? 'btn--tinta' : 'btn--suave'}" href="#/cobros">${I.pago} ${revisar ? 'Ver comprobante' : 'Ver cobro'}</a>` });
   }
@@ -633,11 +634,11 @@ function tareasDeHoy() {
   for (const q of db.cotizaciones()) {
     const x = db.contacto(q.contacto_id), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
     if (['nuevo', 'contactado'].includes(q.etapa)) {
-      T.push({ orden: 3, id: q.id, desde: q.creada, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
+      T.push({ motivo: `#${q.numero} · ${q.servicio}`, chip: q.monto ? 'Falta mandarla' : 'Falta el precio', monto: q.monto, orden: 3, id: q.id, desde: q.creada, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
         boton: q.monto ? botonWa(x.telefono, 'btn btn--mini btn--tinta', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Se envía con los botones Aceptar, Rechazar y Tengo una duda"`)
           : `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>` });
     } else if (q.etapa === 'cotizado' && dias >= 2) {
-      T.push({ orden: 4, id: q.id, desde: q.ultimo_contacto, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
+      T.push({ motivo: `#${q.numero} · ${q.servicio}`, chip: `${plural(dias, 'día', 'días')} sin respuesta`, monto: q.monto, orden: 4, id: q.id, desde: q.ultimo_contacto, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
         boton: botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Le escribe para retomar la cotización"`) });
     }
   }
@@ -647,10 +648,12 @@ function tareasDeHoy() {
   return T.sort((a, b) => a.orden - b.orden || masEsperaPrimero(a, b));
 }
 
-// «Hoy toca» no es una lista por etapas: responde quién te espera, qué plata te deben y qué ventas puedes cerrar.
-// Cada cosa se resuelve ahí mismo y sale del tablero.
-const HOY = { parte: null, venta: 'mandar', todas: false, cuantas: 15, memoria: null };
-const EN_SALA = 30;
+// «Hoy toca» es la agenda del día: qué falta, qué urge y qué hacer con cada cosa. Cada una se resuelve ahí
+// mismo y sale de la lista.
+const HOY = { ver: 'todo', de: 'todos', abiertos: new Set(), todas: false, cuantas: 15, memoria: null };
+const FILAS_HOY = 6;   // cuántas se ven de cada grupo antes de «Ver más»
+const TIPOS_HOY = [['conversaciones', 'Conversaciones', 'por atender', [0]], ['cotizaciones', 'Cotizaciones', 'por mandar', [3]],
+  ['cobros', 'Cobros', 'por cobrar o confirmar', [1, 2]], ['seguimientos', 'Seguimientos', 'sin respuesta', [4]]];
 
 // el avance del día se recuerda en este equipo (en la demostración, solo mientras no se recargue)
 const claveDia = () => (db.enModoReal() ? `enlaza-hoy-${db.negocio().id}` : null);
@@ -674,60 +677,49 @@ function pendientesDeHoy() {
 }
 
 V.cotizaciones = () => {
-  const { tareas, hechas, total } = pendientesDeHoy();
+  const { tareas: deHoy, hechas, total } = pendientesDeHoy();
   const chats = new Map(db.conversaciones().map(c => [c.id, c]));
-  const nombre = t => (chats.has(t.conv) ? `<a href="#/conversaciones/${encodeURIComponent(t.conv)}" title="Abrir su chat">${esc(t.quien)}</a>` : esc(t.quien));
-
-  // 1. la sala de espera: quién escribió y no ha recibido respuesta (una sola fila, de lado)
-  const espera = tareas.filter(t => t.orden === 0);
-  const turno = t => {
-    const k = canalInfo(chats.get(t.conv));
-    return `<li><a class="sala__uno" href="#/conversaciones/${encodeURIComponent(t.conv)}" title="${esc(`${t.que} · ${k.nombre}`)}">
-      <b>${esc(t.quien)}</b><span class="sala__tiempo sala__tiempo--${tonoEspera(t.desde)}">${cuanto(t.desde) || 'Ahora'}</span>
-      <small>${marcaCanal(k, 'canal-marca--suelta')}<span>${esc(t.que.replace(/^«|»$/g, ''))}</span></small></a></li>`;
+  const equipo = db.hayEquipo() && conEquipo();
+  if (!equipo) HOY.de = 'todos';
+  const pasaDe = conv => HOY.de === 'todos' || (HOY.de === 'mio' ? conv?.asignado_a === db.miId() : !conv?.asignado_a);
+  const tareas = deHoy.filter(x => pasaDe(chats.get(x.conv)));
+  const gracias = db.conversaciones().filter(c => porResponder(c) && c.estado !== 'resuelta' && soloAgradece(c.mensajes) && pasaDe(c));
+  const chatHref = id => `#/conversaciones/${encodeURIComponent(id)}`;
+  const persona = (quien, conv) => {
+    const k = conv && canalInfo(conv);
+    return { k, av: `<span class="tar__av">${avatar(quien, 'av--md')}${k ? marcaCanal(k) : ''}</span>`, nombre: conv ? `<a href="${chatHref(conv.id)}" title="Abrir su chat">${esc(quien)}</a>` : esc(quien) };
   };
 
-  // 2. la plata: comprobantes por confirmar y cobros vencidos o por vencer
-  const plata = tareas.filter(t => t.orden === 1 || t.orden === 2);
-  const cobroDe = t => db.cobros().find(cb => cb.id === t.id);
-  const filaPlata = t => {
-    const cb = cobroDe(t), e = db.estadoCobro(cb), x = db.contacto(t.cid);
-    const accion = t.orden === 1
-      ? (cb.comprobante_ruta
+  const accion = x => {
+    if (x.orden === 1) {
+      const cb = db.cobros().find(c => c.id === x.id);
+      return cb.comprobante_ruta
         ? `<button type="button" class="btn btn--mini btn--tinta" data-ver-comprobante="${esc(cb.id)}">${I.factura} Ver y confirmar</button>`
-        : `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente">${I.check} Confirmar</button>`)
-      : botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Le manda el cobro con los botones Formas de pago, Ya pagué y Tengo una duda"`);
-    return `<li class="hoyf"><span class="hoyf__txt"><b>${nombre(t)}</b><small>${esc(cb.concepto)} · <span class="pill pill--${e.id}">${e.texto}</span></small></span>
-      <b class="hoyf__monto">${dinero(cb.monto)}</b><span class="hoyf__acc">${accion}</span></li>`;
+        : `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente">${I.check} Confirmar</button>`;
+    }
+    if (x.orden === 2) return botonWa(db.contacto(x.cid).telefono, 'btn btn--mini btn--suave', `${I.wa} Recordar`, `data-recordar="${x.id}" title="Le manda el cobro con los botones Formas de pago, Ya pagué y Tengo una duda"`);
+    return x.boton;
   };
-
-  // 3. las ventas, en dos grupos: las que falta mandar y las que no responden
-  const ventas = tareas.filter(t => t.orden === 3 || t.orden === 4);
-  const cotDe = t => db.cotizaciones().find(q => q.id === t.id);
-  const porMandar = ventas.filter(t => t.orden === 3), sinRespuesta = ventas.filter(t => t.orden === 4);
-  if (HOY.venta === 'mandar' && !porMandar.length) HOY.venta = 'seguir';
-  if (HOY.venta === 'seguir' && !sinRespuesta.length) HOY.venta = 'mandar';
-  const filaVenta = t => {
-    const q = cotDe(t), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
-    const nota = t.orden === 4 ? ` · <span class="hoyf__nota hoyf__nota--ambar">${plural(dias, 'día', 'días')} sin responder</span>` : q.monto ? '' : ' · <span class="hoyf__nota">Falta ponerle precio</span>';
-    return `<li class="hoyf"><span class="hoyf__txt"><b>${nombre(t)}</b><small>${esc(q.servicio)}${nota}</small></span>
-      <b class="hoyf__monto">${q.monto ? dinero(q.monto) : '—'}</b><span class="hoyf__acc">${t.boton}</span></li>`;
+  const fila = x => {
+    const p = persona(x.quien, chats.get(x.conv));
+    return `<li class="tar tar--${prioridad(x)}">${p.av}
+      <span class="tar__txt"><b>${p.nombre}</b><small>${p.k ? `${esc(p.k.nombre)} · ` : ''}${esc(x.motivo)}</small></span>
+      <span class="tar__dato"><span class="tar__chip">${esc(x.chip)}</span>${x.monto ? `<b>${dinero(x.monto)}</b>` : ''}</span>
+      <span class="tar__acc">${accion(x)}</span></li>`;
   };
-  const grupos = porMandar.length && sinRespuesta.length ? `<div class="hoyseg" role="group" aria-label="Qué ventas ver">
-      <button type="button" data-hoy-venta="mandar" aria-pressed="${HOY.venta === 'mandar'}">Falta mandar <b>${porMandar.length}</b></button>
-      <button type="button" data-hoy-venta="seguir" aria-pressed="${HOY.venta === 'seguir'}">Sin respuesta <b>${sinRespuesta.length}</b></button></div>` : '';
-
-  // en el celular se ve una parte a la vez
-  const partes = [['espera', 'Esperando', espera], ['plata', 'Plata', plata], ['ventas', 'Ventas', ventas]].filter(([, , l]) => l.length);
-  if (!partes.some(([id]) => id === HOY.parte)) HOY.parte = partes[0]?.[0] ?? null;
-  const clase = id => `hoyparte${HOY.parte === id ? ' is-activa' : ''}`;
-  const cambiaParte = partes.length > 1 ? `<div class="hoyseg hoyseg--partes" role="group" aria-label="Qué ver">${partes.map(([id, t, l]) => `<button type="button" data-hoy-parte="${id}" aria-pressed="${HOY.parte === id}">${t} <b>${l.length}</b></button>`).join('')}</div>` : '';
-
-  const suma = (lista, monto) => lista.reduce((s, t) => s + (monto(t) || 0), 0);
-  const bloque = (id, titulo, total$, extra, lista, fila) => `<section class="caja hoyb ${clase(id)}" aria-label="${titulo}">
-      <header class="hoyb__cab"><span><h2>${titulo}</h2><b>${dinero(total$)}</b></span>${extra}</header>
-      <ul id="hoy-${id}">${lista.map(fila).join('')}</ul></section>`;
-  const avance = total ? `<div class="hoyav"><span><b>Llevas ${hechas} de ${total}</b> hoy</span><progress max="${total}" value="${hechas}" aria-label="Avance de hoy"></progress><span>${tareas.length ? `Quedan ${tareas.length}` : '¡Terminaste!'}</span></div>` : '';
+  const grupo = (id, titulo, lista) => {
+    if (!lista.length) return '';
+    const abierto = HOY.abiertos.has(id), suma = lista.every(x => x.orden) ? lista.reduce((s, x) => s + (Number(x.monto) || 0), 0) : 0;
+    return `<section class="caja agr agr--${id}" aria-label="${titulo}">
+      <header><h2>${titulo}</h2><span>${lista.length}</span>${suma ? `<b>${dinero(suma)}</b>` : ''}</header>
+      <ul>${(abierto ? lista : lista.slice(0, FILAS_HOY)).map(fila).join('')}</ul>
+      ${lista.length > FILAS_HOY ? `<button type="button" class="agr__mas" data-agenda-mas="${id}">${abierto ? 'Ver menos' : `Ver ${lista.length - FILAS_HOY} más`}</button>` : ''}</section>`;
+  };
+  // quien solo agradeció queda a la mano, pero no cuenta como pendiente
+  const soloGracias = !gracias.length ? '' : `<details class="caja agr agr--gracias"><summary><h2>Solo dieron las gracias</h2><span>${gracias.length}</span><small>No cuentan como pendientes</small></summary>
+    <ul>${gracias.map(c => { const quien = db.contacto(c.contacto_id).nombre, p = persona(quien, c);
+      return `<li class="tar">${p.av}<span class="tar__txt"><b>${p.nombre}</b><small>${esc(p.k.nombre)} · «${esc(c.mensajes.at(-1)?.texto?.slice(0, 80) || '')}»</small></span><span class="tar__dato"></span>
+        <span class="tar__acc"><a class="btn btn--mini btn--suave" href="${chatHref(c.id)}">Abrir</a>${db.hayEquipo() ? `<button type="button" class="btn btn--mini btn--suave" data-resolver="${c.id}">${I.check} Resolver</button>` : ''}</span></li>`; }).join('')}</ul></details>`;
 
   // la tabla con todas las cotizaciones, en lugar del tablero mientras se mira
   const tabla = () => {
@@ -743,18 +735,36 @@ V.cotizaciones = () => {
       ${cots.length > HOY.cuantas ? `<button type="button" class="hoy__mas" data-hoy-mas-cot>Ver ${Math.min(cots.length - HOY.cuantas, 15)} más <span>de ${cots.length - HOY.cuantas}</span></button>` : ''}` : '<p class="vacio">Todavía no hay cotizaciones.</p>'}</div></section>`;
   };
 
-  const tablero = () => `${avance}
-      ${tareas.length ? cambiaParte : `<div class="caja hoy__vacio">${I.check}<b>Todo al día</b><p>Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.</p></div>`}
-      ${espera.length ? `<section class="caja sala ${clase('espera')}" aria-label="Te están esperando"><header class="hoyb__cab"><h2>Te están esperando <span>${espera.length}</span></h2><small>Primero quien más lleva. Toca uno para contestar.</small></header>
-        <ul id="hoy-sala">${espera.slice(0, EN_SALA).map(turno).join('')}${espera.length > EN_SALA ? `<li><a class="sala__uno sala__uno--mas" href="#/conversaciones">+${espera.length - EN_SALA} más en Conversaciones</a></li>` : ''}</ul></section>` : ''}
-      ${plata.length || ventas.length ? `<div class="hoycols">
-        ${plata.length ? bloque('plata', 'Plata por cobrar ahora', suma(plata, t => cobroDe(t).monto), '<a href="#/cobros">Ver cobros</a>', plata, filaPlata) : ''}
-        ${ventas.length ? bloque('ventas', 'Ventas que puedes cerrar', suma(ventas, t => cotDe(t).monto), grupos, HOY.venta === 'mandar' ? porMandar : sinRespuesta, filaVenta) : ''}</div>` : ''}`;
+  const agenda = () => {
+    const tipos = TIPOS_HOY.map(([id, titulo, sub, ordenes]) => ({ id, titulo, sub, lista: tareas.filter(x => ordenes.includes(x.orden)) })).filter(x => x.lista.length);
+    if (!tipos.some(x => x.id === HOY.ver)) HOY.ver = 'todo';
+    const urgentePrimero = lista => [...lista].sort((a, b) => (prioridad(b) === 'urgente') - (prioridad(a) === 'urgente') || masEsperaPrimero(a, b));
+    const boton = (id, html, clase) => `<button type="button" class="${clase}" data-agenda-ver="${id}" aria-pressed="${HOY.ver === id}">${html}</button>`;
+    const resumen = tipos.length ? `<div class="agenda__resumen">${tipos.map(x => { const u = x.lista.filter(y => prioridad(y) === 'urgente').length;
+      return boton(x.id, `<span>${x.titulo}</span><b>${x.lista.length}</b><small>${x.sub}${u ? ` · <em>${plural(u, 'urgente', 'urgentes')}</em>` : ''}</small>`, `agres agres--${x.id}`); }).join('')}</div>` : '';
+    const deQuien = !equipo ? '' : `<select id="agenda-de" aria-label="De quién">${[['todos', 'Todo el equipo'], ['mio', 'Las mías'], ['nadie', 'Sin asignar']].map(([v, n]) => `<option value="${v}"${HOY.de === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    const filtros = `<div class="agenda__filtros" role="group" aria-label="Qué ver">${tipos.length > 1 ? [boton('todo', 'Todo', 'chip-f'), ...tipos.map(x => boton(x.id, `${x.titulo} <span>${x.lista.length}</span>`, 'chip-f'))].join('') : ''}${deQuien}</div>`;
+
+    let cuerpo;
+    const uno = tipos.find(x => x.id === HOY.ver);
+    if (uno) cuerpo = `<div class="agenda__col">${grupo(uno.id, `${uno.titulo} ${uno.sub}`, urgentePrimero(uno.lista))}${uno.id === 'conversaciones' ? soloGracias : ''}</div>`;
+    else {
+      const calma = x => prioridad(x) !== 'urgente';
+      const de = (...o) => tareas.filter(x => o.includes(x.orden) && calma(x));
+      const izq = grupo('urgente', 'Urgente', tareas.filter(x => !calma(x)).sort(masEsperaPrimero)) + grupo('conversaciones', 'Conversaciones por atender', de(0)) + soloGracias;
+      const der = grupo('cobros', 'Cobros', de(1, 2)) + grupo('cotizaciones', 'Cotizaciones por mandar', de(3)) + grupo('seguimientos', 'Seguimientos', de(4));
+      cuerpo = [izq, der].filter(Boolean).map(c => `<div class="agenda__col">${c}</div>`).join('');
+    }
+    return `${total ? `<div class="hoyav"><span>Progreso de hoy</span><progress max="${total}" value="${hechas}" aria-label="Avance de hoy"></progress><span><b>${hechas} de ${total}</b> resueltas</span></div>` : ''}
+      ${resumen}${filtros}
+      ${tareas.length ? '' : `<div class="caja hoy__vacio">${I.check}<b>${deHoy.length ? 'Nada tuyo por ahora' : 'Todo al día'}</b><p>${deHoy.length ? 'Cambia el filtro para ver lo del resto del equipo.' : 'Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.'}</p></div>`}
+      <div class="agenda__cols${uno || !cuerpo.includes('</div><div class="agenda__col">') ? ' agenda__cols--una' : ''}">${cuerpo}</div>`;
+  };
 
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · ${tareas.length ? plural(tareas.length, 'cosa por hacer', 'cosas por hacer') : 'todo al día'}</p></div>
+  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · Estas son las tareas que necesitan tu atención.</p></div>
       <div class="hoy__botones"><button type="button" class="btn btn--suave" data-hoy-todas aria-pressed="${HOY.todas}">${HOY.todas ? '← Volver a hoy' : `${I.factura} <span>Cotizaciones (${db.cotizaciones().length})</span>`}</button><button class="btn btn--tinta" id="nueva-cot">${I.mas} <span>Nueva<span class="hoy__largo"> cotización</span></span></button></div></div>
-    <div class="hoyp">${HOY.todas ? tabla() : tablero()}</div>`;
+    ${HOY.todas ? `<div class="hoyp">${tabla()}</div>` : `<div class="agenda">${agenda()}</div>`}`;
 };
 
 /** En computadora, «Hoy toca» ocupa justo lo que queda de pantalla: cada bloque se desplaza por dentro. */
@@ -3520,10 +3530,10 @@ function enlazar(vista) {
     if (!/#\/(conversaciones$|cotizaciones)/.test(veniaDe)) return;   // entró directo: va a la lista
     e.preventDefault(); history.back();
   });
-  const elegida = $('.hoy__tab[aria-selected="true"]');
-  if (elegida) elegida.parentElement.scrollLeft = elegida.offsetLeft - elegida.parentElement.offsetLeft - 8;
-  $$('[data-hoy-parte]').forEach(b => b.addEventListener('click', () => { HOY.parte = b.dataset.hoyParte; render(); }));
-  $$('[data-hoy-venta]').forEach(b => b.addEventListener('click', () => { HOY.venta = b.dataset.hoyVenta; render(); }));
+  $$('[data-agenda-ver]').forEach(b => b.addEventListener('click', () => { HOY.ver = HOY.ver === b.dataset.agendaVer ? 'todo' : b.dataset.agendaVer; redibujar(); }));
+  $$('[data-agenda-mas]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.agendaMas; if (!HOY.abiertos.delete(id)) HOY.abiertos.add(id); redibujar(); }));
+  $('#agenda-de')?.addEventListener('change', e => { HOY.de = e.target.value; redibujar(); });
+  $$('[data-resolver]').forEach(b => b.addEventListener('click', () => { db.ponerEstado(b.dataset.resolver, 'resuelta'); aviso('Chat resuelto. Si el cliente vuelve a escribir, se abre solo.'); redibujar(); }));
   $('[data-hoy-todas]')?.addEventListener('click', () => { HOY.todas = !HOY.todas; HOY.cuantas = 15; render(); });
   $('[data-hoy-mas-cot]')?.addEventListener('click', () => { HOY.cuantas += 15; redibujar(); });
   ajustarHoy();

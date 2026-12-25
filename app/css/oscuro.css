@@ -1857,6 +1857,25 @@ html[data-tema="oscuro"] .micuenta__sep { border-top-color: var(--linea); }
   html[data-tema="oscuro"] body .portal .demo-banda #demo-volver { background-color: transparent; background-image: none; box-shadow: none; color: #c3d4cc; }
   html[data-tema="oscuro"] body .portal .demo-banda #demo-volver:hover { background-color: #233029; background-image: none; }
 }
+html[data-tema="oscuro"] body .portal .vista .agenda .hoyav { border-color: var(--borde); background-color: #19221d; background-image: none; }
+html[data-tema="oscuro"] .agres { border-color: var(--borde); background-color: #19221d; background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .agres:hover, html[data-tema="oscuro"] .agres[aria-pressed="true"] { border-color: var(--esmeralda); }
+html[data-tema="oscuro"] .agres[aria-pressed="true"] { background-color: #1e2a24; background-image: none; }
+html[data-tema="oscuro"] .agres small { color: var(--gris); }
+html[data-tema="oscuro"] .agres em { color: #e89787; }
+html[data-tema="oscuro"] .agenda__filtros select { border-color: var(--borde); background-color: #19221d; background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .agr > header span, html[data-tema="oscuro"] .agr > summary span { background-color: #202d27; background-image: none; color: var(--gris); }
+html[data-tema="oscuro"] .agr > summary small { color: var(--gris); }
+html[data-tema="oscuro"] .agr--urgente > header h2 { color: #e89787; }
+html[data-tema="oscuro"] .agr--urgente > header span { background-color: #341c18; background-image: none; color: #e89787; }
+html[data-tema="oscuro"] .tar { border-top-color: var(--borde); }
+html[data-tema="oscuro"] .tar__txt b a { color: var(--tinta); }
+html[data-tema="oscuro"] .tar__txt small { color: var(--gris); }
+html[data-tema="oscuro"] .tar__chip { background-color: #3a301a; background-image: none; color: #edc682; }
+html[data-tema="oscuro"] .tar--urgente .tar__chip { background-color: #341c18; background-image: none; color: #e89787; }
+html[data-tema="oscuro"] .tar--programado .tar__chip { background-color: #172134; background-image: none; color: #8dabe2; }
+html[data-tema="oscuro"] .agr__mas { border-top-color: var(--borde); background-color: transparent; background-image: none; color: #62d2a0; }
+html[data-tema="oscuro"] .agr__mas:hover { background-color: #1d2823; background-image: none; }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

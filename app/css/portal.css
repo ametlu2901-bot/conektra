@@ -4951,3 +4951,61 @@ body .portal .vista .ini__kpis.kpis > .kpi:first-child .kpi__cmp--baja { backgro
   body .portal .arriba__plan { padding: 0 10px; }
   body .portal .arriba__plan span, body .portal .arriba__lupa, body .portal .arriba__ayuda { display: none; }
 }
+
+/* ================= «Hoy toca»: la agenda del día (dueño, 2026-12-25) ================= */
+body .portal .vista .agenda { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 1400px; margin: 0 auto; padding: 16px 20px 28px; }
+.agenda > * { min-width: 0; }
+body .portal .vista .agenda .hoyav { padding: 12px 16px; border: 1px solid var(--borde); border-radius: 12px; background: #fff; }
+.agenda__resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.agres { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 14px 16px; border: 1px solid var(--borde); border-radius: 14px; background: #fff; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color .16s ease; }
+.agres:hover, .agres[aria-pressed="true"] { border-color: var(--esmeralda); }
+.agres[aria-pressed="true"] { background: #f0f8f3; }
+.agres span { font-size: .92rem; font-weight: 600; }
+.agres b { grid-row: 1 / 3; grid-column: 2; font-size: 1.7rem; line-height: 1; }
+.agres small { color: var(--gris); font-size: .78rem; }
+.agres em { color: #b23a22; font-style: normal; font-weight: 600; }
+.agenda__filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agenda__filtros:empty { display: none; }
+.agenda__filtros select { margin-left: auto; padding: 7px 10px; border: 1px solid var(--borde); border-radius: 9px; background: #fff; color: var(--tinta); font: inherit; font-size: .86rem; }
+.agenda__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+.agenda__cols--una { grid-template-columns: minmax(0, 960px); }
+.agenda__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+body .portal .vista .agr { padding: 0; overflow: hidden; }
+.agr > header, .agr > summary { display: flex; align-items: center; gap: 9px; padding: 12px 16px; }
+.agr > summary { list-style: none; cursor: pointer; }
+.agr > summary::-webkit-details-marker { display: none; }
+.agr h2 { font-size: 1rem; }
+.agr > header span, .agr > summary span { min-width: 22px; padding: 1px 7px; border-radius: 9px; background: #eef1ef; color: var(--gris); font-size: .76rem; font-weight: 700; text-align: center; }
+.agr > header b { margin-left: auto; font-size: 1rem; }
+.agr > summary small { margin-left: auto; color: var(--gris); font-size: .78rem; }
+.agr--urgente > header h2 { color: #b23a22; }
+.agr--urgente > header span { background: #fbe9e6; color: #b23a22; }
+.agr ul { margin: 0; padding: 0; list-style: none; }
+.tar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "av txt dato acc"; align-items: center; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--borde); }
+.tar__av { grid-area: av; position: relative; display: block; }
+.tar__av .canal-marca { position: absolute; right: -4px; bottom: -3px; }
+.tar__txt { grid-area: txt; min-width: 0; }
+.tar__txt b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .93rem; }
+.tar__txt b a { color: var(--tinta); }
+.tar__txt small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--gris); font-size: .8rem; }
+.tar__dato { grid-area: dato; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; }
+.tar__dato b { font-size: .92rem; }
+.tar__chip { padding: 2px 8px; border-radius: 99px; background: #fbf0d9; color: #8a5800; font-size: .72rem; font-weight: 600; }
+.tar--urgente .tar__chip { background: #fbe9e6; color: #b23a22; }
+.tar--programado .tar__chip { background: #e7eefb; color: #2a56a8; }
+.tar__acc { grid-area: acc; display: flex; justify-content: flex-end; gap: 6px; min-width: 112px; }
+.tar__acc .btn { white-space: nowrap; }
+.agr__mas { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--borde); background: none; color: var(--esmeralda); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.agr__mas:hover { background: #f4f8f5; }
+@media (max-width: 1199px) { .agenda__cols { grid-template-columns: minmax(0, 960px); justify-content: center; } }
+@media (max-width: 620px) {
+  body .portal .vista .agenda { padding: 12px 12px 24px; }
+  .agenda__resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .agres { padding: 11px 12px; }
+  .agres b { font-size: 1.4rem; }
+  .agr > summary { flex-wrap: wrap; }
+  .agenda__filtros button:not([data-agenda-ver="todo"]) { display: none; }   /* en celular filtran las tarjetas de arriba */
+  .tar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av txt txt" ". dato acc"; gap: 6px 12px; padding: 11px 12px; }
+  .tar__dato { flex-direction: row; align-items: center; align-self: center; gap: 8px; min-width: 0; white-space: normal; flex-wrap: wrap; }
+  .tar__acc { min-width: 0; }
+}

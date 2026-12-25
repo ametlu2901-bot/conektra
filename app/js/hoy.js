@@ -50,3 +50,28 @@ export function resolverHoy(guardado, dia, clave) {
   const hoy = guardado?.dia === dia ? guardado : { dia, vistas: [], resueltas: [] };
   return { dia, vistas: [...new Set([...hoy.vistas, clave])], resueltas: [...new Set([...hoy.resueltas, clave])] };
 }
+
+// Palabras con las que alguien solo agradece o se despide.
+const CORTESIA = new Set('gracias muchas mil ok okey okay oki vale dale listo perfecto excelente genial buenisimo super chevere bueno ya de acuerdo entendido igualmente saludos bendiciones a ti usted ustedes muy amable que tengas tenga buen buena dia tarde noche feliz bien amigo amiga'.split(' '));
+
+/** ¿Lo que quedó sin contestar es solo un agradecimiento? Exige la palabra «gracias»; con una pregunta, un «sí», una foto o cualquier otra cosa, sigue pendiente. */
+export function soloAgradece(mensajes = []) {
+  let gracias = false;
+  for (let i = mensajes.length - 1; i >= 0; i--) {
+    const m = mensajes[i];
+    if (m.estado === 'sin_enviar') continue;
+    if (m.dir !== 'in') break;
+    const texto = String(m.texto || '');
+    const palabras = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    if (/[?¿]/.test(texto) || (!palabras.length && !/\p{Extended_Pictographic}/u.test(texto)) || palabras.some(p => !CORTESIA.has(p))) return false;
+    gracias ||= palabras.includes('gracias');
+  }
+  return gracias;
+}
+
+/** Qué apremia: «urgente» (un día o más esperando, o un cobro vencido), «programado» (aún no vence) o «atender». */
+export function prioridad(t, ahora = Date.now()) {
+  if (t.orden === 0) return tonoEspera(t.desde, ahora) === 'urgente' ? 'urgente' : 'atender';
+  if (t.orden === 2) return t.vencido ? 'urgente' : 'programado';
+  return 'atender';
+}
