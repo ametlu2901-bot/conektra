@@ -500,7 +500,7 @@ def _precios(portada_html, wa_link, css_v):
   </section>
   {re.sub(r'<div class="sec__cab">.*?</div>', '', planes.replace('id="precios"', 'id="planes"', 1), count=1, flags=re.S)}
   {_css_pestanas_precios()}
-  <script src="/js/portada-sistemas.js?v=7" defer></script>
+  <script src="/js/portada-sistemas.js?v=9" defer></script>
   <section class="w sec">
     <div class="sec__cab"><h2>Preguntas sobre los planes</h2></div>
     {_faq(P["faq"])}

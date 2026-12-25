@@ -547,5 +547,5 @@ def aplicar(html):
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
                         '<img class="hero__screenshot" src="/img/hero-canales-chats.webp" ', 1)
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=8" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=9" defer></script>\n</head>')
     return html

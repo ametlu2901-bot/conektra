@@ -28,7 +28,7 @@
     var m = /^#precios-(canales|cuentas|combo)$/.exec(location.hash);
     if (!m || !precios) return;
     elegirPrecios(m[1]);
-    var b = document.querySelector('.barra'), y = precios.getBoundingClientRect().top + scrollY - (b ? b.offsetHeight : 0) - 24;
+    var b = document.querySelector('.nv, .barra'), y = precios.getBoundingClientRect().top + scrollY - (b ? b.offsetHeight : 0) - 24;
     scrollTo({ top: Math.max(0, y), behavior: e && e.type === 'hashchange' ? 'smooth' : 'instant' });
     document.documentElement.classList.remove('menu-abierto'); if (b) b.classList.remove('barra--menu');
   }

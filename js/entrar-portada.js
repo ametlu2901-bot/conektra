@@ -2,17 +2,17 @@
    si no carga, se sigue a la cuenta como antes. */
 (function () {
   var pide = null;
-  function sistemaElegido() {
-    var b = document.querySelector('[data-enc-sistema][aria-pressed="true"]');
-    return b ? b.dataset.encSistema : 'canales';
+  function sistemaElegido(desde) {
+    var con = desde.closest('[data-sistema]');
+    if (con) return con.dataset.sistema;
+    return 'canales';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-entrar], summary.barra__entrar, .mn__movil a[href="/app/"], .mn__movil a[href="/cuentas/"]');
     if (!b || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    var enMenu = b.closest('.mn__movil');
-    var sistema = !enMenu ? sistemaElegido() : b.getAttribute('href') === '/cuentas/' ? 'cuentas' : 'canales';
-    var menu = document.querySelector('.mn-boton[aria-expanded="true"]');
+    var sistema = b.getAttribute('href') === '/cuentas/' ? 'cuentas' : sistemaElegido(b);
+    var menu = document.querySelector('.nv__hamb[aria-expanded="true"], .mn-boton[aria-expanded="true"]');
     if (menu) menu.click();
     pide = pide || import('/app/js/entrar.js?v=6');
     pide.then(function (m) { return m.abrir(sistema); })

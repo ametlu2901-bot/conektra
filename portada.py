@@ -475,7 +475,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.025em;line-height:1.05}
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { campo.textContent = 'Mensaje'; return; }
     timer = setTimeout(cicloIA, 900);
   };
-  ops.addEventListener('click', e => {
+  ops && ops.addEventListener('click', e => {
     const b = e.target.closest('.op'); if (!b) return;
     const [t, r] = MENU.botones[+b.dataset.i];
     msg(t, 'm--in'); ops.innerHTML = '';
@@ -486,7 +486,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.025em;line-height:1.05}
     document.querySelectorAll('.modo button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     modo === 'ia' ? iniciarIA() : iniciarMenu();
   }));
-  iniciarMenu();
+  if (ops) iniciarMenu();   // las páginas de cada sistema no llevan los teléfonos
 }
 </script>
 </body>

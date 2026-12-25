@@ -500,7 +500,8 @@ if __name__ == "__main__":
         # la entrada con registro fácil es solo de la portada: las páginas que se arman a partir de ella no la llevan
         import portada_encanto
         import portada_empresa   # aspecto empresarial (dic 2026): sobrio y ordenado
-        f.write(portada_empresa.aplicar(portada_encanto.aplicar(PORTADA)))
+        import portada_inicio    # primera pantalla corta y el resto en orden (dic 2026)
+        f.write(portada_inicio.aplicar(portada_empresa.aplicar(portada_encanto.aplicar(PORTADA))))
     print("ok index.html (portada oscura)")
     with open(os.path.join(RAIZ, "en/index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(inicio.pagina(textos3.EN, CONFIG, wa_link))
@@ -528,6 +529,8 @@ if __name__ == "__main__":
     print("ok barra superior nueva en", barra_nueva(), "páginas")
     import proximamente  # Enlaza canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")
+    import menu_nuevo  # la barra de arriba ordenada en Productos, Soluciones, Recursos y Precios (dic 2026)
+    print("ok barra con mega menú en", menu_nuevo.aplicar(RAIZ), "páginas")
     import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español
     paginas_en, sin_traducir = idioma.aplicar(RAIZ)
     print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
