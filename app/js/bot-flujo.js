@@ -8,8 +8,8 @@
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 import * as Imp from './bot-importar.js?v=2';
-import * as Ln from './bot-linea.js?v=4';     // la línea de tiempo del modo «ia»
-import * as Pa from './bot-pasos.js?v=2';
+import * as Ln from './bot-linea.js?v=5';     // la línea de tiempo del modo «ia»
+import * as Pa from './bot-pasos.js?v=3';
 import * as Pr from './bot-productos.js?v=2';
 import * as Ch from './bot-charla.js?v=2';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
@@ -409,8 +409,10 @@ function importarHtml(abrirlo) {
   const general = !!leyendo && !leyendoEn, ver = abrirlo || general || !!borrador.contar;
   return `<div class="ln__importar${ver ? ' ln__importar--abierto' : ''}" id="subir-zona">
     <div class="ln__importar-cab"><i class="ln__chispa" aria-hidden="true">✨</i>
-      <span><b>Importar información del negocio</b><small>${general ? `Leyendo ${esc(leyendo)}…` : 'Sube documentos o pega texto para completar varios pasos.<span class="ln__arrastra"> También puedes arrastrar el archivo hasta aquí.</span>'}</small></span>
-      <button type="button" class="btn btn--mini btn--suave" data-ln-importar aria-expanded="${ver}">${ver ? 'Cerrar' : `${ico.subir || ico.mas} <span>Importar<span class="gw__largo"> información</span></span>`}</button></div>
+      <span><b>¿Ya tienes un menú o un documento?</b><small>${general ? `Leyendo ${esc(leyendo)}…` : 'Sube tu menú, lista de precios o documento. Te ayudamos a encontrar los datos y tú decides cuáles guardar.<span class="ln__arrastra"> También puedes arrastrarlo hasta aquí.</span>'}</small></span>
+      <div class="ln__importar-acc">${ver ? '<button type="button" class="btn btn--mini btn--suave" data-ln-importar aria-expanded="true">Cerrar</button>'
+        : `<label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${ico.subir || ico.mas} Subir archivo<input type="file" id="bot-archivo" accept="${ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>
+        <button type="button" class="enlace-btn" data-ln-importar aria-expanded="false">Pegar texto</button>`}</div></div>
     ${ver ? `<div class="ln__importar-c">
       <textarea class="ed__texto" data-guia-campo="contar" rows="3" maxlength="20000" placeholder="Pega aquí lo que tengas. Ej.: Somos una panadería en Obarrio. Abrimos de lunes a sábado de 7 a 6. El pan de masa madre cuesta $4.50 y aceptamos Yappy…" aria-label="Pega la información de tu negocio">${esc(borrador.contar ?? '')}</textarea>
       <div class="ln__acc"><label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${ico.subir || ico.mas} Elegir archivos<input type="file" id="bot-archivo" accept="${ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>
@@ -676,7 +678,7 @@ function pintarPanel() {
   if (conFlujo()) { p.innerHTML = L.panel(); C.$$('textarea', p).forEach(crecer); return L.pintarCelular(); }
   if (enGuia()) {
     p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
-      <header><span class="gw__vp"><b>Vista previa</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="btn btn--mini btn--suave ln__ampliar" data-ln-ampliar aria-pressed="${document.body.classList.contains('panel4-grande')}">${document.body.classList.contains('panel4-grande') ? 'Reducir' : 'Ampliar'}</button><button type="button" class="btn btn--mini btn--suave ln__ocultar" data-ln-ocultar>Ocultar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
+      <header><span class="gw__vp"><b>Prueba como cliente</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="btn btn--mini btn--suave ln__ampliar" data-ln-ampliar aria-pressed="${document.body.classList.contains('panel4-grande')}">${document.body.classList.contains('panel4-grande') ? 'Reducir' : 'Ampliar'}</button><button type="button" class="btn btn--mini btn--suave ln__ocultar" data-ln-ocultar>Ocultar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <p class="gw__vpnota" id="gw-vp-nota"></p>
       <div class="cel" id="cel"></div>
     </div>`;
@@ -747,7 +749,7 @@ function pintarEstado(escribiendo = false) {
 function pintarVista() {
   const el = C.$('#gw-vp-estado'); if (!el) return;
   const cambios = hayCambios(), activo = C.db.bot().activo;
-  el.textContent = cambios ? 'Pruebas tu borrador' : activo ? 'Igual a lo publicado' : 'Prueba: el bot está apagado';
+  el.textContent = 'Hazle una pregunta y mira cómo respondería.';
   const nota = C.$('#gw-vp-nota');
   if (nota) { nota.hidden = !cambios && activo; nota.textContent = cambios ? 'Tus clientes todavía no reciben estos cambios.' : 'Todavía no le responde a tus clientes.'; }
 }
@@ -907,7 +909,9 @@ export function iniciar() {
       document.body.classList.remove('panel4-oculto');
       document.body.classList.add('panel4-abierto');
       if (conFlujo()) { L.probar(); dibujarLienzo(); return pintarPanel(); }
-      paso = {}; nuevaCharla(); return pintarCelular();
+      paso = {}; nuevaCharla(); pintarCelular();
+      if (!enAngosto()) C.$('#cel-txt')?.focus({ preventScroll: true });
+      return;
     }
     if (d.plantilla) return usarPlantilla(d.plantilla);
     if (t.hasAttribute('data-plantillas')) return elegirPlantillas();

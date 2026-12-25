@@ -4,7 +4,7 @@
 import * as Imp from './bot-importar.js?v=2';
 import { norm } from './bot-importar.js?v=2';
 import * as Ch from './bot-charla.js?v=2';
-import * as P from './bot-pasos.js?v=2';
+import * as P from './bot-pasos.js?v=3';
 import * as Pr from './bot-productos.js?v=2';
 import { guiaTema } from './bot-guia.js?v=5';
 import { ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
@@ -67,9 +67,11 @@ const GENERAL = {
 
 // ------------------------------------------------------------------ pantalla
 const CHEVRON = '<svg class="ln__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-const punto = s => (s.estado === 'completado' ? A.I.check : s.estado === 'noaplica' ? '–' : s.estado === 'revisar' ? '!' : '');
+const punto = s => (s.estado === 'completado' && s.id !== 'publicar' ? A.I.check : '');
 // lo que hace tocar la fila, dicho como botón
-const accion = s => (s.id === 'publicar' ? 'Abrir' : s.estado === 'completado' ? 'Editar' : s.estado === 'revisar' ? 'Revisar' : s.estado === 'noaplica' ? 'Cambiar' : 'Completar');
+const accion = s => (s.id === 'publicar' ? 'Abrir' : s.estado === 'completado' ? 'Editar' : s.id === 'personalidad' || s.id === 'atencion' ? 'Configurar'
+  : s.estado === 'revisar' ? 'Revisar' : s.estado === 'noaplica' ? 'Cambiar' : 'Completar');
+const estado = s => (s.id === 'publicar' ? '' : P.estadoCorto(s));
 function insignia(s, aqui) {
   if (aqui && S.propuesta?.seccion === s.id) return ['revisar', 'Por revisar'];
   if (aqui) return ['curso', P.ESTADOS.curso];
@@ -82,34 +84,48 @@ function fila(s) {
   const aqui = S.abierta === s.id;
   return `<li class="ln__paso ln__paso--${s.estado}${aqui ? ' ln__paso--aqui' : ''}" data-ln-paso="${s.id}">
     <i class="ln__punto" aria-hidden="true" data-ln-punto>${punto(s)}</i>
-    <section class="ln__caja" aria-label="${s.nombre}">
+    <section class="ln__caja" aria-label="${s.pregunta}">
       <h3><button type="button" class="ln__fila" data-ln-abrir="${s.id}" aria-expanded="${aqui}">
-        <span class="ln__txt"><span class="ln__nombre"><b>${s.nombre}</b>${chapa(s, aqui)}</span><small data-ln-resumen>${A.esc(s.resumen || s.desc)}</small></span>
+        <span class="ln__txt"><span class="ln__nombre"><b>${s.pregunta}</b>${chapa(s, aqui)}</span><small><em data-ln-estado>${estado(s)}</em><span data-ln-resumen>${A.esc(s.resumen || s.desc)}</span></small></span>
         ${aqui ? CHEVRON : `<span class="ln__accion" data-ln-accion aria-hidden="true">${accion(s)}</span>`}</button></h3>
       ${aqui ? `<div class="ln__cuerpo${pintada === s.id ? '' : ' ln__cuerpo--entra'}">${cuerpo(s)}</div>` : ''}
     </section></li>`;
 }
 
 export function html() {
-  const L = lista(), a = titular(L);
-  const grupos = P.GRUPOS.map((g, i) => `<div class="ln__grupo"><p class="ln__rotulo" id="ln-grupo-${i}">${g.titulo}</p>
+  const L = lista();
+  const grupos = P.GRUPOS.map((g, i) => `<div class="ln__grupo"><div class="ln__rotulo"><p id="ln-grupo-${i}">${g.titulo}</p>${g.nota ? `<small>${g.nota}</small>` : ''}
+      ${g.probar ? `<button type="button" class="btn btn--mini btn--suave" data-probar>${A.I.play} Probar mi bot</button>` : ''}</div>
     <ol class="ln__lista" aria-labelledby="ln-grupo-${i}">${L.filter(s => g.ids.includes(s.id)).map(fila).join('')}</ol></div>`).join('');
+  const cab = cabecera(L);
   pintada = S.abierta || '';
   return `<div class="gw ia4 ln">
     <div class="gw__scroll" id="gw-scroll" data-paso="linea"><div class="ln__hoja">
       <header class="ln__cab">
-        <div><h2 id="gw-titulo" tabindex="-1">Configura tu bot con IA</h2><p>Cuéntanos sobre tu negocio y te ayudamos a preparar las respuestas.</p></div>
-        <div class="ln__avance${a.completa ? '' : ' ln__avance--falta'}"><span><b data-ln-cuenta>${a.titulo}</b><em data-ln-nota>${a.nota}</em></span><span class="ln__barra" role="progressbar" aria-label="Secciones necesarias listas" aria-valuemin="0" aria-valuemax="${a.total}" aria-valuenow="${a.hechos}"><i data-ln-barra style="width:${Math.round(a.hechos / a.total * 100)}%"></i></span></div>
+        <h2 id="gw-titulo" tabindex="-1">Enseña a tu bot sobre tu negocio</h2>
+        <div class="ln__avance${cab.completa ? '' : ' ln__avance--falta'}" data-ln-cab>${cab.html}</div>
       </header>
       ${A.importarHtml(importando)}
       ${aviso ? `<p class="ln__aviso" role="status">✨ ${A.esc(aviso)}</p>` : ''}
       ${grupos}
     </div></div>
-    <button type="button" class="btn btn--tinta ln__flota" data-probar>${A.I.play} Probar bot</button>
+    <button type="button" class="btn btn--tinta ln__flota" data-probar>${A.I.play} Probar mi bot</button>
   </div>`;
 }
 
-const titular = L => P.titularDe(L, A.problemas().filter(p => p.error).length);
+/** Cuánto sabe ya el bot y, si algo necesita una mirada, la tarjeta que lleva directo. */
+function cabecera(L) {
+  const problemas = A.problemas(), pend = P.pendientesDe(L, A.K(), problemas);
+  const a = titular(L, pend.length, problemas.filter(p => p.error).length);
+  const primero = pend.find(p => p.id !== S.abierta);
+  return { completa: a.completa, html: `<p>${a.texto}</p>
+    ${a.completa ? '' : `<span class="ln__barra" role="progressbar" aria-label="Datos básicos listos" aria-valuemin="0" aria-valuemax="${a.total}" aria-valuenow="${a.hechos}"><i style="width:${Math.round(a.hechos / a.total * 100)}%"></i></span>`}
+    ${a.nota ? `<em class="ln__nota">${a.nota}</em>` : ''}
+    ${primero ? `<div class="ln__urge"><span><b>${A.esc(primero.titulo)}</b><small>${A.esc(primero.texto)}</small></span>
+      <button type="button" class="btn btn--mini btn--tinta" data-ln-revisar="${primero.id}">${primero.boton}</button></div>` : ''}` };
+}
+
+const titular = (L, revisar, faltan) => P.titularDe(L, revisar, faltan);
 
 function cuerpo(s) {
   if (s.id === 'publicar') return A.publicarHtml();
@@ -145,7 +161,8 @@ function contar(s) {
     q.no && q.id !== 'envio' ? [q.no, 'noaplica'] : null,
   ].filter(Boolean);
   const archivo = s.id === 'negocio' || s.id === 'pagos' ? '' : `<label class="btn btn--mini btn--suave imp__subir${leyendo ? ' imp__subir--no' : ''}">${I.subir || I.mas} ${s.id === 'productos' ? 'Subir catálogo' : 'Subir archivo'}<input type="file" data-ln-archivo="${s.id}" accept="${s.id === 'productos' ? ACEPTA_CATALOGO + ',.jpg,.jpeg,.png,.webp,.txt' : ACEPTA}" multiple${leyendo ? ' disabled' : ''}></label>`;
-  return `<div class="ln__preg"><b>${esc(titulo)}</b><p>${ayuda}</p></div>
+  // si la pregunta ya es el título de la sección, no se repite
+  return `<div class="ln__preg">${titulo === s.pregunta ? '' : `<b>${esc(titulo)}</b>`}<p>${ayuda}</p></div>
     ${s.id === 'negocio' ? A.chipsGiro() : ''}
     ${leo ? '<p class="ln__leyendo" role="status">Entendiendo lo que me diste<span></span><span></span><span></span></p>' : ''}
     ${fallo?.seccion === s.id && !leo ? `<p class="ln__fallo" role="alert">${esc(fallo.texto)}${fallo.materiales ? ' <button type="button" class="enlace-btn" data-ln-reintentar>Reintentar</button>' : ''}</p>` : ''}
@@ -168,7 +185,7 @@ function productos(s) {
   const { texto: pregunto, ejemplo } = Ch.preguntaDe('productos', { ...K, productos: [] });   // la de «todavía no hay»
   const titulo = S.aclarando && S.abierta === s.id ? S.aclarando : lista ? '' : pregunto;
   return `<div class="pr" data-ln-soltar="productos">
-    ${titulo ? `<div class="ln__preg"><b>${esc(titulo)}</b><p>${lista ? 'Escríbelo abajo.' : esc(guiaTema(s.id, K.giro).ayuda)}</p></div>` : ''}
+    ${titulo ? `<div class="ln__preg">${titulo === s.pregunta ? '' : `<b>${esc(titulo)}</b>`}<p>${lista ? 'Escríbelo abajo.' : esc(guiaTema(s.id, K.giro).ayuda)}</p></div>` : ''}
     ${leo ? '<p class="ln__leyendo" role="status">Entendiendo lo que me diste<span></span><span></span><span></span></p>' : ''}
     ${fallo?.seccion === s.id && !leo ? `<p class="ln__fallo" role="alert">${esc(fallo.texto)}${fallo.materiales ? ' <button type="button" class="enlace-btn" data-ln-reintentar>Reintentar</button>' : ''}</p>` : ''}
     ${hay && !leo ? hallado() : ''}
@@ -240,20 +257,20 @@ function hallado() {
 
 /** Mientras se escribe en los campos, sin redibujar: estados, resúmenes y avance. */
 export function refrescar() {
-  const L = lista(), a = titular(L);
+  const L = lista();
   for (const s of L) {
     const li = A.$(`[data-ln-paso="${s.id}"]`); if (!li) continue;
     const aqui = S.abierta === s.id;
     li.className = `ln__paso ln__paso--${s.estado}${aqui ? ' ln__paso--aqui' : ''}`;
     li.querySelector('[data-ln-punto]').innerHTML = punto(s);
     li.querySelector('[data-ln-chapa]').outerHTML = chapa(s, aqui);
+    li.querySelector('[data-ln-estado]').textContent = estado(s);
     li.querySelector('[data-ln-resumen]').textContent = s.resumen || s.desc;
     const ac = li.querySelector('[data-ln-accion]'); if (ac) ac.textContent = accion(s);
   }
   const n = A.$('[data-pr-cuenta]'); if (n) n.textContent = Pr.cuenta(A.K().productos);
-  const c = A.$('[data-ln-cuenta]'), b = A.$('[data-ln-barra]');
-  if (c) { c.textContent = a.titulo; A.$('[data-ln-nota]').textContent = a.nota; c.closest('.ln__avance').classList.toggle('ln__avance--falta', !a.completa); }
-  if (b) b.style.width = `${Math.round(a.hechos / a.total * 100)}%`;
+  const zona = A.$('[data-ln-cab]');
+  if (zona) { const cab = cabecera(L); zona.innerHTML = cab.html; zona.classList.toggle('ln__avance--falta', !cab.completa); }
 }
 
 const alto = t => { t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 2, 150)}px`; };
@@ -417,6 +434,7 @@ export function click(t) {
   if (d.lnAbrir) { aviso = ''; abrir(d.lnAbrir, { alternar: true }); A.$(`[data-ln-abrir="${d.lnAbrir}"]`)?.focus({ preventScroll: true }); return true; }
   if (d.lnModo) { modo[S.abierta] = d.lnModo; fallo = null; A.pintar(); ver(S.abierta, d.lnModo === 'contar'); return true; }
   if (d.lnSeguir) { seguir(d.lnSeguir); return true; }
+  if (d.lnRevisar) { aviso = ''; abrir(d.lnRevisar, { enfocar: !enAngosto() }); return true; }
   if (d.lnOmitir) { omitir(d.lnOmitir); return true; }
   if (d.lnEnviar) { enviar(d.lnEnviar); return true; }
   if (d.lnDecir) { corta(S.abierta, d.lnDecir); return true; }

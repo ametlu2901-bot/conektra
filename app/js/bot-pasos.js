@@ -5,22 +5,24 @@ import { GIROS, preguntasDePrueba } from './bot-guia.js?v=5';
 
 /** temas: las partes de «lo que sabe tu bot» que viven en esa sección. opcional: no cuenta para el avance. */
 export const SECCIONES = [
-  { id: 'negocio', nombre: 'Información del negocio', desc: 'A qué te dedicas.', temas: [] },
-  { id: 'productos', nombre: 'Productos y precios', desc: 'Lo que vendes y a cuánto.', temas: ['productos'] },
-  { id: 'sucursales', nombre: 'Horarios y ubicación', desc: 'Cuándo atiendes y dónde estás.', temas: ['sucursales'] },
-  { id: 'delivery', nombre: 'Entregas', desc: 'Si llevas a domicilio, a dónde y cuánto cuesta.', temas: ['delivery'] },
-  { id: 'pagos', nombre: 'Formas de pago', desc: 'Cómo te pueden pagar.', temas: ['pagos'] },
-  { id: 'extras', nombre: 'Preguntas y políticas', desc: 'Preguntas frecuentes, garantías, promociones y otros datos.', temas: ['preguntas', 'garantias', 'promos', 'memoria'], opcional: true },
-  { id: 'personalidad', nombre: 'Personalidad del bot', desc: 'Cómo suena cuando le escriben.', temas: [], opcional: true },
-  { id: 'atencion', nombre: 'Atención y límites', desc: 'Cuándo contesta, cuándo te pasa el chat y si cotiza.', temas: [], opcional: true },
-  { id: 'publicar', nombre: 'Probar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
+  { id: 'negocio', pregunta: '¿A qué se dedica tu negocio?', nombre: 'Información del negocio', desc: 'A qué te dedicas.', temas: [] },
+  { id: 'productos', pregunta: '¿Qué vendes y cuánto cuesta?', nombre: 'Productos y precios', desc: 'Lo que vendes y a cuánto.', temas: ['productos'] },
+  { id: 'sucursales', pregunta: '¿Cuándo y dónde atiendes?', nombre: 'Horarios y ubicación', desc: 'Cuándo atiendes y dónde estás.', temas: ['sucursales'] },
+  { id: 'delivery', pregunta: '¿Haces entregas a domicilio?', nombre: 'Entregas', desc: 'Si llevas a domicilio, a dónde y cuánto cuesta.', temas: ['delivery'] },
+  { id: 'pagos', pregunta: '¿Cómo te pagan tus clientes?', nombre: 'Formas de pago', desc: 'Cómo te pueden pagar.', temas: ['pagos'] },
+  { id: 'extras', pregunta: '¿Qué suelen preguntarte?', nombre: 'Preguntas y políticas', desc: 'Preguntas frecuentes, garantías, promociones y otros datos.', temas: ['preguntas', 'garantias', 'promos', 'memoria'], opcional: true },
+  { id: 'personalidad', pregunta: '¿Cómo quieres que hable tu bot?', nombre: 'Personalidad del bot', desc: 'Cómo suena cuando le escriben.', temas: [], opcional: true },
+  { id: 'atencion', pregunta: '¿Cuándo quieres atender tú?', nombre: 'Atención y límites', desc: 'Cuándo contesta, cuándo te pasa el chat y si cotiza.', temas: [], opcional: true },
+  { id: 'publicar', pregunta: 'Prueba y publica', nombre: 'Probar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
 ];
 /** Cómo se agrupan en pantalla: el negocio, cómo se porta el bot y la salida. */
 export const GRUPOS = [
-  { titulo: 'Tu negocio', ids: ['negocio', 'productos', 'sucursales', 'delivery', 'pagos', 'extras'] },
-  { titulo: 'Comportamiento del bot', ids: ['personalidad', 'atencion'] },
-  { titulo: 'Puesta en marcha', ids: ['publicar'] },
+  { titulo: 'Información de tu negocio', ids: ['negocio', 'productos', 'sucursales', 'delivery', 'pagos', 'extras'] },
+  { titulo: 'Personaliza las respuestas', nota: 'Puedes hacerlo cuando quieras.', ids: ['personalidad', 'atencion'] },
+  { titulo: 'Prueba antes de publicar', nota: 'Habla con tu bot como si fueras un cliente.', probar: true, ids: ['publicar'] },
 ];
+/** El estado dicho en pocas palabras: listo, revisar o sin completar. */
+export const estadoCorto = s => (s.estado === 'completado' ? 'Listo' : s.estado === 'revisar' ? 'Revisar' : s.estado === 'noaplica' ? 'No aplica' : 'Sin completar');
 export const ESTADOS = { pendiente: 'Pendiente', curso: 'En curso', revisar: 'Por revisar', completado: 'Completado', omitido: 'Omitido', noaplica: 'No aplica' };
 
 /** Dónde se arregla un tema: «preguntas» vive en «extras» y los límites en «atención». */
@@ -97,16 +99,26 @@ export function avanceDe(lista) {
   return { hechos: necesarias.filter(s => s.estado === 'completado' || s.estado === 'noaplica' || (s.estado === 'revisar' && s.resumen)).length, total: necesarias.length };
 }
 
-/** El titular del avance. «Completa» solo si las necesarias están y nada impide publicar; lo que queda por revisar se dice aparte. */
-export function titularDe(lista, faltan = 0) {
+/** Lo que conviene revisar, lo más concreto primero: a qué sección ir, qué pasa y qué dice el botón. */
+export function pendientesDe(lista, K, problemas = []) {
+  const L = [], visto = new Set();
+  const poner = (id, titulo, texto, boton = 'Revisar') => { if (!visto.has(id)) { visto.add(id); L.push({ id, titulo, texto, boton }); } };
+  const sin = (K.productos ?? []).filter(x => lleno(x.nombre) && !lleno(x.precio)).length;
+  if (sin) poner('productos', 'Revisa los precios de tus productos', sin === 1 ? '1 producto todavía no tiene precio.' : `${sin} productos todavía no tienen precio.`, 'Revisar productos');
+  const avisos = problemas.filter(x => !x.vacio).map(x => ({ ...x, seccion: seccionDeTema(x.tema) }));
+  const titulo = s => `Revisa: ${s.pregunta}`;
+  for (const s of lista) if (s.id !== 'publicar' && s.estado === 'revisar') poner(s.id, titulo(s), avisos.find(x => x.seccion === s.id)?.texto ?? (s.resumen || s.desc));
+  for (const x of avisos) { const s = lista.find(y => y.id === x.seccion); if (s) poner(s.id, titulo(s), x.texto); }
+  return L;
+}
+
+/** La cabecera: cuánto sabe ya el bot. «Lo básico» solo si las necesarias están y nada impide publicar; lo que queda por revisar se dice aparte. */
+export function titularDe(lista, revisar = 0, faltan = 0) {
   const { hechos, total } = avanceDe(lista);
-  const revisar = lista.filter(s => s.id !== 'publicar' && s.estado === 'revisar').length;
-  const completa = hechos === total && !faltan;
-  const notas = [
-    revisar ? unos(revisar, 'revisión pendiente', 'revisiones pendientes') : '',
-    hechos === total && faltan ? `${faltan === 1 ? 'falta 1 cosa' : `faltan ${faltan} cosas`} para publicar` : '',
-  ].filter(Boolean).join(' · ');
-  return { hechos, total, completa, titulo: completa ? 'Configuración básica completa' : `Configuración básica: ${hechos} de ${total}`, nota: notas };
+  const completa = hechos === total && !faltan, resta = total - hechos;
+  const texto = completa ? `Ya conoce lo básico de tu negocio. ${revisar ? 'Revisa estos detalles para que responda mejor.' : 'Pruébalo como un cliente antes de publicar.'}`
+    : resta ? `Cuéntale lo básico: ${resta === 1 ? 'te falta 1 dato' : `te faltan ${resta} datos`}.` : 'Casi está: falta algo para poder publicar.';
+  return { hechos, total, completa, texto, nota: revisar ? `Hay ${unos(revisar, 'cosa', 'cosas')} por revisar` : '' };
 }
 
 /** A cuál pasar después de «desde»: la siguiente sin hacer, en orden y dando la vuelta. Lo omitido no se vuelve a
@@ -129,6 +141,9 @@ export function ideasDe(seccion, K, hayPagos = false) {
     personalidad: ['Hola, buenas', 'Quiero información'],
     atencion: ['Quiero hablar con alguien', '¿Me das una cotización?'],
   };
-  // con poco guardado, se completa con lo que un cliente preguntaría igual
-  return POR[seccion] ?? [...[...new Set([...preguntasDePrueba(K, hayPagos), '¿Qué venden?', '¿Hasta qué hora abren?'])].slice(0, 3), 'Quiero hablar con alguien'];
+  if (POR[seccion]) return POR[seccion];
+  // tres preguntas fáciles: primero las que salen de lo guardado
+  const propias = preguntasDePrueba(K, hayPagos);
+  const faciles = [['¿Cuánto cuesta?', 'cuesta'], ['¿A qué hora abren?', 'hora'], ['¿Hacen entregas?', 'entrega']].filter(([, tema]) => !propias.some(x => x.includes(tema))).map(([f]) => f);
+  return [...propias, ...faciles].slice(0, 3);
 }
