@@ -1876,6 +1876,28 @@ html[data-tema="oscuro"] .tar--urgente .tar__chip { background-color: #341c18; b
 html[data-tema="oscuro"] .tar--programado .tar__chip { background-color: #172134; background-image: none; color: #8dabe2; }
 html[data-tema="oscuro"] .agr__mas { border-top-color: var(--borde); background-color: transparent; background-image: none; color: #62d2a0; }
 html[data-tema="oscuro"] .agr__mas:hover { background-color: #1d2823; background-image: none; }
+html[data-tema="oscuro"] .ln__avance em { color: var(--aviso-t, #edca82); }
+html[data-tema="oscuro"] .ln__importar, html[data-tema="oscuro"] .ln__importar--abierto { border-color: var(--borde); }
+html[data-tema="oscuro"] .ln__chispa { background-color: var(--fondo-2); background-image: none; }
+html[data-tema="oscuro"] .ln__rotulo { color: var(--gris); }
+html[data-tema="oscuro"] .ln__lista { border-color: var(--borde); background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .ln__paso::before, html[data-tema="oscuro"] .ln__paso--completado::before, html[data-tema="oscuro"] .ln__paso--noaplica::before { background-color: var(--borde); background-image: none; }
+html[data-tema="oscuro"] .ln__paso--completado > .ln__punto { border-color: transparent; background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ln__paso--aqui > .ln__punto { border-color: var(--esmeralda); background-color: var(--papel); background-image: none; color: transparent; box-shadow: none; }
+html[data-tema="oscuro"] .ln__caja, html[data-tema="oscuro"] .ln__paso--pendiente:not(.ln__paso--aqui) > .ln__caja, html[data-tema="oscuro"] .ln__paso--omitido:not(.ln__paso--aqui) > .ln__caja { background-color: transparent; background-image: none; }
+html[data-tema="oscuro"] .ln__paso + .ln__paso > .ln__caja { border-top-color: var(--borde); }
+html[data-tema="oscuro"] .ln__paso--aqui > .ln__caja, html[data-tema="oscuro"] .ln__paso + .ln__paso.ln__paso--aqui > .ln__caja { border-color: var(--menta); background-color: #1c2722; background-image: none; box-shadow: none; }
+html[data-tema="oscuro"] .ln__accion { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta-2); }
+html[data-tema="oscuro"] .ln__fila:hover .ln__accion { border-color: var(--esmeralda); color: #62d2a0; }
+html[data-tema="oscuro"] .ln__paso--revisar .ln__accion { border-color: var(--ambar); background-color: var(--aviso-s); background-image: none; color: var(--aviso-t); }
+html[data-tema="oscuro"] .ln__cuerpo .ed__input, html[data-tema="oscuro"] .ln__cuerpo .ed__texto { background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .flujo4--guia:has(.ln__avance--falta) #bot-publicar:not(:disabled) { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta); box-shadow: none; }
+html[data-tema="oscuro"] .ln__paso--revisar[data-ln-paso="publicar"] > .ln__punto { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: transparent; }
+html[data-tema="oscuro"] .ln__paso--revisar[data-ln-paso="publicar"] .ln__accion { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta-2); }
+html[data-tema="oscuro"] .cel__ideas-t { color: var(--gris); }
+@media (min-width: 1001px) {
+  html[data-tema="oscuro"] .panel4-oculto .ln__flota { box-shadow: 0 8px 22px rgba(11, 31, 24, .28); }
+}
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

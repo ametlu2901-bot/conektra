@@ -13,7 +13,13 @@ export const SECCIONES = [
   { id: 'extras', nombre: 'Preguntas y políticas', desc: 'Preguntas frecuentes, garantías, promociones y otros datos.', temas: ['preguntas', 'garantias', 'promos', 'memoria'], opcional: true },
   { id: 'personalidad', nombre: 'Personalidad del bot', desc: 'Cómo suena cuando le escriben.', temas: [], opcional: true },
   { id: 'atencion', nombre: 'Atención y límites', desc: 'Cuándo contesta, cuándo te pasa el chat y si cotiza.', temas: [], opcional: true },
-  { id: 'publicar', nombre: 'Revisar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
+  { id: 'publicar', nombre: 'Probar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
+];
+/** Cómo se agrupan en pantalla: el negocio, cómo se porta el bot y la salida. */
+export const GRUPOS = [
+  { titulo: 'Tu negocio', ids: ['negocio', 'productos', 'sucursales', 'delivery', 'pagos', 'extras'] },
+  { titulo: 'Comportamiento del bot', ids: ['personalidad', 'atencion'] },
+  { titulo: 'Puesta en marcha', ids: ['publicar'] },
 ];
 export const ESTADOS = { pendiente: 'Pendiente', curso: 'En curso', revisar: 'Por revisar', completado: 'Completado', omitido: 'Omitido', noaplica: 'No aplica' };
 
@@ -63,7 +69,7 @@ export function pasos(K, T, { negocio = '', omitidas = [], hechas = [], activo =
     let { resumen } = t, estado = t.estado === 'revisar' ? 'revisar' : t.listo ? 'completado' : 'pendiente';
     if (s.id === 'productos' && t.listo) {
       const prods = (K.productos ?? []).filter(p => lleno(p.nombre)), sin = prods.filter(p => !lleno(p.precio)).length;
-      resumen = `${unos(prods.length, 'producto', 'productos')}: ${t.resumen.split(' · ')[0]}${sin ? ` · ${sin} sin precio` : ''}`;
+      resumen = `${unos(prods.length, 'producto', 'productos')}${sin ? ` · ${sin} sin precio` : ''}`;
     }
     if (s.id === 'sucursales' && t.listo) {
       const hay = k => (K.sucursales ?? []).some(x => lleno(x[k]));
@@ -91,6 +97,18 @@ export function avanceDe(lista) {
   return { hechos: necesarias.filter(s => s.estado === 'completado' || s.estado === 'noaplica' || (s.estado === 'revisar' && s.resumen)).length, total: necesarias.length };
 }
 
+/** El titular del avance. «Completa» solo si las necesarias están y nada impide publicar; lo que queda por revisar se dice aparte. */
+export function titularDe(lista, faltan = 0) {
+  const { hechos, total } = avanceDe(lista);
+  const revisar = lista.filter(s => s.id !== 'publicar' && s.estado === 'revisar').length;
+  const completa = hechos === total && !faltan;
+  const notas = [
+    revisar ? unos(revisar, 'revisión pendiente', 'revisiones pendientes') : '',
+    hechos === total && faltan ? `${faltan === 1 ? 'falta 1 cosa' : `faltan ${faltan} cosas`} para publicar` : '',
+  ].filter(Boolean).join(' · ');
+  return { hechos, total, completa, titulo: completa ? 'Configuración básica completa' : `Configuración básica: ${hechos} de ${total}`, nota: notas };
+}
+
 /** A cuál pasar después de «desde»: la siguiente sin hacer, en orden y dando la vuelta. Lo omitido no se vuelve a
     proponer. Si no queda ninguna, «publicar». */
 export function siguienteSeccion(lista, desde = '', omitidas = []) {
@@ -111,5 +129,6 @@ export function ideasDe(seccion, K, hayPagos = false) {
     personalidad: ['Hola, buenas', 'Quiero información'],
     atencion: ['Quiero hablar con alguien', '¿Me das una cotización?'],
   };
-  return POR[seccion] ?? [...preguntasDePrueba(K, hayPagos).slice(0, 3), 'Quiero hablar con alguien'];
+  // con poco guardado, se completa con lo que un cliente preguntaría igual
+  return POR[seccion] ?? [...[...new Set([...preguntasDePrueba(K, hayPagos), '¿Qué venden?', '¿Hasta qué hora abren?'])].slice(0, 3), 'Quiero hablar con alguien'];
 }

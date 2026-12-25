@@ -8,8 +8,8 @@
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
 import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 import * as Imp from './bot-importar.js?v=2';
-import * as Ln from './bot-linea.js?v=3';     // la línea de tiempo del modo «ia»
-import * as Pa from './bot-pasos.js?v=1';
+import * as Ln from './bot-linea.js?v=4';     // la línea de tiempo del modo «ia»
+import * as Pa from './bot-pasos.js?v=2';
 import * as Pr from './bot-productos.js?v=2';
 import * as Ch from './bot-charla.js?v=2';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
@@ -58,7 +58,7 @@ export const configurar = ctx => {
 };
 /** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
 export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
-export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto', 'panel4-grande'); }
+export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto', 'panel4-grande', 'panel4-oculto'); }
 
 // Qué pasa cuando el cliente toca un botón (en el orden en que más se usan)
 const QUE_HACE = [['texto', 'Responde con un mensaje'], ['submenu', 'Muestra más opciones'], ['pagos', 'Manda tus formas de pago'], ['humano', 'Te pasa el chat']];
@@ -156,7 +156,7 @@ const problemasDe = s => problemas().filter(p => p.sel === s || (s.split(':').le
 // ------------------------------------------------------------------ vista
 export function vista() {
   const { db, I } = C;
-  document.body.classList.remove('panel4-abierto', 'panel4-grande');
+  document.body.classList.remove('panel4-abierto', 'panel4-grande', 'panel4-oculto');
   const pub = db.bot(), bor = leerBorrador();
   B = bor?.bot ? db.normalizarBot(bor.bot) : pub;
   B.activo = pub.activo;
@@ -676,7 +676,7 @@ function pintarPanel() {
   if (conFlujo()) { p.innerHTML = L.panel(); C.$$('textarea', p).forEach(crecer); return L.pintarCelular(); }
   if (enGuia()) {
     p.innerHTML = `<div class="panel4__vista panel4__vista--fijo">
-      <header><span class="gw__vp"><b>Vista previa del bot</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="btn btn--mini btn--suave ln__ampliar" data-ln-ampliar aria-pressed="${document.body.classList.contains('panel4-grande')}">${document.body.classList.contains('panel4-grande') ? 'Reducir' : 'Ampliar'}</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
+      <header><span class="gw__vp"><b>Vista previa</b><small id="gw-vp-estado"></small></span><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-reiniciar>Reiniciar</button><button type="button" class="btn btn--mini btn--suave ln__ampliar" data-ln-ampliar aria-pressed="${document.body.classList.contains('panel4-grande')}">${document.body.classList.contains('panel4-grande') ? 'Reducir' : 'Ampliar'}</button><button type="button" class="btn btn--mini btn--suave ln__ocultar" data-ln-ocultar>Ocultar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <p class="gw__vpnota" id="gw-vp-nota"></p>
       <div class="cel" id="cel"></div>
     </div>`;
@@ -890,6 +890,7 @@ export function iniciar() {
     if (clicPago(C, t, () => { if (C.$('#flujo-bot')) dibujar(); })) return;
     if (conFlujo() && L.click(t)) return;
     if (enGuia() && !pendiente && Ln.click(t)) return;
+    if (t.hasAttribute('data-ln-ocultar')) { document.body.classList.remove('panel4-grande'); document.body.classList.add('panel4-oculto'); pintarPanel(); return C.$('.ln__flota')?.focus({ preventScroll: true }); }
     if (t.hasAttribute('data-ln-ampliar')) { document.body.classList.toggle('panel4-grande'); pintarPanel(); return C.$('[data-ln-ampliar]')?.focus({ preventScroll: true }); }
     if (d.gwTema) return irTema(d.gwTema);
     if (t.hasAttribute('data-gw-publicar')) return publicar();
@@ -903,6 +904,7 @@ export function iniciar() {
     if (t.hasAttribute('data-cerrar-op')) { sel = ''; subFoco = null; dibujarLienzo(); return mostrarEnCelular(); }
     if (t.hasAttribute('data-cerrar-panel')) { document.body.classList.remove('panel4-abierto', 'panel4-grande'); return; }
     if (t.hasAttribute('data-probar')) {
+      document.body.classList.remove('panel4-oculto');
       document.body.classList.add('panel4-abierto');
       if (conFlujo()) { L.probar(); dibujarLienzo(); return pintarPanel(); }
       paso = {}; nuevaCharla(); return pintarCelular();
@@ -1336,7 +1338,7 @@ function pintarCelular() {
   cel.innerHTML = `<header class="cel__barra"><span class="mini-av">${iniciales(db.negocio().nombre)}</span><span><b>${esc(db.negocio().nombre)}</b><small>en línea</small></span></header>
     ${enGuia() ? '' : db.bot().activo ? (hayCambios() ? '<p class="cel__apagado">Vista del borrador: tus clientes todavía no ven estos cambios.</p>' : '') : '<p class="cel__apagado">Prueba: el bot está apagado y todavía no responde a tus clientes.</p>'}
     <div class="cel__chat">${chat}</div>
-    ${paso.ia && (enGuia() || paso.hist.length < 2) ? `<div class="cel__ideas${paso.hist.length < 2 ? '' : ' cel__ideas--fila'}">${ideasIA().map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${paso.ia && (enGuia() || paso.hist.length < 2) ? `<div class="cel__ideas${paso.hist.length < 2 ? '' : ' cel__ideas--fila'}">${enGuia() && paso.hist.length < 2 ? '<small class="cel__ideas-t">Prueba preguntando:</small>' : ''}${ideasIA().map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     <form class="cel__escribir" id="cel-form"><input id="cel-txt" placeholder="${paso.ia ? 'Escribe como cliente…' : 'Escribe: 1, 2, menú…'}" autocomplete="off" maxlength="300" aria-label="Mensaje del cliente"><button class="cel__enviar" aria-label="Enviar">➤</button></form>
     ${lista ? `<div class="cel__hoja"><header><button type="button" class="icono-btn" id="cel-cerrar" aria-label="Cerrar">${I.cerrar}</button><b>${esc(sub ? sub.titulo : 'Opciones')}</b></header>
         <ul>${lista.map(f => `<li><button type="button" data-fila="${f.id}">${esc(f.titulo)}<i></i></button></li>`).join('')}</ul></div>` : ''}`;

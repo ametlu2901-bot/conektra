@@ -5009,3 +5009,61 @@ body .portal .vista .agr { padding: 0; overflow: hidden; }
   .tar__dato { flex-direction: row; align-items: center; align-self: center; gap: 8px; min-width: 0; white-space: normal; flex-wrap: wrap; }
   .tar__acc { min-width: 0; }
 }
+
+/* ---------- el asistente por grupos: menos cajas, el verde fuerte solo donde estás (dueño, 2026-12-25) ---------- */
+.ln__cab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.flujo4--guia .panel4__vista--fijo header .btn { padding-inline: 9px; white-space: nowrap; }
+.ln__avance { justify-items: stretch; margin-left: 0; gap: 6px; }
+.ln__avance > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.ln__avance b { font-size: .86rem; }
+.ln__avance em { font-style: normal; font-weight: 600; color: var(--aviso-t, #7a5200); }
+.ln__barra { width: 100%; height: 4px; }
+.ln__importar, .ln__importar--abierto { border: 1px solid var(--borde); border-radius: 12px; }
+.ln__chispa { background: var(--fondo-2); }
+
+.ln__grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 4px; }
+.ln__rotulo { margin: 0; padding-left: 2px; font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); }
+.ln__lista { gap: 0; padding: 3px 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--papel); }
+.ln__paso { grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 0 6px 0 14px; }
+.ln__paso::before, .ln__paso--completado::before, .ln__paso--noaplica::before { top: 39px; bottom: -13px; left: 23.5px; background: var(--borde); }
+.ln__punto { width: 20px; height: 20px; margin-top: 17px; font-size: .68rem; }
+.ln__punto svg { width: 12px; height: 12px; }
+.ln__paso--completado > .ln__punto { border-color: transparent; background: var(--menta-s); color: var(--menta-t); }
+.ln__paso--aqui > .ln__punto { border: 6px solid var(--esmeralda); background: var(--papel); color: transparent; box-shadow: none; }
+.ln__paso--aqui > .ln__punto svg { display: none; }
+.ln__caja, .ln__paso--pendiente:not(.ln__paso--aqui) > .ln__caja, .ln__paso--omitido:not(.ln__paso--aqui) > .ln__caja { border: 0; border-radius: 0; background: transparent; }
+.ln__paso + .ln__paso > .ln__caja { border-top: 1px solid var(--borde); }
+.ln__paso--aqui > .ln__caja, .ln__paso + .ln__paso.ln__paso--aqui > .ln__caja { margin: 4px 0; border: 1px solid var(--menta); border-radius: 12px; background: #f5faf7; box-shadow: none; }
+.ln__fila { min-height: 54px; padding: 9px 6px 9px 10px; }
+.ln__nombre b { font-size: .95rem; }
+.ln__txt small { font-size: .8rem; }
+.ln__chapa--curso, .ln__chapa--completado, .ln__chapa--pendiente { display: none; }
+.ln__accion { flex: none; min-width: 82px; padding: 5px 10px; border: 1px solid var(--borde-2); border-radius: 8px; background: var(--papel); color: var(--tinta-2); font-size: .76rem; font-weight: 700; text-align: center; }
+.ln__fila:hover .ln__accion { border-color: var(--esmeralda); color: var(--esmeralda); }
+.ln__paso--revisar .ln__accion { border-color: var(--ambar); background: var(--aviso-s); color: var(--aviso-t); }
+.ln__cuerpo { padding: 0 12px 12px 10px; }
+.ln__cuerpo .ed__input, .ln__cuerpo .ed__texto { background: var(--papel); }
+/* mientras falte algo básico, la única acción en verde fuerte es la del paso abierto */
+.flujo4--guia:has(.ln__avance--falta) #bot-publicar:not(:disabled) { border: 1px solid var(--borde-2); background: var(--papel); color: var(--tinta); box-shadow: none; }
+
+/* «Probar y publicar» no es una revisión pendiente: va sin ámbar */
+.ln__paso[data-ln-paso="publicar"] .ln__chapa { display: none; }
+.ln__paso--revisar[data-ln-paso="publicar"] > .ln__punto { border-color: var(--borde-2); background: var(--papel); color: transparent; }
+.ln__paso--revisar[data-ln-paso="publicar"] .ln__accion { border-color: var(--borde-2); background: var(--papel); color: var(--tinta-2); }
+.flujo4--guia .panel4__botones { gap: 4px; }
+.flujo4--guia .panel4__vista--fijo header .btn { padding-inline: 7px; }
+.cel__ideas-t { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--gris); }
+@media (min-width: 1001px) {
+  .panel4-oculto .flujo4--guia .flujo4__cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .panel4-oculto .flujo4--guia .flujo4__panel { display: none; }
+  .panel4-oculto .ln__flota { display: inline-flex; position: absolute; right: 18px; bottom: 16px; z-index: 20; box-shadow: 0 8px 22px rgba(11, 31, 24, .28); }
+  .panel4-oculto .ln__flota svg { width: 14px; height: 14px; }
+}
+@media (max-width: 1000px) {
+  .ln__ocultar { display: none; }
+}
+@media (max-width: 520px) {
+  .ln__avance { grid-auto-flow: row; justify-content: stretch; }
+  .ln__paso { grid-template-columns: minmax(0, 1fr); padding: 0 6px; }
+  .ln__accion { min-width: 0; padding: 5px 9px; }
+}
