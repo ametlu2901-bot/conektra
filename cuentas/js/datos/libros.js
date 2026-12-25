@@ -1,21 +1,21 @@
 // Enlaza Cuentas — datos: parte «libros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=64f8d7f5';
+import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=d9213725';
 import { ajustesInventario } from '../inventario.js?v=cbf456e8';
 import { asientoPlanilla } from '../planilla.js?v=23f845ea';
-import { cobraItbms, mes } from './ajustes.js?v=d5f80a62';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=d5f80a62';
-import { FECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { anularApertura, apertura } from './inicio.js?v=d5f80a62';
-import { ejercicios, recurrentes } from './cierre.js?v=d5f80a62';
-import { cobranzas } from './clientes.js?v=d5f80a62';
-import { cuadradosConBanco, cuentaContableDe, cuentasBancarias } from './conciliacion.js?v=d5f80a62';
-import { activos, compras43, itbms430 } from './impuestos.js?v=d5f80a62';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=d5f80a62';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=d5f80a62';
-import { facturaDe, notas } from './notas.js?v=d5f80a62';
-import { planillas } from './planilla.js?v=d5f80a62';
-import { fijos, pagos } from './proveedores.js?v=d5f80a62';
+import { cobraItbms, mes } from './ajustes.js?v=74f31f9b';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=74f31f9b';
+import { FECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { anularApertura, apertura } from './inicio.js?v=74f31f9b';
+import { ejercicios, recurrentes } from './cierre.js?v=74f31f9b';
+import { cobranzas } from './clientes.js?v=74f31f9b';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=74f31f9b';
+import { activos, compras43, itbms430 } from './impuestos.js?v=74f31f9b';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=74f31f9b';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=74f31f9b';
+import { facturaDe, notas } from './notas.js?v=74f31f9b';
+import { planillas } from './planilla.js?v=74f31f9b';
+import { fijos, pagos } from './proveedores.js?v=74f31f9b';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
@@ -27,17 +27,18 @@ function refrescarCuentas() {
 export function libro() { return memo('libro', libroSinMemo); }
 function libroSinMemo() {
   refrescarCuentas();
+  const enBanco = cuentasDeLosDocumentos();
   return numerar(calcularAsientos({
     ventas: ventas(), gastos: gastos(), manuales: asientosManuales(),
     banco: banco().filter(m => m.cuadra_tipo === 'varios' || (m.cuadra_tipo === 'otro' && m.contra_cuenta)).map(m => ({ id: m.id, fecha: m.fecha, descripcion: m.descripcion, monto: m.monto, cuenta: cuentaContableDe(m), contra: m.contra_cuenta, partes: m.partes })),
-    cuentaPorRef: cuadradosConBanco(), activos: activos(), hasta: hoyPanama(), recurrentes: D?.recurrentes ?? [], ejercicios: ejercicios(),
+    cuentaPorRef: enBanco.cuentas, despues: enBanco.despues, activos: activos(), hasta: hoyPanama(), recurrentes: D?.recurrentes ?? [], ejercicios: ejercicios(),
     otros: [...planillas().filter(p => p.estado === 'aprobada').map(asientoPlanilla), ...ajustesInventario(conteos(), inventarioInicial()).asientos], cuentaCategoria: new Map((D?.categorias ?? []).filter(c => c.activa !== false).map(c => [c.nombre, c.cuenta])),
     fotos: cierres().filter(m => D.fotos?.[m]).map(m => ({ mes: m, ...D.fotos[m] })), isr: D?.isrAnios ?? {},
     notas: notas().map(n => { const f = facturaDe(n), compra = n.tipo === 'compra' && f;
       return { ...n, nombre: f ? (n.tipo === 'venta' ? f.cliente : f.proveedor) : '', categoria: compra ? f.categoria : '', fechaFactura: compra ? f.fecha : '', sinRuc: !!compra && !String(f.proveedor_ruc || '').trim() }; }),
     cobranzas: cobranzas().map(c => { const v = (D.ventas ?? []).find(x => x.id === c.venta_id); return { ...c, cliente: v?.cliente || '', factura: v ? `venta del ${v.fecha}` : '' }; }),
     pagos: pagos().map(p => { const g = (D.gastos ?? []).find(x => x.id === p.gasto_id); return { ...p, proveedor: g?.proveedor || '', factura: g ? `factura del ${g.fecha}` : '' }; }),
-    cobros: cobrosCanales().map(c => ({ id: c.id, fecha: c.pagado_el.slice(0, 10), cliente: c.cliente, referencia: `#${String(c.numero ?? '').padStart(4, '0')}`, monto: c.monto, itbms: (fotoDeCierre(c.pagado_el)?.itbms_canales ?? cobraItbms()) ? centavos(c.monto * ITBMS / (1 + ITBMS)) : 0 })),
+    cobros: cobrosEnLibros().map(c => ({ id: c.id, fecha: c.pagado_el, cliente: c.cliente, referencia: `#${String(c.numero ?? '').padStart(4, '0')}`, monto: c.monto, itbms: (fotoDeCierre(c.pagado_el)?.itbms_canales ?? cobraItbms()) ? centavos(c.monto * ITBMS / (1 + ITBMS)) : 0 })),
   }));
 }
 export function agregarAsiento({ fecha, descripcion, lineas }) {

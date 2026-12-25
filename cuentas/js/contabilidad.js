@@ -41,10 +41,11 @@ const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs
  * banco: los movimientos clasificados en una cuenta contable ({ id, fecha, descripcion, monto, cuenta, contra }) o
  * divididos ({ …, partes: [{ tipo: 'cuenta', contra, monto }] }): cada uno es un asiento entre su banco y esa cuenta.
  * cuentaPorRef: a qué cuenta bancaria fue cada venta, cobro, gasto o pago que el banco cuadró (si no, 1102).
+ * despues: [{ ref, cuenta, fecha, mov }] los que el banco recibió en un mes posterior y en otra cuenta (se traspasan ese día).
  * fotos: lo que se guardó al cerrar cada mes ([{ mes, categorias: { nombre: cuenta } }]): en lo cerrado manda la foto, no
  * la cuenta que la categoría tenga hoy. isr: { año: impuesto sobre la renta } de los años cerrados.
  */
-export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], cobranzas = [], notas = [], manuales = [], banco = [], activos = [], recurrentes = [], ejercicios = [], otros = [], hasta = '', cuentaPorRef = new Map(), cuentaCategoria = new Map(), fotos = [], isr = {} }) {
+export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], cobranzas = [], notas = [], manuales = [], banco = [], activos = [], recurrentes = [], ejercicios = [], otros = [], hasta = '', cuentaPorRef = new Map(), despues = [], cuentaCategoria = new Map(), fotos = [], isr = {} }) {
   const A = [];
   const cerradas = [...fotos].sort((a, b) => a.mes.localeCompare(b.mes));
   const cuentaEn = (categoria, fecha) => { const foto = cerradas.find(x => x.mes >= String(fecha).slice(0, 7));
@@ -110,6 +111,17 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
     if (!neto) continue;
     const banc = neto > 0 ? { cuenta: m.cuenta || '1102', debe: neto, haber: 0 } : { cuenta: m.cuenta || '1102', debe: 0, haber: -neto };
     A.push({ id: `b-${m.id}`, fecha: m.fecha, descripcion: m.descripcion || 'Movimiento del banco', origen: 'banco', ref: m.id, lineas: neto > 0 ? [banc, ...lineas] : [...lineas, banc] });
+  }
+  // dinero que llegó en un mes posterior al del documento y a otra cuenta: el documento no se reescribe (su mes puede
+  // estar cerrado); se anota el traspaso el día que llegó
+  if (despues.length) {
+    const documentos = new Map(A.filter(a => ['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota'].includes(a.origen)).map(a => [a.ref, a]));
+    const linea = (cuenta, m) => m > 0 ? { cuenta, debe: m, haber: 0 } : { cuenta, debe: 0, haber: -m };
+    for (const t of despues) {
+      const a = documentos.get(t.ref), l = a?.lineas.find(x => x.cuenta === (cuentaPorRef.get(t.ref) ?? '1102'));
+      const monto = l ? c2(l.debe - l.haber) : 0;
+      if (monto && l.cuenta !== t.cuenta) A.push({ id: `tb-${t.ref}`, fecha: t.fecha, descripcion: `Traspaso entre cuentas · ${a.descripcion}`, origen: 'banco', ref: t.mov, lineas: [linea(t.cuenta, monto), linea(l.cuenta, -monto)] });
+    }
   }
   for (const m of manuales) A.push({ id: `m-${m.id}`, fecha: m.fecha, descripcion: m.descripcion || 'Asiento de ajuste', origen: 'manual', ref: m.id,
     lineas: (m.lineas || []).map(l => ({ cuenta: String(l.cuenta), debe: c2(l.debe), haber: c2(l.haber) })) });
@@ -282,35 +294,47 @@ export function valorEnLibros(a, hasta) {
 
 /**
  * Estado de flujo de efectivo (método directo): cuánto entró y salió de caja y bancos, por actividad.
- * Cada asiento que mueve efectivo se reparte entre sus otras cuentas (proporcional), y cada cuenta dice de qué actividad es.
+ * Cada línea que no es caja ni banco aporta lo suyo (haber − debe): un préstamo menos su cargo sale como préstamo y gasto
+ * por separado, y una retención resta del cobro o del pago al que pertenece. Los saldos iniciales no son un movimiento:
+ * cuentan como efectivo inicial.
  */
 export function flujoEfectivo(A, desde, hasta) {
   const esCaja = c => c === '1101' || String(c).startsWith('1102');
-  const etiqueta = (c, entra) => {
-    if (/^12/.test(c)) return ['inversion', entra ? 'Venta de activos fijos' : 'Compra de activos fijos'];
-    if (c === '2104') return ['financiamiento', entra ? 'Préstamos recibidos' : 'Pago de préstamos'];
-    if (c === '3103') return ['financiamiento', 'Retiros del dueño'];
-    if (/^3/.test(c)) return ['financiamiento', entra ? 'Aportes del dueño' : 'Devolución de aportes'];
-    if (entra) return ['operacion', /^4101|^1103|^2102/.test(c) ? 'Cobros de ventas' : 'Otros cobros'];
-    if (c === '5103' || c === '2103') return ['operacion', 'Planilla y CSS'];
-    if (c === '5108' || c === '2102' || c === '2105' || c === '5116') return ['operacion', 'Impuestos'];
-    return ['operacion', 'Pagos a proveedores y gastos'];
+  const CUBOS = {   // actividad, nombre si entra dinero, nombre si sale
+    activos: ['inversion', 'Venta de activos fijos', 'Compra de activos fijos'], prestamos: ['financiamiento', 'Préstamos recibidos', 'Pago de préstamos'],
+    retiros: ['financiamiento', 'Retiros del dueño', 'Retiros del dueño'], aportes: ['financiamiento', 'Aportes del dueño', 'Devolución de aportes'],
+    ventas: ['operacion', 'Cobros de ventas', 'Devoluciones a clientes'], planilla: ['operacion', 'Planilla y CSS', 'Planilla y CSS'],
+    impuestos: ['operacion', 'Impuestos', 'Impuestos'], gastos: ['operacion', 'Otros cobros', 'Pagos a proveedores y gastos'],
+  };
+  const VENTAS = ['4101', '4103', '1103'], PLANILLA = ['5103', '5113', '5114', '2103', '2107', '2108', '2109', '1106'];
+  const cubo = (c, hayVenta, hayCompra) => {
+    if (/^12/.test(c)) return 'activos';
+    if (c === '2104') return 'prestamos';
+    if (c === '3103') return 'retiros';
+    if (/^3/.test(c)) return 'aportes';
+    if (VENTAS.includes(c)) return 'ventas';
+    if (PLANILLA.includes(c)) return 'planilla';
+    if (c === '1105' || c === '2102') return hayVenta ? 'ventas' : 'impuestos';
+    if (c === '1104' || c === '2106') return hayCompra ? 'gastos' : 'impuestos';
+    return ['5108', '5116', '2105'].includes(c) ? 'impuestos' : 'gastos';
   };
   const G = { operacion: new Map(), inversion: new Map(), financiamiento: new Map() };
   let inicial = 0, final = 0;
   for (const a of A) {
     const caja = c2(a.lineas.filter(l => esCaja(l.cuenta)).reduce((s, l) => s + l.debe - l.haber, 0));
-    if (a.fecha < desde) inicial = c2(inicial + caja);
+    const apertura = String(a.descripcion).startsWith('Saldos iniciales al ');
+    if (a.fecha < desde || (apertura && a.fecha <= hasta)) inicial = c2(inicial + caja);
     if (a.fecha <= hasta) final = c2(final + caja);
-    if (a.fecha < desde || a.fecha > hasta || !caja) continue;
-    const otras = a.lineas.filter(l => !esCaja(l.cuenta) && (l.debe || l.haber)), base = otras.reduce((s, l) => s + Math.abs(l.debe - l.haber), 0);
-    if (!base) continue;
-    let repartido = 0;
-    otras.forEach((l, k) => {
-      const parte = k === otras.length - 1 ? c2(caja - repartido) : c2(caja * Math.abs(l.debe - l.haber) / base); repartido = c2(repartido + parte);
-      const [grupo, nombre] = etiqueta(l.cuenta, caja > 0);
-      G[grupo].set(nombre, c2((G[grupo].get(nombre) ?? 0) + parte));
-    });
+    if (apertura || a.fecha < desde || a.fecha > hasta || !a.lineas.some(l => esCaja(l.cuenta))) continue;
+    const otras = a.lineas.filter(l => !esCaja(l.cuenta) && (l.debe || l.haber));
+    const hayVenta = otras.some(l => VENTAS.includes(l.cuenta)), hayCompra = otras.some(l => l.cuenta === '2101' || l.cuenta === '1107' || (/^5/.test(l.cuenta) && !['5107', '5108', '5116'].includes(l.cuenta)));
+    const partes = new Map();
+    for (const l of otras) { const k = cubo(l.cuenta, hayVenta, hayCompra); partes.set(k, c2((partes.get(k) ?? 0) + l.haber - l.debe)); }
+    for (const [k, monto] of partes) {
+      if (!monto) continue;
+      const [grupo, entra, sale] = CUBOS[k], nombre = monto > 0 ? entra : sale;
+      G[grupo].set(nombre, c2((G[grupo].get(nombre) ?? 0) + monto));
+    }
   }
   const lista = g => [...G[g]].map(([nombre, monto]) => ({ nombre, monto })).filter(x => x.monto).sort((a, b) => b.monto - a.monto);
   const tot = l => c2(l.reduce((s, x) => s + x.monto, 0));

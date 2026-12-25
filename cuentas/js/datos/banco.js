@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=15a14a7d';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, nombraA, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=815eb212';
-import { cobraItbms } from './ajustes.js?v=d5f80a62';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=d5f80a62';
-import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=d5f80a62';
-import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=d5f80a62';
-import { apertura } from './inicio.js?v=d5f80a62';
-import { libro } from './libros.js?v=d5f80a62';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=d5f80a62';
-import { facturaDe, notas } from './notas.js?v=d5f80a62';
-import { cobro } from './plan.js?v=d5f80a62';
-import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=d5f80a62';
+import { cobraItbms } from './ajustes.js?v=74f31f9b';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { FECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=74f31f9b';
+import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=74f31f9b';
+import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=74f31f9b';
+import { apertura } from './inicio.js?v=74f31f9b';
+import { libro } from './libros.js?v=74f31f9b';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=74f31f9b';
+import { facturaDe, notas } from './notas.js?v=74f31f9b';
+import { cobro } from './plan.js?v=74f31f9b';
+import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=74f31f9b';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -140,7 +140,7 @@ export function candidatos(m, ctx = contextoCandidatos()) {
        ...de(ctx.notas).filter(n => n.tipo === 'compra' && !['credito', 'efectivo'].includes(n.forma) && libre(`nota:${n.id}`)).map(n => ({ tipo: 'nota', id: n.id, fecha: n.fecha, texto: `Devolución de ${facturaDe(n)?.proveedor || 'proveedor'} (nota de crédito)` })),
        ...de(ctx.cobranzas).filter(c => c.forma !== 'efectivo' && libre(`cobranza:${c.id}`)).map(c => ({ tipo: 'cobranza', id: c.id, fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}` })),
        ...de(ctx.ventas).filter(v => libre(`venta:${v.id}`) && ventaDelCanal(m, v, { hayClave: ctx.hayClave ?? hayClave() }) && delComercio(m, v, ctx.comercios)).map(v => ({ tipo: 'venta', id: v.id, fecha: v.fecha, dias: lejania(m, v), texto: `Venta · ${v.sucursal || v.cliente || v.concepto}` })).filter(c => c.dias !== Infinity),
-       ...de(ctx.cobros).filter(c => libre(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el.slice(0, 10), texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
+       ...de(ctx.cobros).filter(c => libre(`cobro:${c.id}`)).map(c => ({ tipo: 'cobro', id: c.id, fecha: c.pagado_el, texto: `Cobro #${String(c.numero ?? '').padStart(4, '0')} · ${c.cliente}` }))]
     : [...de(ctx.gastos).filter(g => g.forma !== 'credito' && g.forma !== 'efectivo' && libre(`gasto:${g.id}`)).map(g => ({ tipo: 'gasto', id: g.id, fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}` })),
        // facturas a crédito: el movimiento es su pago (se registra al elegirlo) o un pago ya registrado sin cuadrar
        ...de(ctx.pagar).filter(x => libre(`pagar:${x.gasto.id}`)).map(x => ({ tipo: 'pagar', id: x.gasto.id, nombre: x.gasto.proveedor, desde: x.gasto.fecha, fecha: x.vence, texto: `Pago a ${x.gasto.proveedor} (factura del ${x.gasto.fecha})` })),

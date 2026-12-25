@@ -1,14 +1,14 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=018f58b7';
-import * as C from '../contabilidad.js?v=64f8d7f5';
+import * as db from '../datos.js?v=e91ac810';
+import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=10a8065e';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=06114b0c';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=273200cb';
-import { hoy, verGastos } from './movimientos.js?v=273200cb';
-import { verBanco } from './banco.js?v=273200cb';
-import { filaDeuda } from './proveedores.js?v=273200cb';
+import { SUGERENCIAS } from './asistente.js?v=f5bcc24e';
+import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=f7402bda';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=1bae2339';
+import { hoy, verGastos } from './movimientos.js?v=1bae2339';
+import { verBanco } from './banco.js?v=1bae2339';
+import { filaDeuda } from './proveedores.js?v=1bae2339';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -48,10 +48,12 @@ V.cierre = () => {
 /** sugerido: { mes: 'AAAA-MM' del primer extracto, bancos: { cuenta: saldo } } (desde la conciliación). */
 export function dialogoApertura(sugerido = null) {
   if (db.apertura()) return aviso('Los saldos iniciales ya se cargaron. Para cambiarlos, anula el asiento «Saldos iniciales» en Libros.', true);
-  const [a, m] = (sugerido?.mes ?? hoy().slice(0, 7)).split('-').map(Number), finAnt = new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
+  const [a, m] = (sugerido?.mes ?? hoy().slice(0, 7)).split('-').map(Number), primero = db.primerRegistro(), finMes = new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
+  const finAnt = primero && finMes >= primero ? db.diaAntes(primero) : finMes;
   const bancos = db.cuentasBancarias().map(c => `<div class="cu-ap-fila"><span>${esc(c.nombre)}</span><input name="banco:${c.cuenta_contable}" type="number" step="0.01" placeholder="0.00" aria-label="Saldo de ${esc(c.nombre)}"${sugerido?.bancos?.[c.cuenta_contable] !== undefined ? ` value="${sugerido.bancos[c.cuenta_contable]}"` : ''}></div>`).join('');
   const filaDeuda = (tipo) => `<div class="cu-ap-deuda" data-fila="${tipo}"><input name="${tipo}-nombre" placeholder="${tipo === 'cli' ? 'Cliente' : 'Proveedor'}" aria-label="Nombre"><input name="${tipo}-monto" type="number" step="0.01" min="0" placeholder="Monto" aria-label="Monto"><input name="${tipo}-vence" type="date" aria-label="Vence"><button type="button" class="icono-btn" data-quitar-linea aria-label="Quitar">${I.cerrar}</button></div>`;
   const filaActivo = () => `<div class="cu-ap-activo" data-fila="act"><input name="act-nombre" placeholder="Activo (ej.: horno)" aria-label="Activo"><input name="act-fecha" type="date" aria-label="Fecha de compra"><input name="act-costo" type="number" step="0.01" min="0" placeholder="Costo" aria-label="Costo"><input name="act-vida" type="number" min="1" placeholder="Vida (meses)" aria-label="Vida útil en meses"><input name="act-dep" type="number" step="0.01" min="0" placeholder="Ya depreciado" aria-label="Depreciación acumulada"><button type="button" class="icono-btn" data-quitar-linea aria-label="Quitar">${I.cerrar}</button></div>`;
+  const linea = (nombre, texto, extra = 'min="0"') => `<div class="cu-ap-fila"><span>${texto}</span><input name="${nombre}" type="number" step="0.01" ${extra} placeholder="0.00" aria-label="${texto}"></div>`;
   const d = dialogo('Saldos iniciales', `<p class="tenue">Lo que el negocio tenía el día antes de empezar con Enlaza Cuentas. Cópialo del último balance o pídeselo a tu contador. Lo que falte para cuadrar va a «Utilidades retenidas».</p>
     ${campo('Fecha de los saldos', `<input name="fecha" type="date" required value="${finAnt}">`)}
     <fieldset class="cu-ap"><legend>Dinero</legend>${bancos}<div class="cu-ap-fila"><span>Caja (efectivo)</span><input name="caja" type="number" step="0.01" min="0" placeholder="0.00"></div><div class="cu-ap-fila"><span>Inventario (mercancía e insumos, al costo)</span><input name="inventario" type="number" step="0.01" min="0" placeholder="0.00"></div>
@@ -59,13 +61,12 @@ export function dialogoApertura(sugerido = null) {
     <fieldset class="cu-ap"><legend>Clientes que te deben</legend><div data-lista="cli">${filaDeuda('cli')}</div><button type="button" class="btn btn--mini btn--suave" data-mas="cli">${I.mas} Otro cliente</button></fieldset>
     <fieldset class="cu-ap"><legend>Facturas que debes a proveedores</legend><div data-lista="prv">${filaDeuda('prv')}</div><button type="button" class="btn btn--mini btn--suave" data-mas="prv">${I.mas} Otro proveedor</button></fieldset>
     <fieldset class="cu-ap"><legend>Activos fijos que ya tenías</legend><div data-lista="act">${filaActivo()}</div><button type="button" class="btn btn--mini btn--suave" data-mas="act">${I.mas} Otro activo</button></fieldset>
-    <fieldset class="cu-ap"><legend>Otras cuentas</legend><div class="cu-ap-fila"><span>Préstamos por pagar</span><input name="prestamos" type="number" step="0.01" min="0" placeholder="0.00"></div>
-      <div class="cu-ap-fila"><span>ITBMS por pagar (a favor: con signo −)</span><input name="itbms" type="number" step="0.01" placeholder="0.00"></div>
-      <div class="cu-ap-fila"><span>Capital aportado</span><input name="capital" type="number" step="0.01" min="0" placeholder="0.00"></div></fieldset>
+    <fieldset class="cu-ap"><legend>Otras cuentas</legend>${linea('prestamos', 'Préstamos por pagar')}${linea('itbms', 'ITBMS por pagar (a favor: con signo −)', '')}${linea('capital', 'Capital aportado')}
+      <details class="cu-ret"><summary>Planilla, impuestos y retenciones por pagar o por cobrar</summary>${linea('salarios', 'Salarios por pagar')}${linea('css', 'CSS y planilla por pagar')}${linea('prestaciones', 'Décimo y vacaciones acumulados')}${linea('isrEmpleados', 'ISR retenido a empleados, por pagar')}${linea('adelantos', 'Adelantos y préstamos a empleados')}${linea('isr', 'Impuesto sobre la renta por pagar')}${linea('itbmsRetenido', 'ITBMS que retuviste, por pagar')}${linea('itbmsRetenidoClientes', 'ITBMS que te retuvieron, sin descontar')}</details></fieldset>
     <p class="cu-sumas" id="ap-total"></p>`, () => {
     const val = n => $(`[name="${n}"]`, d)?.value ?? '';
     const filas = t => $$(`[data-fila="${t}"]`, d);
-    const datos = { fecha: val('fecha'), caja: val('caja'), inventario: val('inventario'), prestamos: val('prestamos'), itbms: val('itbms'), capital: val('capital'),
+    const datos = { fecha: val('fecha'), caja: val('caja'), inventario: val('inventario'), itbms: val('itbms'), ...Object.fromEntries(db.CUENTAS_APERTURA.map(([campo]) => [campo, val(campo)])),
       bancos: Object.fromEntries(db.cuentasBancarias().map(c => [c.cuenta_contable, val(`banco:${c.cuenta_contable}`)]).filter(([, v]) => v !== '')),
       clientes: filas('cli').map(f => ({ cliente: $('[name=cli-nombre]', f).value, monto: $('[name=cli-monto]', f).value, vence: $('[name=cli-vence]', f).value })),
       proveedores: filas('prv').map(f => ({ proveedor: $('[name=prv-nombre]', f).value, monto: $('[name=prv-monto]', f).value, vence: $('[name=prv-vence]', f).value })),
@@ -76,8 +77,9 @@ export function dialogoApertura(sugerido = null) {
   d.classList.add('dialogo--ancho', 'cu-apertura');
   const total = () => {
     const v = n => +($(`[name="${n}"]`, d)?.value || 0), suma = (sel) => $$(sel, d).reduce((s, i) => s + (+i.value || 0), 0);
-    const activos = db.cuentasBancarias().reduce((s, c) => s + v(`banco:${c.cuenta_contable}`), 0) + v('caja') + v('inventario') + suma('[name=cli-monto]') + suma('[name=act-costo]') - suma('[name=act-dep]') + Math.max(0, -v('itbms'));
-    const pasivos = suma('[name=prv-monto]') + v('prestamos') + Math.max(0, v('itbms'));
+    const lado = l => db.CUENTAS_APERTURA.filter(x => x[2] === l).reduce((s, [campo]) => s + v(campo), 0);
+    const activos = db.cuentasBancarias().reduce((s, c) => s + v(`banco:${c.cuenta_contable}`), 0) + v('caja') + v('inventario') + suma('[name=cli-monto]') + suma('[name=act-costo]') - suma('[name=act-dep]') + Math.max(0, -v('itbms')) + lado('debe');
+    const pasivos = suma('[name=prv-monto]') + Math.max(0, v('itbms')) + lado('haber') - v('capital');
     const util = Math.round((activos - pasivos - v('capital')) * 100) / 100;
     $('#ap-total', d).innerHTML = `Activos <b>${dinero(activos)}</b> · Pasivos <b>${dinero(pasivos)}</b> · Capital <b>${dinero(v('capital'))}</b> · Utilidades retenidas <b class="${util < 0 ? 'rojo' : ''}">${dinero(util)}</b>`;
   };

@@ -1,9 +1,9 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=018f58b7';
+import * as db from '../datos.js?v=e91ac810';
 import { I } from '../iconos.js?v=9978ac99';
-import { estadoDeCuenta } from './clientes.js?v=273200cb';
-import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=06114b0c';
-import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=273200cb';
+import { estadoDeCuenta } from './clientes.js?v=1bae2339';
+import { $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=f7402bda';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=1bae2339';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
@@ -97,7 +97,7 @@ function dialogoPago(gid) {
   const x = db.porPagar().find(y => y.gasto.id === gid); if (!x) return aviso('Esa factura ya está pagada.', true);
   dialogo(`Pago a ${x.gasto.proveedor}`, `<p class="tenue">Factura del ${fechaCorta(x.gasto.fecha)} por ${dinero(x.gasto.monto)}${x.pagado ? ` · ya abonaste ${dinero(x.pagado)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
     ${campo('Fecha del pago', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cuánto pagaste', `<input name="monto" type="number" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
-    <details class="cu-ret"><summary>¿Le retuviste ITBMS? (solo si eres agente de retención)</summary>${campo('ITBMS que retuviste', '<input name="itbms_retenido" type="number" step="0.01" min="0" value="0">')}<small class="tenue">Lo pagas tú a la DGI; el proveedor recibe lo demás.</small></details>
+    <details class="cu-ret"><summary>¿Le retuviste ITBMS? (solo si eres agente de retención)</summary>${campo('ITBMS que retuviste', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${db.itbmsPorRetenerCompra(x.gasto.id)}" value="0">`)}<small class="tenue">Lo pagas tú a la DGI; el proveedor recibe lo demás.</small></details>
     ${campo('Cómo pagaste', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}${campo('Nota (opcional)', '<input name="nota" maxlength="300" placeholder="Ej.: ACH 00231">')}`, d => {
     const r = db.registrarPago({ ...d, gasto_id: gid }); if (r.error) return r.error;
     render(); aviso(r.saldo > 0 ? `Pago registrado. Falta ${dinero(r.saldo)}.` : `Factura de ${x.gasto.proveedor} pagada${db.banco().some(m => m.cuadra_tipo === 'pago' && m.cuadra_id === r.pago.id) ? ' y cuadrada con el banco' : ''}.`);

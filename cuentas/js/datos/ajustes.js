@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «ajustes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { proveedoresConocidos } from '../revision.js?v=21894e52';
-import { banco } from './banco.js?v=d5f80a62';
-import { D, centavos, cliente, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid, guardarAjustes } from './base.js?v=d5f80a62';
-import { ITBMS, SISTEMAS } from './catalogo.js?v=d5f80a62';
-import { categorias } from './inicio.js?v=d5f80a62';
-import { cobrosCanales, gastos, ventas } from './movimientos.js?v=d5f80a62';
-import { asistenteLocal } from './plan.js?v=d5f80a62';
+import { banco } from './banco.js?v=74f31f9b';
+import { D, centavos, cliente, guardar, hoyPanama, memo, modo, negocio, nid, sb, uuid, guardarAjustes } from './base.js?v=74f31f9b';
+import { ITBMS, SISTEMAS } from './catalogo.js?v=74f31f9b';
+import { categorias } from './inicio.js?v=74f31f9b';
+import { cobrosCanales, fotoDeCierre, gastos, ventas } from './movimientos.js?v=74f31f9b';
+import { asistenteLocal } from './plan.js?v=74f31f9b';
 // ------------------------------------------------------------------ ajustes, conexiones y el mes
 export const cobraItbms = () => !!D?.negocio?.cobra_itbms;
 export function ponerCobraItbms(si) {
@@ -37,7 +37,7 @@ function porMes() {
   return memo('porMes', () => {
     const M = new Map(), de = k => { if (!M.has(k)) M.set(k, { ventas: [], gastos: [], banco: [] }); return M.get(k); };
     for (const v of ventas()) de(v.fecha.slice(0, 7)).ventas.push(v);
-    for (const c of cobrosCanales()) de(c.pagado_el.slice(0, 7)).ventas.push({ id: c.id, fecha: c.pagado_el.slice(0, 10), cliente: c.cliente, concepto: c.concepto, sucursal: '', monto: c.monto, itbms: cobraItbms() ? centavos(c.monto * ITBMS / (1 + ITBMS)) : 0, forma: 'otro', origen: 'canales', referencia: `#${String(c.numero ?? '').padStart(4, '0')}` });
+    for (const c of cobrosCanales()) de(c.pagado_el.slice(0, 7)).ventas.push({ id: c.id, fecha: c.pagado_el, cliente: c.cliente, concepto: c.concepto, sucursal: '', monto: c.monto, itbms: (fotoDeCierre(c.pagado_el)?.itbms_canales ?? cobraItbms()) ? centavos(c.monto * ITBMS / (1 + ITBMS)) : 0, forma: 'otro', origen: 'canales', referencia: `#${String(c.numero ?? '').padStart(4, '0')}` });
     for (const g of gastos()) de(g.fecha.slice(0, 7)).gastos.push(g);
     for (const x of banco()) de(x.fecha.slice(0, 7)).banco.push(x);
     for (const b of M.values()) for (const l of Object.values(b)) l.sort((a, c) => a.fecha.localeCompare(c.fecha));

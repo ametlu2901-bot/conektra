@@ -1,11 +1,11 @@
 // Clientes y lo que te deben.
-import * as db from '../datos.js?v=018f58b7';
+import * as db from '../datos.js?v=e91ac810';
 import { I } from '../iconos.js?v=9978ac99';
 import { antiguedad, recordatorio } from '../clientes.js?v=e4077c8f';
-import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=06114b0c';
-import { fechaLarga } from './libros.js?v=273200cb';
-import { estadoCobro, hoy } from './movimientos.js?v=273200cb';
-import { venceTxt } from './proveedores.js?v=273200cb';
+import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=f7402bda';
+import { fechaLarga } from './libros.js?v=1bae2339';
+import { estadoCobro, hoy } from './movimientos.js?v=1bae2339';
+import { venceTxt } from './proveedores.js?v=1bae2339';
 
 // ------------------------------------------------------------------ clientes y lo que te deben
 const filaCobro = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
@@ -67,7 +67,7 @@ function dialogoCobro(vid) {
   const x = db.porCobrar().find(y => y.venta.id === vid); if (!x) return aviso('Esa venta ya está cobrada.', true);
   dialogo(`Cobro a ${x.venta.cliente}`, `<p class="tenue">Venta del ${fechaCorta(x.venta.fecha)} por ${dinero(x.venta.monto)}${x.cobrado ? ` · ya abonó ${dinero(x.cobrado)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
     ${campo('Fecha del cobro', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cuánto te pagó', `<input name="monto" type="number" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
-    <details class="cu-ret"><summary>¿Te retuvo ITBMS? (si el cliente es agente de retención)</summary>${campo('ITBMS que te retuvo', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${x.venta.itbms || 0}" value="0">`)}<small class="tenue">Pide el certificado de retención: cuenta como pago de tu ITBMS. El monto cobrado más lo retenido baja la deuda.</small></details>
+    <details class="cu-ret"><summary>¿Te retuvo ITBMS? (si el cliente es agente de retención)</summary>${campo('ITBMS que te retuvo', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${db.itbmsPorRetener(x.venta.id)}" value="0">`)}<small class="tenue">Pide el certificado de retención: cuenta como pago de tu ITBMS. El monto cobrado más lo retenido baja la deuda.</small></details>
     ${campo('Cómo te pagó', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}${campo('Nota (opcional)', '<input name="nota" maxlength="300" placeholder="Ej.: ACH 00231">')}`, d => {
     const r = db.registrarCobro({ ...d, venta_id: vid }); if (r.error) return r.error;
     render(); aviso(r.saldo > 0 ? `Cobro registrado. Falta ${dinero(r.saldo)}.` : `Venta a ${x.venta.cliente} cobrada${db.banco().some(m => m.cuadra_tipo === 'cobranza' && m.cuadra_id === r.cobranza.id) ? ' y cuadrada con el banco' : ''}.`);

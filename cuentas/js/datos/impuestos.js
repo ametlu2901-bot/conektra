@@ -1,22 +1,22 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=64f8d7f5';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=d9213725';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=08520527';
-import { mes } from './ajustes.js?v=d5f80a62';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { cobranzas } from './clientes.js?v=d5f80a62';
-import { cuentasBancarias } from './conciliacion.js?v=d5f80a62';
-import { apertura } from './inicio.js?v=d5f80a62';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=d5f80a62';
-import { facturaDe, notas } from './notas.js?v=d5f80a62';
+import { mes } from './ajustes.js?v=74f31f9b';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { cobranzas } from './clientes.js?v=74f31f9b';
+import { cuentasBancarias } from './conciliacion.js?v=74f31f9b';
+import { apertura } from './inicio.js?v=74f31f9b';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=74f31f9b';
+import { facturaDe, notas } from './notas.js?v=74f31f9b';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
 function itbmsSinMemo(m) {
   const primero = [...ventas(), ...gastos()].map(x => x.fecha.slice(0, 7)).sort()[0] ?? m;
-  // el ITBMS a favor que traía de antes (saldos iniciales, cuenta 1104) se arrastra al primer mes
-  let saldo = Math.max(0, centavos((apertura()?.lineas ?? []).filter(l => l.cuenta === '1104').reduce((s, l) => s + l.debe - l.haber, 0))), I = null;
+  // el ITBMS a favor que traía de antes (saldos iniciales: crédito en 1104 y lo retenido por clientes en 1105) se arrastra al primer mes
+  let saldo = Math.max(0, centavos((apertura()?.lineas ?? []).filter(l => l.cuenta === '1104' || l.cuenta === '1105').reduce((s, l) => s + l.debe - l.haber, 0))), I = null;
   for (let x = primero; x <= m; x = (() => { const [a, mm] = x.split('-').map(Number); return new Date(Date.UTC(a, mm, 1)).toISOString().slice(0, 7); })()) {
     const R = mes(x), N = notas().filter(n => n.fecha.startsWith(x));
     I = itbmsDelMes(R.ventas, R.gastos, saldo, { notasVenta: N.filter(n => n.tipo === 'venta'), notasCompra: N.filter(n => n.tipo === 'compra' && String(facturaDe(n)?.proveedor_ruc || '').trim()),

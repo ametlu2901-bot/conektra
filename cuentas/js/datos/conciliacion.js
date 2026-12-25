@@ -1,15 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
-import { mayor as mayorDe } from '../contabilidad.js?v=64f8d7f5';
-import { mes } from './ajustes.js?v=d5f80a62';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=d5f80a62';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { anotar, diferencia } from './catalogo.js?v=d5f80a62';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=d5f80a62';
-import { libro } from './libros.js?v=d5f80a62';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=d5f80a62';
-import { facturaDe, notas } from './notas.js?v=d5f80a62';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=d5f80a62';
+import { mayor as mayorDe } from '../contabilidad.js?v=d9213725';
+import { mes } from './ajustes.js?v=74f31f9b';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=74f31f9b';
+import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { anotar, diferencia } from './catalogo.js?v=74f31f9b';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=74f31f9b';
+import { apertura } from './inicio.js?v=74f31f9b';
+import { libro } from './libros.js?v=74f31f9b';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=74f31f9b';
+import { facturaDe, notas } from './notas.js?v=74f31f9b';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=74f31f9b';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -125,6 +126,35 @@ export function cuadradosConBanco(hasta = '') {
   }
   return M;
 }
+/** A qué cuenta del banco quedó asentado cada documento en los libros, y los que cambian de cuenta después.
+    El dinero que llega en un mes posterior al del documento no lo reescribe (su mes puede estar cerrado): el documento
+    queda en Bancos ese día y el día que llega se anota el traspaso a la otra cuenta. */
+export function cuentasDeLosDocumentos() {
+  return memo('cuentas-documentos', () => {
+    const fechas = new Map([...ventas(), ...gastos(), ...pagos(), ...cobranzas(), ...notas()].map(x => [x.id, x.fecha]));
+    for (const c of cobrosCanales()) fechas.set(c.id, c.pagado_el);
+    const cuentas = new Map(), despues = new Map();
+    for (const m of banco()) {
+      const cuenta = cuentaContableDe(m);
+      const ids = [['venta', 'cobro', 'gasto', 'pago', 'cobranza', 'nota'].includes(m.cuadra_tipo) ? m.cuadra_id : null, ...(m.partes ?? []).map(p => p.id)];
+      for (const id of ids.filter(Boolean)) {
+        const f = fechas.get(id);
+        if (!f || m.fecha.slice(0, 7) <= f.slice(0, 7)) { cuentas.set(id, cuenta); continue; }
+        if (!cuentas.has(id)) cuentas.set(id, '1102');
+        if (!despues.has(id) || m.fecha >= despues.get(id).fecha) despues.set(id, { ref: id, cuenta, fecha: m.fecha, mov: m.id });
+      }
+    }
+    return { cuentas, despues: [...despues.values()] };
+  });
+}
+/** Los cobros de chats que van a los libros: los de antes de los saldos iniciales ya vienen dentro de esos saldos, salvo
+    que el banco los haya recibido después. */
+export function cobrosEnLibros() {
+  const L = cobrosCanales(), desde = apertura()?.fecha;
+  if (!desde) return L;
+  const despues = new Set(banco().filter(m => m.fecha > desde).flatMap(m => [m.cuadra_id, ...(m.partes ?? []).map(p => p.id)]));
+  return L.filter(c => c.pagado_el > desde || despues.has(c.id));
+}
 /** Cuánto de cada venta ya llegó al banco: id → monto (Infinity si un depósito la cuadra entera). Una venta puede llegar
     en pedazos (repartida entre depósitos) o solo en parte (lo que la caja anotó de más de una plataforma). */
 export function cubiertoConBanco(hasta = '') {
@@ -162,7 +192,7 @@ function conciliacionSinMemo(codigo, m) {
   const desde = movs.map(x => x.fecha).sort()[0] ?? `${m}-01`;
   const sinRegistrar = movs.filter(x => x.fecha <= fin && (!x.cuadra_tipo || (x.cuadra_tipo === 'otro' && !x.contra_cuenta))).map(x => ({ fecha: x.fecha, texto: x.descripcion, monto: x.monto, id: x.id }));
   // al corte solo cuenta lo que el banco ya había movido ese día; lo que cuadró después sigue en tránsito en este mes
-  const hechos = cuadradosConBanco(fin), cubierto = cubiertoConBanco(fin), cuentaDe = cuadradosConBanco(), enTransito = [];
+  const hechos = cuadradosConBanco(fin), cubierto = cubiertoConBanco(fin), cuentaDe = cuentasDeLosDocumentos().cuentas, enTransito = [];
   const aqui = id => (cuentaDe.get(id) ?? '1102') === codigo;   // en qué cuenta quedó asentado cada documento
   const en = (f, id) => f <= fin && (f >= desde || cuentaDe.has(id)) && aqui(id);
   for (const v of ventas()) {
@@ -170,7 +200,7 @@ function conciliacionSinMemo(codigo, m) {
     const llego = cubierto.get(v.id) ?? (hechos.has(v.id) ? Infinity : 0), falta = centavos(v.monto - llego);
     if (falta > 0.005) enTransito.push({ fecha: v.fecha, texto: `Venta · ${v.sucursal || v.cliente || v.concepto}${llego ? ' (lo que no llegó)' : ''}`, monto: falta });
   }
-  for (const c of cobrosCanales()) { const f = c.pagado_el.slice(0, 10); if (en(f, c.id) && !hechos.has(c.id)) enTransito.push({ fecha: f, texto: `Cobro · ${c.cliente}`, monto: c.monto }); }
+  for (const c of cobrosEnLibros()) { const f = c.pagado_el; if (en(f, c.id) && !hechos.has(c.id)) enTransito.push({ fecha: f, texto: `Cobro · ${c.cliente}`, monto: c.monto }); }
   for (const g of gastos()) if (g.forma !== 'efectivo' && g.forma !== 'credito' && en(g.fecha, g.id) && !hechos.has(g.id)) enTransito.push({ fecha: g.fecha, texto: `Gasto · ${g.proveedor || g.concepto}`, monto: -g.monto });
   for (const n of notas()) if (!['credito', 'efectivo'].includes(n.forma) && en(n.fecha, n.id) && !hechos.has(n.id)) enTransito.push({ fecha: n.fecha, texto: `Nota de crédito · ${(n.tipo === 'venta' ? facturaDe(n)?.cliente : facturaDe(n)?.proveedor) || ''}`, monto: n.tipo === 'venta' ? -n.monto : n.monto });
   for (const c of cobranzas()) if (c.forma !== 'efectivo' && en(c.fecha, c.id) && !hechos.has(c.id)) enTransito.push({ fecha: c.fecha, texto: `Cobro a ${(D.ventas ?? []).find(v => v.id === c.venta_id)?.cliente || 'cliente'}`, monto: c.monto });
@@ -179,7 +209,7 @@ function conciliacionSinMemo(codigo, m) {
   for (const a of asentado) if (a.cuenta === codigo && a.fecha <= fin && (a.fecha >= desde || cuentaDe.has(a.id)) && !hechos.has(a.id)) enTransito.push({ fecha: a.fecha, texto: a.tipo === 'activo' ? a.texto : `Asiento · ${a.texto}`, monto: a.monto });
   // el banco ya lo movió, pero en los libros quedó con fecha posterior al corte
   const fechaDe = new Map([...ventas(), ...gastos(), ...pagos(), ...cobranzas(), ...notas(), ...asentado].map(x => [x.id, x.fecha]));
-  for (const c of cobrosCanales()) fechaDe.set(c.id, c.pagado_el.slice(0, 10));
+  for (const c of cobrosCanales()) fechaDe.set(c.id, c.pagado_el);
   for (const x of movs) {
     if (x.fecha > fin) continue;
     const refs = x.cuadra_id ? [{ id: x.cuadra_id, monto: x.monto }] : (x.partes ?? []).filter(p => p.id && p.tipo !== 'cuenta');

@@ -3,19 +3,22 @@ import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '..
 import { tasaDe } from '../impuestos.js?v=08520527';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=90a96547';
 import { mismoProveedor } from '../revision.js?v=21894e52';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { cobranzas } from './clientes.js?v=d5f80a62';
-import { activos } from './impuestos.js?v=d5f80a62';
-import { categorias } from './inicio.js?v=d5f80a62';
-import { notas } from './notas.js?v=d5f80a62';
-import { detalleProveedor, pagos } from './proveedores.js?v=d5f80a62';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { cobranzas } from './clientes.js?v=74f31f9b';
+import { activos } from './impuestos.js?v=74f31f9b';
+import { categorias } from './inicio.js?v=74f31f9b';
+import { notas } from './notas.js?v=74f31f9b';
+import { detalleProveedor, pagos } from './proveedores.js?v=74f31f9b';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
 export const ventasConApertura = () => (D?.ventas ?? []).filter(v => !v.anulado_el);
-export const cobrosCanales = () => D?.cobros ?? [];
+// la fecha del cobro es la de Panamá: la base guarda la hora en UTC y un cobro del 31 a las 8 p. m. no es del mes siguiente
+const DIA_PANAMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Panama', year: 'numeric', month: '2-digit', day: '2-digit' });
+const enPanama = f => String(f).length > 10 ? DIA_PANAMA.format(new Date(f)) : String(f);
+export const cobrosCanales = () => (D?.cobros ?? []).map(c => ({ ...c, pagado_el: enPanama(c.pagado_el) }));
 export function limpiarVenta(v) {
   const monto = Math.max(0, centavos(v?.monto));
   const x = { fecha: FECHA.test(v?.fecha ?? '') ? v.fecha : hoyPanama(), cliente: String(v?.cliente ?? '').trim().slice(0, 80), cliente_ruc: String(v?.cliente_ruc ?? '').trim().slice(0, 40), concepto: String(v?.concepto ?? '').trim().slice(0, 160),

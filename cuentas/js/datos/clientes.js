@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=e4077c8f';
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=d5f80a62';
-import { notas } from './notas.js?v=d5f80a62';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=74f31f9b';
+import { notas } from './notas.js?v=74f31f9b';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
@@ -23,6 +23,12 @@ export function guardarCliente(clave, datos) {
   enSupabase(sb?.from('clientes').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
   guardar(); return { ok: true };
 }
+/** Cuánto ITBMS de una venta a crédito falta por retener: el de la factura, menos sus notas de crédito y lo ya retenido. */
+export function itbmsPorRetener(vid) {
+  const v = ventasConApertura().find(x => x.id === vid);
+  const usado = [...cobranzasDe(vid).map(c => c.itbms_retenido), ...notas().filter(n => n.tipo === 'venta' && n.ref_id === vid).map(n => n.itbms)];
+  return Math.max(0, centavos((v?.itbms || 0) - usado.reduce((s, x) => s + (x || 0), 0)));
+}
 /** Cobrar (o recibir un abono de) una venta a crédito. Si entró al banco, se cuadra solo con el movimiento. */
 export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia', nota = '', sinCuadrar = false, itbms_retenido = 0 }) {
   const v = ventasConApertura().find(x => x.id === venta_id);
@@ -33,7 +39,8 @@ export function registrarCobro({ venta_id, fecha, monto, forma = 'transferencia'
   const ret = Math.abs(centavos(itbms_retenido || 0));
   if (!(monto > 0)) return { error: 'Escribe cuánto te pagaron.' };
   if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por cobrar (${dineroTexto(deuda.saldo)}).` };
-  if (ret > (v.itbms || 0) + 0.004) return { error: 'La retención no puede pasar el ITBMS de la venta.' };
+  const porRetener = itbmsPorRetener(venta_id);
+  if (ret > porRetener + 0.004) return { error: porRetener < (v.itbms || 0) ? `De esta venta solo queda ${dineroTexto(porRetener)} de ITBMS por retener.` : 'La retención no puede pasar el ITBMS de la venta.' };
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
   if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < v.fecha) return { error: `El cobro no puede ser antes de la venta (${v.fecha}).` };

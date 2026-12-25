@@ -1,16 +1,18 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuentaDeGasto } from '../contabilidad.js?v=64f8d7f5';
-import { banco, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { bandeja } from './bandeja.js?v=d5f80a62';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=d5f80a62';
-import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { clientes, cobranzas } from './clientes.js?v=d5f80a62';
-import { extracto, guardarExtracto } from './conciliacion.js?v=d5f80a62';
-import { activos, anularActivo } from './impuestos.js?v=d5f80a62';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=d5f80a62';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=d5f80a62';
-import { notas } from './notas.js?v=d5f80a62';
-import { pagos, proveedores } from './proveedores.js?v=d5f80a62';
+import { cuentaDeGasto } from '../contabilidad.js?v=d9213725';
+import { banco, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { bandeja } from './bandeja.js?v=74f31f9b';
+import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=74f31f9b';
+import { CATEGORIAS, FECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { clientes, cobranzas } from './clientes.js?v=74f31f9b';
+import { extracto, guardarExtracto } from './conciliacion.js?v=74f31f9b';
+import { activos, anularActivo } from './impuestos.js?v=74f31f9b';
+import { conteos } from './inventario.js?v=74f31f9b';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=74f31f9b';
+import { planillas } from './planilla.js?v=74f31f9b';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=74f31f9b';
+import { notas } from './notas.js?v=74f31f9b';
+import { pagos, proveedores } from './proveedores.js?v=74f31f9b';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
@@ -38,18 +40,31 @@ export function guardarCategoria({ nombre, cuenta }) {
 
 // ------------------------------------------------------------------ saldos iniciales (apertura)
 export const apertura = () => asientosManuales().find(a => String(a.descripcion).startsWith('Saldos iniciales al ')) ?? null;
+/** El primer día con algo registrado (sin los saldos iniciales): los saldos iniciales van antes de ese día. */
+export function primerRegistro() {
+  const L = [...(D?.ventas ?? []), ...(D?.gastos ?? []), ...banco(), ...asientosManuales(), ...pagos(), ...cobranzas(), ...notas(),
+    ...planillas().filter(p => p.estado === 'aprobada'), ...conteos().filter(c => c.estado === 'aprobado'), ...(D?.activos ?? [])];
+  return L.filter(x => !x.anulado_el && !x.apertura && x.fecha).map(x => x.fecha).sort()[0] ?? '';
+}
+export const diaAntes = f => new Date(Date.parse(`${f}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+const enPalabras = f => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** Las cuentas que se cargan con una sola cifra: [campo, cuenta, de qué lado]. El ITBMS va aparte (puede ser a favor). */
+export const CUENTAS_APERTURA = [['itbmsRetenidoClientes', '1105', 'debe'], ['adelantos', '1106', 'debe'], ['css', '2103', 'haber'], ['prestamos', '2104', 'haber'], ['isr', '2105', 'haber'],
+  ['itbmsRetenido', '2106', 'haber'], ['isrEmpleados', '2107', 'haber'], ['prestaciones', '2108', 'haber'], ['salarios', '2109', 'haber'], ['capital', '3101', 'haber']];
 /**
  * Carga los saldos con que el negocio empieza en Enlaza Cuentas: un asiento de apertura (lo que falta para cuadrar va a
  * Utilidades retenidas) y, para poder cobrarlas o pagarlas, las facturas pendientes y los activos que ya tenía.
  * datos = { fecha, bancos: { [cuenta]: saldo }, caja, clientes: [{ cliente, cliente_ruc, monto, fecha, vence }],
  *           proveedores: [{ proveedor, proveedor_ruc, monto, fecha, vence }], activos: [{ nombre, fecha, costo, vida_total, depreciado }],
- *           prestamos, itbms (+ por pagar, − a favor), capital }
+ *           itbms (+ por pagar, − a favor) y las de CUENTAS_APERTURA (prestamos, capital, css, salarios…) }
  */
 export function cargarApertura(datos) {
   if (apertura()) return { error: 'Los saldos iniciales ya se cargaron. Para cambiarlos, anula el asiento de apertura en Libros.' };
   const f = datos.fecha;
   if (!FECHA.test(f ?? '')) return { error: 'Pon la fecha de los saldos (el día antes de empezar con Enlaza Cuentas).' };
   if (mesCerrado(f)) return { error: 'Ese mes está cerrado.' };
+  const primero = primerRegistro();
+  if (primero && f >= primero) return { error: `Ya hay cosas registradas desde el ${enPalabras(primero)}. Los saldos iniciales van con una fecha anterior: a más tardar el ${enPalabras(diaAntes(primero))}.` };
   const n = v => Math.abs(centavos(+v || 0));
   const lineas = [], debe = (cuenta, m) => { if (n(m)) lineas.push({ cuenta, debe: n(m), haber: 0 }); }, haber = (cuenta, m) => { if (n(m)) lineas.push({ cuenta, debe: 0, haber: n(m) }); };
   for (const [cuenta, saldo] of Object.entries(datos.bancos ?? {})) { const v = centavos(+saldo || 0); if (v > 0) debe(cuenta, v); else if (v < 0) haber(cuenta, v); }
@@ -61,9 +76,8 @@ export function cargarApertura(datos) {
   debe('1201', act.reduce((s, x) => s + n(x.costo), 0));
   haber('1202', act.reduce((s, x) => s + n(x.depreciado), 0));
   haber('2101', prv.reduce((s, x) => s + n(x.monto), 0));
-  haber('2104', datos.prestamos);
+  for (const [campo, cuenta, lado] of CUENTAS_APERTURA) (lado === 'debe' ? debe : haber)(cuenta, datos[campo]);
   const itb = centavos(+datos.itbms || 0); if (itb > 0) haber('2102', itb); else if (itb < 0) debe('1104', itb);
-  haber('3101', datos.capital);
   const d = centavos(lineas.reduce((s, l) => s + l.debe - l.haber, 0));
   if (d > 0) haber('3102', d); else if (d < 0) debe('3102', d);   // lo que falta para cuadrar: utilidades (o pérdidas) acumuladas
   if (lineas.length < 2) return { error: 'Escribe al menos un saldo.' };

@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { claveFijo, fijosDelMes } from '../fijos.js?v=943dbdc9';
 import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=90a96547';
-import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=d5f80a62';
-import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=d5f80a62';
-import { notas } from './notas.js?v=d5f80a62';
+import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=74f31f9b';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=74f31f9b';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=74f31f9b';
+import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=74f31f9b';
+import { notas } from './notas.js?v=74f31f9b';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
@@ -42,6 +42,12 @@ export function guardarProveedor(clave, datos) {
   enSupabase(sb?.from('proveedores').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
   guardar(); return { ok: true };
 }
+/** Cuánto ITBMS de una compra a crédito falta por retener: el de la factura, menos sus notas de crédito y lo ya retenido. */
+export function itbmsPorRetenerCompra(gid) {
+  const g = gastosConApertura().find(x => x.id === gid);
+  const usado = [...pagosDe(gid).map(p => p.itbms_retenido), ...notas().filter(n => n.tipo === 'compra' && n.ref_id === gid).map(n => n.itbms)];
+  return Math.max(0, centavos((g?.itbms || 0) - usado.reduce((s, x) => s + (x || 0), 0)));
+}
 /** Pagar (o abonar a) una factura a crédito. Si salió del banco, se cuadra solo con el movimiento. */
 export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia', nota = '', sinCuadrar = false, itbms_retenido = 0 }) {
   const g = gastosConApertura().find(x => x.id === gasto_id);
@@ -52,7 +58,8 @@ export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia',
   const ret = Math.abs(centavos(itbms_retenido || 0));
   if (!(monto > 0)) return { error: 'Escribe cuánto pagaste.' };
   if (monto + ret > deuda.saldo + 0.004) return { error: `Es más de lo que falta por pagar (${dineroTexto(deuda.saldo)}).` };
-  if (ret > (g.itbms || 0) + 0.004) return { error: 'La retención no puede pasar el ITBMS de la factura.' };
+  const porRetener = itbmsPorRetenerCompra(gasto_id);
+  if (ret > porRetener + 0.004) return { error: porRetener < (g.itbms || 0) ? `De esta factura solo queda ${dineroTexto(porRetener)} de ITBMS por retener.` : 'La retención no puede pasar el ITBMS de la factura.' };
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama();
   if (!FECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < g.fecha) return { error: `El pago no puede ser antes de la factura (${g.fecha}).` };
