@@ -1,25 +1,25 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
 import * as db from './datos.js?v=28f981ca';
-import { I, LOGO_CUENTAS } from './iconos.js?v=9978ac99';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=e97fce00';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=6e9ba5e2';
-import { enlazarBanco } from './vistas/banco.js?v=e97fce00';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=47a54ef1';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=47a54ef1';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=e97fce00';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=e97fce00';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=ed25f2a2';
-import { enlazarConexiones } from './vistas/conexiones.js?v=c0412363';
-import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=92c81c54';
-import { enlazarEstados } from './vistas/estados.js?v=81819aa2';
-import { enlazarInventario } from './vistas/inventario.js?v=e97fce00';
-import { enlazarLibros } from './vistas/libros.js?v=e97fce00';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=e97fce00';
-import { enlazarPlanilla } from './vistas/planilla.js?v=9e490d44';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=e97fce00';
-import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=93ce8eb0';
-import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=e3e933be';
+import { I, LOGO_CUENTAS } from './iconos.js?v=0392ac11';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=cc4551ef';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=6ba70b80';
+import { enlazarBanco } from './vistas/banco.js?v=cc4551ef';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=4a574f75';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=4a574f75';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=cc4551ef';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=cc4551ef';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=d873c6eb';
+import { enlazarConexiones } from './vistas/conexiones.js?v=c62c0e27';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=b8992278';
+import { enlazarEstados } from './vistas/estados.js?v=d57de370';
+import { enlazarInventario } from './vistas/inventario.js?v=cc4551ef';
+import { enlazarLibros } from './vistas/libros.js?v=cc4551ef';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=cc4551ef';
+import { enlazarPlanilla } from './vistas/planilla.js?v=e6ca604f';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=cc4551ef';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=90a15b8c';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=f0764dad';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -27,9 +27,27 @@ addEventListener('error', e => db.reportarError({ ruta: location.hash, mensaje: 
 addEventListener('unhandledrejection', e => db.reportarError({ ruta: location.hash, mensaje: e.reason?.message || String(e.reason || 'promesa rechazada'), detalle: e.reason?.stack || '' }));
 
 // ------------------------------------------------------------------ guardado (modo real)
-function textoGuardado() { const e = db.estadoGuardado(); return e.fallidos ? `${I.alerta} No se guardó todo` : e.guardando ? `${I.reloj} Guardando…` : `${I.check} Todo guardado`; }
-db.cuandoGuarde(e => { const g = document.getElementById('guardado'); if (g) { g.innerHTML = textoGuardado(); g.classList.toggle('cu-guardado--mal', !!e.fallidos); } if (e.fallidos && !document.querySelector('.cu-no-guardado') && document.querySelector('.portal') && !document.querySelector('dialog[open]')) render(); });
+const claseGuardado = e => `cu-guardado${e.fallidos ? ' cu-guardado--mal' : e.guardando ? ' cu-guardado--va' : ''}`;
+function textoGuardado() { const e = db.estadoGuardado(); return `<i class="cu-punto" aria-hidden="true"></i><span>${e.fallidos ? 'No se guardó todo' : e.guardando ? 'Guardando…' : 'Todo guardado'}</span>`; }
+db.cuandoGuarde(e => { const g = document.getElementById('guardado'); if (g) { g.innerHTML = textoGuardado(); g.className = claseGuardado(e); } if (e.fallidos && !document.querySelector('.cu-no-guardado') && document.querySelector('.portal') && !document.querySelector('dialog[open]')) render(); });
 addEventListener('beforeunload', e => { if (db.estadoGuardado().guardando) { e.preventDefault(); e.returnValue = ''; } });
+
+// en computadora el menú se puede contraer a solo iconos; se recuerda en este navegador
+let ladoMini = (() => { try { return localStorage.getItem('cuadre-lado') === 'mini'; } catch { return false; } })();
+const textoPlegar = () => ladoMini ? 'Expandir el menú' : 'Contraer el menú';
+function ponerTitulos() { $$('#lado nav a').forEach(a => { if (ladoMini) a.title = a.querySelector('span:not(.lado__caption)')?.textContent ?? ''; else a.removeAttribute('title'); }); }
+function plegarLado() {
+  ladoMini = !ladoMini;
+  try { localStorage.setItem('cuadre-lado', ladoMini ? 'mini' : 'ancho'); } catch { /* navegador sin almacenamiento */ }
+  $('.portal')?.classList.toggle('cu-mini', ladoMini);
+  const b = $('#plegar-lado'); if (b) { b.title = textoPlegar(); b.setAttribute('aria-label', textoPlegar()); b.setAttribute('aria-expanded', String(!ladoMini)); }
+  ponerTitulos();
+}
+let cuentaAbierta = false;   // sobrevive a los redibujos (llega una venta, un documento…)
+function menuCuenta(abrir) {
+  const b = $('#abrir-cuenta'), m = $('#menu-cuenta'); cuentaAbierta = abrir && !!m; if (!b || !m) return;
+  m.hidden = !abrir; b.setAttribute('aria-expanded', String(abrir));
+}
 
 function marco(ruta, cuerpo) {
   const N = db.negocio(), R = db.mes(mes);
@@ -39,24 +57,32 @@ function marco(ruta, cuerpo) {
   const candado = r => (r === 'planilla' || r === 'proveedores') && !db.permite(r) ? `<i class="cu-plan-tag" title="Viene en el plan ${PLAN_TXT[db.FUNCION_PLAN[r]]}">${PLAN_TXT[db.FUNCION_PLAN[r]]}</i>` : '';
   const enlace = r => { const [, nombre, ic] = RUTAS.find(x => x[0] === r), t = r === 'bandeja' ? 'Documentos' : nombre; return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''}>${I[ic]}<span>${t}</span>${contador(r)}${candado(r)}</a>`; };
   const cartera = ruta === 'despacho', llevaVarios = puedeDespacho() && db.negocios().length > 1;
-  const menu = cartera ? menuDespacho(N) : GRUPOS().map(([g, rs]) => `<span class="lado__grupo">${g}</span>${rs.map(enlace).join('')}`).join('');
+  const menu = cartera ? menuDespacho(N) : GRUPOS().map(([g, rs]) => `<div class="lado__bloque" role="group" aria-label="${g}">${rs.map(enlace).join('')}</div>`).join('');
   const opcionesNegocio = db.negocios().map(x => `<option value="${esc(x.id)}"${x.id === N.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
   const contexto = !cartera && llevaVarios ? `<nav class="cu-contexto" aria-label="Negocio abierto"><a href="#/despacho">← <span class="cu-contexto__largo">Volver a la cartera</span><span class="cu-contexto__corto">Cartera</span></a><span class="cu-contexto__miga">Despacho ›</span><select id="cambiar-negocio" aria-label="Negocio abierto">${opcionesNegocio}</select></nav>` : '';
   const varios = !puedeDespacho() && db.negocios().length > 1 ? `<label class="cu-negocio"><span>Negocio</span><select id="cambiar-negocio">${db.negocios().map(x => `<option value="${esc(x.id)}"${x.id === N.id ? ' selected' : ''}>${esc(x.nombre)}${x.rol === 'contador' ? ' (contador)' : ''}</option>`).join('')}</select></label>` : '';
-  return `<div class="portal${menuAbierto ? ' menu-abierto' : ''}">
+  const nombreCuenta = cartera ? 'Tu despacho' : N.nombre;
+  const quien = db.enModoReal() ? `${db.correoUsuario()}${!cartera && db.rol() === 'contador' ? ' · contador' : ''}` : 'Demostración';
+  return `<div class="portal${menuAbierto ? ' menu-abierto' : ''}${ladoMini ? ' cu-mini' : ''}">
     <button type="button" class="cu-saltar" id="saltar">Ir al contenido</button>
     <aside class="lado" id="lado">
-      <div class="cu-marca-fila"><a class="cu-logo cu-logo--lado" href="#/${cartera ? 'despacho' : 'resumen'}" aria-label="Enlaza Cuentas, ir al inicio">${LOGO_CUENTAS('cu-m')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cartera ? '' : campana()}</div>
-      ${!cartera && puedeRegistrar() ? `<button type="button" class="btn btn--tinta cu-registrar" data-registrar>${I.mas} Registrar</button>` : ''}
+      <div class="cu-marca-fila"><a class="cu-logo cu-logo--lado" href="#/${cartera ? 'despacho' : 'resumen'}" aria-label="Enlaza Cuentas, ir al inicio">${LOGO_CUENTAS('cu-m')}<span class="cu-logo__txt"><small>Enlaza</small><b>Cuentas</b></span></a>${cartera ? '' : campana()}<button type="button" class="icono-btn cu-plegar" id="plegar-lado" aria-controls="lado" aria-expanded="${!ladoMini}" aria-label="${textoPlegar()}" title="${textoPlegar()}">${I.plegar}</button></div>
+      ${!cartera && puedeRegistrar() ? `<button type="button" class="btn cu-registrar" data-registrar aria-label="Registrar" title="Registrar una venta, un gasto, un documento o un pago">${I.mas}<span>Registrar</span></button>` : ''}
       ${cartera ? '' : varios}<nav class="lado__nav" aria-label="Enlaza Cuentas">${menu}</nav>
       <div class="lado__pie">
-        <div class="lado__cuenta"><span class="mini-av">${esc((cartera ? 'DC' : (N.nombre || '?').slice(0, 2)).toUpperCase())}</span><span><b>${cartera ? 'Tu despacho' : esc(N.nombre)}</b><small>${db.enModoReal() ? `${esc(db.correoUsuario())}${!cartera && db.rol() === 'contador' ? ' · contador' : ''}` : 'Demostración'}</small></span></div>
-        ${db.enModoReal() ? `<span class="cu-guardado" id="guardado" aria-live="polite">${textoGuardado()}</span>` : ''}
-        <div class="cu-pie-iconos">
-          <button type="button" class="icono-btn" id="ver-recorrido" title="Ver el recorrido" aria-label="Ver el recorrido">${I.info}</button>
-          <a class="icono-btn cu-opinion" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola, tengo un comentario sobre Enlaza Cuentas (pantalla ${RUTAS.find(x => x[0] === ruta)?.[1] ?? ruta}, plan ${PLAN_TXT[db.plan()]}): `)}" target="_blank" rel="noopener" title="Danos tu opinión: qué mejorar o qué no entendiste" aria-label="Danos tu opinión">${I.estrella}</a>
-          <a class="icono-btn" href="/app/" title="Enlaza canales: WhatsApp y otros canales" aria-label="Enlaza canales">${I.chat}</a>
-          <button type="button" class="icono-btn cu-salir" id="salir" title="${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}" aria-label="${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}">${I.salir}</button>
+        <div class="cu-cuenta">
+          <button type="button" class="cu-cuenta__boton" id="abrir-cuenta" aria-expanded="${cuentaAbierta}" aria-controls="menu-cuenta" title="Tu cuenta: ayuda, opinión, canales y salir">
+            <span class="mini-av" aria-hidden="true">${esc((cartera ? 'DC' : (N.nombre || '?').slice(0, 2)).toUpperCase())}</span>
+            <span class="cu-cuenta__txt"><b>${esc(nombreCuenta)}</b>${db.enModoReal() ? `<span class="${claseGuardado(db.estadoGuardado())}" id="guardado" aria-live="polite">${textoGuardado()}</span>` : '<small>Demostración</small>'}</span>
+            <span class="cu-cuenta__flecha" aria-hidden="true">${I.selector}</span>
+          </button>
+          <div class="cu-cuenta__menu" id="menu-cuenta"${cuentaAbierta ? '' : ' hidden'}>
+            <p><b>${esc(nombreCuenta)}</b><small>${esc(quien)}</small></p>
+            <button type="button" id="ver-recorrido">${I.info}<span>Ver el recorrido</span></button>
+            <a class="cu-opinion" href="https://wa.me/${WA_ENLAZA}?text=${encodeURIComponent(`Hola, tengo un comentario sobre Enlaza Cuentas (pantalla ${RUTAS.find(x => x[0] === ruta)?.[1] ?? ruta}, plan ${PLAN_TXT[db.plan()]}): `)}" target="_blank" rel="noopener" title="Qué mejorar o qué no entendiste">${I.estrella}<span>Danos tu opinión</span></a>
+            <a href="/app/" title="WhatsApp y otros canales">${I.chat}<span>Enlaza canales</span></a>
+            <button type="button" class="cu-salir" id="salir">${I.salir}<span>${db.enModoReal() ? 'Salir' : 'Salir de la demostración'}</span></button>
+          </div>
         </div>
       </div>
     </aside>
@@ -80,6 +106,10 @@ for (const [r, titulo] of [['planilla', 'Planilla'], ['proveedores', 'Proveedore
 // ------------------------------------------------------------------ dibujar y eventos
 function enlazar() {
   $('#recargar-datos')?.addEventListener('click', async e => { e.currentTarget.disabled = true; const ok = await db.recargar(); render(); aviso(ok ? 'Datos recargados desde la base' : 'No se pudo recargar. Revisa tu conexión.', !ok); });
+  ponerTitulos();
+  $('#plegar-lado')?.addEventListener('click', plegarLado);
+  $('#abrir-cuenta')?.addEventListener('click', () => menuCuenta($('#menu-cuenta').hidden));
+  $$('#menu-cuenta a, #menu-cuenta button').forEach(x => x.addEventListener('click', () => menuCuenta(false)));
   $('#salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#demo-salir')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#demo-crear')?.addEventListener('click', async () => { await db.guardadoListo(); await db.salir(); history.replaceState(null, '', location.pathname + '#registro'); registro(); });
@@ -109,7 +139,7 @@ function enlazar() {
   $('#ver-como')?.addEventListener('change', e => { const r = e.target.value; db.verComoDemo(r); render(); aviso(`Ahora ves Enlaza Cuentas como ${r === 'dueno' ? 'el dueño' : `«${(db.ROLES.find(x => x[0] === r) ?? [])[1]}»`}`); });
   $('#saltar')?.addEventListener('click', () => $('#vista')?.focus());
    // un enlace #vista cambiaría la ruta
-  $('#abrir-menu')?.addEventListener('click', () => { fijar.menuAbierto(!menuAbierto); render(); if (menuAbierto) $('#lado a.activo, #lado a')?.focus(); });
+  $('#abrir-menu')?.addEventListener('click', () => { fijar.menuAbierto(!menuAbierto); render(); if (menuAbierto) ($('#lado nav a.activo') ?? $('#lado a'))?.focus(); });
   $('#velo')?.addEventListener('click', () => { fijar.menuAbierto(false); render(); });
   $$('#lado nav a').forEach(a => a.addEventListener('click', () => { fijar.menuAbierto(false); }));
   const irMayor = e => {
@@ -164,11 +194,13 @@ document.addEventListener('change', e => { if (e.target.matches?.('dialog [name=
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-visto]');
   if (a) { db.marcarVisto([a.dataset.visto]); fijar.campanaAbierta(false); if (location.hash === a.getAttribute('href')) render(); return; }
+  if (!e.target.closest('.cu-cuenta')) menuCuenta(false);
   if (campanaAbierta && !e.target.closest('.cu-campana, .cu-campana__caja')) { fijar.campanaAbierta(false); render(); }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-  if (campanaAbierta) { fijar.campanaAbierta(false); render(); $$('[data-campana]').find(b => b.offsetParent)?.focus(); }
+  if (cuentaAbierta) { menuCuenta(false); $('#abrir-cuenta')?.focus(); }
+  else if (campanaAbierta) { fijar.campanaAbierta(false); render(); $$('[data-campana]').find(b => b.offsetParent)?.focus(); }
   else if (menuAbierto) { fijar.menuAbierto(false); render(); $('#abrir-menu')?.focus(); }
 });
 db.cuandoCambie((tipo, nuevo) => {

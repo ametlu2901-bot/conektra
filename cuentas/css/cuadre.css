@@ -11,9 +11,6 @@
 .cu-otro { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--gris); font-size: .86rem; text-decoration: none; }
 .cu-otro:hover { background: #f1f3f7; color: var(--tinta); }
 .cu-otro svg { width: 18px; height: 18px; }
-.lado__pie { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid var(--borde); }
-.lado__cuenta { display: flex; align-items: center; gap: 10px; font-size: .84rem; }
-.lado__cuenta small { display: block; color: var(--gris); font-size: .74rem; }
 .cu-falta { margin: 0 0 14px; padding: 12px 16px; background: #fff8e6; border-color: #f2dfa8; color: #7a5200; }
 .cu-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .cu-mes { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 99px; background: #fff; border: 1px solid var(--borde); }
@@ -418,9 +415,6 @@
 .cu-concs th:first-child { text-align: left; }
 
 /* ---------- guardado */
-.cu-guardado { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--gris); padding: 2px 4px; }
-.cu-guardado svg { width: 13px; height: 13px; color: var(--esmeralda); }
-.cu-guardado--mal, .cu-guardado--mal svg { color: #c2473a; }
 .cu-no-guardado { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 16px; border: 1px solid #f0c4bd; background: #fdf1ef; }
 .cu-no-guardado svg { width: 20px; color: #c2473a; flex: none; } .cu-no-guardado span { flex: 1; }
 
@@ -1203,21 +1197,10 @@ html body .entrar .cu-logo__txt b { background: none; color: var(--tinta); -webk
 .cu-olvide { text-align: center; margin: 4px 0 0; }
 
 /* ================================================================ orden de dic. 2026: menú por trabajo y «+ Registrar» */
-.lado .cu-marca-fila { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.lado .cu-marca-fila .cu-campana > .icono-btn b { top: -2px; right: -2px; }
-.lado .cu-registrar { width: 100%; justify-content: center; flex: none; margin: 8px 0 2px; }
-.lado .cu-registrar svg { width: 16px; height: 16px; }
-.lado .lado__grupo { margin: 7px 10px 1px; }
-@media (min-width: 861px) { .portal { grid-template-columns: 276px minmax(0, 1fr); } .portal > .lado { margin: 12px 0 12px 16px; top: 12px; max-height: calc(100vh - 24px); padding: 12px 10px 10px; } }
-.portal .lado__nav a:not(.lado__marca) { gap: 8px; padding: 4px 6px 4px 9px; font-size: 13.5px; white-space: nowrap; }
-.portal .lado__nav a b { min-width: 19px; padding: 0 5px; }
+@media (min-width: 861px) { .portal { grid-template-columns: 276px minmax(0, 1fr); } .portal > .lado { z-index: 30; margin: 12px 0 12px 16px; top: 12px; height: calc(100vh - 24px); max-height: calc(100vh - 24px); padding: 14px 12px 12px; } }
 .portal .lado__nav { grid-template-columns: minmax(0, 1fr); }
-.portal .lado__nav a > span { overflow: hidden; text-overflow: ellipsis; }
-.portal .lado .cu-marca-fila .cu-logo__svg { width: 44px; height: 44px; }
 .lado__nav { display: grid; gap: 1px; }
 .lado__nav a span { min-width: 0; }
-.cu-pie-iconos { display: flex; justify-content: space-between; gap: 4px; }
-.lado .cu-pie-iconos a.icono-btn { display: grid; place-items: center; padding: 0; width: 34px; height: 34px; }
 .cu-campana__caja { top: 16px; bottom: auto; }
 .cu-registrar-movil { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; border: 0; border-radius: 50%; background: var(--esmeralda); color: #fff; cursor: pointer; }
 .cu-registrar-movil svg { width: 18px; height: 18px; }
@@ -1244,7 +1227,7 @@ html body .entrar .cu-logo__txt b { background: none; color: var(--tinta); -webk
 .cu-cifra > span small { font-size: .8rem; font-weight: 700; }
 .cu-cifra > a { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 10px; font-size: .82rem; font-weight: 650; color: var(--esmeralda); }
 .cu-cifra > a svg { width: 13px; height: 13px; }
-.cu-cifra--plata { background: var(--esmeralda); border-color: var(--esmeralda); }
+.cu-cifra--plata { background: var(--cu-violeta); border-color: transparent; }
 .cu-cifra--plata small, .cu-cifra--plata > span, .cu-cifra--plata > a { color: rgba(255, 255, 255, .88); }
 .cu-cifra--plata > b, .cu-cifra--plata > b.rojo { color: #fff !important; }
 .cu-cifras__nota { margin: -4px 2px 0; font-size: .76rem; color: var(--gris-2); }
@@ -1440,7 +1423,7 @@ html body .entrar .cu-logo__txt b { background: none; color: var(--tinta); -webk
 .cu-reg__lista section:first-child h4 { margin-top: 0; }
 
 /* menú: la marca arriba y la cuenta abajo quedan fijas; si la ventana es baja, se desplaza solo la lista */
-.portal .lado { overflow: hidden; }
+.portal .lado { overflow: visible; }
 .portal .lado > * { flex: none; }
 .portal .lado > .lado__nav { flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; }
 
@@ -1559,3 +1542,76 @@ ul > .cu-cli { border-top: 1px solid var(--borde); }
 .cu-faltan small { display: block; color: var(--gris); }
 .cu-pasos3 { display: grid; gap: 6px; margin: 4px 0 12px; padding-left: 20px; font-size: .9rem; list-style: decimal; }
 @media print { .cu-contexto { display: none !important; } }
+
+/* ---------- barra lateral: marca, «Registrar», tres bloques separados por una línea y la cuenta abajo */
+:root { --cu-violeta: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
+.lado .cu-marca-fila { display: flex; align-items: center; gap: 2px; }
+.lado .cu-marca-fila .cu-logo { margin: 0 auto 0 0; min-width: 0; gap: 10px; }
+.portal .lado .cu-marca-fila .cu-logo__svg { width: 40px; height: 40px; margin: 0; }
+.lado .cu-marca-fila .icono-btn { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; }
+.lado .cu-marca-fila .icono-btn svg { width: 18px; height: 18px; }
+.lado .cu-marca-fila .cu-campana > .icono-btn b { top: 0; right: 0; }
+.lado .cu-plegar { color: var(--gris); }
+.lado .cu-registrar { flex: none; width: 100%; justify-content: center; gap: 8px; min-height: 42px; margin: 14px 0 8px; border: 0; border-radius: 12px; background: var(--cu-violeta); color: #fff; font-weight: 700; box-shadow: 0 8px 18px -10px rgba(79, 70, 229, .7); }
+.lado .cu-registrar:hover { background: var(--cu-violeta); color: #fff; box-shadow: 0 10px 22px -10px rgba(79, 70, 229, .9); filter: brightness(1.08); }
+.lado .cu-registrar svg { width: 17px; height: 17px; }
+.cu-registrar-movil { background: var(--cu-violeta); }
+.lado__nav { display: grid; }
+.lado__bloque { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.lado__bloque + .lado__bloque { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--borde); }
+.lado__caption { padding: 0 12px 2px; font-size: 12px; font-weight: 600; color: var(--gris-2); }
+.portal .lado .lado__nav a { position: relative; gap: 11px; min-height: 38px; padding: 8px 10px 8px 13px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--gris); }
+.portal .lado .lado__nav a svg { flex: none; width: 18px; height: 18px; }
+.portal .lado .lado__nav a > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.portal .lado .lado__nav a:hover { background: var(--fondo); color: var(--tinta); }
+.portal .lado .lado__nav a.activo { background: #eeecfe; color: #362c9e; font-weight: 700; }
+.portal .lado .lado__nav a.activo svg { color: #5b45e0; }
+.portal .lado .lado__nav a.activo::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #6045e2; }
+.portal .lado__nav a b { min-width: 20px; padding: 0 6px; }
+.portal .lado .lado__pie { display: block; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--borde); }
+.cu-cuenta { position: relative; }
+.cu-cuenta__boton { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.cu-cuenta__boton:hover, .cu-cuenta__boton[aria-expanded="true"] { background: var(--fondo); border-color: var(--borde); }
+.cu-cuenta__boton .mini-av { width: 34px; height: 34px; }
+.cu-cuenta__txt { display: grid; gap: 1px; min-width: 0; margin-right: auto; }
+.cu-cuenta__txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.cu-cuenta__txt small { font-size: 12px; color: var(--gris-2); }
+.cu-cuenta__flecha { display: grid; color: var(--gris-2); }
+.cu-cuenta__flecha svg { width: 16px; height: 16px; }
+.cu-guardado { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gris); }
+.cu-punto { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #1f9e66; }
+.cu-guardado--va .cu-punto { background: #d99a1f; }
+.cu-guardado--mal { color: #c2473a; font-weight: 700; }
+.cu-guardado--mal .cu-punto { background: #d0453a; }
+.cu-cuenta__menu { position: absolute; z-index: 40; bottom: calc(100% + 8px); left: 0; width: max(100%, 236px); padding: 6px; background: var(--papel); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra-flota, 0 16px 40px -16px rgba(0, 0, 0, .35)); }
+.cu-cuenta__menu[hidden] { display: none; }
+.cu-cuenta__menu p { display: grid; margin: 0 0 4px; padding: 6px 10px 10px; border-bottom: 1px solid var(--borde); overflow-wrap: anywhere; }
+.cu-cuenta__menu p b { font-size: 13.5px; }
+.cu-cuenta__menu p small { font-size: 12px; color: var(--gris); }
+.portal .lado .cu-cuenta__menu > a, .portal .lado .cu-cuenta__menu > button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: 0; border-radius: 9px; background: none; color: var(--tinta); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.portal .lado .cu-cuenta__menu > a:hover, .portal .lado .cu-cuenta__menu > button:hover { background: var(--fondo); }
+.portal .lado .cu-cuenta__menu svg { flex: none; width: 17px; height: 17px; color: var(--gris); }
+.portal .lado .cu-cuenta__menu .cu-salir { margin-top: 4px; border-top: 1px solid var(--borde); border-radius: 0 0 9px 9px; }
+@media (max-width: 860px) { .lado .cu-marca-fila .cu-plegar { display: none; } }
+.portal .lado .cu-marca-fila .cu-logo:hover { background: none; }
+/* contraída: solo iconos (el nombre queda para lectores de pantalla y como ayuda al pasar el cursor) */
+@media (min-width: 861px) {
+  .portal { transition: grid-template-columns .2s ease; }
+  .portal.cu-mini { grid-template-columns: 92px minmax(0, 1fr); }
+  .portal.cu-mini > .lado { padding: 14px 10px 12px; }
+  .cu-mini .lado .cu-marca-fila { flex-direction: column; gap: 6px; }
+  .cu-mini .lado .cu-marca-fila .cu-logo { margin: 0; }
+  .cu-mini .lado .cu-plegar path + path { transform: scaleX(-1); transform-origin: 14.25px 12px; }
+  .cu-mini .lado .cu-logo__txt, .cu-mini .lado .cu-negocio, .cu-mini .lado__caption, .cu-mini .cu-cuenta__flecha, .cu-mini .cu-cuenta__txt b, .cu-mini .cu-cuenta__txt small { display: none; }
+  .cu-mini .lado .cu-registrar { width: 44px; min-height: 44px; margin: 12px auto 8px; padding: 0; }
+  .cu-mini .lado .cu-registrar span, .cu-mini .lado__nav a > span, .cu-mini .cu-guardado span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .portal.cu-mini .lado .lado__nav a { justify-content: center; padding: 8px 0; }
+  .portal.cu-mini .lado__nav a b { position: absolute; top: 1px; right: 4px; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: 10px; }
+  .portal.cu-mini .lado__nav a .cu-plan-tag { display: none; }
+  .portal.cu-mini .lado__nav a .cu-ord { position: absolute; top: 2px; right: 4px; }
+  .cu-mini .cu-cuenta__boton { position: relative; justify-content: center; padding: 6px 0; }
+  .cu-mini .cu-cuenta__txt { position: absolute; left: calc(50% + 5px); bottom: 7px; margin: 0; }
+  .cu-mini .cu-guardado .cu-punto { width: 11px; height: 11px; border: 2px solid var(--papel); }
+  .cu-mini .cu-campana__caja { left: 100px; }
+}
+

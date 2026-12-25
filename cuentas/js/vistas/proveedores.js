@@ -1,9 +1,9 @@
 // Proveedores y lo que se les debe.
 import * as db from '../datos.js?v=28f981ca';
-import { I } from '../iconos.js?v=9978ac99';
-import { estadoDeCuenta } from './clientes.js?v=e97fce00';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=ed25f2a2';
-import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=e97fce00';
+import { I } from '../iconos.js?v=0392ac11';
+import { estadoDeCuenta } from './clientes.js?v=cc4551ef';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=d873c6eb';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=cc4551ef';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;

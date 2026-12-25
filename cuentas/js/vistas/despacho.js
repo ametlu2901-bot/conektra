@@ -1,9 +1,9 @@
 // El despacho: la cartera de clientes del contador, lo que espera en cada uno y los cierres por mes.
 // Es un espacio aparte del negocio abierto: desde aquí se entra a un cliente, directo a lo que falta.
 import * as db from '../datos.js?v=28f981ca';
-import { I } from '../iconos.js?v=9978ac99';
-import { verPorConciliar } from './banco.js?v=e97fce00';
-import { $, $$, cambiarDeNegocio, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, moverMes, nombreMes, plural, quitarFiltros, render, rutaActual } from './comun.js?v=ed25f2a2';
+import { I } from '../iconos.js?v=0392ac11';
+import { verPorConciliar } from './banco.js?v=cc4551ef';
+import { $, $$, cambiarDeNegocio, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, moverMes, nombreMes, plural, quitarFiltros, render, rutaActual } from './comun.js?v=d873c6eb';
 
 let cargado = false, lista = null, falla = false;
 let buscar = '', porEstado = '', porMes = '', tipoTarea = '';
@@ -32,8 +32,8 @@ const punto = e => `<i class="cu-punto ${ESTADOS[e][1]}" aria-hidden="true"></i>
 export function menuDespacho(N) {
   const n = lista ? lista.reduce((s, c) => s + tareas(c).length, 0) : 0, aqui = seccion();
   const enlace = (id, t, ic, extra = '') => `<a href="#/despacho${id === 'cartera' ? '' : `/${id}`}" class="${aqui === id ? 'activo' : ''}"${aqui === id ? ' aria-current="page"' : ''}>${I[ic]}<span>${t}</span>${extra}</a>`;
-  return `<span class="lado__grupo">Despacho</span>${enlace('cartera', 'Cartera', 'usuario')}${enlace('pendientes', 'Pendientes', 'check', n ? `<b title="${plural(n, 'tarea', 'tareas')}">${n}</b>` : '')}${enlace('cierres', 'Cierres', 'hoja')}
-    <span class="lado__grupo">Abierto ahora</span><a href="#/resumen">${I.tienda}<span>${esc(N.nombre)}</span></a>`;
+  return `<div class="lado__bloque" role="group" aria-label="Despacho">${enlace('cartera', 'Cartera', 'usuario')}${enlace('pendientes', 'Pendientes', 'check', n ? `<b title="${plural(n, 'tarea', 'tareas')}">${n}</b>` : '')}${enlace('cierres', 'Cierres', 'hoja')}</div>
+    <div class="lado__bloque" role="group" aria-label="Abierto ahora"><span class="lado__caption">Abierto ahora</span><a href="#/resumen">${I.tienda}<span>${esc(N.nombre)}</span></a></div>`;
 }
 
 const cab = (titulo, ayuda, extra = '') => `<div class="cab-vista"><div><small class="cu-kicker">Despacho contable</small><h1>${titulo}</h1><p>${ayuda}</p></div><div class="cu-cab">${extra}</div></div>`;

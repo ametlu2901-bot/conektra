@@ -58,7 +58,6 @@ html[data-tema="oscuro"] body .entrar { --tinta: #e5e9ee; --tinta-2: #cad0da; --
 html[data-tema="oscuro"] body .entrar h1 em { color: #a58dff; }
 html[data-tema="oscuro"] body .entrar .entrar__olvide, html[data-tema="oscuro"] body .entrar .entrar__registro a, html[data-tema="oscuro"] body .entrar .nota a b { color: #a58dff; }
 /* texto blanco sobre el color de acento: en oscuro el acento es claro (para letras), así que el relleno va más hondo */
-html[data-tema="oscuro"] .cu-cifra--plata { background: #1f5fbf; border-color: #1f5fbf; }
 html[data-tema="oscuro"] .cu-filtros .cu-filtro[aria-pressed="true"], html[data-tema="oscuro"] .cu-tipos .cu-filtro[aria-pressed="true"],
 html[data-tema="oscuro"] .cu-pasos li::before, html[data-tema="oscuro"] .cu-plan__marca:not(.cu-plan__marca--tuyo),
 html[data-tema="oscuro"] .cu-plan:hover .cu-plan__accion, html[data-tema="oscuro"] .cu-plan.elegido .cu-plan__accion,
@@ -68,13 +67,19 @@ html[data-tema="oscuro"] .cu-campana > .icono-btn b, html[data-tema="oscuro"] .c
 html[data-tema="oscuro"] .cu-cerrado { color: var(--tinta); }
 html[data-tema="oscuro"][data-tema="oscuro"] .cu-saltar { color: #0b2a20; }
 /* la vista de impresión siempre en claro */
+/* barra lateral: el violeta de la marca también en oscuro */
+html[data-tema="oscuro"] .cu-cifra--plata { background: var(--cu-violeta); border-color: transparent; }
+html[data-tema="oscuro"] .lado .cu-registrar, html[data-tema="oscuro"] .lado .cu-registrar:hover, html[data-tema="oscuro"] .cu-registrar-movil { background: var(--cu-violeta); color: #fff; }
+html[data-tema="oscuro"] .portal .lado .lado__nav a.activo { background: rgba(124, 108, 255, .2); color: #eceaff; }
+html[data-tema="oscuro"] .portal .lado .lado__nav a.activo svg { color: #b3a4ff; }
+html[data-tema="oscuro"] .portal .lado .lado__nav a.activo::before { background: #9b87ff; }
+html[data-tema="oscuro"] .portal .lado .lado__nav a:not(.activo):hover, html[data-tema="oscuro"] .cu-cuenta__boton:hover, html[data-tema="oscuro"] .cu-cuenta__boton[aria-expanded="true"], html[data-tema="oscuro"] .portal .lado .cu-cuenta__menu > a:hover, html[data-tema="oscuro"] .portal .lado .cu-cuenta__menu > button:hover { background: rgba(255, 255, 255, .06); }
+html[data-tema="oscuro"] .cu-cuenta__menu { background: #1b202a; border-color: var(--borde-2); }
+html[data-tema="oscuro"] .cu-guardado--mal { color: var(--rojo); }
 @media print { html[data-tema="oscuro"] { color-scheme: light; } }
 /* pasar de un modo a otro sin parpadeo de transiciones */
 html.cu-cambiando-tema *, html.cu-cambiando-tema *::before, html.cu-cambiando-tema *::after { transition: none !important; }
 /* el menú activo en azul, igual que en modo claro */
-html[data-tema="oscuro"] .lado a.activo { color: #9cc3ff !important; background: rgba(59, 130, 246, .14) !important; }
-html[data-tema="oscuro"] .lado a.activo svg { color: #9cc3ff !important; }
-html[data-tema="oscuro"] .lado a.activo::before { background: #6aa6ff !important; }
 
 /* El panel de la derecha de «Entrar» ya es una ilustración oscura: en modo oscuro conserva sus colores (el generador los
    apagaba a grises: barras, puntos y la barra de progreso se veían sin vida). */

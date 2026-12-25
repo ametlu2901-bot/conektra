@@ -1,6 +1,6 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
 import * as db from '../datos.js?v=28f981ca';
-import { I } from '../iconos.js?v=9978ac99';
+import { I } from '../iconos.js?v=0392ac11';
 
 let numCampo = 0;
 let numDialogo = 0;
@@ -121,7 +121,7 @@ export const RUTAS = [['resumen', 'Resumen', 'grafica'], ['bandeja', 'Bandeja de
 // el panel del contador aparece si lleva más de un negocio (en la demostración, siempre)
 const conDespacho = () => !db.enModoReal() || db.negocios().filter(x => x.rol === 'dueno' || x.rol === 'contador').length > 1;
 export const GRUPOS = () => db.rol() === 'registra' ? [['Tu trabajo', ['bandeja', 'ventas', 'gastos']], ['Cuenta', ['ajustes']]]
-  : [['Principal', ['resumen', 'bandeja']], ['Operaciones', ['ventas', 'gastos', 'proveedores', 'planilla']], ['Dinero', ['banco']], ['Contabilidad', ['libros', 'estados', 'cierre']], ['Administración', ['ajustes']]];
+  : [['Día a día', ['resumen', 'bandeja', 'ventas', 'gastos', 'proveedores', 'planilla', 'banco']], ['Contabilidad', ['libros', 'estados', 'cierre']], ['Cuenta', ['ajustes']]];
 // la cartera es del contador, no de un negocio: tiene su propio menú (en la demostración se respeta el «Ver como»)
 export const puedeDespacho = () => conDespacho() && (db.enModoReal() || !['mira', 'registra'].includes(db.rol()));
 const rutasPermitidas = () => [...GRUPOS().flatMap(([, rs]) => rs), ...(puedeDespacho() ? ['despacho'] : [])];
