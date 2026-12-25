@@ -6,7 +6,7 @@
    puede registrar solo (seguro) o si queda en la Bandeja para que una persona lo mire. Las facturas de compra
    siguen pasando por revision.js (repetidas, montos raros, banco). */
 
-import { fechaRara } from './revision.js?v=3a018a7c';
+import { fechaRara } from './revision.js?v=21894e52';
 
 export const TIPOS = ['factura_compra', 'extracto_banco', 'factura_venta', 'pago_cliente', 'pago_proveedor', 'nota_credito', 'planilla', 'otro'];
 export const DESTINOS = { factura_compra: 'gastos', extracto_banco: 'banco', factura_venta: 'ventas', pago_cliente: 'cobros', pago_proveedor: 'proveedores', nota_credito: 'proveedores', planilla: 'planilla', otro: 'bandeja' };
@@ -28,7 +28,8 @@ export function mismoNombre(a, b) {
   const [corto, largo] = x.length < y.length ? [x, y] : [y, x];
   return corto.length >= 4 && largo.startsWith(corto + ' ');
 }
-const cerrado = (fecha, cierres = []) => !!fecha && cierres.includes(String(fecha).slice(0, 7));
+// un mes cerrado cierra también los anteriores que hayan quedado abiertos
+const cerrado = (fecha, cierres = []) => !!fecha && cierres.some(c => c >= String(fecha).slice(0, 7));
 const claveMov = m => `${m.fecha}|${c2(m.monto)}|${nombre(m.descripcion).slice(0, 40)}`;
 
 /**

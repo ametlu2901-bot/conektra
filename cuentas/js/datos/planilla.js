@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { D, centavos, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=15dd624f';
-import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=15dd624f';
-import { activos } from './impuestos.js?v=15dd624f';
-import { mesCerrado } from './movimientos.js?v=15dd624f';
+import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, diasDelPeriodo, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=d5f80a62';
+import { FECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=d5f80a62';
+import { activos } from './impuestos.js?v=d5f80a62';
+import { mesCerrado } from './movimientos.js?v=d5f80a62';
 // ------------------------------------------------------------------ planilla
 export const empleados = () => D?.empleados ?? [];
 export const tasasPlanilla = () => tasasCon(D?.negocio?.tasas_planilla ?? {});
@@ -68,7 +68,11 @@ export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
     if (!/^\d{4}-\d{2}(-[12])?$/.test(periodo ?? '')) return { error: 'Elige el período.' };
     const pago = periodo.length > 7 ? 'quincenal' : 'mensual', [a, m] = periodo.slice(0, 7).split('-').map(Number);
     const ini = periodo.endsWith('-2') ? `${periodo.slice(0, 7)}-16` : `${periodo.slice(0, 7)}-01`, fin = periodo.endsWith('-1') ? `${periodo.slice(0, 7)}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
-    lineas = empleados().filter(e => e.pago === pago && e.ingreso <= fin && (!e.salida || e.salida >= ini)).map(e => ({ ...calcularLinea(e, pago, {}, T), ajustes: {} }));
+    // quien entró o salió en medio del período cobra solo sus días
+    lineas = empleados().filter(e => e.pago === pago && e.ingreso <= fin && (!e.salida || e.salida >= ini)).map(e => {
+      const dias = diasDelPeriodo(periodo, e.ingreso, e.salida), ajustes = dias < (pago === 'quincenal' ? 15 : 30) ? { dias } : {};
+      return { ...calcularLinea(e, pago, ajustes, T), ajustes };
+    });
     if (!lineas.length) return { error: `No hay empleados con pago ${pago} activos en ese período.` };
   }
   const p = { id: uuid(), tipo, periodo, fecha, estado: 'borrador', lineas, tasas: T };
@@ -81,13 +85,16 @@ export function ajustarLinea(pid, empleadoId, ajustes) {
   const e = empleados().find(x => x.id === empleadoId); if (!e) return { error: 'No se encontró el empleado.' };
   const pago = p.periodo.length > 7 ? 'quincenal' : 'mensual', i = p.lineas.findIndex(l => l.empleado_id === empleadoId);
   if (i < 0) return { error: 'Ese empleado no está en esta planilla (entra en la siguiente que se calcule).' };
-  const a = { extras: +ajustes.extras || 0, vacaciones: +ajustes.vacaciones || 0, ausencias: +ajustes.ausencias || 0, descuentos: +ajustes.descuentos || 0 };
+  const dias = ajustes.dias === undefined || ajustes.dias === '' ? diasDelPeriodo(p.periodo, e.ingreso, e.salida) : +ajustes.dias || 0;
+  const a = { extras: +ajustes.extras || 0, vacaciones: +ajustes.vacaciones || 0, ausencias: +ajustes.ausencias || 0, descuentos: +ajustes.descuentos || 0, ...(dias < (pago === 'quincenal' ? 15 : 30) ? { dias } : {}) };
   p.lineas[i] = { ...calcularLinea(e, pago, a, p.tasas), ajustes: a };
   enSupabase(sb?.from('planillas').update({ lineas: p.lineas }).eq('id', pid)); guardar(); return { linea: p.lineas[i] };
 }
 export function aprobarPlanilla(pid) {
   const p = planillas().find(x => x.id === pid); if (!p || p.estado !== 'borrador') return { error: 'Esa planilla ya está aprobada.' };
   if (mesCerrado(p.fecha)) return { error: 'Ese mes está cerrado.' };
+  const mal = p.lineas.find(l => l.neto < 0);
+  if (mal) return { error: `El neto de ${mal.nombre} queda en ${dineroTexto(mal.neto)}: baja los descuentos antes de aprobar.` };
   p.estado = 'aprobada'; p.aprobada_el = new Date().toISOString(); anotar('planillas', pid, 'cambiar', { estado: 'borrador' }, { estado: 'aprobada', periodo: p.periodo });
   enSupabase(sb?.from('planillas').update({ estado: 'aprobada' }).eq('id', pid)); guardar(); return { ok: true };
 }

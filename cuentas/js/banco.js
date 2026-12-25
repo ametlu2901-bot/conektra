@@ -22,7 +22,8 @@ export const CLASES = [
   { id: 'planilla', nombre: 'Pago de planilla (sin hacerla en Enlaza Cuentas)', contra: '5103', sentido: 'sale' },
   { id: 'isr_empleados', nombre: 'Pago del ISR retenido a empleados', contra: '2107', sentido: 'sale' },
   { id: 'css', nombre: 'Pago a la CSS', contra: '2103', sentido: 'sale' },
-  { id: 'impuestos', nombre: 'Otros impuestos (aviso de operación, ISR…)', contra: '5108', sentido: 'sale' },
+  { id: 'isr', nombre: 'Pago del impuesto sobre la renta (o anticipo)', contra: '2105', sentido: 'sale' },
+  { id: 'impuestos', nombre: 'Otros impuestos (aviso de operación, municipio…)', contra: '5108', sentido: 'sale' },
   { id: 'intereses', nombre: 'Intereses ganados', contra: '4102', sentido: 'entra' },
   { id: 'cobro_cliente', nombre: 'Cobro de un cliente (cuenta por cobrar)', contra: '1103', sentido: 'entra' },
 ];
@@ -251,7 +252,8 @@ export const TIPOS_BANCO = {
   tarjeta: { nombre: 'Depósitos de tarjeta' }, clave: { nombre: 'Depósitos de Clave' }, enlinea: { nombre: 'Pagos en línea con tarjeta' }, yappy: { nombre: 'Depósitos de Yappy' }, plataforma: { nombre: 'Pagos de plataformas' },
   vales: { nombre: 'Vales (Pluxee y otros)' }, efectivo: { nombre: 'Depósitos de efectivo', cuenta: { entra: '1101' } },
   cobro_cliente: { nombre: 'Cobros de clientes' }, comision: { nombre: 'Comisiones y cargos del banco', cuenta: { sale: '5107' } },
-  impuesto: { nombre: 'Impuestos', cuenta: { sale: '5108' } }, css: { nombre: 'CSS', cuenta: { sale: '2103' } }, salario: { nombre: 'Salarios' },
+  impuesto: { nombre: 'Impuestos' },   // sin cuenta fija: el ITBMS y la renta bajan una deuda, los demás son gasto
+  css: { nombre: 'CSS', cuenta: { sale: '2103' } }, salario: { nombre: 'Salarios' },
   proveedor: { nombre: 'Pagos a proveedores' }, servicio: { nombre: 'Luz, agua, teléfono e internet', cuenta: { sale: '5104' } },
   alquiler: { nombre: 'Alquiler', cuenta: { sale: '5102' } }, prestamo: { nombre: 'Préstamos', cuenta: { entra: '2104', sale: '2104' } },
   socio: { nombre: 'Aportes y retiros de socios', cuenta: { entra: '3101', sale: '3103' } }, tarjeta_empresa: { nombre: 'Tarjetas de crédito de la empresa' },

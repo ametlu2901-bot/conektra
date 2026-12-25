@@ -30,7 +30,8 @@ export function dineroLibre(saldos, comprometido = []) {
   return { caja, bancos, disponible, comprometido: lista, totalComprometido: total, libre: c2(disponible - total) };
 }
 
-/** Ventas, gastos y ganancia (sin ITBMS) entre dos fechas. */
+/** Ventas, gastos y ganancia (sin ITBMS) entre dos fechas, solo con ventas y gastos. La pantalla pasa en «cifras» las del
+    estado de resultados, para que la ganancia sea la misma en los dos lados. */
 function totales(ventas, gastos, desde, hasta) {
   const en = x => x.fecha >= desde && x.fecha <= hasta, neto = x => c2((x.monto || 0) - (x.itbms || 0));
   const v = c2(ventas.filter(en).reduce((s, x) => s + neto(x), 0)), g = c2(gastos.filter(en).reduce((s, x) => s + neto(x), 0));
@@ -41,12 +42,12 @@ function totales(ventas, gastos, desde, hasta) {
  * Cómo va el mes m contra el anterior. Si m es el mes en curso, los dos se cortan en el mismo día (hoy);
  * si ya pasó, se comparan los meses completos. También los gastos que más subieron por categoría.
  */
-export function comoVa(ventas, gastos, m, hoy) {
+export function comoVa(ventas, gastos, m, hoy, cifras = (desde, hasta) => totales(ventas, gastos, desde, hasta)) {
   const enCurso = hoy.slice(0, 7) === m, ant = moverMes(m, -1);
   const dia = enCurso ? Number(hoy.slice(8, 10)) : diasDelMes(m);
   const hastaAnt = `${ant}-${String(Math.min(enCurso ? dia : diasDelMes(ant), diasDelMes(ant))).padStart(2, '0')}`;
   const hasta = `${m}-${String(dia).padStart(2, '0')}`;
-  const actual = totales(ventas, gastos, `${m}-01`, hasta), anterior = totales(ventas, gastos, `${ant}-01`, hastaAnt);
+  const actual = cifras(`${m}-01`, hasta), anterior = cifras(`${ant}-01`, hastaAnt);
   const porCat = (desde, h) => { const M = new Map(); for (const g of gastos) if (g.fecha >= desde && g.fecha <= h) M.set(g.categoria || 'Otros', c2((M.get(g.categoria || 'Otros') ?? 0) + (g.monto || 0) - (g.itbms || 0))); return M; };
   const A = porCat(`${m}-01`, hasta), B = porCat(`${ant}-01`, hastaAnt);
   const subieron = [...A].map(([categoria, monto]) => ({ categoria, monto, antes: B.get(categoria) ?? 0, diferencia: c2(monto - (B.get(categoria) ?? 0)) }))

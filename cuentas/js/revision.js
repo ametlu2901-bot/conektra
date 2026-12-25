@@ -82,7 +82,7 @@ export function revisar(gasto, { gastos = [], banco = [], cierres = [], hoy } = 
   const rara = fechaRara(g.fecha, hoy);
   if (!g.fecha) aviso('sin_fecha', 'No se ve la fecha de la factura.');
   else if (rara) aviso('fecha_rara', `La fecha leída (${g.fecha}) ${rara}: revísala antes de registrar.`);
-  else if (cierres.includes(g.fecha.slice(0, 7))) aviso('mes_cerrado', `Es de un mes cerrado (${g.fecha.slice(0, 7)}). Reábrelo para registrarla.`);
+  else if (cierres.some(c => c >= g.fecha.slice(0, 7))) aviso('mes_cerrado', `Es de un mes cerrado (${g.fecha.slice(0, 7)}). Reábrelo para registrarla.`);
 
   if (g.negativo) aviso('negativo', 'Es un monto negativo (crédito o devolución), no una compra. Si es una nota de crédito, regístrala en su factura y descarta esto.');
 

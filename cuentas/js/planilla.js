@@ -41,24 +41,43 @@ export function isrAnual(renta, tramos) {
   return c2(tramos.reduce((s, t) => s + Math.max(0, Math.min(renta, t.hasta ?? Infinity) - t.desde) * t.tasa / 100, 0));
 }
 
+const diasNominales = pago => pago === 'quincenal' ? 15 : 30;
+/** Días que se pagan de un período ('AAAA-MM' o 'AAAA-MM-1|2') a quien entró o salió en medio (mes de 30, quincena de 15). */
+export function diasDelPeriodo(periodo, ingreso = '', salida = '') {
+  const mensual = periodo.length === 7, m = periodo.slice(0, 7), [a, mm] = m.split('-').map(Number), ultimo = new Date(Date.UTC(a, mm, 0)).getUTCDate();
+  const nominal = diasNominales(mensual ? 'mensual' : 'quincenal'), ini = !mensual && periodo.endsWith('-2') ? 16 : 1, fin = !mensual && periodo.endsWith('-1') ? 15 : ultimo;
+  const f = d => `${m}-${String(d).padStart(2, '0')}`;
+  const desde = ingreso && ingreso > f(ini) ? +ingreso.slice(8, 10) + (ingreso.slice(0, 7) > m ? 31 : 0) : ini;
+  const hasta = salida && salida < f(fin) ? (salida.slice(0, 7) < m ? 0 : +salida.slice(8, 10)) : fin;
+  if (desde === ini && hasta === fin) return nominal;
+  if (desde > hasta) return 0;
+  const de30 = d => d >= ultimo ? 30 : Math.min(d, 30);
+  return Math.max(0, Math.min(nominal, de30(hasta) - de30(desde) + 1));
+}
+
 /**
  * Una línea de planilla regular para un empleado. pago: 'quincenal' (medio salario) o 'mensual'.
- * ajustes = { extras (horas extra, bonos), vacaciones (pago de vacaciones), ausencias, descuentos (adelantos, préstamos) }.
+ * ajustes = { extras (horas extra, bonos), vacaciones (pago de vacaciones), ausencias, descuentos (adelantos, préstamos),
+ * dias (días que se pagan, si entró o salió a mitad del período; mes de 30 y quincena de 15) }.
+ * El pago de vacaciones reemplaza el salario de esos días: no se suma encima del salario completo.
  */
 export function calcularLinea(emp, pago, ajustes = {}, tasas = TASAS_PANAMA) {
   const n = v => Math.max(0, c2(v));
-  const salario = c2(emp.salario / (pago === 'quincenal' ? 2 : 1)), extras = n(ajustes.extras), vacaciones = n(ajustes.vacaciones), ausencias = Math.min(n(ajustes.ausencias), salario), descuentos = n(ajustes.descuentos);
+  const completo = c2(emp.salario / (pago === 'quincenal' ? 2 : 1)), nominal = diasNominales(pago);
+  const dias = ajustes.dias === undefined || ajustes.dias === null || ajustes.dias === '' ? nominal : Math.min(nominal, n(ajustes.dias));
+  const porDias = dias === nominal ? completo : c2(emp.salario / 30 * dias);
+  const extras = n(ajustes.extras), vacaciones = n(ajustes.vacaciones), salario = c2(porDias - Math.min(vacaciones, porDias)), ausencias = Math.min(n(ajustes.ausencias), salario), descuentos = n(ajustes.descuentos);
   const bruto = c2(salario + extras + vacaciones - ausencias), periodos = pago === 'quincenal' ? 24 : 12;
   const seguroE = c2(bruto * tasas.seguroEmpleado / 100), educativoE = c2(bruto * tasas.educativoEmpleado / 100);
   // ISR: el salario fijo se proyecta al año (con el décimo si aplica) y se reparte entre los pagos; lo de una sola vez
   // (extras, bonos, vacaciones pagadas, ausencias) no se proyecta: paga en este período el impuesto que le toca encima del salario del año
-  const factor = tasas.decimo && !tasas.decimoIsr ? 13 / 12 : 1, anualBase = salario * periodos * factor, unaVez = extras + vacaciones - ausencias;
-  const isr = c2(isrAnual(anualBase, tasas.isrTramos) / periodos + (isrAnual(Math.max(0, anualBase + unaVez), tasas.isrTramos) - isrAnual(anualBase, tasas.isrTramos)));
+  const factor = tasas.decimo && !tasas.decimoIsr ? 13 / 12 : 1, anualBase = completo * periodos * factor, unaVez = extras + vacaciones - ausencias - (completo - salario);
+  const isr = Math.max(0, c2(isrAnual(anualBase, tasas.isrTramos) / periodos + (isrAnual(Math.max(0, anualBase + unaVez), tasas.isrTramos) - isrAnual(anualBase, tasas.isrTramos))));
   const neto = c2(bruto - seguroE - educativoE - isr - descuentos);
   const tasaP = tasas.seguroPatrono === 'ley' ? cuotaPatronalLey() : Number(tasas.seguroPatrono);
   const seguroP = c2(bruto * tasaP / 100), educativoP = c2(bruto * tasas.educativoPatrono / 100), riesgos = c2(bruto * tasas.riesgos / 100);
   const decimo = tasas.decimo ? c2(bruto / 12) : 0, provVacaciones = c2((bruto - vacaciones) * tasas.vacaciones / 100), prima = c2(bruto * tasas.prima / 100);
-  return { empleado_id: emp.id, nombre: emp.nombre, cedula: emp.cedula || '', salario, extras, vacaciones, ausencias, descuentos, bruto, seguroE, educativoE, isr, neto,
+  return { empleado_id: emp.id, nombre: emp.nombre, cedula: emp.cedula || '', dias, salario, extras, vacaciones, ausencias, descuentos, bruto, seguroE, educativoE, isr, neto,
     seguroP, educativoP, riesgos, decimo, provVacaciones, prima };
 }
 

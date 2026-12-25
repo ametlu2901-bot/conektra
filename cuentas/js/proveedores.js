@@ -4,7 +4,7 @@
      • resumenProveedores: cada proveedor con lo que se le compra (este año, este mes, promedio), su última compra,
        lo que se le debe y sus datos (teléfono, días de crédito…);
      • venceSugerido: la fecha de vencimiento según los días de crédito del proveedor. */
-import { porProveedor, claveFijo } from './fijos.js?v=62462f19';
+import { porProveedor, claveFijo } from './fijos.js?v=943dbdc9';
 
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const masDias = (f, d) => new Date(Date.parse(f + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10);

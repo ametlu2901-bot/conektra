@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=03245917';
-import { tasaDe } from '../impuestos.js?v=dc862411';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=a979510f';
-import { mismoProveedor } from '../revision.js?v=3a018a7c';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=15dd624f';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=15dd624f';
-import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=15dd624f';
-import { cobranzas } from './clientes.js?v=15dd624f';
-import { activos } from './impuestos.js?v=15dd624f';
-import { categorias } from './inicio.js?v=15dd624f';
-import { notas } from './notas.js?v=15dd624f';
-import { detalleProveedor, pagos } from './proveedores.js?v=15dd624f';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=e4077c8f';
+import { tasaDe } from '../impuestos.js?v=08520527';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=90a96547';
+import { mismoProveedor } from '../revision.js?v=21894e52';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=d5f80a62';
+import { FECHA, anotar, diferencia, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=d5f80a62';
+import { cobranzas } from './clientes.js?v=d5f80a62';
+import { activos } from './impuestos.js?v=d5f80a62';
+import { categorias } from './inicio.js?v=d5f80a62';
+import { notas } from './notas.js?v=d5f80a62';
+import { detalleProveedor, pagos } from './proveedores.js?v=d5f80a62';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -25,7 +25,12 @@ export function limpiarVenta(v) {
   return x;
 }
 export const cierres = () => D?.cierres ?? [];
-export const mesCerrado = f => cierres().includes(String(f || '').slice(0, 7));
+/** El último mes cerrado. De ahí para atrás no se toca nada: registrar en un mes anterior que quedó abierto también
+    cambiaría los saldos de los meses ya cerrados. La base exige lo mismo (migración 043). */
+export const ultimoCierre = () => cierres().reduce((a, m) => m > a ? m : a, '');
+export const mesCerrado = f => { const m = String(f || '').slice(0, 7); return !!m && m <= ultimoCierre(); };
+/** La foto que se guardó al cerrar el mes que bloquea esa fecha (categorías → cuenta, ITBMS de canales), o null si está abierta. */
+export const fotoDeCierre = f => { const m = String(f || '').slice(0, 7); const c = cierres().filter(x => x >= m).sort()[0]; return c ? D?.fotos?.[c] ?? null : null; };
 export function agregarVentas(lista, origen = 'manual') {
   const nuevas = lista.map(v => ({ id: uuid(), ...limpiarVenta(v), origen, referencia: String(v?.referencia ?? '').slice(0, 60) })).filter(v => v.monto > 0 && !mesCerrado(v.fecha));
   if (!nuevas.length) return [];

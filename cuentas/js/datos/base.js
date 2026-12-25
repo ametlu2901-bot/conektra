@@ -1,25 +1,25 @@
 // Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente } from '../clientes.js?v=03245917';
+import { claveCliente } from '../clientes.js?v=e4077c8f';
 import { SUPABASE } from '../config.js?v=1a6f00d3';
-import { claveFijo } from '../fijos.js?v=62462f19';
-import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=b902c7b9';
-import { revisar } from '../revision.js?v=3a018a7c';
-import { integraciones, mes } from './ajustes.js?v=15dd624f';
-import { banco } from './banco.js?v=15dd624f';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=15dd624f';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=15dd624f';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=15dd624f';
-import { clientes, cobranzas } from './clientes.js?v=15dd624f';
-import { extractosDemo, reglas } from './conciliacion.js?v=15dd624f';
-import { activos, cuentasContables } from './impuestos.js?v=15dd624f';
-import { categorias } from './inicio.js?v=15dd624f';
-import { contar, conteos, productos } from './inventario.js?v=15dd624f';
-import { equipo } from './libros.js?v=15dd624f';
-import { llegadasDemo } from './llego.js?v=15dd624f';
-import { cierres, gastos, ventas } from './movimientos.js?v=15dd624f';
-import { notas } from './notas.js?v=15dd624f';
-import { empleados, planillas } from './planilla.js?v=15dd624f';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=15dd624f';
+import { claveFijo } from '../fijos.js?v=943dbdc9';
+import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
+import { revisar } from '../revision.js?v=21894e52';
+import { integraciones, mes } from './ajustes.js?v=d5f80a62';
+import { banco } from './banco.js?v=d5f80a62';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=d5f80a62';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=d5f80a62';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=d5f80a62';
+import { clientes, cobranzas } from './clientes.js?v=d5f80a62';
+import { extractosDemo, reglas } from './conciliacion.js?v=d5f80a62';
+import { activos, cuentasContables } from './impuestos.js?v=d5f80a62';
+import { categorias } from './inicio.js?v=d5f80a62';
+import { contar, conteos, productos } from './inventario.js?v=d5f80a62';
+import { equipo } from './libros.js?v=d5f80a62';
+import { llegadasDemo } from './llego.js?v=d5f80a62';
+import { cierres, gastos, ventas } from './movimientos.js?v=d5f80a62';
+import { notas } from './notas.js?v=d5f80a62';
+import { empleados, planillas } from './planilla.js?v=d5f80a62';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=d5f80a62';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -376,7 +376,7 @@ async function cargarReal() {
     sb.rpc('cuadre_cobros', { p_negocio: n }),
     sb.from('integraciones').select('id, sistema, nombre, estado, nota, ultima_sincronizacion, creado').eq('negocio_id', n).order('creado'),
     traerTodo((a, b) => sb.from('asientos').select('id, fecha, descripcion, lineas').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
-    sb.from('cierres').select('mes, cerrado_el').eq('negocio_id', n),
+    sb.from('cierres').select('*').eq('negocio_id', n),
     sb.from('bandeja').select('*').eq('negocio_id', n).order('recibido', { ascending: false }).limit(300),
     ['dueno', 'contador'].includes(actual.rol) ? sb.rpc('cuadre_buzon', { p_negocio: n }) : Promise.resolve({ data: '', error: null }),   // el correo de facturas lo ve el dueño o el contador
     sb.from('gastos_fijos_ocultos').select('clave, proveedor').eq('negocio_id', n),
@@ -391,7 +391,7 @@ async function cargarReal() {
     sb.from('activos_fijos').select('*').eq('negocio_id', n).order('fecha'),
     sb.from('categorias_gasto').select('*').eq('negocio_id', n).order('nombre'),
     traerTodo((a, b) => sb.from('notas_credito').select('*').eq('negocio_id', n).order('fecha').order('id').range(a, b)),
-    sb.from('ejercicios').select('anio').eq('negocio_id', n),
+    sb.from('ejercicios').select('*').eq('negocio_id', n),
     sb.from('asientos_recurrentes').select('*').eq('negocio_id', n).order('creado'),
     sb.from('recordatorios').select('*').eq('negocio_id', n).order('creado'),
     sb.from('empleados').select('*').eq('negocio_id', n).order('nombre'),
@@ -426,6 +426,7 @@ async function cargarReal() {
     categorias: cat.error ? [] : cat.data ?? [],
     notas: (nts.data ?? []).map(x => ({ ...x, monto: num(x.monto), itbms: num(x.itbms) })),
     ejercicios: eje.error ? [] : (eje.data ?? []).map(e => e.anio),
+    isrAnios: Object.fromEntries((eje.error ? [] : eje.data ?? []).filter(e => num(e.isr) > 0).map(e => [e.anio, num(e.isr)])),
     recurrentes: rec.error ? [] : (rec.data ?? []).map(r => ({ ...r, lineas: (r.lineas ?? []).map(l => ({ ...l, debe: num(l.debe), haber: num(l.haber) })) })),
     recordatorios: rcd.error ? [] : rcd.data ?? [],
     empleados: (emp.error ? [] : emp.data ?? []).map(e => ({ ...e, salario: num(e.salario) })),
@@ -437,6 +438,7 @@ async function cargarReal() {
     integraciones: int.error ? [] : int.data,
     asientos: asi.error ? [] : asi.data,
     cierres: cie.error ? [] : (cie.data ?? []).map(c => c.mes),
+    fotos: Object.fromEntries((cie.error ? [] : cie.data ?? []).filter(c => c.foto).map(c => [c.mes, c.foto])),
     bandeja: ban.error ? [] : ban.data ?? [], buzon: buz.error ? '' : String(buz.data ?? ''),
     fijosOcultos: ocu.error ? [] : (ocu.data ?? []).map(x => x.clave),
     confirmacion: conf.error ? null : conf.data ?? null,

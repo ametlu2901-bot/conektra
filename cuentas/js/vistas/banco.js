@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=95da1e84';
-import * as C from '../contabilidad.js?v=dc2f2383';
+import * as db from '../datos.js?v=018f58b7';
+import * as C from '../contabilidad.js?v=64f8d7f5';
 import { I } from '../iconos.js?v=9978ac99';
-import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=c7cfe077';
-import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=a4b76c9f';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=815eb212';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
 import { propuesta } from '../asistente.js?v=debbfc5a';
-import { contextoAsistente, laCharla } from './asistente.js?v=3ac1a1e7';
-import { dialogoApertura } from './cierre.js?v=a4ca6834';
-import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=0b781118';
-import { botonImprimir, impreso } from './libros.js?v=a4ca6834';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=a4ca6834';
+import { contextoAsistente, laCharla } from './asistente.js?v=10a8065e';
+import { dialogoApertura } from './cierre.js?v=273200cb';
+import { $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=06114b0c';
+import { botonImprimir, impreso } from './libros.js?v=273200cb';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=273200cb';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -178,8 +178,13 @@ function accionRapida(m) {
   const t = db.tipoDe(m)?.categoria, sale = m.monto < 0, cta = db.TIPOS_BANCO[t]?.cuenta?.[sale ? 'sale' : 'entra'];
   if (t === 'salario') return `<button type="button" class="enlace-btn" data-ir-planilla="${esc(m.fecha.slice(0, 7))}" title="Los pagos de planilla se cuadran desde Planilla, no como gasto suelto">Es un pago de planilla</button>`;
   const TXT = { socio: sale ? 'Es un retiro de socio' : 'Es un aporte de socio', prestamo: sale ? 'Es el pago de un préstamo' : 'Es un préstamo recibido', css: 'Es el pago de la CSS' };
-  // el ITBMS que se le paga a la DGI baja lo que se debe (2102): no es un gasto. Los demás impuestos sí.
-  if (t === 'impuesto' && sale) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="2102" title="Baja lo que debes de ITBMS; no es un gasto">Es el pago del ITBMS</button>${/ITBMS/i.test(m.descripcion) ? '' : ` <button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="5108" title="Se registra como gasto de impuestos">Es otro impuesto</button>`}`;
+  // el ITBMS y la renta que se le pagan a la DGI bajan lo que se debe (2102 y 2105): no son gasto. Los demás impuestos sí.
+  if (t === 'impuesto' && sale) {
+    const boton = (contra, texto, titulo) => `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${contra}" title="${titulo}">${texto}</button>`;
+    const esItbms = /ITBMS/i.test(m.descripcion), esRenta = /\bISR\b|SOBRE LA RENTA/i.test(m.descripcion);
+    return [esRenta ? '' : boton('2102', 'Es el pago del ITBMS', 'Baja lo que debes de ITBMS; no es un gasto'), esItbms ? '' : boton('2105', 'Es el impuesto sobre la renta', 'Baja lo que debes de renta (o queda como anticipo); no es un gasto'),
+      esItbms || esRenta ? '' : boton('5108', 'Es otro impuesto', 'Se registra como gasto de impuestos')].filter(Boolean).join(' ');
+  }
   if (cta && TXT[t]) return `<button type="button" class="enlace-btn" data-clasificar-mov="${esc(m.id)}" data-contra="${esc(cta)}" title="Se registra en ${esc(nombreCuenta(cta, m.monto))}, no como ${sale ? 'gasto' : 'venta'}">${TXT[t]}</button>`;
   if (['tarjeta', 'clave', 'enlinea', 'yappy', 'plataforma', 'vales', 'traspaso', 'devolucion'].includes(t)) return '';   // cuadran con ventas o con otra cuenta, no son ventas nuevas
   const viejo = !sale && primerosMeses(m.fecha) ? ` <button type="button" class="enlace-btn" data-cobro-viejo="${esc(m.id)}" title="Una factura de antes de empezar no es una venta de este mes">Es el cobro de una factura de antes de empezar</button>` : '';
@@ -271,11 +276,11 @@ V.banco = () => {
   const tabs = [['movimientos', 'Movimientos'], ['conciliacion', 'Conciliación bancaria'], ['reglas', `Reglas${db.reglas().length ? ` (${db.reglas().length})` : ''}`]].map(([id, t]) => `<button type="button" role="tab" data-banco-tab="${id}" aria-selected="${bancoTab === id}">${t}</button>`).join('');
   let cuerpo = '';
   if (bancoTab === 'movimientos') {
-    const estado = S.diferencia === null ? `<button type="button" class="enlace-btn" data-saldos title="Con ellos se revisa que no falte ningún movimiento">Escribe los saldos del extracto</button>`
+    const estado = S.diferencia === null ? (db.mesCerrado(mes) ? '' : `<button type="button" class="enlace-btn" data-saldos title="Con ellos se revisa que no falte ningún movimiento">Escribe los saldos del extracto</button>`)
       : S.diferencia === 0 ? `<span class="pill pill--pagado">${I.check} Extracto completo</span>` : `<span class="pill pill--vencido" title="El saldo final del extracto no coincide con la suma">Faltan movimientos por ${dinero(Math.abs(S.diferencia))}</span>`;
     const saldos = `<div class="caja cu-saldos-linea"><span>Saldo inicial <b>${S.inicial === null ? '—' : dinero(S.inicial)}</b></span><span>Entró <b class="verde">+${dinero(S.entradas)}</b></span><span>Salió <b>−${dinero(S.salidas)}</b></span>
       <span>Saldo final${S.final === null ? ' (calculado)' : ''} <b>${S.final !== null ? dinero(S.final) : S.calculado !== null ? dinero(S.calculado) : '—'}</b></span>${estado}
-      <span class="cu-saldos-linea__acc"><button type="button" class="btn btn--mini btn--suave" data-saldos>${I.lapiz} Saldos</button>${todos.length && !db.mesCerrado(mes) ? zona('banco', true) : ''}</span></div>`;
+      <span class="cu-saldos-linea__acc">${db.mesCerrado(mes) ? '' : `<button type="button" class="btn btn--mini btn--suave" data-saldos>${I.lapiz} Saldos</button>`}${todos.length && !db.mesCerrado(mes) ? zona('banco', true) : ''}</span></div>`;
     const vistas = { pendientes: sinCuadrar, cuadrados: todos.length - sinCuadrar, todos: todos.length };
     const enVista = todos.filter(m => filtroBanco === 'pendientes' ? pendiente(m) : filtroBanco === 'cuadrados' ? !pendiente(m) : true);
     let lista = enVista.filter(m => sentidoBanco === 'entra' ? m.monto > 0 : sentidoBanco === 'sale' ? m.monto < 0 : true);
@@ -402,7 +407,7 @@ V.banco = () => {
 function dialogoSaldos() {
   const e = db.extracto(cuentaSel, mes);
   dialogo(`Saldos del extracto · ${nombreMes(mes)}`, `<p class="tenue">Cópialos del estado de cuenta de ${esc(cuentaActual().nombre)}. Con ellos, Enlaza Cuentas revisa que no falte ningún movimiento y hace la conciliación.</p>
-    ${campo('Saldo inicial', `<input name="saldo_inicial" type="number" step="0.01" value="${e.saldo_inicial ?? ''}">`)}${campo('Saldo final', `<input name="saldo_final" type="number" step="0.01" value="${e.saldo_final ?? ''}">`)}`, d => { db.guardarExtracto(cuentaSel, mes, d); render(); aviso('Saldos guardados'); }, 'Guardar');
+    ${campo('Saldo inicial', `<input name="saldo_inicial" type="number" step="0.01" value="${e.saldo_inicial ?? ''}">`)}${campo('Saldo final', `<input name="saldo_final" type="number" step="0.01" value="${e.saldo_final ?? ''}">`)}`, d => { const r = db.guardarExtracto(cuentaSel, mes, d); if (r.error) return r.error; render(); aviso('Saldos guardados'); }, 'Guardar');
 }
 function dialogoCuenta(c = null) {
   dialogo(c ? `Editar ${c.nombre}` : 'Agregar cuenta bancaria', `${campo('Nombre', `<input name="nombre" required maxlength="80" value="${esc(c?.nombre ?? '')}" placeholder="Ej.: Ahorros BAC">`)}${campo('Banco', `<input name="banco" maxlength="80" value="${esc(c?.banco ?? '')}" placeholder="Ej.: Banco General">`)}

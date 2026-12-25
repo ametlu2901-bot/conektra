@@ -1,10 +1,10 @@
 // Estados financieros: resultados, situación, comparativo y flujo.
-import * as C from '../contabilidad.js?v=dc2f2383';
-import * as db from '../datos.js?v=95da1e84';
+import * as C from '../contabilidad.js?v=64f8d7f5';
+import * as db from '../datos.js?v=018f58b7';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=0b781118';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=a4ca6834';
+import { $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=06114b0c';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=273200cb';
 
 let estadosTab = 'resultados';
 function panelComparativo(A) {

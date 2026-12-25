@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=15dd624f';
-import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=dc2f2383';
-import { informeCompras, itbmsDelMes } from '../impuestos.js?v=dc862411';
-import { mes } from './ajustes.js?v=15dd624f';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=15dd624f';
-import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=15dd624f';
-import { cobranzas } from './clientes.js?v=15dd624f';
-import { cuentasBancarias } from './conciliacion.js?v=15dd624f';
-import { apertura } from './inicio.js?v=15dd624f';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=15dd624f';
-import { facturaDe, notas } from './notas.js?v=15dd624f';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
+import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=64f8d7f5';
+import { informeCompras, itbmsDelMes } from '../impuestos.js?v=08520527';
+import { mes } from './ajustes.js?v=d5f80a62';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
+import { FECHA, anotar, marcarAnulado } from './catalogo.js?v=d5f80a62';
+import { cobranzas } from './clientes.js?v=d5f80a62';
+import { cuentasBancarias } from './conciliacion.js?v=d5f80a62';
+import { apertura } from './inicio.js?v=d5f80a62';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=d5f80a62';
+import { facturaDe, notas } from './notas.js?v=d5f80a62';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
@@ -39,6 +39,7 @@ export function guardarActivo(datos) {
   if (mesCerrado(datos.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const g = datos.gasto_id ? gastos().find(x => x.id === datos.gasto_id) : null;
   if (datos.gasto_id && !g) return { error: 'No se encontró ese gasto.' };
+  if (g && mesCerrado(g.fecha)) return { error: 'Ese gasto es de un mes cerrado: reábrelo para pasarlo a activo.' };
   if (g && activos().some(a => a.gasto_id === g.id)) return { error: 'Ese gasto ya es de otro activo.' };
   const a = { id: uuid(), nombre: String(datos.nombre).trim().slice(0, 80), fecha: datos.fecha, costo, vida_meses: vida, valor_residual: residual, cuenta_activo: /^1\d{3}(-\d{2})?$/.test(datos.cuenta_activo ?? '') ? datos.cuenta_activo : '1201',
     pagado_con: /^[1-5]\d{3}(-\d{2})?$/.test(datos.pagado_con ?? '') ? datos.pagado_con : '1102', gasto_id: g?.id ?? null, baja_el: null, nota: String(datos.nota ?? '').trim().slice(0, 300) };
@@ -55,6 +56,8 @@ export function darDeBaja(id, fecha) {
   enSupabase(sb?.from('activos_fijos').update({ baja_el: fecha }).eq('id', id)); guardar(); return { ok: true };
 }
 export const anularActivo = (id, motivo) => {
+  const g = gastos().find(x => x.id === (D?.activos ?? []).find(a => a.id === id)?.gasto_id);
+  if (g && mesCerrado(g.fecha)) return { error: 'Su gasto es de un mes cerrado: reábrelo primero.' };
   const traba = trabaDeCuadre(`af-${id}`); if (traba) return { error: traba };
   const r = marcarAnulado(D?.activos ?? [], 'activos_fijos', id, motivo); if (!r.error) { soltarCuadres(`af-${id}`); guardar(); } return r;
 };

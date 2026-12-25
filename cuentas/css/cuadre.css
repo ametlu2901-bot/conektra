@@ -464,8 +464,12 @@
 .cu-comp td:first-child { position: sticky; left: 0; background: var(--papel); }
 
 /* ---------- planilla */
-.cu-pl-in { width: 84px; font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--borde); text-align: right; }
+.cu-pl-in { width: 68px; font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--borde); text-align: right; }
+.cu-pl-dias { width: 46px; }
 .cu-pl td, .cu-pl th { font-size: .82rem; }
+/* la planilla cabe en la pantalla: títulos en dos líneas y menos relleno (en el celular se desliza) */
+.cu-comp table.cu-pl { min-width: 860px; } .cu-comp .cu-pl td, .cu-comp .cu-pl th { padding-left: 5px; padding-right: 5px; }
+.cu-comp .cu-pl th { white-space: normal; vertical-align: bottom; } .cu-comp .cu-pl td:first-child { display: table-cell; min-width: 110px; white-space: normal; }
 .cu-baja td { opacity: .55; }
 .cu-tasas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; align-items: end; }
 .cu-tasas .cu-check, .cu-tasas .cu-isr-tramos, .cu-tasas > .btn { grid-column: 1 / -1; } .cu-tasas > .btn { justify-self: start; }

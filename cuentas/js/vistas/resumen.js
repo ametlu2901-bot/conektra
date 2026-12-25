@@ -1,11 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=95da1e84';
-import * as C from '../contabilidad.js?v=dc2f2383';
+import * as db from '../datos.js?v=018f58b7';
+import * as C from '../contabilidad.js?v=64f8d7f5';
 import { I } from '../iconos.js?v=9978ac99';
-import { comoVa, dineroLibre, proximoItbms } from '../resumen.js?v=c268a884';
-import { faltanFijas } from './bandeja.js?v=4e9bbb8e';
-import { $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=0b781118';
-import { exportar, hoy } from './movimientos.js?v=a4ca6834';
+import { comoVa, dineroLibre, proximoItbms } from '../resumen.js?v=363ebf2d';
+import { resultados } from '../contabilidad.js?v=64f8d7f5';
+import { faltanFijas } from './bandeja.js?v=5fc547a0';
+import { $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=06114b0c';
+import { exportar, hoy } from './movimientos.js?v=273200cb';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -99,12 +100,12 @@ V.resumen = () => {
   }
 
   // 3. cómo va el mes contra el anterior (a la misma fecha)
-  const Cv = comoVa(db.ventas(), db.gastos(), mes, hoy()), na = nombreMes(Cv.mesAnterior).split(' ')[0], nam = mesSolo(Cv.mesAnterior);
+  const A = db.libro(), Cv = comoVa(db.ventas(), db.gastos(), mes, hoy(), (desde, hasta) => { const x = resultados(A, desde, hasta); return { ventas: x.totalIngresos, gastos: x.totalGastos, ganancia: x.utilidad }; }), na = nombreMes(Cv.mesAnterior).split(' ')[0], nam = mesSolo(Cv.mesAnterior);
   const filaCv = (t, k, bueno) => `<tr><td>${t}</td><td class="num"><b>${dinero(Cv.actual[k])}</b></td><td class="num tenue">${dinero(Cv.anterior[k])}</td><td class="num">${pctTexto(Cv.cambio[k], bueno)}</td></tr>`;
   const va = `<section class="caja cu-caja cu-va"><h3>${enCurso ? 'Cómo va el mes' : `Cómo fue ${esc(mesSolo(mes))}`}</h3>
-    <p class="tenue cu-va__nota">${Cv.enCurso ? `Del 1 al ${Cv.dia}, contra el 1 al ${Cv.dia} de ${nam}.` : `Mes completo, contra ${nam}.`} Sin ITBMS.</p>
+    <p class="tenue cu-va__nota">${Cv.enCurso ? `Del 1 al ${Cv.dia}, contra el 1 al ${Cv.dia} de ${nam}.` : `Mes completo, contra ${nam}.`} Sin ITBMS, igual que el estado de resultados.</p>
     <table class="cu-estado"><thead><tr><th></th><th class="num">${esc(nombreMes(mes).split(' ')[0])}</th><th class="num tenue">${esc(na)}</th><th></th></tr></thead><tbody>
-      ${filaCv('Ventas', 'ventas', 'sube')}${filaCv('Gastos', 'gastos', 'baja')}<tr class="cu-estado__final"><td>${Cv.actual.ganancia >= 0 ? 'Ganancia' : 'Pérdida'}</td><td class="num ${Cv.actual.ganancia < 0 ? 'rojo' : ''}">${dinero(Cv.actual.ganancia)}</td><td class="num tenue">${dinero(Cv.anterior.ganancia)}</td><td class="num">${pctTexto(Cv.cambio.ganancia)}</td></tr></tbody></table>
+      ${filaCv('Ingresos', 'ventas', 'sube')}${filaCv('Gastos', 'gastos', 'baja')}<tr class="cu-estado__final"><td>${Cv.actual.ganancia >= 0 ? 'Ganancia' : 'Pérdida'}</td><td class="num ${Cv.actual.ganancia < 0 ? 'rojo' : ''}">${dinero(Cv.actual.ganancia)}</td><td class="num tenue">${dinero(Cv.anterior.ganancia)}</td><td class="num">${pctTexto(Cv.cambio.ganancia)}</td></tr></tbody></table>
     ${Cv.subieron.length ? `<div class="cu-subieron"><b>Gastos que subieron</b><ul>${Cv.subieron.map(x => `<li><span>${esc(x.categoria)}</span><span class="num">${dinero(x.antes)} → <b>${dinero(x.monto)}</b> <small class="rojo">+${dinero(x.diferencia)}</small></span></li>`).join('')}</ul></div>` : ''}</section>`;
 
   const arriba = enCurso ? `${guia()}${hacer}<div class="cu-fila">${plata}${va}</div>` : `<div class="cu-fila">${va}<section class="caja cu-caja"><h3>Banco</h3><p class="tenue">${R.banco.length ? `${plural(R.banco.length, 'movimiento', 'movimientos')} · entró ${dinero(R.bancoEntro)} · salió ${dinero(R.bancoSalio)}` : 'No subiste el extracto de este mes.'}</p>${R.sinCuadrar ? `<a class="btn btn--tinta" href="#/banco">${plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar')}</a>` : R.banco.length ? `<span class="pill pill--pagado">${I.check} Todo cuadra</span>` : ''}${db.mesCerrado(mes) ? ` <span class="pill pill--pagado">Mes cerrado</span>` : ''}</section></div>`;

@@ -8,7 +8,7 @@
    caja de ese período; lo retenido va a comisiones (5107) y el impuesto en comisiones al crédito fiscal (1104), con los
    montos exactos del estado. Si en la caja hay menos ventas que las que reporta la plataforma, el período no se cuadra:
    se avisa. Lo que la caja tiene de más (pedidos rechazados) queda sin cuadrar. */
-import { nombrePlataforma, plataformaDe } from './banco.js?v=c7cfe077';
+import { nombrePlataforma, plataformaDe } from './banco.js?v=815eb212';
 
 // ------------------------------------------------------------------ zip y PDF
 async function inflar(bytes, formato) {

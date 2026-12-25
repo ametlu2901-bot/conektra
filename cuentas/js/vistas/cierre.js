@@ -1,14 +1,14 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=95da1e84';
-import * as C from '../contabilidad.js?v=dc2f2383';
+import * as db from '../datos.js?v=018f58b7';
+import * as C from '../contabilidad.js?v=64f8d7f5';
 import { I } from '../iconos.js?v=9978ac99';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=3ac1a1e7';
-import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=0b781118';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=a4ca6834';
-import { hoy, verGastos } from './movimientos.js?v=a4ca6834';
-import { verBanco } from './banco.js?v=a4ca6834';
-import { filaDeuda } from './proveedores.js?v=a4ca6834';
+import { SUGERENCIAS } from './asistente.js?v=10a8065e';
+import { $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, nombreMes, plural, render } from './comun.js?v=06114b0c';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=273200cb';
+import { hoy, verGastos } from './movimientos.js?v=273200cb';
+import { verBanco } from './banco.js?v=273200cb';
+import { filaDeuda } from './proveedores.js?v=273200cb';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -20,15 +20,16 @@ const RESOLVER = {
   ruc: ['Ir a Gastos', () => { verGastos('gastos'); location.hash = '#/gastos'; }],
   inventario: ['Contar', () => { verGastos('inventario'); location.hash = '#/gastos'; }],
   fijos: ['Ver facturas fijas', () => { location.hash = '#/bandeja'; }],
+  planilla: ['Ir a Planilla', () => { location.hash = '#/planilla'; }],
   itbms: ['Ver ITBMS', () => { cierreTab = 'itbms'; render(); window.scrollTo(0, 0); }],
   compras43: ['Ver informe', () => { cierreTab = 'compras'; render(); window.scrollTo(0, 0); }],
 };
-const sinTerminar = m => finDeMes(m) < hoy() ? '' : `<p class="cu-aviso-mini">${I.alerta}<span><b>${esc(nombreMes(m))} todavía no termina.</b> Si lo cierras ahora, lo que pase hasta el ${fechaCorta(finDeMes(m))} no se podrá registrar.</span></p>`;
 V.cierre = () => {
   const L = db.listaDeCierre(mes), cerrado = db.mesCerrado(mes);
   const items = L.map(x => `<li class="${x.ok ? 'cu-ok' : 'cu-falta-item'}">${x.ok ? I.check : I.alerta}<span><b>${esc(x.texto)}</b>${x.ok ? '' : `<small>${esc(x.ayuda)}</small>`}</span>${RESOLVER[x.id] && ((!x.ok && !cerrado) || x.id === 'itbms') ? `<button type="button" class="btn btn--mini btn--suave cu-lista__ir" data-resolver="${x.id}">${RESOLVER[x.id][0]}</button>` : ''}</li>`).join('');
   // se dice antes de intentarlo: qué mes va primero y si el mes todavía no termina
-  const antes = cerrado ? null : db.mesPendienteAntes(mes);
+  const antes = cerrado ? null : db.mesPendienteAntes(mes), aun = cerrado ? '' : db.sinTerminarAun(mes);
+  const porOtro = cerrado && !db.cierres().includes(mes) ? db.cierres().filter(m => m > mes).sort()[0] : '';
   const orden = antes ? `<p class="cu-aviso-mini">${I.alerta}<span>Los meses se cierran en orden: primero cierra <b>${esc(nombreMes(antes).toLowerCase())}</b>. <button type="button" class="btn btn--mini btn--tinta" data-ir-mes="${antes}">Ir a ese mes</button></span></p>` : '';
   const cerrados = db.cierres().slice().sort().reverse().map(m => `<li><b>${esc(nombreMes(m))}</b><button type="button" class="btn btn--mini btn--suave" data-reabrir="${esc(m)}">Reabrir</button></li>`).join('');
   const tabs = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['cierre', 'Lista de cierre'], ['conciliaciones', 'Conciliaciones'], ['itbms', 'ITBMS (430)'], ['compras', 'Informe de compras (43)'], ['calendario', 'Calendario'], ['anio', 'Cierre del año']].map(([id, t]) => `<button type="button" role="tab" data-cierre-tab="${id}" aria-selected="${cierreTab === id}">${t}</button>`).join('')}</div></div>`;
@@ -39,8 +40,8 @@ V.cierre = () => {
   if (cierreTab === 'calendario') return cab + panelCalendario();
   if (cierreTab === 'anio') return cab + panelAnio();
   return cab + `
-    <section class="caja cu-caja"><h3>${esc(nombreMes(mes))} ${cerrado ? '<span class="pill pill--pagado">Cerrado</span>' : ''}</h3>${orden}${cerrado ? '' : sinTerminar(mes)}<ul class="cu-lista">${items}</ul>
-      ${cerrado ? `<button type="button" class="btn btn--suave" data-reabrir="${esc(mes)}">Reabrir ${esc(nombreMes(mes))}</button>` : `<button type="button" class="btn btn--tinta" id="cerrar-mes"${antes ? ' disabled' : ''}${L.every(x => x.ok) ? '' : ' data-incompleto="1"'}>${I.check} Cerrar ${esc(nombreMes(mes))}</button>`}</section>
+    <section class="caja cu-caja"><h3>${esc(nombreMes(mes))} ${cerrado ? '<span class="pill pill--pagado">Cerrado</span>' : ''}</h3>${orden}${aun ? `<p class="cu-aviso-mini">${I.alerta}<span>${esc(aun)}</span></p>` : ''}${porOtro ? `<p class="cu-aviso-mini">${I.check}<span>Este mes ya no se puede cambiar porque <b>${esc(nombreMes(porOtro).toLowerCase())}</b>, que va después, está cerrado.</span></p>` : ''}<ul class="cu-lista">${items}</ul>
+      ${porOtro ? '' : cerrado ? `<button type="button" class="btn btn--suave" data-reabrir="${esc(mes)}">Reabrir ${esc(nombreMes(mes))}</button>` : `<button type="button" class="btn btn--tinta" id="cerrar-mes"${antes || aun ? ' disabled' : ''}${L.every(x => x.ok) ? '' : ' data-incompleto="1"'}>${I.check} Cerrar ${esc(nombreMes(mes))}</button>`}</section>
     ${cerrados ? `<section class="caja cu-caja"><h3>Meses cerrados</h3><ul class="cu-cerrados">${cerrados}</ul></section>` : ''}`;
 };
 // ------------------------------------------------------------------ saldos iniciales (apertura)
@@ -148,16 +149,16 @@ function panelAnio() {
   const anio = +mes.slice(0, 4), cerrado = db.ejercicios().includes(anio), A = db.libro();
   const R = C.resultados(A, `${anio}-01-01`, `${anio}-12-31`), meses = Array.from({ length: 12 }, (_, k) => `${anio}-${String(k + 1).padStart(2, '0')}`);
   const conDatos = meses.filter(m => db.mes(m).ventas.length || db.mes(m).gastos.length), abiertos = conDatos.filter(m => !db.mesCerrado(m));
-  const I = db.isrDelAnio(anio, ajustesIsr), tipo = db.tipoContribuyente();
+  const estimado = db.isrDelAnio(anio, ajustesIsr), tipo = db.tipoContribuyente(), enCurso = anio >= +hoy().slice(0, 4), dic = db.mesCerrado(`${anio}-12-01`);
   return impreso(`Cierre del año ${anio}`) + `<div class="cu-fila"><section class="caja cu-caja"><h3>Cierre del año ${anio} ${cerrado ? '<span class="pill pill--pagado">Cerrado</span>' : ''}</h3>
       <dl class="cu-dl"><div><dt>Ingresos del año</dt><dd>${dinero(R.totalIngresos)}</dd></div><div><dt>Gastos del año</dt><dd>${dinero(R.totalGastos)}</dd></div><div class="cu-dl__total"><dt>${R.utilidad >= 0 ? 'Utilidad' : 'Pérdida'} del año</dt><dd class="${R.utilidad < 0 ? 'rojo' : ''}">${dinero(R.utilidad)}</dd></div></dl>
       <p class="tenue">Al cerrar el año, los ingresos y gastos del año pasan a «Utilidades retenidas» con un asiento al 31 de diciembre, y el año siguiente empieza en cero. El estado de resultados del año se sigue viendo igual.</p>
       ${cerrado ? `<button type="button" class="btn btn--suave" data-reabrir-anio="${anio}">Reabrir ${anio}</button>`
-        : `${abiertos.length ? `<p class="cu-aviso-mini">${I.alerta}<span>Faltan por cerrar: ${abiertos.map(m => esc(nombreMes(m).split(' ')[0])).join(', ')}.</span></p>` : ''}<button type="button" class="btn btn--tinta" data-cerrar-anio="${anio}"${db.mesCerrado(`${anio}-12-01`) ? '' : ' disabled title="Primero cierra diciembre"'}>${I.check} Cerrar ${anio}</button>${db.mesCerrado(`${anio}-12-01`) ? '' : ' <span class="tenue">Primero cierra diciembre.</span>'}`}</section>
+        : `${abiertos.length ? `<p class="cu-aviso-mini">${I.alerta}<span>Faltan por cerrar: ${abiertos.map(m => esc(nombreMes(m).split(' ')[0])).join(', ')}.</span></p>` : ''}<button type="button" class="btn btn--tinta" data-cerrar-anio="${anio}"${dic && !enCurso ? '' : ' disabled'}>${I.check} Cerrar ${anio}</button>${enCurso ? ` <span class="tenue">Se puede cerrar desde el 1 de enero de ${anio + 1}.</span>` : dic ? '' : ' <span class="tenue">Primero cierra diciembre.</span>'}`}</section>
     <section class="caja cu-caja"><h3>Impuesto sobre la renta (estimado)</h3>
       <form id="form-isr" class="cu-isr">${campo('Tipo de contribuyente', `<select name="tipo"><option value="juridica"${tipo === 'juridica' ? ' selected' : ''}>Persona jurídica (sociedad)</option><option value="natural"${tipo === 'natural' ? ' selected' : ''}>Persona natural</option></select>`)}
         <div class="cu-dos">${campo('Gastos no deducibles', `<input name="noDeducibles" type="number" step="0.01" min="0" value="${esc(ajustesIsr.noDeducibles)}" placeholder="0.00">`)}${campo('Ingresos exentos', `<input name="exentos" type="number" step="0.01" min="0" value="${esc(ajustesIsr.exentos)}" placeholder="0.00">`)}</div></form>
-      <dl class="cu-dl"><div><dt>Utilidad contable</dt><dd>${dinero(I.utilidad)}</dd></div><div><dt>Renta gravable</dt><dd>${dinero(I.renta)}</dd></div><div class="cu-dl__total"><dt>ISR estimado (${I.tasaEfectiva} %)</dt><dd>${dinero(I.isr)}</dd></div></dl>
+      <dl class="cu-dl"><div><dt>Utilidad contable</dt><dd>${dinero(estimado.utilidad)}</dd></div><div><dt>Renta gravable</dt><dd>${dinero(estimado.renta)}</dd></div><div class="cu-dl__total"><dt>ISR estimado (${estimado.tasaEfectiva} %)</dt><dd>${dinero(estimado.isr)}</dd></div>${cerrado ? `<div><dt>Asentado al cerrar ${anio}</dt><dd>${dinero(R.gastos.find(x => x.codigo === '5116')?.monto ?? 0)}</dd></div>` : ''}</dl>
       <p class="nota">Base para conversar con tu contador: ${tipo === 'juridica' ? '25 % de la renta gravable (no incluye el cálculo alterno de grandes contribuyentes ni créditos).' : 'tabla anual de personas naturales (exento hasta B/.11,000; 15 % hasta 50,000; 25 % sobre lo demás).'}</p></section></div>${botonImprimir}`;
 }
 function panelCalendario() {
@@ -208,7 +209,7 @@ async function exportarCompras() {
 
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarCierre(v) {
-  $('#cerrar-mes')?.addEventListener('click', () => { const P = db.listaDeCierre(mes).filter(x => !x.ok); dialogo(`Cerrar ${nombreMes(mes)}`, `${P.length ? `<p class="dialogo__error">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul><p class="tenue">Puedes cerrar igual si tu contador lo revisó.</p>` : ''}${sinTerminar(mes)}<p>Después de cerrar, nadie puede agregar ni cambiar ventas, gastos, banco o asientos de este mes, hasta que se reabra.</p>`, () => { const r = db.cerrarMes(mes); if (r?.error) return r.error; render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'); });
+  $('#cerrar-mes')?.addEventListener('click', () => { const P = db.listaDeCierre(mes).filter(x => !x.ok); dialogo(`Cerrar ${nombreMes(mes)}`, `${P.length ? `<p class="dialogo__error">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul><p class="tenue">Puedes cerrar igual si tu contador lo revisó.</p>` : ''}<p>Después de cerrar, nadie puede agregar ni cambiar nada de este mes ni de los anteriores, hasta que se reabra.</p>`, () => { const r = db.cerrarMes(mes); if (r?.error) return r.error; render(); aviso(`${nombreMes(mes)} cerrado`); }, 'Cerrar el mes'); });
   if (!v) return;
   $('#nuevo-activo')?.addEventListener('click', dialogoActivo);
   $('#form-isr')?.addEventListener('change', e => { const f = e.currentTarget; if (e.target.name === 'tipo') db.ponerTipoContribuyente(e.target.value); ajustesIsr = { noDeducibles: f.noDeducibles.value, exentos: f.exentos.value }; render(); });
@@ -217,7 +218,8 @@ export function enlazarCierre(v) {
   $('#excel-compras')?.addEventListener('click', exportarCompras);
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-    if (d.cerrarAnio) return dialogo(`Cerrar el año ${d.cerrarAnio}`, `<p>Los ingresos y gastos de ${d.cerrarAnio} pasan a «Utilidades retenidas» con un asiento al 31 de diciembre. Diciembre ya no se podrá reabrir hasta que reabras el año.</p>`, () => { const r = db.cerrarAnio(d.cerrarAnio); if (r.error) return r.error; render(); aviso(`Año ${d.cerrarAnio} cerrado`); }, 'Cerrar el año');
+    if (d.cerrarAnio) return dialogo(`Cerrar el año ${d.cerrarAnio}`, `<p>Los ingresos y gastos de ${d.cerrarAnio} pasan a «Utilidades retenidas» con un asiento al 31 de diciembre. Diciembre ya no se podrá reabrir hasta que reabras el año.</p>
+      ${campo('Impuesto sobre la renta del año (queda por pagar)', `<input name="isr" type="number" step="0.01" min="0" value="${db.isrDelAnio(+d.cerrarAnio, ajustesIsr).isr || ''}" placeholder="0.00">`)}<p class="nota">Viene el estimado de la pantalla: pon el que te confirme tu contador, o 0. Cuando lo pagues, en Banco márcalo como «Pago del impuesto sobre la renta».</p>`, x => { const r = db.cerrarAnio(d.cerrarAnio, { isr: x.isr }); if (r.error) return r.error; render(); aviso(`Año ${d.cerrarAnio} cerrado`); }, 'Cerrar el año');
     if (d.reabrirAnio) return dialogo(`Reabrir ${d.reabrirAnio}`, '<p>Se quita el asiento de cierre del año. Avísale a tu contador.</p>', () => { db.reabrirAnio(d.reabrirAnio); render(); aviso('Año reabierto'); }, 'Reabrir');
     if (d.quitarRecordatorio) { db.quitarRecordatorio(d.quitarRecordatorio); render(); return aviso('Recordatorio quitado'); }
     if (d.sugerirRecordatorio) { const f = $('#form-recordatorio'); f.titulo.value = d.sugerirRecordatorio; f.repetir.value = d.repetir; $('[data-mes]', f).hidden = d.repetir !== 'anual'; f.dia.focus(); return; }

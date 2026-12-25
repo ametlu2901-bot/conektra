@@ -1,20 +1,21 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=95da1e84';
-import * as C from '../contabilidad.js?v=dc2f2383';
+import * as db from '../datos.js?v=018f58b7';
+import * as C from '../contabilidad.js?v=64f8d7f5';
 import { I } from '../iconos.js?v=9978ac99';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=a4ca6834';
-import { panelActivos } from './cierre.js?v=a4ca6834';
-import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=0b781118';
-import { hoy } from './movimientos.js?v=a4ca6834';
+import { dentro, tablaCategorias } from './ajustes.js?v=273200cb';
+import { panelActivos } from './cierre.js?v=273200cb';
+import { $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=06114b0c';
+import { hoy } from './movimientos.js?v=273200cb';
 
 let periodoTipo = 'mes';
 // ------------------------------------------------------------------ contabilidad (vista del contador)
 // Como en los libros de papel: asientos numerados, saldo anterior en el mayor, saldos deudores y acreedores,
 // periodos (mes, trimestre o acumulado del año), catálogo de cuentas, e imprimir o guardar en PDF con encabezado.
 export const finDeMes = m => { const f = new Date(m + '-01T00:00'); f.setMonth(f.getMonth() + 1); f.setDate(0); return `${m}-${String(f.getDate()).padStart(2, '0')}`; };
-const ORIGEN_ASIENTO = { inventario: ['pill--neutro', 'Inventario'], planilla: ['pill--info', 'Planilla'], recurrente: ['pill--neutro', 'Se repite'], cierre: ['pill--info', 'Cierre del año'], nota: ['pill--aviso', 'Nota de crédito'], activo: ['pill--neutro', 'Activo fijo'], depreciacion: ['pill--neutro', 'Depreciación'], cobranza: ['pill--pagado', 'Cobro'], banco: ['pill--neutro', 'Banco'], pago: ['pill--info', 'Pago'], venta: ['pill--pagado', 'Venta'], cobro: ['pill--info', 'Cobro'], gasto: ['pill--aviso', 'Gasto'], manual: ['pill--neutro', 'Ajuste'] };
+const ORIGEN_ASIENTO = { itbms: ['pill--info', 'ITBMS'], isr: ['pill--info', 'Renta'], inventario: ['pill--neutro', 'Inventario'], planilla: ['pill--info', 'Planilla'], recurrente: ['pill--neutro', 'Se repite'], cierre: ['pill--info', 'Cierre del año'], nota: ['pill--aviso', 'Nota de crédito'], activo: ['pill--neutro', 'Activo fijo'], depreciacion: ['pill--neutro', 'Depreciación'], cobranza: ['pill--pagado', 'Cobro'], banco: ['pill--neutro', 'Banco'], pago: ['pill--info', 'Pago'], venta: ['pill--pagado', 'Venta'], cobro: ['pill--info', 'Cobro'], gasto: ['pill--aviso', 'Gasto'], manual: ['pill--neutro', 'Ajuste'] };
 const montoCelda = n => n ? dinero(n) : '';
+const saldoCon = n => n ? `${dinero(Math.abs(n))} ${n > 0 ? 'D' : 'A'}` : '';
 export const fechaLarga = f => new Date(f + 'T00:00').toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' });
 const PERIODOS = [['mes', 'Mes'], ['trimestre', 'Trimestre'], ['anio', 'Acumulado del año']];
 export const elPeriodo = (m = mes, tipo = periodoTipo) => {
@@ -60,8 +61,8 @@ V.libros = () => {
         <tfoot><tr><td colspan="3">Movimientos del periodo y saldo final</td><td class="num">${dinero(M.debe)}</td><td class="num">${dinero(M.haber)}</td><td class="num"><b>${dinero(M.saldo)}</b></td></tr></tfoot></table></div>`;
   } else if (libroTab === 'comprobacion') {
     const B = C.comprobacion(A, desde, hasta);
-    cuerpo = `<p class="tenue cu-ayuda-tabla">Toca una cuenta para ver su mayor.</p><div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Cuenta</th><th>Nombre</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo deudor</th><th class="num">Saldo acreedor</th></tr></thead><tbody>${B.filas.map(f => `<tr class="cu-fila-link" data-ver-mayor="${f.codigo}" tabindex="0"><td class="mono">${f.codigo}</td><td>${esc(f.nombre)}</td><td class="num">${dinero(f.debe)}</td><td class="num">${dinero(f.haber)}</td><td class="num">${montoCelda(f.deudor)}</td><td class="num">${montoCelda(f.acreedor)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2">Sumas iguales ${B.cuadra ? `<span class="pill pill--pagado">${I.check} Cuadra</span>` : '<span class="pill pill--vencido">No cuadra</span>'}</td><td class="num"><b>${dinero(B.debe)}</b></td><td class="num"><b>${dinero(B.haber)}</b></td><td class="num"><b>${dinero(B.deudor)}</b></td><td class="num"><b>${dinero(B.acreedor)}</b></td></tr></tfoot></table></div>`;
+    cuerpo = `<p class="tenue cu-ayuda-tabla">Cómo venía cada cuenta, lo movido en el periodo y con cuánto queda. «D» es saldo deudor y «A», acreedor. Toca una para ver su mayor.</p><div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Cuenta</th><th>Nombre</th><th class="num">Saldo anterior</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo deudor</th><th class="num">Saldo acreedor</th></tr></thead><tbody>${B.filas.map(f => `<tr class="cu-fila-link" data-ver-mayor="${f.codigo}" tabindex="0"><td class="mono">${f.codigo}</td><td>${esc(f.nombre)}</td><td class="num tenue">${saldoCon(f.saldoAnterior)}</td><td class="num">${dinero(f.debe)}</td><td class="num">${dinero(f.haber)}</td><td class="num">${montoCelda(f.deudor)}</td><td class="num">${montoCelda(f.acreedor)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2">Sumas iguales ${B.cuadra ? `<span class="pill pill--pagado">${I.check} Cuadra</span>` : '<span class="pill pill--vencido">No cuadra</span>'}</td><td></td><td class="num"><b>${dinero(B.debe)}</b></td><td class="num"><b>${dinero(B.haber)}</b></td><td class="num"><b>${dinero(B.deudor)}</b></td><td class="num"><b>${dinero(B.acreedor)}</b></td></tr></tfoot></table></div>`;
   } else {
     const S = C.saldos(A, '', hasta), TIPO = { activo: 'Activo', pasivo: 'Pasivo', patrimonio: 'Patrimonio', ingreso: 'Ingreso', gasto: 'Gasto' };
     const CAT = db.catalogo(), base = new Set(C.CATALOGO_BASE.map(([c]) => c));
@@ -115,7 +116,7 @@ async function exportarLibros() {
   const A = db.libro(), { desde, hasta, texto } = elPeriodo(), libro = libroEnlaza({ negocio: db.negocio().nombre || '', periodo: texto });
   const hoja = (filas, nombre, op) => libro.hoja(nombre, filas, op);
   hoja(A.filter(a => a.fecha >= desde && a.fecha <= hasta).flatMap(a => a.lineas.map(l => ({ 'N.º': a.numero, Fecha: a.fecha, Asiento: a.descripcion, Origen: a.origen, Cuenta: l.cuenta, Nombre: C.cuenta(l.cuenta).nombre, Debe: l.debe, Haber: l.haber }))), 'Diario');
-  hoja(C.comprobacion(A, desde, hasta).filas.map(f => ({ Cuenta: f.codigo, Nombre: f.nombre, Debe: f.debe, Haber: f.haber, 'Saldo deudor': f.deudor, 'Saldo acreedor': f.acreedor })), 'Comprobación');
+  hoja(C.comprobacion(A, desde, hasta).filas.map(f => ({ Cuenta: f.codigo, Nombre: f.nombre, 'Saldo anterior (deudor +, acreedor −)': f.saldoAnterior, Debe: f.debe, Haber: f.haber, 'Saldo deudor': f.deudor, 'Saldo acreedor': f.acreedor })), 'Comprobación');
   const R = C.resultados(A, desde, hasta);
   hoja([...R.ingresos.map(x => ({ Grupo: 'Ingresos', Cuenta: x.codigo, Nombre: x.nombre, Monto: x.monto })), ...R.gastos.map(x => ({ Grupo: 'Gastos', Cuenta: x.codigo, Nombre: x.nombre, Monto: x.monto })), { Grupo: 'Resultado', Nombre: R.utilidad >= 0 ? 'Utilidad' : 'Pérdida', Monto: R.utilidad }], 'Resultados', { total: false });
   hoja(db.gastos().filter(g => g.fecha >= desde && g.fecha <= hasta).sort((a, b) => a.fecha.localeCompare(b.fecha)).map(g => ({ Fecha: g.fecha, Proveedor: g.proveedor, RUC: g.proveedor_ruc || '', Concepto: g.concepto, ITBMS: g.itbms, Total: g.monto })), 'Compras (RUC)');

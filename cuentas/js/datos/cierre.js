@@ -1,27 +1,38 @@
 // Enlaza Cuentas — datos: parte «cierre» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=dc2f2383';
-import { calendario, impuestoRenta } from '../impuestos.js?v=dc862411';
-import { mes } from './ajustes.js?v=15dd624f';
-import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=15dd624f';
-import { anotar } from './catalogo.js?v=15dd624f';
-import { libro, mesesConDatos } from './libros.js?v=15dd624f';
-import { cierres, mesCerrado } from './movimientos.js?v=15dd624f';
+import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=64f8d7f5';
+import { calendario, impuestoRenta } from '../impuestos.js?v=08520527';
+import { mes } from './ajustes.js?v=d5f80a62';
+import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=d5f80a62';
+import { anotar } from './catalogo.js?v=d5f80a62';
+import { fotoDeHoy, libro, mesesConDatos } from './libros.js?v=d5f80a62';
+import { cierres, fotoDeCierre, mesCerrado } from './movimientos.js?v=d5f80a62';
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR
 export const ejercicios = () => D?.ejercicios ?? [];
-/** Cerrar el año: la utilidad o pérdida pasa a Utilidades retenidas (lo calcula el libro). Pide diciembre cerrado. */
-export function cerrarAnio(anio) {
-  anio = +anio;
+/** Cerrar el año: queda por pagar el impuesto sobre la renta (si se pone) y la utilidad o pérdida pasa a Utilidades
+    retenidas (lo calcula el libro). Pide que el año haya terminado y diciembre esté cerrado. */
+export function cerrarAnio(anio, { isr = 0 } = {}) {
+  anio = +anio; isr = centavos(+isr || 0);
   if (ejercicios().includes(anio)) return { error: 'Ese año ya está cerrado.' };
+  if (anio >= +hoyPanama().slice(0, 4)) return { error: `${anio} todavía no termina: se cierra desde el 1 de enero de ${anio + 1}.` };
+  if (isr < 0) return { error: 'El impuesto sobre la renta va en positivo (o en 0).' };
   // todos los meses del año, desde el primero que tenga algo registrado hasta diciembre, tienen que estar cerrados
   const primero = mesesConDatos().find(x => x.startsWith(`${anio}-`)), desde = primero ? +primero.slice(5, 7) : 12, faltan = [];
   for (let k = desde; k <= 12; k++) { const mm = `${anio}-${String(k).padStart(2, '0')}`; if (!mesCerrado(mm)) faltan.push(mm); }
   if (faltan.length) return { error: `Primero cierra ${faltan.length === 1 ? 'el mes' : 'los meses'} ${faltan.join(', ')} de ${anio}.` };
-  D.ejercicios = [...ejercicios(), anio]; anotar('ejercicios', String(anio), 'crear', null, { anio });
-  enSupabase(sb?.from('ejercicios').insert({ negocio_id: nid(), anio })); guardar(); return { ok: true };
+  D.ejercicios = [...ejercicios(), anio]; if (isr) (D.isrAnios ??= {})[anio] = isr;
+  anotar('ejercicios', String(anio), 'crear', null, { anio, ...(isr ? { isr } : {}) });
+  const fila = { negocio_id: nid(), anio, ...(isr ? { isr } : {}) }, dic = `${anio}-12`;
+  // la base pide diciembre cerrado: si quedó cubierto por un mes posterior, se anota su cierre primero
+  if (!cierres().includes(dic)) {
+    const foto = fotoDeCierre(dic) ?? fotoDeHoy();
+    D.cierres.push(dic); (D.fotos ??= {})[dic] = foto;
+    enSupabase(sb?.from('cierres').insert({ negocio_id: nid(), mes: dic }).then(r => r.error ? r : sb.from('ejercicios').insert(fila)));
+  } else enSupabase(sb?.from('ejercicios').insert(fila));
+  guardar(); return { ok: true };
 }
 export function reabrirAnio(anio) {
   anio = +anio;
-  D.ejercicios = ejercicios().filter(a => a !== anio); anotar('ejercicios', String(anio), 'borrar', { anio }, null);
+  D.ejercicios = ejercicios().filter(a => a !== anio); delete D.isrAnios?.[anio]; anotar('ejercicios', String(anio), 'borrar', { anio }, null);
   enSupabase(sb?.from('ejercicios').delete().eq('negocio_id', nid()).eq('anio', anio)); guardar(); return { ok: true };
 }
 export const recurrentes = () => D?.recurrentes ?? [];
@@ -72,5 +83,6 @@ export function ponerTipoContribuyente(t) {
 /** Base del impuesto sobre la renta del año (estimado) con los ajustes que ponga el contador. */
 export function isrDelAnio(anio, ajustes = {}) {
   const R = resultadosDe(libro(), `${anio}-01-01`, `${anio}-12-31`);
-  return { ...impuestoRenta({ utilidad: R.utilidad, noDeducibles: +ajustes.noDeducibles || 0, exentos: +ajustes.exentos || 0, tipo: tipoContribuyente() }), utilidad: R.utilidad, ingresos: R.totalIngresos };
+  const utilidad = centavos(R.utilidad + (R.gastos.find(x => x.codigo === '5116')?.monto ?? 0));   // antes del propio impuesto
+  return { ...impuestoRenta({ utilidad, noDeducibles: +ajustes.noDeducibles || 0, exentos: +ajustes.exentos || 0, tipo: tipoContribuyente() }), utilidad, ingresos: R.totalIngresos };
 }

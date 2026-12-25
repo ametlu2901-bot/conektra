@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveFijo, fijosDelMes } from '../fijos.js?v=62462f19';
-import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=a979510f';
-import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=15dd624f';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=15dd624f';
-import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=15dd624f';
-import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=15dd624f';
-import { notas } from './notas.js?v=15dd624f';
+import { claveFijo, fijosDelMes } from '../fijos.js?v=943dbdc9';
+import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=90a96547';
+import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=d5f80a62';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=d5f80a62';
+import { FECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=d5f80a62';
+import { gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=d5f80a62';
+import { notas } from './notas.js?v=d5f80a62';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */

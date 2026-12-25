@@ -9,12 +9,12 @@
 export const CATALOGO = [
   ['1101', 'Caja', 'activo'], ['1102', 'Bancos', 'activo'], ['1103', 'Cuentas por cobrar', 'activo'], ['1104', 'ITBMS pagado (crédito fiscal)', 'activo'], ['1105', 'ITBMS retenido por clientes', 'activo'], ['1106', 'Adelantos y préstamos a empleados', 'activo'], ['1107', 'Inventario de mercancías e insumos', 'activo'],
   ['1201', 'Mobiliario y equipo', 'activo'], ['1202', 'Depreciación acumulada', 'activo'],
-  ['2101', 'Cuentas por pagar', 'pasivo'], ['2102', 'ITBMS por pagar', 'pasivo'], ['2103', 'Planilla y CSS por pagar', 'pasivo'], ['2104', 'Préstamos por pagar', 'pasivo'], ['2106', 'ITBMS retenido por pagar', 'pasivo'], ['2107', 'ISR retenido a empleados por pagar', 'pasivo'], ['2108', 'Prestaciones laborales por pagar', 'pasivo'], ['2109', 'Salarios por pagar', 'pasivo'],
+  ['2101', 'Cuentas por pagar', 'pasivo'], ['2102', 'ITBMS por pagar', 'pasivo'], ['2103', 'Planilla y CSS por pagar', 'pasivo'], ['2104', 'Préstamos por pagar', 'pasivo'], ['2105', 'Impuesto sobre la renta por pagar', 'pasivo'], ['2106', 'ITBMS retenido por pagar', 'pasivo'], ['2107', 'ISR retenido a empleados por pagar', 'pasivo'], ['2108', 'Prestaciones laborales por pagar', 'pasivo'], ['2109', 'Salarios por pagar', 'pasivo'],
   ['3101', 'Capital', 'patrimonio'], ['3102', 'Utilidades retenidas', 'patrimonio'], ['3103', 'Retiros del dueño', 'patrimonio'],
   ['4101', 'Ventas', 'ingreso'], ['4102', 'Otros ingresos', 'ingreso'], ['4103', 'Devoluciones y descuentos en ventas', 'ingreso'],
   ['5101', 'Compras e insumos', 'gasto'], ['5102', 'Alquiler', 'gasto'], ['5103', 'Planilla', 'gasto'], ['5104', 'Servicios (luz, agua, internet)', 'gasto'],
   ['5105', 'Transporte y combustible', 'gasto'], ['5106', 'Publicidad', 'gasto'], ['5107', 'Comisiones bancarias', 'gasto'], ['5108', 'Impuestos', 'gasto'],
-  ['5109', 'Mantenimiento', 'gasto'], ['5110', 'Depreciación', 'gasto'], ['5115', 'Pérdida por baja de activos', 'gasto'], ['5113', 'Cuotas patronales', 'gasto'], ['5114', 'Prestaciones laborales (XIII, vacaciones, prima)', 'gasto'], ['5199', 'Otros gastos', 'gasto'],
+  ['5109', 'Mantenimiento', 'gasto'], ['5110', 'Depreciación', 'gasto'], ['5115', 'Pérdida por baja de activos', 'gasto'], ['5116', 'Impuesto sobre la renta', 'gasto'], ['5113', 'Cuotas patronales', 'gasto'], ['5114', 'Prestaciones laborales (XIII, vacaciones, prima)', 'gasto'], ['5199', 'Otros gastos', 'gasto'],
 ];
 const POR_CODIGO = new Map(CATALOGO.map(([c, n, t]) => [c, { codigo: c, nombre: n, tipo: t }]));
 // cuentas del negocio que no están en el catálogo base (sus otras cuentas bancarias: 1102-02, 1102-03…)
@@ -41,9 +41,14 @@ const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs
  * banco: los movimientos clasificados en una cuenta contable ({ id, fecha, descripcion, monto, cuenta, contra }) o
  * divididos ({ …, partes: [{ tipo: 'cuenta', contra, monto }] }): cada uno es un asiento entre su banco y esa cuenta.
  * cuentaPorRef: a qué cuenta bancaria fue cada venta, cobro, gasto o pago que el banco cuadró (si no, 1102).
+ * fotos: lo que se guardó al cerrar cada mes ([{ mes, categorias: { nombre: cuenta } }]): en lo cerrado manda la foto, no
+ * la cuenta que la categoría tenga hoy. isr: { año: impuesto sobre la renta } de los años cerrados.
  */
-export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], cobranzas = [], notas = [], manuales = [], banco = [], activos = [], recurrentes = [], ejercicios = [], otros = [], hasta = '', cuentaPorRef = new Map(), cuentaCategoria = new Map() }) {
+export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], cobranzas = [], notas = [], manuales = [], banco = [], activos = [], recurrentes = [], ejercicios = [], otros = [], hasta = '', cuentaPorRef = new Map(), cuentaCategoria = new Map(), fotos = [], isr = {} }) {
   const A = [];
+  const cerradas = [...fotos].sort((a, b) => a.mes.localeCompare(b.mes));
+  const cuentaEn = (categoria, fecha) => { const foto = cerradas.find(x => x.mes >= String(fecha).slice(0, 7));
+    return (foto?.categorias ? foto.categorias[categoria] : cuentaCategoria.get(categoria)) ?? cuentaDeGasto(categoria); };
   const dinero = (forma, ref) => forma === 'efectivo' ? '1101' : cuentaPorRef.get(ref) ?? '1102';
   // una compra a crédito queda en Cuentas por pagar hasta que se paga
   const cuentaDeGastoPagado = (forma, ref) => forma === 'credito' ? '2101' : dinero(forma, ref);
@@ -62,7 +67,7 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
   for (const g of gastos) {
     const neto = c2(g.monto - (g.itbms || 0));
     A.push({ id: `g-${g.id}`, fecha: g.fecha, descripcion: `${g.proveedor || 'Gasto'}${g.concepto ? ` · ${g.concepto}` : ''}`, origen: 'gasto', ref: g.id,
-      lineas: [{ cuenta: gastoActivo.get(g.id) ?? cuentaCategoria.get(g.categoria) ?? cuentaDeGasto(g.categoria), debe: neto, haber: 0 }, ...(g.itbms ? [{ cuenta: '1104', debe: c2(g.itbms), haber: 0 }] : []), { cuenta: cuentaDeGastoPagado(g.forma, g.id), debe: 0, haber: c2(g.monto) }] });
+      lineas: [{ cuenta: gastoActivo.get(g.id) ?? cuentaEn(g.categoria, g.fecha), debe: neto, haber: 0 }, ...(g.itbms ? [{ cuenta: '1104', debe: c2(g.itbms), haber: 0 }] : []), { cuenta: cuentaDeGastoPagado(g.forma, g.id), debe: 0, haber: c2(g.monto) }] });
   }
   for (const p of pagos) A.push({ id: `p-${p.id}`, fecha: p.fecha, descripcion: `Pago a ${p.proveedor || 'proveedor'}${p.factura ? ` · ${p.factura}` : ''}`, origen: 'pago', ref: p.id,
     lineas: [{ cuenta: '2101', debe: c2(p.monto + (p.itbms_retenido || 0)), haber: 0 }, { cuenta: dinero(p.forma, p.id), debe: 0, haber: c2(p.monto) }, ...(p.itbms_retenido ? [{ cuenta: '2106', debe: 0, haber: c2(p.itbms_retenido) }] : [])] });
@@ -75,7 +80,7 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
     A.push({ id: `n-${n.id}`, fecha: n.fecha, descripcion: `Nota de crédito${n.numero ? ` ${n.numero}` : ''} · ${n.nombre || ''}${n.motivo ? ` · ${n.motivo}` : ''}`.replace(/ · $/, ''), origen: 'nota', ref: n.id,
       lineas: n.tipo === 'venta'
         ? [{ cuenta: '4103', debe: neto, haber: 0 }, ...(n.itbms ? [{ cuenta: '2102', debe: c2(n.itbms), haber: 0 }] : []), { cuenta: contra, debe: 0, haber: c2(n.monto) }]
-        : [{ cuenta: contra, debe: c2(n.monto), haber: 0 }, { cuenta: n.cuentaGasto || '5199', debe: 0, haber: neto }, ...(n.itbms ? [{ cuenta: '1104', debe: 0, haber: c2(n.itbms) }] : [])] });
+        : [{ cuenta: contra, debe: c2(n.monto), haber: 0 }, { cuenta: n.categoria ? cuentaEn(n.categoria, n.fechaFactura || n.fecha) : n.cuentaGasto || '5199', debe: 0, haber: neto }, ...(n.itbms ? [{ cuenta: '1104', debe: 0, haber: c2(n.itbms) }] : [])] });
   }
   // activos fijos: la compra (si no vino de un gasto) y su depreciación de cada mes
   for (const a of activos) {
@@ -118,6 +123,10 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
   }
   // otros asientos ya armados (las planillas aprobadas)
   A.push(...otros);
+  if (hasta) A.push(...liquidacionesItbms(A, { gastos, notas, hasta }));
+  // impuesto sobre la renta de los años cerrados: queda por pagar (2105) y el pago al banco lo baja
+  for (const anio of [...ejercicios].sort()) { const m = c2(isr?.[anio]);
+    if (m > 0) A.push({ id: `isr-${anio}`, fecha: `${anio}-12-31`, descripcion: `Impuesto sobre la renta de ${anio}`, origen: 'isr', ref: String(anio), lineas: [{ cuenta: '5116', debe: m, haber: 0 }, { cuenta: '2105', debe: 0, haber: m }] }); }
   // cierre del año: los ingresos y gastos del año pasan a Utilidades retenidas (al 31 de diciembre)
   for (const anio of [...ejercicios].sort()) {
     const S = saldos(A, `${anio}-01-01`, `${anio}-12-31`), lineas = [];
@@ -128,6 +137,36 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
     A.push({ id: `cierre-${anio}`, fecha: `${anio}-12-31`, descripcion: `Cierre del año ${anio}: ${d >= 0 ? 'utilidad' : 'pérdida'} a utilidades retenidas`, origen: 'cierre', ref: String(anio), lineas });
   }
   return A.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.origen === 'cierre') - (b.origen === 'cierre') || a.id.localeCompare(b.id));
+}
+
+/**
+ * La liquidación mensual del ITBMS: al terminar cada mes, el que se pagó en compras (1104) y el que retuvieron los
+ * clientes (1105) se restan del cobrado (2102). En 2102 queda lo que dice el formulario 430 que hay que pagar; lo que sobre
+ * a favor sigue en 1104 y 1105 para el mes siguiente. El ITBMS de facturas sin RUC del proveedor no se resta (no cuenta
+ * como crédito): se queda en 1104 hasta que se le ponga el RUC o el contador lo pase a gasto.
+ */
+function liquidacionesItbms(A, { gastos, notas, hasta }) {
+  const meses = new Map(), de = f => { const m = String(f).slice(0, 7); if (!meses.has(m)) meses.set(m, { cobrado: 0, pagado: 0, retenido: 0, sinRuc: 0 }); return meses.get(m); };
+  for (const a of A) for (const l of a.lineas) {
+    if (l.cuenta === '2102') de(a.fecha).cobrado += l.haber - l.debe;
+    else if (l.cuenta === '1105') de(a.fecha).retenido += l.debe - l.haber;
+    else if (l.cuenta === '1104') { de(a.fecha).pagado += l.debe - l.haber; if (a.origen === 'manual') de(a.fecha).sinRuc -= l.haber; }
+  }
+  for (const g of gastos) if (g.itbms && !String(g.proveedor_ruc || '').trim()) de(g.fecha).sinRuc += g.itbms;
+  for (const n of notas) if (n.sinRuc && n.itbms) de(n.fecha).sinRuc -= n.itbms;
+  const out = [];
+  let cobrado = 0, pagado = 0, retenido = 0, sinRuc = 0;
+  for (const m of [...meses.keys()].sort()) {
+    const x = meses.get(m), fin = finDeMes(m);
+    if (fin > hasta) break;
+    cobrado = c2(cobrado + x.cobrado); pagado = c2(pagado + x.pagado); retenido = c2(retenido + x.retenido); sinRuc = c2(Math.max(0, sinRuc + x.sinRuc));
+    const credito = Math.max(0, Math.min(cobrado, c2(pagado - sinRuc))), ret = Math.max(0, Math.min(c2(cobrado - credito), retenido)), total = c2(credito + ret);
+    if (!(total > 0)) continue;
+    out.push({ id: `itbms-${m}`, fecha: fin, descripcion: `Liquidación del ITBMS de ${m.slice(5)}/${m.slice(0, 4)}`, origen: 'itbms', ref: m,
+      lineas: [{ cuenta: '2102', debe: total, haber: 0 }, ...(credito ? [{ cuenta: '1104', debe: 0, haber: credito }] : []), ...(ret ? [{ cuenta: '1105', debe: 0, haber: ret }] : [])] });
+    cobrado = c2(cobrado - total); pagado = c2(pagado - credito); retenido = c2(retenido - ret);
+  }
+  return out;
 }
 
 /** Numera los asientos como en el libro diario: 1, 2, 3… en orden de fecha, desde el 1 en cada año. */
@@ -165,12 +204,19 @@ export function saldos(A, desde = '', hasta = '') {
   }
   return new Map([...S].map(([c, s]) => [c, { ...s, saldo: c2(s.debe - s.haber) }]).sort(([a], [b]) => a.localeCompare(b)));
 }
-/** Balance de comprobación: cada cuenta con sus sumas y su saldo deudor o acreedor; los totales deben ser iguales. */
+/** Balance de comprobación (sumas y saldos): por cuenta, el saldo que traía, lo movido en el periodo y el saldo con que
+    queda, deudor o acreedor. saldoAnterior y saldo = debe − haber (negativo = acreedor). */
 export function comprobacion(A, desde, hasta) {
-  const filas = [...saldos(A, desde, hasta)].map(([c, s]) => ({ ...cuenta(c), ...s, deudor: s.saldo > 0 ? s.saldo : 0, acreedor: s.saldo < 0 ? c2(-s.saldo) : 0 }));
+  const antes = new Map();
+  if (desde) for (const [c, s] of saldos(A.filter(a => a.fecha < desde))) if (s.saldo) antes.set(c, s.saldo);
+  const del = saldos(A, desde, hasta);
+  const filas = [...new Set([...antes.keys(), ...del.keys()])].sort().map(c => {
+    const s = del.get(c) ?? { debe: 0, haber: 0, saldo: 0 }, saldoAnterior = antes.get(c) ?? 0, saldo = c2(saldoAnterior + s.saldo);
+    return { ...cuenta(c), saldoAnterior, debe: s.debe, haber: s.haber, saldo, deudor: saldo > 0 ? saldo : 0, acreedor: saldo < 0 ? c2(-saldo) : 0 };
+  });
   const tot = k => c2(filas.reduce((x, f) => x + f[k], 0));
   const debe = tot('debe'), haber = tot('haber'), deudor = tot('deudor'), acreedor = tot('acreedor');
-  return { filas, debe, haber, deudor, acreedor, cuadra: debe === haber && deudor === acreedor };
+  return { filas, saldoAnterior: tot('saldoAnterior'), debe, haber, deudor, acreedor, cuadra: debe === haber && deudor === acreedor };
 }
 /** El mayor de una cuenta: saldo anterior (todo lo de antes de «desde») y sus movimientos con el saldo que va quedando. */
 export function mayor(A, codigo, desde, hasta) {
@@ -247,7 +293,7 @@ export function flujoEfectivo(A, desde, hasta) {
     if (/^3/.test(c)) return ['financiamiento', entra ? 'Aportes del dueño' : 'Devolución de aportes'];
     if (entra) return ['operacion', /^4101|^1103|^2102/.test(c) ? 'Cobros de ventas' : 'Otros cobros'];
     if (c === '5103' || c === '2103') return ['operacion', 'Planilla y CSS'];
-    if (c === '5108' || c === '2102') return ['operacion', 'Impuestos'];
+    if (c === '5108' || c === '2102' || c === '2105' || c === '5116') return ['operacion', 'Impuestos'];
     return ['operacion', 'Pagos a proveedores y gastos'];
   };
   const G = { operacion: new Map(), inversion: new Map(), financiamiento: new Map() };
