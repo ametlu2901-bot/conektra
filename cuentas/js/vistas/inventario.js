@@ -4,8 +4,8 @@ import * as C from '../contabilidad.js?v=d9213725';
 import { I } from '../iconos.js?v=0392ac11';
 import { leerLista } from '../inventario.js?v=cbf456e8';
 import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, render } from './comun.js?v=17f8ee6a';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=558c5836';
-import { hoy } from './movimientos.js?v=558c5836';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=fbbefe73';
+import { hoy } from './movimientos.js?v=fbbefe73';
 
 function dialogoProducto(p = null) {
   dialogo(p ? `Editar: ${p.nombre}` : 'Agregar producto', `${campo('Nombre', `<input name="nombre" required maxlength="100" value="${esc(p?.nombre ?? '')}">`)}<div class="cu-dos">${campo('Unidad', `<input name="unidad" maxlength="30" value="${esc(p?.unidad ?? 'unidad')}">`)}${campo('Costo unitario', `<input name="costo" type="number" step="0.0001" min="0" value="${p?.costo ?? ''}">`)}</div>`, x => {

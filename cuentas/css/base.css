@@ -570,7 +570,7 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 }
 @media (max-width: 520px) {
   .kpis { grid-template-columns: minmax(0, 1fr); }
-  .tabla:not(.tabla--tarjetas) th:nth-child(3), .tabla:not(.tabla--tarjetas) td:nth-child(3), .tabla:not(.tabla--tarjetas) th:nth-child(5), .tabla:not(.tabla--tarjetas) td:nth-child(5) { display: none; }
+  .tabla:not(.tabla--tarjetas):not(:where(.cu-apilada, .cu-diario, .cu-comp .tabla, .cu-banco)) th:nth-child(3), .tabla:not(.tabla--tarjetas):not(:where(.cu-apilada, .cu-diario, .cu-comp .tabla, .cu-banco)) td:nth-child(3), .tabla:not(.tabla--tarjetas):not(:where(.cu-apilada, .cu-diario, .cu-comp .tabla, .cu-banco)) th:nth-child(5), .tabla:not(.tabla--tarjetas):not(:where(.cu-apilada, .cu-diario, .cu-comp .tabla, .cu-banco)) td:nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 

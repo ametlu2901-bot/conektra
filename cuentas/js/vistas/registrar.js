@@ -2,8 +2,8 @@
 import * as db from '../datos.js?v=07248ad3';
 import { I } from '../iconos.js?v=0392ac11';
 import { $, $$, render } from './comun.js?v=17f8ee6a';
-import { nuevoGasto, nuevaVenta } from './movimientos.js?v=558c5836';
-import { nuevaPlanilla } from './planilla.js?v=4544205c';
+import { nuevoGasto, nuevaVenta } from './movimientos.js?v=fbbefe73';
+import { nuevaPlanilla } from './planilla.js?v=fcdee056';
 
 export const puedeRegistrar = () => db.permisos().registrar && !(db.listo() && !db.habilitado());
 

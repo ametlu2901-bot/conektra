@@ -6,10 +6,10 @@ import { SHEETJS } from '../archivo.js?v=0fa286e8';
 import { SUGERENCIAS } from './asistente.js?v=b5074998';
 import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=17f8ee6a';
 import { itbmsPagado } from '../resumen.js?v=a7387825';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=558c5836';
-import { hoy, verGastos } from './movimientos.js?v=558c5836';
-import { verBanco } from './banco.js?v=558c5836';
-import { filaDeuda } from './proveedores.js?v=558c5836';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=fbbefe73';
+import { hoy, verGastos } from './movimientos.js?v=fbbefe73';
+import { verBanco } from './banco.js?v=fbbefe73';
+import { filaDeuda } from './proveedores.js?v=fbbefe73';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -104,13 +104,13 @@ export function panelActivos(hasta) {
   const tot = k => L.reduce((s, a) => s + a[k], 0);
   const mensual = L.filter(a => !a.baja_el && a.meses < a.vida_meses).reduce((s, a) => s + Math.round((a.costo - a.valor_residual) / a.vida_meses * 100) / 100, 0);
   const filas = L.map(a => `<tr><td><b>${esc(a.nombre)}</b><small>${esc(C.cuenta(a.cuenta_activo).nombre)}${a.gasto_id ? ' · de un gasto registrado' : ''}${a.nota ? ` · ${esc(a.nota)}` : ''}</small></td><td class="tenue">${fechaCorta(a.fecha)}</td>
-      <td class="num">${dinero(a.costo)}</td><td class="tenue">${a.vida_meses} meses</td><td class="num">${dinero(a.depreciado)}</td><td class="num"><b>${dinero(a.valor)}</b></td>
-      <td>${a.baja_el ? `<span class="pill pill--neutro">De baja desde ${fechaCorta(a.baja_el)}</span>` : a.meses >= a.vida_meses ? '<span class="pill pill--pagado">Depreciado</span>' : `<span class="tenue">${a.meses} de ${a.vida_meses}</span>`}</td>
+      <td class="num">${dinero(a.costo)}</td><td class="num">${dinero(a.depreciado)}</td><td class="num"><b>${dinero(a.valor)}</b></td>
+      <td>${a.baja_el ? `<span class="pill pill--neutro">De baja desde ${fechaCorta(a.baja_el)}</span>` : a.meses >= a.vida_meses ? '<span class="pill pill--pagado">Depreciado</span>' : `<span class="tenue">${a.meses} de ${a.vida_meses} meses</span>`}</td>
       <td class="acciones">${a.baja_el ? '' : `<button type="button" class="btn btn--mini btn--suave" data-baja-activo="${esc(a.id)}">Dar de baja</button>`}<button type="button" class="icono-btn" data-anular-activo="${esc(a.id)}" aria-label="Anular" title="Anular">${I.basura}</button></td></tr>`).join('');
   return `<div class="cu-acc">${db.mesCerrado(hoyMes()) ? '' : `<button type="button" class="btn btn--tinta" id="nuevo-activo">${I.mas} Agregar activo</button>`}<span class="tenue">La depreciación (línea recta) se asienta sola al cierre de cada mes, desde el mes siguiente a la compra.${mensual ? ` Este mes: <b>${dinero(mensual)}</b>${corte < hasta ? ` (se asienta el ${fechaCorta(hasta)})` : ''}.` : ''}</span></div>
-    <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Activo</th><th>Compra</th><th class="num">Costo</th><th>Vida útil</th><th class="num">Depreciación acumulada</th><th class="num">Valor en libros</th><th>Meses</th><th></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="8" class="vacio">No hay activos fijos. Agrega el equipo, mobiliario o vehículos del negocio.</td></tr>'}</tbody>
-      ${L.length ? `<tfoot><tr><td colspan="2">Total</td><td class="num">${dinero(tot('costo'))}</td><td></td><td class="num">${dinero(tot('depreciado'))}</td><td class="num"><b>${dinero(tot('valor'))}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table></div>`;
+    <div class="caja caja--tabla"><table class="tabla cu-tabla cu-activos"><thead><tr><th>Activo</th><th>Compra</th><th class="num">Costo</th><th class="num">Depreciado</th><th class="num">Valor en libros</th><th>Vida útil</th><th></th></tr></thead>
+      <tbody>${filas || '<tr><td colspan="7" class="vacio">No hay activos fijos. Agrega el equipo, mobiliario o vehículos del negocio.</td></tr>'}</tbody>
+      ${L.length ? `<tfoot><tr><td colspan="2">Total</td><td class="num">${dinero(tot('costo'))}</td><td class="num">${dinero(tot('depreciado'))}</td><td class="num"><b>${dinero(tot('valor'))}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table></div>`;
 }
 function dialogoActivo() {
   const usados = new Set(db.activos().map(a => a.gasto_id).filter(Boolean));

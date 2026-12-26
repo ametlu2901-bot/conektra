@@ -6,10 +6,10 @@ import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v
 import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
 import { propuesta } from '../asistente.js?v=50a33067';
 import { contextoAsistente, laCharla } from './asistente.js?v=b5074998';
-import { dialogoApertura } from './cierre.js?v=558c5836';
+import { dialogoApertura } from './cierre.js?v=fbbefe73';
 import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=17f8ee6a';
-import { botonImprimir, impreso } from './libros.js?v=558c5836';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=558c5836';
+import { botonImprimir, impreso } from './libros.js?v=fbbefe73';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=fbbefe73';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -433,13 +433,13 @@ function dialogoComparar(mid) {
   const m = db.banco().find(x => x.id === mid); if (!m) return;
   if (db.mesCerrado(m.fecha)) return aviso('Ese mes está cerrado: reábrelo para conciliar.', true);
   const c = db.candidatos(m), sg = !m.cuadra_tipo && db.sugerencia(m), t = db.tipoDe(m), sale = m.monto < 0;
-  const lado = `<div class="cu-comp__banco"><small>En el banco · ${esc(cuentaActual().nombre)}</small><b class="cu-comp__monto${sale ? '' : ' verde'}">${sale ? '−' : '+'}${dinero(Math.abs(m.monto))}</b>
+  const lado = `<div class="cu-cotejo__banco"><small>En el banco · ${esc(cuentaActual().nombre)}</small><b class="cu-cotejo__monto${sale ? '' : ' verde'}">${sale ? '−' : '+'}${dinero(Math.abs(m.monto))}</b>
     <dl><div><dt>Fecha</dt><dd>${fechaCorta(m.fecha)}</dd></div><div><dt>Detalle</dt><dd>${esc(m.descripcion || 'Movimiento')}</dd></div>${m.referencia ? `<div><dt>Referencia</dt><dd>${esc(m.referencia)}</dd></div>` : ''}${t ? `<div><dt>Tipo</dt><dd>${esc(t.nombre)}</dd></div>` : ''}</dl></div>`;
-  const sugerida = sg ? `<div class="cu-comp__sug">${I.rayo}<span><b>${esc(sg.texto)}</b><small>${esc(queHaraSug(sg))}</small></span><button type="button" class="btn btn--mini btn--tinta" data-comp="sugerencia">Aplicar</button></div>` : '';
-  const opciones = c.map((x, i) => `<label class="cu-comp__op"><input type="radio" name="que" value="${esc(`${x.tipo}:${x.id}`)}"${c.length === 1 && x.dias <= 15 ? ' checked' : ''}><span><b>${esc(x.texto)}</b><small>${fechaCorta(x.fecha)} · ${dinero(Math.abs(m.monto))} · ${esc(porQue(m, x))}</small>${x.dias > 15 ? '<small class="ambar">Las fechas están lejos: revísalo bien.</small>' : ''}${x.tipo === 'pagar' || x.tipo === 'cobrar' ? `<small>Al conciliar se registra el ${x.tipo === 'pagar' ? 'pago' : 'cobro'} de esa factura.</small>` : ''}</span></label>`).join('');
-  const sinNada = !c.length && !sg ? '<p class="cu-comp__nada">No hay ninguna venta, gasto ni pago anotado por este monto. Elige qué hacer:</p>' : '';
-  const otras = `<div class="cu-comp__otras"><button type="button" class="btn btn--mini btn--suave" data-comp="registrar">${I.mas} Registrar como ${sale ? 'gasto' : 'venta'}</button><button type="button" class="btn btn--mini btn--suave" data-comp="dividir">Dividir en varias partes</button><button type="button" class="btn btn--mini btn--suave" data-comp="clasificar">Clasificarlo en una cuenta</button></div>`;
-  const d = dialogo('Conciliar movimiento', `<div class="cu-comp">${lado}<div class="cu-comp__libros"><small>En tus cuentas</small>${sugerida}${opciones}${sinNada}${otras}</div></div>`, x => {
+  const sugerida = sg ? `<div class="cu-cotejo__sug">${I.rayo}<span><b>${esc(sg.texto)}</b><small>${esc(queHaraSug(sg))}</small></span><button type="button" class="btn btn--mini btn--tinta" data-comp="sugerencia">Aplicar</button></div>` : '';
+  const opciones = c.map((x, i) => `<label class="cu-cotejo__op"><input type="radio" name="que" value="${esc(`${x.tipo}:${x.id}`)}"${c.length === 1 && x.dias <= 15 ? ' checked' : ''}><span><b>${esc(x.texto)}</b><small>${fechaCorta(x.fecha)} · ${dinero(Math.abs(m.monto))} · ${esc(porQue(m, x))}</small>${x.dias > 15 ? '<small class="ambar">Las fechas están lejos: revísalo bien.</small>' : ''}${x.tipo === 'pagar' || x.tipo === 'cobrar' ? `<small>Al conciliar se registra el ${x.tipo === 'pagar' ? 'pago' : 'cobro'} de esa factura.</small>` : ''}</span></label>`).join('');
+  const sinNada = !c.length && !sg ? '<p class="cu-cotejo__nada">No hay ninguna venta, gasto ni pago anotado por este monto. Elige qué hacer:</p>' : '';
+  const otras = `<div class="cu-cotejo__otras"><button type="button" class="btn btn--mini btn--suave" data-comp="registrar">${I.mas} Registrar como ${sale ? 'gasto' : 'venta'}</button><button type="button" class="btn btn--mini btn--suave" data-comp="dividir">Dividir en varias partes</button><button type="button" class="btn btn--mini btn--suave" data-comp="clasificar">Clasificarlo en una cuenta</button></div>`;
+  const d = dialogo('Conciliar movimiento', `<div class="cu-cotejo">${lado}<div class="cu-cotejo__libros"><small>En tus cuentas</small>${sugerida}${opciones}${sinNada}${otras}</div></div>`, x => {
     if (!x.que) return 'Elige con cuál se concilia.';
     const [tipo, id] = x.que.split(':'); db.cuadrar(mid, tipo, id); render(); aviso(tipo === 'pagar' ? 'Pago registrado y conciliado' : tipo === 'cobrar' ? 'Cobro registrado y conciliado' : 'Conciliado');
   }, 'Conciliar con el elegido');

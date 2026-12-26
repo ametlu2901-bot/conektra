@@ -2,7 +2,7 @@
 // Es un espacio aparte del negocio abierto: desde aquí se entra a un cliente, directo a lo que falta.
 import * as db from '../datos.js?v=07248ad3';
 import { I } from '../iconos.js?v=0392ac11';
-import { verPorConciliar } from './banco.js?v=558c5836';
+import { verPorConciliar } from './banco.js?v=fbbefe73';
 import { $, $$, cambiarDeNegocio, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, moverMes, nombreMes, plural, quitarFiltros, render, rutaActual } from './comun.js?v=17f8ee6a';
 
 let cargado = false, lista = null, falla = false;
@@ -46,7 +46,7 @@ function cartera(L) {
     return `<li class="cu-cli" data-nombre="${esc(c.nombre.toLowerCase())}" data-estado="${e}" data-cierre="${c.ultimo_cierre ?? ''}">
       <div class="cu-cli__quien">${punto(e)}<b>${esc(c.nombre)}</b>${c.rol === 'dueno' ? '<small>tuyo</small>' : ''}</div>
       <span class="cu-est ${ESTADOS[e][1]}" title="${ESTADOS[e][2]}">${ESTADOS[e][0]}</span>
-      <div class="cu-cli__pend">${T.length ? T.map(t => abrir(c, `cu-tarea${t.urgente ? ' cu-tarea--urgente' : ''}`, `${I[t.ic]}<span>${t.corto}</span>`, ` ${irA(c, t)} title="${t.boton}: ${t.txt}" aria-label="${esc(c.nombre)}: ${t.boton.toLowerCase()}, ${t.txt}"`)).join('') : '<span class="tenue">Nada pendiente</span>'}</div>
+      <div class="cu-cli__pend">${T.length ? T.map(t => abrir(c, `cu-etiqueta${t.urgente ? ' cu-etiqueta--urgente' : ''}`, `${I[t.ic]}<span>${t.corto}</span>`, ` ${irA(c, t)} title="${t.boton}: ${t.txt}" aria-label="${esc(c.nombre)}: ${t.boton.toLowerCase()}, ${t.txt}"`)).join('') : '<span class="tenue">Nada pendiente</span>'}</div>
       <div class="cu-cli__cierre"><small>Último cierre</small><span>${c.ultimo_cierre ? `${esc(mesSolo(c.ultimo_cierre))}${c.ultimo_cierre.slice(0, 4) === hoyMes().slice(0, 4) ? '' : ` ${c.ultimo_cierre.slice(0, 4)}`}` : 'Ninguno'}</span></div>
       <div class="cu-cli__abrir"><button type="button" class="cu-cli__ver" data-detalle aria-expanded="false">Detalle</button>${abrir(c, 'btn btn--mini btn--tinta', `Abrir ${I.flecha}`)}</div>
       <dl class="cu-cli__mas" hidden><div><dt>Ventas de ${esc(mesSolo(hoyMes()))}</dt><dd>${dinero(c.ventas_mes)}</dd></div><div><dt>Gastos de ${esc(mesSolo(hoyMes()))}</dt><dd>${dinero(c.gastos_mes)}</dd></div><div><dt>Último registro</dt><dd>${c.ultimo_registro ? fechaCorta(c.ultimo_registro) : '—'}</dd></div></dl></li>`; };

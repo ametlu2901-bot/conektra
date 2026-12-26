@@ -4,7 +4,7 @@ import * as db from '../datos.js?v=07248ad3';
 import { I } from '../iconos.js?v=0392ac11';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=17f8ee6a';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=558c5836';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=fbbefe73';
 
 let estadosTab = 'resultados';
 let vistaEstados = '';   // 'ejecutiva' | 'contable'; vacío = según quién mira
@@ -26,12 +26,15 @@ function panelEjecutivo(R, Ra, B, P, Pa) {
       <p class="nota">${B.cuadra ? 'Los libros cuadran: lo que tienes es igual a lo que debes más lo tuyo.' : '<b class="rojo">Los libros no cuadran: avísale a tu contador.</b>'}</p></section></div>`;
 }
 function panelComparativo(A) {
-  const K = C.comparativo(A, +mes.slice(0, 4)), cab = K.meses.map(m => `<th class="num">${esc(nombreMes(m).slice(0, 3))}</th>`).join('');
-  const fila = x => `<tr><td><span class="mono tenue">${x.codigo}</span> ${esc(x.nombre)}</td>${x.montos.map(v => `<td class="num">${v ? dinero(v) : '<span class="tenue">—</span>'}</td>`).join('')}<td class="num"><b>${dinero(x.total)}</b></td></tr>`;
-  const tot = (t, l, cls = 'cu-estado__total') => `<tr class="${cls}"><td>${t}</td>${l.map(v => `<td class="num ${v < 0 ? 'rojo' : ''}">${dinero(v)}</td>`).join('')}<td class="num"><b>${dinero(l.reduce((s, v) => s + v, 0))}</b></td></tr>`;
+  const K = C.comparativo(A, +mes.slice(0, 4));
+  let ver = K.meses.map((_, i) => i).filter(i => K.totalIngresos[i] || K.totalGastos[i] || K.utilidad[i]);
+  if (!ver.length) ver = [+mes.slice(5, 7) - 1];
+  const de = l => ver.map(i => l[i]), cab = de(K.meses).map(m => `<th class="num">${esc(nombreMes(m).slice(0, 3))}</th>`).join('');
+  const fila = x => `<tr><td><span class="mono tenue">${x.codigo}</span> ${esc(x.nombre)}</td>${de(x.montos).map(v => `<td class="num">${v ? dinero(v) : '<span class="tenue">—</span>'}</td>`).join('')}<td class="num"><b>${dinero(x.total)}</b></td></tr>`;
+  const tot = (t, l, cls = 'cu-estado__total') => `<tr class="${cls}"><td>${t}</td>${de(l).map(v => `<td class="num ${v < 0 ? 'rojo' : ''}">${dinero(v)}</td>`).join('')}<td class="num"><b>${dinero(l.reduce((s, v) => s + v, 0))}</b></td></tr>`;
   return `<div class="caja caja--tabla cu-comp"><table class="tabla cu-tabla"><thead><tr><th>Cuenta</th>${cab}<th class="num">Total</th></tr></thead><tbody>
-    <tr class="cu-estado__grupo"><td colspan="14">Ingresos</td></tr>${K.ingresos.map(fila).join('')}${tot('Total ingresos', K.totalIngresos)}
-    <tr class="cu-estado__grupo"><td colspan="14">Gastos</td></tr>${K.gastos.map(fila).join('')}${tot('Total gastos', K.totalGastos)}
+    <tr class="cu-estado__grupo"><td colspan="${ver.length + 2}"><span>Ingresos</span></td></tr>${K.ingresos.map(fila).join('')}${tot('Total ingresos', K.totalIngresos)}
+    <tr class="cu-estado__grupo"><td colspan="${ver.length + 2}"><span>Gastos</span></td></tr>${K.gastos.map(fila).join('')}${tot('Total gastos', K.totalGastos)}
     ${tot('Utilidad (pérdida)', K.utilidad, 'cu-estado__final')}</tbody></table></div>`;
 }
 function panelFlujo(A, P) {

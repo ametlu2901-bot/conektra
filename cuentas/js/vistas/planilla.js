@@ -2,8 +2,8 @@
 import * as db from '../datos.js?v=07248ad3';
 import { I } from '../iconos.js?v=0392ac11';
 import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=17f8ee6a';
-import { botonImprimir, impreso } from './libros.js?v=558c5836';
-import { hoy } from './movimientos.js?v=558c5836';
+import { botonImprimir, impreso } from './libros.js?v=fbbefe73';
+import { hoy } from './movimientos.js?v=fbbefe73';
 
 let planillaTab = 'planillas';
 alCambiarDeNegocio(() => { planillaTab = 'planillas'; });

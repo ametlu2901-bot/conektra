@@ -5,11 +5,11 @@ import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=3a2f6d66';
 import { fechaRara } from '../revision.js?v=21894e52';
-import { cuentaActual } from './banco.js?v=558c5836';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=558c5836';
+import { cuentaActual } from './banco.js?v=fbbefe73';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=fbbefe73';
 import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=17f8ee6a';
-import { dialogoFactura } from './conexiones.js?v=8809efd3';
-import { panelInventario } from './inventario.js?v=558c5836';
+import { dialogoFactura } from './conexiones.js?v=c8c6c1f9';
+import { panelInventario } from './inventario.js?v=fbbefe73';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
@@ -116,8 +116,8 @@ const camposVenta = (v = {}) => montoGrande('¿Cuánto vendiste? <small>Total co
     `<div class="cu-dos">${campo('RUC del cliente', `<input name="cliente_ruc" maxlength="40" value="${esc(v.cliente_ruc || '')}" placeholder="Ej.: 8-123-4567">`)}${campo('N.º de factura', `<input name="numero_factura" maxlength="40" value="${esc(v.numero_factura || '')}">`)}</div>`
     + campo('Sucursal', `<input name="sucursal" maxlength="60" value="${esc(v.sucursal || '')}">`)
     + tasaYMonto(v, 'ITBMS', db.cobraItbms() ? 'Se calcula solo' : '0.00'));
-export const camposGasto = (g = {}) => montoGrande('¿Cuánto pagaste? <small>Total de la factura, con ITBMS</small>', g.monto)
-  + formas('¿Cómo se pagó?', db.FORMAS_GASTO, g.forma || 'transferencia')
+export const camposGasto = (g = {}) => montoGrande(`${g.forma === 'credito' ? '¿De cuánto es la factura?' : '¿Cuánto pagaste?'} <small>Total de la factura, con ITBMS</small>`, g.monto)
+  + formas(g.forma === 'credito' ? '¿Cómo se paga?' : '¿Cómo se pagó?', db.FORMAS_GASTO, g.forma || 'transferencia')
   + `<div data-vence${g.forma === 'credito' ? '' : ' hidden'}>${campo('Vence (fecha para pagarla)', `<input name="vence" type="date" value="${esc(g.vence || '')}">`)}<small class="tenue">Si lo dejas vacío, se usan los días de crédito del proveedor (o 30).</small></div>`
   + conLista('dl-proveedores', db.proveedores().map(p => p.nombre), campo('¿A quién?', `<input name="proveedor" maxlength="80" list="dl-proveedores" autocomplete="off" value="${esc(g.proveedor || '')}" placeholder="Ej.: Super 99">`))
   + `<div class="cu-dos">${campo('Categoría', `<select name="categoria">${db.categorias().map(c => `<option${c === (g.categoria || 'Otros') ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}${campo('Fecha', `<input name="fecha" type="date" required value="${esc(g.fecha || hoy())}">`)}</div>`
@@ -228,7 +228,7 @@ export async function exportar() {
 export const nuevaVenta = () => dialogo('Nueva venta', camposVenta(), d => { const e = validar(d) || (d.forma === 'credito' && !String(d.cliente || '').trim() ? 'Escribe a quién le vendiste a crédito.' : null); if (e) return e; const [v] = db.agregarVentas([conItbms(d)]); db.cuadrarSolos(); fijar.mes(v.fecha.slice(0, 7)); render(); avisoLimite(v.cliente); aviso('Venta agregada'); }, 'Guardar venta');
 export function nuevoGasto(inicial = {}) {
   const repetido = avisoRepetido();
-  dialogo(inicial.forma === 'credito' ? 'Compra a crédito' : 'Nuevo gasto', camposGasto(inicial), d => { const e = validar(d) || repetido(d); if (e) return e; const [g] = db.agregarGastos([d]); db.cuadrarSolos(); fijar.mes(g.fecha.slice(0, 7)); render(); aviso('Gasto agregado'); }, 'Guardar gasto');
+  dialogo(inicial.forma === 'credito' ? 'Compra a crédito' : 'Nuevo gasto', camposGasto(inicial), d => { const e = validar(d) || repetido(d); if (e) return e; const [g] = db.agregarGastos([d]); db.cuadrarSolos(); fijar.mes(g.fecha.slice(0, 7)); render(); aviso('Gasto agregado'); }, inicial.forma === 'credito' ? 'Guardar compra' : 'Guardar gasto');
 }
 
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
