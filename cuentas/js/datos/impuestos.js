@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
 import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=d9213725';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=08520527';
-import { mes } from './ajustes.js?v=cae875ac';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=cae875ac';
-import { FECHA_ANTIGUA, FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=cae875ac';
-import { cobranzas } from './clientes.js?v=cae875ac';
-import { cuentasBancarias } from './conciliacion.js?v=cae875ac';
-import { apertura } from './inicio.js?v=cae875ac';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=cae875ac';
-import { facturaDe, notas } from './notas.js?v=cae875ac';
+import { mes } from './ajustes.js?v=244b20f7';
+import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=244b20f7';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=244b20f7';
+import { cobranzas } from './clientes.js?v=244b20f7';
+import { cuentasBancarias } from './conciliacion.js?v=244b20f7';
+import { apertura } from './inicio.js?v=244b20f7';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=244b20f7';
+import { facturaDe, notas } from './notas.js?v=244b20f7';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }

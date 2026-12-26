@@ -1,9 +1,9 @@
 // «+ Registrar»: un solo botón, desde cualquier pantalla, para empezar una operación. Solo salen las que tu rol y tu plan permiten.
-import * as db from '../datos.js?v=07248ad3';
+import * as db from '../datos.js?v=8bae4abc';
 import { I } from '../iconos.js?v=0392ac11';
-import { $, $$, render } from './comun.js?v=17f8ee6a';
-import { nuevoGasto, nuevaVenta } from './movimientos.js?v=fbbefe73';
-import { nuevaPlanilla } from './planilla.js?v=fcdee056';
+import { $, $$, render } from './comun.js?v=c2863957';
+import { nuevoGasto, nuevaVenta } from './movimientos.js?v=8bd8e8bf';
+import { nuevaPlanilla } from './planilla.js?v=63b914ff';
 
 export const puedeRegistrar = () => db.permisos().registrar && !(db.listo() && !db.habilitado());
 

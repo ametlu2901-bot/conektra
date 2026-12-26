@@ -4,14 +4,14 @@ import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '..
 import { tasaDe } from '../impuestos.js?v=08520527';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=199aeabe';
 import { mismoProveedor } from '../revision.js?v=21894e52';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=cae875ac';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=cae875ac';
-import { cobranzas } from './clientes.js?v=cae875ac';
-import { activos } from './impuestos.js?v=cae875ac';
-import { categorias } from './inicio.js?v=cae875ac';
-import { notas } from './notas.js?v=cae875ac';
-import { detalleProveedor, pagos } from './proveedores.js?v=cae875ac';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
+import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=244b20f7';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=244b20f7';
+import { cobranzas } from './clientes.js?v=244b20f7';
+import { activos } from './impuestos.js?v=244b20f7';
+import { categorias } from './inicio.js?v=244b20f7';
+import { notas } from './notas.js?v=244b20f7';
+import { detalleProveedor, pagos } from './proveedores.js?v=244b20f7';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -60,6 +60,18 @@ export function agregarVentas(lista, origen = 'manual', { evitarRepetidos = fals
   for (const v of nuevas) anotar('ventas', v.id, 'crear', null, v);
   guardar(); return nuevas;
 }
+/** Con notas de crédito, la factura no baja de lo que ellas restan más lo ya cobrado o pagado (044 lo exige igual en la base). */
+function trabaDeNotas(antes, nuevo, abonado) {
+  const N = notas().filter(n => n.ref_id === antes.id);
+  if (!N.length || (nuevo.monto >= antes.monto && nuevo.itbms >= antes.itbms && nuevo.forma === antes.forma)) return null;
+  const suma = (l, k) => centavos(l.reduce((s, n) => s + (+n[k] || 0), 0)), aCredito = N.filter(n => n.forma === 'credito');
+  if (aCredito.length && nuevo.forma !== 'credito') return 'Esta factura tiene una nota de crédito a crédito: sigue siendo a crédito.';
+  // «abonado» ya trae las notas a crédito (cobradoPorVenta y pagadoPorFactura con notas)
+  const piso = Math.max(suma(N, 'monto'), abonado);
+  if (nuevo.monto < piso - 0.004) return `Esta factura tiene notas de crédito por ${dineroTexto(suma(N, 'monto'))}: el total no puede bajar de ${dineroTexto(piso)}.`;
+  if (nuevo.itbms < suma(N, 'itbms') - 0.004) return `Sus notas de crédito devuelven ${dineroTexto(suma(N, 'itbms'))} de ITBMS: el ITBMS no puede ser menor.`;
+  return null;
+}
 /** ¿El cambio mueve dinero distinto del que el banco cuadró? (otro total, o ya no pasa por el banco) */
 const cambiaElDinero = (x, c) => (c?.monto !== undefined && Math.abs(centavos(c.monto)) !== x.monto) || (['credito', 'efectivo'].includes(c?.forma) && c.forma !== x.forma);
 export function editarVenta(vid, cambios) {
@@ -69,8 +81,10 @@ export function editarVenta(vid, cambios) {
   if (ya && ((cambios?.forma ?? v.forma) !== 'credito' || Math.abs(centavos(cambios?.monto ?? v.monto)) < ya)) return { error: `Esta venta ya tiene cobros (${dineroTexto(ya)}): sigue a crédito y el total no puede ser menor.` };
   const suelta = cambiaElDinero(v, cambios), traba = suelta && trabaDeCuadre(vid);
   if (traba) return { error: traba };
-  const antes = { ...v };
-  Object.assign(v, limpiarVenta({ ...v, ...cambios }));
+  const antes = { ...v }, nueva = limpiarVenta({ ...v, ...cambios });
+  const notasNo = trabaDeNotas(v, nueva, cobradoPorVenta(cobranzas(), notas()).get(vid) ?? 0);
+  if (notasNo) return { error: notasNo };
+  Object.assign(v, nueva);
   const dif = diferencia(antes, v); if (dif) anotar('ventas', vid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, origen: _o, referencia: _r, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = v;
   enSupabase(sb?.from('ventas').update(datos).eq('id', vid)); guardar(); if (suelta) soltarCuadres(vid); return v;
@@ -127,8 +141,10 @@ export function editarGasto(gid, cambios) {
   if (ya && (formaGasto(cambios?.forma ?? g.forma) !== 'credito' || Math.abs(centavos(cambios?.monto ?? g.monto)) < ya)) return { error: `Esta factura ya tiene pagos (${dineroTexto(ya)}): sigue a crédito y el total no puede ser menor.` };
   const suelta = cambiaElDinero(g, cambios), traba = suelta && trabaDeCuadre(gid);
   if (traba) return { error: traba };
-  const antes = { ...g };
-  Object.assign(g, limpiarGasto({ ...g, ...cambios }));
+  const antes = { ...g }, nuevo = limpiarGasto({ ...g, ...cambios });
+  const notasNo = trabaDeNotas(g, nuevo, pagadoPorFactura(pagos(), notas()).get(gid) ?? 0);
+  if (notasNo) return { error: notasNo };
+  Object.assign(g, nuevo);
   const dif = diferencia(antes, g); if (dif) anotar('gastos', gid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = g;
   enSupabase(sb?.from('gastos').update(datos).eq('id', gid)); guardar(); if (suelta) soltarCuadres(gid); return g;

@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=cae875ac';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=cae875ac';
-import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=cae875ac';
-import { porCobrar } from './clientes.js?v=cae875ac';
-import { mesCerrado } from './movimientos.js?v=cae875ac';
-import { porPagar } from './proveedores.js?v=cae875ac';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
+import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=244b20f7';
+import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=244b20f7';
+import { porCobrar } from './clientes.js?v=244b20f7';
+import { mesCerrado } from './movimientos.js?v=244b20f7';
+import { porPagar } from './proveedores.js?v=244b20f7';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);

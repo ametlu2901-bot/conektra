@@ -6,6 +6,8 @@
    Probado en pruebas/asistente.test.js (con un db de mentira). */
 
 export const CAMBIAN = new Set(['registrar_gasto', 'registrar_venta', 'registrar_cobro', 'pagar_factura', 'aplicar_sugerencias']);
+// qué permiso pide cada una: lo mismo que exige la base (quien «registra» anota ventas y gastos; cobros, pagos y banco son de la contabilidad)
+const NECESITA = { registrar_gasto: 'registrar', registrar_venta: 'registrar', registrar_cobro: 'contabilidad', pagar_factura: 'contabilidad', aplicar_sugerencias: 'contabilidad' };
 const c2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const usd = n => `$${c2(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +34,14 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
       .flatMap(g => g.movimientos)
       .filter(({ m, s }) => { const t = normal(`${m.descripcion} ${s.texto}`); return (!si || t.includes(si)) && (!no || !t.includes(no)); });
   };
-  return {
+  /** Por qué esta persona no puede hacer eso (o null). Se revisa antes de ofrecer la tarjeta: nunca decir «Listo» a algo que no se guarda. */
+  const negado = nombre => {
+    if (!NECESITA[nombre]) return null;
+    if (db.listo?.() && db.habilitado && !db.habilitado()) return { error: 'El plan está vencido: se puede consultar, pero no registrar.' };
+    if (db.permisos()[NECESITA[nombre]]) return null;
+    return { error: NECESITA[nombre] === 'registrar' ? 'Tu rol es «solo mira»: puedes consultar, pero no registrar.' : 'Tu rol no permite registrar cobros, pagos ni cambios del banco: eso lo hace el dueño o el contador.' };
+  };
+  const H = {
     /** Antes de mostrar la tarjeta: el pedido tal como se va a guardar. */
     preparar: (nombre, x = {}) => {
       const fecha = FECHA.test(x.fecha ?? '') ? x.fecha : new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
@@ -101,6 +110,9 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
     },
     pagar_factura: x => { const r = db.registrarPago({ gasto_id: x.gasto_id, fecha: x.fecha, monto: x.monto, forma: x.forma || 'transferencia' }); return r.error ? { error: r.error } : { ok: true, saldo_que_queda: c2(r.saldo) }; },
   };
+  for (const nombre of CAMBIAN) { const hacer = H[nombre]; H[nombre] = x => negado(nombre) ?? hacer(x); }
+  // «negado» no es una herramienta que se le pueda pedir al modelo: queda fuera de las que se recorren por nombre
+  return Object.defineProperty(H, 'negado', { value: negado });
 }
 
 /** Lo que se le muestra a la persona para confirmar una herramienta que cambia algo. */
@@ -162,7 +174,9 @@ export function conversacion({ pedir, correr, confirmar, alCambiar = () => {}, g
         const resultados = [];
         for (const t of r.content.filter(b => b.type === 'tool_use')) {
           let salida;
-          if (!correr[t.name] || t.name === 'preparar') salida = { error: 'Esa herramienta no existe aquí.' };
+          const no = CAMBIAN.has(t.name) ? correr.negado?.(t.name) : null;
+          if (!correr[t.name] || t.name === 'preparar' || t.name === 'negado') salida = { error: 'Esa herramienta no existe aquí.' };
+          else if (no) salida = no;
           else {
             const entrada = CAMBIAN.has(t.name) && correr.preparar ? correr.preparar(t.name, t.input ?? {}) : (t.input ?? {});
             if (CAMBIAN.has(t.name) && !(await confirmar(t.name, entrada))) salida = { error: 'La persona no lo aprobó. No se registró nada.' };
