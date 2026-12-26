@@ -26,7 +26,7 @@ html:not(#z) body .pv-quien > i { display: grid; place-items: center; width: 36p
 html:not(#z) body .pv-quien p { display: grid; margin: 0; line-height: 1.3; }
 html:not(#z) body .pv-quien b { font-size: 14.5px; }
 html:not(#z) body .pv-quien span { font-size: 12.5px; opacity: .65; }
-html:not(#z) body .pv-escena { display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; height: 372px; padding-block: 8px; overflow: hidden; }
+html:not(#z) body .pv-escena { display: flex; flex-direction: column; justify-content: flex-start; gap: 9px; height: 372px; padding-block: 14px 0; overflow: hidden; }
 html:not(#z) body .pv-m { transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .3, 1.2); transition-delay: calc(var(--t) * .7s); }
 html:not(#z) body .pv-m p { margin: 0; }
 html:not(#z) body .pv.vivo .pv-m:not(.esta) { display: none; }
