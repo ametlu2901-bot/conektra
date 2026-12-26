@@ -64,6 +64,27 @@
   }).observe(producto);
   pintar(quieto ? 3 : 0); andar();
 
+  // razones: cambia sola mientras se ve, hasta que la persona elige una (en celular no se mueve sola)
+  var rz = document.querySelector('.rz');
+  if (rz) {
+    var razones = $$('.rz-item', rz), cual = 0, rzSolo = !quieto && !matchMedia('(max-width: 900px)').matches, rzVisible = false, rzEncima = false, rzReloj = null;
+    var abrirRazon = function (i) {
+      cual = i;
+      razones.forEach(function (b, k) { b.setAttribute('aria-expanded', String(k === i)); document.getElementById(b.getAttribute('aria-controls')).hidden = k !== i; });
+    };
+    var rzAndar = function () {
+      clearTimeout(rzReloj); rz.classList.remove('andando');
+      if (!rzSolo || !rzVisible || rzEncima) return;
+      void rz.offsetWidth; rz.classList.add('andando');
+      rzReloj = setTimeout(function () { abrirRazon((cual + 1) % razones.length); rzAndar(); }, 6000);
+    };
+    razones.forEach(function (b, i) { b.addEventListener('click', function () { rzSolo = false; abrirRazon(i); rzAndar(); }); });
+    var grid = rz.querySelector('.rz-grid');
+    grid.addEventListener('pointerenter', function () { rzEncima = true; rzAndar(); });
+    grid.addEventListener('pointerleave', function () { rzEncima = false; rzAndar(); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { rzVisible = es[0].isIntersecting; rzAndar(); }, { threshold: .4 }).observe(grid);
+  }
+
   // «conoce cada parte»: un enlace a una sección guardada en otra pestaña la abre
   var lista = document.querySelector('.pi-pestanas');
   if (!lista) return;
@@ -109,7 +130,7 @@
     });
     dos.parentNode.insertBefore(barra, dos); elegir(0);
   }
-  [].forEach.call(document.querySelectorAll('.razones3__grid, .planes'), function (fila) {
+  [].forEach.call(document.querySelectorAll('.planes'), function (fila) {
     var hijos = [].slice.call(fila.children), puntos = document.createElement('div');
     puntos.className = 'mv-puntos'; puntos.setAttribute('aria-hidden', 'true');
     hijos.forEach(function () { puntos.appendChild(document.createElement('i')); });

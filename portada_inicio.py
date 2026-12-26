@@ -3,7 +3,8 @@
 Última capa de la portada (después de portada_empresa.py). Hace tres cosas:
   • primera pantalla en dos columnas: el mensaje y, al lado, una demostración corta que avanza sola;
   • orden: los dos productos, cómo empezar, el detalle en pestañas, servicios, precios y preguntas;
-  • ajustes de texto en las tarjetas de los dos productos.
+  • ajustes de texto en las tarjetas de los dos productos;
+  • la sección de razones: lista grande a la izquierda y el ejemplo de cada una al lado.
 Para volver a la portada anterior basta con no llamar a aplicar() en build.py. Estilos: css/inicio.css; guion: js/inicio.js.
 """
 import hashlib
@@ -123,6 +124,64 @@ def _hero():
   </section>"""
 
 
+# «Hecho para cómo trabaja tu negocio»: una lista grande y, al lado, el ejemplo de la razón elegida (js/inicio.js)
+BANDERA = ('<svg viewBox="0 0 30 20" width="21" height="14" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect x="15" width="15" height="10" fill="#d21034"/>'
+           '<rect y="10" width="15" height="10" fill="#005293"/><path d="M7.5 2.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#005293"/>'
+           '<path d="M22.5 12.2l.95 2.9h3.05l-2.47 1.8.94 2.9-2.47-1.8-2.47 1.8.94-2.9-2.47-1.8h3.05z" fill="#d21034"/></svg>')
+
+
+def _fila(turno, titulo, detalle, valor):
+    return (f'<li style="--t:{turno}"><i>{PALOMA}</i><p><b>{titulo}</b><span>{detalle}</span></p>'
+            + (f"<em>{valor}</em>" if valor else "") + "</li>")
+
+
+def _ej_panama():
+    filas = (_fila(0, "Yappy recibido", "Hace 2 min", "+$45.00") + _fila(1, "ITBMS de diciembre", "Listo para declarar", "")
+             + _fila(2, "Planilla 1.ª quincena", "CSS y ISR calculados", ""))
+    return f'<p class="rz-sello">{BANDERA}<span>Hecho en Panamá</span></p><ul class="rz-filas">{filas}</ul>'
+
+
+def _ej_ritmo():
+    def lado(clase, nombre, cosas, turno):
+        return f'<div class="rz-lado rz-lado--{clase}" style="--t:{turno}"><b>{nombre}</b>' + "".join(f"<span>{c}</span>" for c in cosas) + "</div>"
+    return ('<div class="rz-union">' + lado("canales", "Enlaza canales", ["Chats", "Cotizaciones", "Cobros"], 0)
+            + lado("cuentas", "Enlaza Cuentas", ["Gastos", "Banco", "ITBMS"], 1)
+            + '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0v12c0 10 25 6 25 28"/><path d="M75 0v12c0 10-25 6-25 28"/></svg>'
+            + '<p class="rz-una">Una sola cuenta</p></div>')
+
+
+def _ej_seguro():
+    textos = ["Conexión oficial de WhatsApp, de Meta", "Solo tú y tu equipo ven tus datos", "Cada cambio queda registrado",
+              "Tus datos son tuyos: los descargas cuando quieras"]
+    return '<ul class="rz-checks">' + "".join(f'<li style="--t:{i}">{PALOMA}<span>{t}</span></li>' for i, t in enumerate(textos)) + "</ul>"
+
+
+def _ej_persona():
+    return ('<div class="rz-chat"><p class="rz-globo rz-globo--yo" style="--t:0">¿Cómo conecto mi correo de facturas?</p>'
+            '<p class="rz-globo" style="--t:2">¡Claro! Te guío paso a paso 👋</p>'
+            '<p class="rz-firma" style="--t:3">Alguien de nuestro equipo, por WhatsApp</p></div>')
+
+
+def _razones():
+    razones = [
+        ("Habla el idioma de tu negocio", "Yappy, ACH, el ITBMS, la planilla de la CSS y los precios en dólares ya vienen incluidos. No tienes que adaptar nada.", _ej_panama()),
+        ("Crece a tu ritmo", "Empieza atendiendo mejor a tus clientes o poniendo tus cuentas en orden. Cuando quieras, sumas el otro sistema sin empezar de cero: es la misma cuenta.", _ej_ritmo()),
+        ("Tu información, en buenas manos", "Protegida y a tu alcance: tú decides quién entra.", _ej_seguro()),
+        ("Personas reales detrás", "¿Una duda? Nos escribes por WhatsApp y te responde alguien de nuestro equipo, no un robot.", _ej_persona()),
+    ]
+    piezas = "".join(
+        f'<button type="button" class="rz-item" style="--f:{i + 1}" aria-expanded="{str(i == 0).lower()}" aria-controls="rz-p{i}">'
+        f'<b>{t}</b><span>{d}</span></button>\n      <div class="rz-ejemplo" id="rz-p{i}"{"" if i == 0 else " hidden"}>{e}</div>\n      '
+        for i, (t, d, e) in enumerate(razones))
+    return f"""<section class="rz" id="razones" aria-labelledby="razones-titulo">
+    <div class="w">
+      <div class="rz-cab"><h2 id="razones-titulo">Hecho para cómo trabaja tu negocio</h2><p>No es un sistema de afuera adaptado a la fuerza: lo hicimos aquí, para negocios como el tuyo.</p></div>
+      <div class="rz-grid">
+      {piezas}</div>
+    </div>
+  </section>"""
+
+
 # (id de la sección, nombre de su pestaña)
 DETALLES = [("demo-mira", "Míralo por dentro"), ("producto", "Del chat al pago"), ("canales", "Canales"),
             ("ia", "Los bots"), ("cuentas", "Contabilidad"), ("prueba", "Día de prueba")]
@@ -193,6 +252,8 @@ def aplicar(html):
     main = _productos(main)
     main = _empezar(main)
     main = _detalles(main)
+    a, b, _ = _seccion(main, lambda e: "razones3" in e, "razones")
+    main = main[:a] + _razones() + main[b:]
     # servicios antes que precios, y las preguntas al final
     main, precios = _sacar(main, "precios")
     a, _, _ = _seccion(main, lambda e: 'id="dudas"' in e, "dudas")
