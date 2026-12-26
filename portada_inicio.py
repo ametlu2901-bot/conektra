@@ -1,7 +1,7 @@
 """La portada ordenada (dic 2026, pedido del dueño): entender en segundos qué es Enlaza y entrar sin vueltas.
 
 Última capa de la portada (después de portada_empresa.py). Hace tres cosas:
-  • primera pantalla: título corto, dos acciones y el producto real con el recorrido en cuatro pasos;
+  • primera pantalla en dos columnas: el mensaje y, al lado, una demostración corta que avanza sola;
   • orden: los dos productos, cómo empezar, el detalle en pestañas, servicios, precios y preguntas;
   • ajustes de texto en las tarjetas de los dos productos.
 Para volver a la portada anterior basta con no llamar a aplicar() en build.py. Estilos: css/inicio.css; guion: js/inicio.js.
@@ -16,57 +16,69 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 FLECHA = ('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
           'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')
 
-# (paso, título de la nota, detalle de la nota)
-PASOS_CANALES = [
-    ("El cliente escribe por WhatsApp", "María Rodríguez", "¿Hacen mudanzas el sábado?"),
-    ("El bot responde", "Respondió el bot", "Precios y horario, al momento"),
-    ("Envías la cotización", "Cotización enviada", "Mudanza local · $290"),
-    ("Registras el cobro", "Cobro por Yappy", "$290 · lo confirmas tú"),
-]
-PASOS_CUENTAS = [
-    ("Llega tu factura", "Factura recibida", "Por correo o subida por ti"),
-    ("La IA la lee", "Factura leída", "Proveedor · $42.80"),
-    ("Se compara con el banco", "Banco cuadrado", "Movimiento encontrado"),
-    ("Libros para tu contador", "Listo para revisar", "Tú miras lo dudoso"),
-]
+PALOMA = ('<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
+          'stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>')
+
+# los cuatro momentos de cada recorrido; lo de la derecha aparece según se llega a cada uno (js/inicio.js)
+PASOS_CANALES = ["Te escriben", "El bot responde", "Cotizas", "Cobras"]
+PASOS_CUENTAS = ["Llega la factura", "La IA la lee", "Cuadra el banco", "Tu contador"]
 
 
-def _vista(sistema, pasos, imagen, pie, demo):
+def _m(paso, clase, contenido, turno=0):
+    """Una pieza de la escena: aparece al llegar a su momento; «turno» la hace entrar después de la anterior."""
+    return f'<div class="pv-m {clase}" data-m="{paso}" style="--t:{turno}">{contenido}</div>'
+
+
+def _datos(filas):
+    return "".join(f'<p><span>{a}</span><b>{b}</b></p>' for a, b in filas)
+
+
+ESCENA_CANALES = "".join([
+    _m(0, "pv-globo pv-globo--cliente", "<p>¿Hacen mudanzas el sábado?</p>"),
+    _m(1, "pv-globo pv-globo--bot", "<small>Bot</small><p>¡Sí! ¿De dónde a dónde sería?</p>"),
+    _m(1, "pv-globo pv-globo--cliente", "<p>De Betania a Costa del Este</p>", 1),
+    _m(2, "pv-recibo", f'<small>Cotización enviada</small>{_datos([("Mudanza local, sábado", "$290")])}'),
+    _m(2, "pv-globo pv-globo--cliente", "<p>Perfecto, va</p>", 1),
+    _m(3, "pv-hecho", f"{PALOMA}<p><b>Cobro registrado</b><span>$290 por Yappy, lo confirmas tú</span></p>"),
+])
+
+ESCENA_CUENTAS = "".join([
+    _m(0, "pv-hoja", f'<small>Factura recibida por correo</small>{_datos([("Ferretería Demo", "$42.80")])}<i></i><i></i>'),
+    _m(1, "pv-recibo", f'<small>Leída por la IA</small>{_datos([("Subtotal", "$40.00"), ("ITBMS 7%", "$2.80"), ("Total", "$42.80")])}'),
+    _m(2, "pv-hecho", f"{PALOMA}<p><b>Coincide con el banco</b><span>Salida de $42.80 encontrada</span></p>"),
+    _m(3, "pv-hecho", f"{PALOMA}<p><b>Listo para tu contador</b><span>Libro de compras e ITBMS al día</span></p>"),
+])
+
+
+def _vista(sistema, quien, estado, sigla, pasos, escena, demo):
     oculto = "" if sistema == "canales" else " hidden"
-    ruta = "".join(f'<li><button type="button" data-paso="{i}" aria-pressed="{str(i == 0).lower()}"><i>{i + 1}</i><span>{t}</span></button></li>'
-                   for i, (t, _, _) in enumerate(pasos))
-    notas = "".join(f'<p class="pi-nota pi-nota--{i}{" activa" if i == 0 else ""}" data-nota="{i}"><b>{t}</b><small>{d}</small></p>'
-                    for i, (_, t, d) in enumerate(pasos))
+    ruta = "".join(f'<li><button type="button" data-paso="{i}" aria-pressed="{str(i == 0).lower()}">{t}</button></li>'
+                   for i, t in enumerate(pasos))
     return f"""
-      <div class="pi-vista pi-vista--{sistema}" id="pi-{sistema}" role="tabpanel" aria-labelledby="pi-t-{sistema}"{oculto}>
-        <ol class="pi-ruta" aria-label="El recorrido, paso a paso">{ruta}</ol>
-        <div class="pi-marco">
-          <figure>{imagen}<figcaption><span>{pie}</span><a href="{demo}">Abrir la demostración {FLECHA}</a></figcaption></figure>
-          <div class="pi-notas" aria-hidden="true">{notas}</div>
-        </div>
+      <div class="pi-vista pv pv--{sistema}" id="pi-{sistema}" role="tabpanel" aria-labelledby="pi-t-{sistema}" data-demo="{demo}"{oculto}>
+        <div class="pv-quien"><i aria-hidden="true">{sigla}</i><p><b>{quien}</b><span>{estado}</span></p></div>
+        <div class="pv-escena">{escena}</div>
+        <ol class="pv-ruta" aria-label="El recorrido, paso a paso">{ruta}</ol>
       </div>"""
 
 
 def _hero():
-    bandeja = ('<picture><source media="(max-width: 700px)" srcset="/img/portada-bandeja-cel.webp?v=3" width="780" height="1090">'
-               '<img src="/img/portada-bandeja.webp?v=5" width="2160" height="1290" alt="Bandeja de Enlaza canales: los chats, la conversación con el bot y la ficha del cliente" fetchpriority="high"></picture>')
-    cuentas = '<img src="/img/cuentas-resumen-1440.webp" width="1440" height="883" alt="Resumen de Enlaza Cuentas: dinero libre, ventas y gastos del mes" loading="lazy">'
     return f"""<section class="w hero pi" aria-labelledby="portada-titulo">
     <div class="pi-texto">
       <p class="pi-ojo">Hecho en Panamá</p>
       <h1 id="portada-titulo">Tu negocio, <em>conectado.</em></h1>
-      <p class="pi-sub">Atiende clientes, automatiza conversaciones y organiza tus cuentas desde Enlaza Studio.</p>
+      <p class="pi-sub">Responde a tus clientes y lleva tus cuentas en un solo lugar.</p>
       <div class="pi-acciones">
         <a class="btn btn--v btn--real pi-crear" href="/app/#registro" data-real><span>Crear cuenta gratis</span> {FLECHA}</a>
         <a class="pi-demo" href="/app/#demo">Ver demostración</a>
       </div>
-      <p class="pi-nota-prueba">Sin tarjeta · Prueba de 1 día en Enlaza canales y de 7 días en Enlaza Cuentas</p>
+      <p class="pi-nota-prueba">Sin tarjeta para empezar</p>
     </div>
     <div class="pi-producto">
       <div class="pi-cambio" role="tablist" aria-label="Producto que se muestra">
-        <button type="button" role="tab" id="pi-t-canales" aria-controls="pi-canales" aria-selected="true">Enlaza canales</button>
-        <button type="button" role="tab" id="pi-t-cuentas" aria-controls="pi-cuentas" aria-selected="false" tabindex="-1">Enlaza Cuentas</button>
-      </div>{_vista("canales", PASOS_CANALES, bandeja, "El sistema real, con datos de ejemplo.", "/app/#demo")}{_vista("cuentas", PASOS_CUENTAS, cuentas, "Enlaza Cuentas, con datos de ejemplo.", "/cuentas/#demo")}
+        <button type="button" role="tab" id="pi-t-canales" aria-controls="pi-canales" aria-selected="true">Atender clientes</button>
+        <button type="button" role="tab" id="pi-t-cuentas" aria-controls="pi-cuentas" aria-selected="false" tabindex="-1">Llevar cuentas</button>
+      </div>{_vista("canales", "Acarreos Demo", "Enlaza canales · datos de ejemplo", "AD", PASOS_CANALES, ESCENA_CANALES, "/app/#demo")}{_vista("cuentas", "Acarreos Demo", "Enlaza Cuentas · datos de ejemplo", "AD", PASOS_CUENTAS, ESCENA_CUENTAS, "/cuentas/#demo")}
     </div>
   </section>"""
 

@@ -27,30 +27,41 @@
     return elegir;
   }
 
-  // el recorrido: avanza solo hasta que la persona toca un paso
-  var paso = 0, solo = !quieto, visible = true, reloj = null;
+  // la demostración corta: avanza sola hasta que la persona toca un paso
+  var paso = 0, solo = !quieto, visible = true, reloj = null, DURA = [2600, 3200, 3200, 4200];
   var vistas = $$('.pi-vista');
+  var verDemo = document.querySelector('.pi-demo');
   function actual() { return vistas.filter(function (v) { return !v.hidden; })[0]; }
   function pintar(n) {
     var v = actual(); if (!v) return;
     paso = n;
+    v.classList.add('vivo');
+    v.classList.remove('andando'); void v.offsetWidth; v.classList.toggle('andando', solo && visible);
+    v.style.setProperty('--dura', DURA[n] + 'ms');
     $$('[data-paso]', v).forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === n)); b.parentNode.classList.toggle('hecho', i < n); });
-    $$('[data-nota]', v).forEach(function (x, i) { x.classList.toggle('activa', i === n); });
+    $$('[data-m]', v).forEach(function (x) { x.classList.toggle('esta', Number(x.dataset.m) <= n); });
   }
   function andar() {
-    clearInterval(reloj);
-    if (solo) reloj = setInterval(function () { if (visible && !document.hidden) pintar((paso + 1) % 4); }, 2800);
+    clearTimeout(reloj);
+    if (!solo || !visible) return;
+    reloj = setTimeout(function () { if (!document.hidden) pintar((paso + 1) % 4); andar(); }, DURA[paso]);
   }
   vistas.forEach(function (v) {
     $$('[data-paso]', v).forEach(function (b) {
-      b.addEventListener('click', function () { solo = false; clearInterval(reloj); pintar(Number(b.dataset.paso)); });
+      b.addEventListener('click', function () { solo = false; clearTimeout(reloj); pintar(Number(b.dataset.paso)); });
     });
   });
   var cambio = document.querySelector('.pi-cambio');
-  if (cambio) pestanas(cambio, function () { pintar(0); andar(); });
+  if (cambio) pestanas(cambio, function () {
+    if (verDemo && actual()) verDemo.setAttribute('href', actual().dataset.demo);
+    solo = !quieto;
+    pintar(quieto ? 3 : 0); andar();
+  });
   var producto = document.querySelector('.pi-producto');
-  if (producto && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(producto);
-  andar();
+  if (producto && 'IntersectionObserver' in window) new IntersectionObserver(function (es) {
+    visible = es[0].isIntersecting; if (visible) pintar(paso); andar();
+  }).observe(producto);
+  pintar(quieto ? 3 : 0); andar();
 
   // «conoce cada parte»: un enlace a una sección guardada en otra pestaña la abre
   var lista = document.querySelector('.pi-pestanas');
