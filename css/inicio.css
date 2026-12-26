@@ -1,5 +1,5 @@
 /* Portada ordenada (portada_inicio.py). Usa los colores de empresa.css (claro y oscuro). */
-html:not(#z) body .hero.pi { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; gap: clamp(32px, 5vw, 88px); min-height: min(640px, calc(100svh - 84px)); margin-block: 0; padding-block: 28px; position: relative; isolation: isolate; text-align: left; }
+html:not(#z) body .hero.pi { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(28px, 4vw, 72px); min-height: min(640px, calc(100svh - 84px)); margin-block: 0; padding-block: 14px; position: relative; isolation: isolate; text-align: left; }
 html:not(#z) body .hero.pi::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: radial-gradient(42% 62% at 74% 46%, var(--tinte), transparent 72%); pointer-events: none; }
 html:not(#z) body .pi-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 html:not(#z) body .pi-ojo { margin: 0; color: var(--acento); font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
@@ -14,33 +14,45 @@ html:not(#z) body .pi-demo:hover { color: var(--acento); }
 html:not(#z) body .pi-nota-prueba { margin: -4px 0 0; font-size: 13.5px; opacity: .65; }
 
 /* la demostración corta: pestañas, escena y recorrido; sin cajas, solo líneas y aire */
-html:not(#z) body .pi-producto { display: flex; flex-direction: column; width: 100%; max-width: 470px; justify-self: end; }
+html:not(#z) body .pi-producto { display: flex; flex-direction: column; width: 100%; max-width: 660px; justify-self: end; }
 html:not(#z) body .pi-cambio { display: flex; gap: 26px; border-bottom: 1px solid var(--borde); }
-html:not(#z) body .pi-cambio button { min-height: 42px; margin-bottom: -1px; padding: 0 0 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .6; cursor: pointer; }
+html:not(#z) body .pi-cambio button { min-height: 36px; margin-bottom: -1px; padding: 0 0 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .6; cursor: pointer; }
 html:not(#z) body .pi-cambio button[aria-selected="true"] { border-bottom-color: var(--acento); opacity: 1; }
 html:not(#z) body .pi-cambio #pi-t-cuentas[aria-selected="true"] { border-bottom-color: var(--cuentas); }
+html:not(#z) body .pv { display: grid; grid-template-columns: minmax(0, 1fr) 158px; gap: 22px; }
 html:not(#z) body .pv[hidden] { display: none; }
+html:not(#z) body .pv.vivo [data-solo]:not(.esta), html:not(#z) body .pv:not(.vivo) [data-solo]:not([data-solo="3"]) { display: none; }
 html:not(#z) body .pv--cuentas { --acento: var(--cuentas); --acento-texto: var(--cuentas-texto); --tinte: rgba(99, 96, 210, .13); }
-html:not(#z) body .pv-quien { display: flex; align-items: center; gap: 11px; padding: 14px 0 6px; }
+html:not(#z) body .pv-quien { display: flex; align-items: center; gap: 11px; padding: 10px 0 2px; }
 html:not(#z) body .pv-quien > i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--acento); color: var(--acento-texto); font-size: 12.5px; font-style: normal; font-weight: 700; }
 html:not(#z) body .pv-quien p { display: grid; margin: 0; line-height: 1.3; }
+html:not(#z) body .pv-estado { margin-left: auto; }
+html:not(#z) body .pv-estado em { display: inline-flex; align-items: center; gap: 7px; color: var(--acento); font-size: 12.5px; font-style: normal; font-weight: 700; white-space: nowrap; }
+html:not(#z) body .pv-estado em::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px var(--tinte); }
 html:not(#z) body .pv-quien b { font-size: 14.5px; }
-html:not(#z) body .pv-quien span { font-size: 12.5px; opacity: .65; }
-html:not(#z) body .pv-escena { display: flex; flex-direction: column; justify-content: flex-start; gap: 9px; height: 372px; padding-block: 14px 0; overflow: hidden; }
+html:not(#z) body .pv-quien p span { font-size: 12.5px; opacity: .65; }
+html:not(#z) body .pv-escena { display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; height: 368px; padding-block: 10px 0; overflow: hidden; }
 html:not(#z) body .pv-m { transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .3, 1.2); transition-delay: calc(var(--t) * .7s); }
 html:not(#z) body .pv-m p { margin: 0; }
 html:not(#z) body .pv.vivo .pv-m:not(.esta) { display: none; }
 html:not(#z) body .pv.vivo .pv-m.esta { animation: pv-entra .5s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay: calc(var(--t) * .7s); }
 @keyframes pv-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 
-html:not(#z) body .pv-globo { max-width: 82%; padding: 9px 14px; border-radius: 16px; font-size: 14.5px; line-height: 1.4; }
+html:not(#z) body .pv-globo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; column-gap: 9px; max-width: 88%; padding: 7px 12px; border-radius: 16px; font-size: 14px; line-height: 1.4; }
 html:not(#z) body .pv-globo--cliente { align-self: flex-start; border: 1px solid var(--borde); border-bottom-left-radius: 4px; background: var(--caja); }
 html:not(#z) body .pv-globo--bot { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--acento); color: var(--acento-texto); }
-html:not(#z) body .pv-globo small { display: block; font-size: 11px; font-weight: 700; opacity: .75; }
+html:not(#z) body .pv-globo small { flex-basis: 100%; font-size: 11px; font-weight: 700; opacity: .75; }
+html:not(#z) body .pv-hora { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; line-height: 1.6; opacity: .6; }
+html:not(#z) body .pv-escribe { display: flex; align-self: flex-end; gap: 4px; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--tinte); color: var(--acento); animation: pv-entra .4s 1.1s backwards; }
+html:not(#z) body .pv-escribe i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pv-punto 1s infinite; }
+html:not(#z) body .pv-escribe i:nth-child(2) { animation-delay: .16s; }
+html:not(#z) body .pv-escribe i:nth-child(3) { animation-delay: .32s; }
+@keyframes pv-punto { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 /* la cotización y la lectura de la factura: renglones de recibo, no una tarjeta */
-html:not(#z) body .pv-recibo { align-self: flex-end; width: min(100%, 290px); padding: 9px 2px; border-block: 1.5px dashed color-mix(in srgb, var(--acento) 55%, transparent); }
+html:not(#z) body .pv-recibo { align-self: flex-end; width: min(100%, 290px); padding: 7px 2px; border-block: 1.5px dashed color-mix(in srgb, var(--acento) 55%, transparent); }
 html:not(#z) body .pv-recibo small, html:not(#z) body .pv-hoja small { display: block; margin-bottom: 3px; color: var(--acento); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-html:not(#z) body .pv-recibo p, html:not(#z) body .pv-hoja p { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 1.6; }
+html:not(#z) body .pv-recibo p, html:not(#z) body .pv-hoja p { display: flex; justify-content: space-between; gap: 16px; font-size: 13.5px; line-height: 1.5; }
+html:not(#z) body .pv-recibo p.pv-total { font-weight: 700; }
 html:not(#z) body .pv-recibo b, html:not(#z) body .pv-hoja b { font-variant-numeric: tabular-nums; }
 html:not(#z) body .pv-hoja { align-self: flex-start; width: min(100%, 290px); padding: 12px 16px 14px; border: 1px solid var(--borde); border-radius: 3px 18px 3px 3px; background: var(--caja); }
 html:not(#z) body .pv-hoja i { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: var(--borde); }
@@ -52,8 +64,8 @@ html:not(#z) body .pv-hecho b { font-size: 14.5px; }
 html:not(#z) body .pv-hecho span { font-size: 13px; opacity: .7; }
 
 /* el recorrido: cuatro líneas que se van llenando */
-html:not(#z) body .pv-ruta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; }
-html:not(#z) body .pv-ruta button { position: relative; width: 100%; min-height: 44px; padding: 11px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; opacity: .6; cursor: pointer; vertical-align: top; }
+html:not(#z) body .pv-ruta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+html:not(#z) body .pv-ruta button { position: relative; width: 100%; min-height: 36px; padding: 10px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; opacity: .6; cursor: pointer; vertical-align: top; }
 html:not(#z) body .pv-ruta button::before, html:not(#z) body .pv-ruta button::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px; border-radius: 2px; background: var(--borde); }
 html:not(#z) body .pv-ruta button::after { background: var(--acento); transform: scaleX(0); transform-origin: left; }
 html:not(#z) body .pv-ruta li.hecho button::after { transform: scaleX(1); }
@@ -61,6 +73,36 @@ html:not(#z) body .pv-ruta button[aria-pressed="true"] { opacity: 1; font-weight
 html:not(#z) body .pv-ruta button[aria-pressed="true"]::after { transform: scaleX(1); }
 html:not(#z) body .pv.andando .pv-ruta button[aria-pressed="true"]::after { animation: pv-llena var(--dura, 2.8s) linear; }
 @keyframes pv-llena { from { transform: scaleX(0); } }
+html:not(#z) body .pv-nota { min-height: 22px; }
+html:not(#z) body .pv-nota p { margin: 0; font-size: 13.5px; line-height: 1.5; opacity: .8; }
+
+/* lo que va quedando anotado: una columna con líneas, que se llena paso a paso */
+html:not(#z) body .pv-ficha { align-self: stretch; padding: 12px 0 0 20px; border-left: 1px solid var(--borde); }
+html:not(#z) body .pv-ficha > p { margin: 0 0 6px; color: var(--acento); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+html:not(#z) body .pv-ficha dl { margin: 0; }
+html:not(#z) body .pv-ficha dl > div { padding: 10px 0; border-bottom: 1px solid var(--borde); }
+html:not(#z) body .pv-ficha dl > div:last-child { border-bottom: 0; }
+html:not(#z) body .pv-ficha dt { font-size: 11.5px; opacity: .6; }
+html:not(#z) body .pv-ficha dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.35; }
+html:not(#z) body .pv-ficha b { font-variant-numeric: tabular-nums; }
+html:not(#z) body .pv.vivo .pv-ficha b:not(.esta) { display: inline-block; width: 70%; overflow: hidden; border-radius: 4px; background: var(--borde); color: transparent; white-space: nowrap; vertical-align: top; }
+html:not(#z) body .pv.vivo .pv-ficha b.esta { display: inline-block; animation: pv-anota .7s ease; }
+@keyframes pv-anota { from { color: var(--acento); opacity: 0; transform: translateX(-8px); } 40% { color: var(--acento); opacity: 1; } }
+
+/* tres cosas concretas bajo los botones */
+html:not(#z) body .pi-puntos { display: grid; width: 100%; max-width: 420px; margin: 6px 0 0; padding: 0; list-style: none; }
+html:not(#z) body .pi-puntos li { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-top: 1px solid var(--borde); font-size: 14px; line-height: 1.4; }
+html:not(#z) body .pi-puntos svg { flex: none; color: var(--acento); }
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  html:not(#z) body .pv { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 1100px) {
+  html:not(#z) body .pv { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  html:not(#z) body .pv-ficha { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--borde); }
+  html:not(#z) body .pv-ficha dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+  html:not(#z) body .pv-ficha dl > div { padding: 6px 0; border-bottom: 0; }
+}
 
 /* cómo empezar y «conoce cada parte» */
 html:not(#z) body .pi-tambien { margin: 14px auto 0; max-width: 70ch; font-size: 14.5px; text-align: center; opacity: .85; }
@@ -80,17 +122,19 @@ html:not(#z) body #empezar, html:not(#z) body #servicios, html:not(#z) body #pre
   html:not(#z) body .hero.pi { grid-template-columns: minmax(0, 1fr); gap: 34px; min-height: 0; padding-block: 30px 12px; text-align: center; }
   html:not(#z) body .hero.pi::before { background: radial-gradient(70% 40% at 50% 70%, var(--tinte), transparent 75%); }
   html:not(#z) body .pi-texto { align-items: center; gap: 14px; }
-  html:not(#z) body .pi-producto { justify-self: center; text-align: left; }
+  html:not(#z) body .pi-producto { justify-self: center; max-width: 520px; text-align: left; }
+  html:not(#z) body .pi-puntos { text-align: left; }
   html:not(#z) body .pi-cambio { justify-content: center; }
 }
 @media (max-width: 700px) {
   html:not(#z) body .pi-acciones { flex-direction: column; align-self: stretch; }
   html:not(#z) body .pi-acciones a { width: 100%; }
-  html:not(#z) body .pv-escena { height: 384px; }
+  html:not(#z) body .pv-escena { height: 376px; }
+  html:not(#z) body .pv-ficha dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html:not(#z) body .pv-ruta button { font-size: 11.5px; }
   html:not(#z) body .pi-detalles__cab { align-items: stretch; text-align: center; }
 }
-@media (prefers-reduced-motion: reduce) { html:not(#z) body .pv-m, html:not(#z) body .pv.vivo .pv-m.esta { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(#z) body .pv-m, html:not(#z) body .pv.vivo .pv-m.esta, html:not(#z) body .pv.vivo .pv-ficha b.esta, html:not(#z) body .pv-escribe, html:not(#z) body .pv-escribe i { animation: none; transition: none; } }
 
 /* ================= repaso en celular (dic 2026): menos para bajar, una cosa a la vez ================= */
 .mv-tabs, .mv-mira { display: none; }

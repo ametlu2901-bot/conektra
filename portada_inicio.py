@@ -18,10 +18,30 @@ FLECHA = ('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="c
 
 PALOMA = ('<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
           'stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>')
+LEIDO = ('<svg viewBox="0 0 20 12" width="15" height="9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5l3.5 3.5L12 2M9 10l8-8"/></svg>')
 
-# los cuatro momentos de cada recorrido; lo de la derecha aparece según se llega a cada uno (js/inicio.js)
-PASOS_CANALES = ["Te escriben", "El bot responde", "Cotizas", "Cobras"]
-PASOS_CUENTAS = ["Llega la factura", "La IA la lee", "Cuadra el banco", "Tu contador"]
+# los cuatro momentos de cada recorrido; lo de la derecha aparece según se llega a cada uno (js/inicio.js).
+# (nombre del paso, estado que se ve arriba, explicación de abajo)
+PASOS_CANALES = [
+    ("Te escriben", "Mensaje nuevo", "Todos tus mensajes llegan a una sola bandeja."),
+    ("El bot responde", "Atiende el bot", "El bot contesta con tus precios y horarios."),
+    ("Cotizas", "Cotizado", "Envías la cotización desde el mismo chat."),
+    ("Cobras", "Pagado", "El cobro queda anotado en tus reportes."),
+]
+PASOS_CUENTAS = [
+    ("Llega la factura", "Recibida", "La subes o la mandas por correo."),
+    ("La IA la lee", "Leída", "La IA llena los datos y tú los revisas."),
+    ("Cuadra el banco", "Conciliada", "Se compara con tu estado de cuenta."),
+    ("Tu contador", "Lista", "Tu contador recibe todo ordenado."),
+]
+# (etiqueta, valor, momento en que queda anotado)
+FICHA_CANALES = [("Cliente", "María R.", 0), ("Canal", "WhatsApp", 0), ("Pedido", "Mudanza, sábado", 1),
+                 ("Cotización", "#120", 2), ("Cobro", "$290 · Yappy", 3)]
+FICHA_CUENTAS = [("Proveedor", "Ferretería Demo", 0), ("Documento", "Factura 583", 0), ("Gasto", "$40.00", 1),
+                 ("ITBMS", "$2.80", 1), ("Banco", "Conciliado", 2), ("Contador", "Puede verlo", 3)]
+PUNTOS = ["WhatsApp, chat web y correo en una bandeja", "Bot con IA que contesta con tus precios",
+          "Gastos, banco e ITBMS listos para tu contador"]
 
 
 def _m(paso, clase, contenido, turno=0):
@@ -29,40 +49,59 @@ def _m(paso, clase, contenido, turno=0):
     return f'<div class="pv-m {clase}" data-m="{paso}" style="--t:{turno}">{contenido}</div>'
 
 
+def _globo(paso, quien, texto, hora, turno=0):
+    autor = "<small>Bot</small>" if quien == "bot" else ""
+    visto = LEIDO if quien == "bot" else ""
+    return _m(paso, f"pv-globo pv-globo--{quien}", f'{autor}<p>{texto}</p><span class="pv-hora">{hora}{visto}</span>', turno)
+
+
 def _datos(filas):
     return "".join(f'<p><span>{a}</span><b>{b}</b></p>' for a, b in filas)
 
 
 ESCENA_CANALES = "".join([
-    _m(0, "pv-globo pv-globo--cliente", "<p>¿Hacen mudanzas el sábado?</p>"),
-    _m(1, "pv-globo pv-globo--bot", "<small>Bot</small><p>¡Sí! ¿De dónde a dónde sería?</p>"),
-    _m(1, "pv-globo pv-globo--cliente", "<p>De Betania a Costa del Este</p>", 1),
-    _m(2, "pv-recibo", f'<small>Cotización enviada</small>{_datos([("Mudanza local, sábado", "$290")])}'),
-    _m(2, "pv-globo pv-globo--cliente", "<p>Perfecto, va</p>", 1),
+    _globo(0, "cliente", "¿Hacen mudanzas el sábado?", "10:02"),
+    '<div class="pv-escribe" data-solo="0" aria-hidden="true"><i></i><i></i><i></i></div>',
+    _globo(1, "bot", "¡Sí! ¿De dónde a dónde sería?", "10:02"),
+    _globo(1, "cliente", "De Betania a Costa del Este", "10:03", 1),
+    _m(2, "pv-recibo", '<small>Cotización #120 enviada</small>'
+       + _datos([("Camión y 2 ayudantes", "$260"), ("Embalaje", "$30")])
+       + '<p class="pv-total"><span>Total</span><b>$290</b></p>'),
+    _globo(2, "cliente", "Perfecto, va", "10:06", 1),
     _m(3, "pv-hecho", f"{PALOMA}<p><b>Cobro registrado</b><span>$290 por Yappy, lo confirmas tú</span></p>"),
 ])
 
 ESCENA_CUENTAS = "".join([
     _m(0, "pv-hoja", f'<small>Factura recibida por correo</small>{_datos([("Ferretería Demo", "$42.80")])}<i></i><i></i>'),
-    _m(1, "pv-recibo", f'<small>Leída por la IA</small>{_datos([("Subtotal", "$40.00"), ("ITBMS 7%", "$2.80"), ("Total", "$42.80")])}'),
+    '<div class="pv-escribe pv-escribe--ia" data-solo="0" aria-hidden="true"><i></i><i></i><i></i></div>',
+    _m(1, "pv-recibo", '<small>Leída por la IA</small>' + _datos([("Subtotal", "$40.00"), ("ITBMS 7%", "$2.80")])
+       + '<p class="pv-total"><span>Total</span><b>$42.80</b></p>'),
     _m(2, "pv-hecho", f"{PALOMA}<p><b>Coincide con el banco</b><span>Salida de $42.80 encontrada</span></p>"),
     _m(3, "pv-hecho", f"{PALOMA}<p><b>Listo para tu contador</b><span>Libro de compras e ITBMS al día</span></p>"),
 ])
 
 
-def _vista(sistema, quien, estado, sigla, pasos, escena, demo):
+def _vista(sistema, quien, donde, sigla, pasos, escena, titulo_ficha, ficha, demo):
     oculto = "" if sistema == "canales" else " hidden"
+    estados = "".join(f'<em data-solo="{i}">{e}</em>' for i, (_, e, _x) in enumerate(pasos))
     ruta = "".join(f'<li><button type="button" data-paso="{i}" aria-pressed="{str(i == 0).lower()}">{t}</button></li>'
-                   for i, t in enumerate(pasos))
+                   for i, (t, _, _x) in enumerate(pasos))
+    notas = "".join(f'<p data-solo="{i}">{n}</p>' for i, (_, _x, n) in enumerate(pasos))
+    datos = "".join(f'<div><dt>{a}</dt><dd><b data-m="{m}">{b}</b></dd></div>' for a, b, m in ficha)
     return f"""
       <div class="pi-vista pv pv--{sistema}" id="pi-{sistema}" role="tabpanel" aria-labelledby="pi-t-{sistema}" data-demo="{demo}"{oculto}>
-        <div class="pv-quien"><i aria-hidden="true">{sigla}</i><p><b>{quien}</b><span>{estado}</span></p></div>
-        <div class="pv-escena">{escena}</div>
-        <ol class="pv-ruta" aria-label="El recorrido, paso a paso">{ruta}</ol>
+        <div class="pv-chat">
+          <div class="pv-quien"><i aria-hidden="true">{sigla}</i><p><b>{quien}</b><span>{donde}</span></p><span class="pv-estado">{estados}</span></div>
+          <div class="pv-escena">{escena}</div>
+          <ol class="pv-ruta" aria-label="El recorrido, paso a paso">{ruta}</ol>
+          <div class="pv-nota">{notas}</div>
+        </div>
+        <div class="pv-ficha"><p>{titulo_ficha}</p><dl>{datos}</dl></div>
       </div>"""
 
 
 def _hero():
+    puntos = "".join(f"<li>{PALOMA}<span>{t}</span></li>" for t in PUNTOS)
     return f"""<section class="w hero pi" aria-labelledby="portada-titulo">
     <div class="pi-texto">
       <p class="pi-ojo">Hecho en Panamá</p>
@@ -73,12 +112,13 @@ def _hero():
         <a class="pi-demo" href="/app/#demo">Ver demostración</a>
       </div>
       <p class="pi-nota-prueba">Sin tarjeta para empezar</p>
+      <ul class="pi-puntos">{puntos}</ul>
     </div>
     <div class="pi-producto">
       <div class="pi-cambio" role="tablist" aria-label="Producto que se muestra">
         <button type="button" role="tab" id="pi-t-canales" aria-controls="pi-canales" aria-selected="true">Atender clientes</button>
         <button type="button" role="tab" id="pi-t-cuentas" aria-controls="pi-cuentas" aria-selected="false" tabindex="-1">Llevar cuentas</button>
-      </div>{_vista("canales", "Acarreos Demo", "Enlaza canales · datos de ejemplo", "AD", PASOS_CANALES, ESCENA_CANALES, "/app/#demo")}{_vista("cuentas", "Acarreos Demo", "Enlaza Cuentas · datos de ejemplo", "AD", PASOS_CUENTAS, ESCENA_CUENTAS, "/cuentas/#demo")}
+      </div>{_vista("canales", "María Rodríguez", "WhatsApp · datos de ejemplo", "MR", PASOS_CANALES, ESCENA_CANALES, "En su ficha", FICHA_CANALES, "/app/#demo")}{_vista("cuentas", "Acarreos Demo", "Enlaza Cuentas · datos de ejemplo", "AD", PASOS_CUENTAS, ESCENA_CUENTAS, "En tus libros", FICHA_CUENTAS, "/cuentas/#demo")}
     </div>
   </section>"""
 

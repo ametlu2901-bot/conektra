@@ -28,7 +28,7 @@
   }
 
   // la demostración corta: avanza sola hasta que la persona toca un paso
-  var paso = 0, solo = !quieto, visible = true, reloj = null, DURA = [2600, 3200, 3200, 4200];
+  var paso = 0, solo = !quieto, visible = true, reloj = null, DURA = [3000, 3600, 4000, 5000];
   var vistas = $$('.pi-vista');
   var verDemo = document.querySelector('.pi-demo');
   function actual() { return vistas.filter(function (v) { return !v.hidden; })[0]; }
@@ -40,6 +40,7 @@
     v.style.setProperty('--dura', DURA[n] + 'ms');
     $$('[data-paso]', v).forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === n)); b.parentNode.classList.toggle('hecho', i < n); });
     $$('[data-m]', v).forEach(function (x) { x.classList.toggle('esta', Number(x.dataset.m) <= n); });
+    $$('[data-solo]', v).forEach(function (x) { x.classList.toggle('esta', Number(x.dataset.solo) === n); });
   }
   function andar() {
     clearTimeout(reloj);
