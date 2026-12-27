@@ -1,7 +1,7 @@
 /* Entrar desde la portada (enlazastudio.com): correo y contraseña, Google o un código, sin salir de la página,
    y de ahí directo a la cuenta. Es la misma sesión del portal y de Cuentas (mismo dominio y mismo Supabase).
    A un lado, una muestra del sistema elegido; al otro, la entrada (o, con la sesión iniciada, a dónde ir). */
-import * as db from './datos.js?v=86';
+import * as db from './datos.js?v=87';
 
 const DESTINO = { canales: '/app/', cuentas: '/cuentas/' };
 const NOMBRE = { canales: 'Enlaza canales', cuentas: 'Enlaza Cuentas' };

@@ -1,8 +1,8 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=86';
-import * as Rp from './reportes.js?v=1';
+import * as db from './datos.js?v=87';
+import * as Rp from './reportes.js?v=2';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
 import * as flujo from './bot-flujo.js?v=43';
 import { dialogoPago } from './pagos.js?v=1';
@@ -155,6 +155,85 @@ const campo = (etq, html) => {
   return `<label class="campo" for="${id}"><span>${etq}</span>${control}</label>`;
 };
 const opcionesContactos = sel => db.contactos().map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
+
+// ---------------------------------------------------------------- productos de una venta
+const productosDelNegocio = () => (db.bot().conocimiento?.productos ?? []).filter(p => p.nombre.trim());
+let numLista = 0;
+/**
+ * Filas «producto · cantidad · precio» dentro de un diálogo. Escogiendo de la lista se pone el precio solo, y de las
+ * filas salen el texto y el monto (mientras no se hayan escrito a mano). leer() → { lineas } o { error }.
+ */
+function selectorLineas(caja, { texto, monto, inicial = [] }) {
+  const lista = productosDelNegocio(), dl = `lista-prod-${++numLista}`;
+  const porNombre = new Map(lista.map(p => [Rp.claveProducto(p.nombre), p]));
+  caja.innerHTML = `<span class="lin__tit">Productos <small>opcional · para saber cuánto vendes de cada uno</small></span>
+    <div class="lin__filas"></div><button type="button" class="enlace-btn lin__mas">+ Agregar producto</button>
+    <datalist id="${dl}">${lista.map(p => `<option value="${esc(p.nombre)}">${esc(p.precio)}</option>`).join('')}</datalist>`;
+  const filas = $('.lin__filas', caja), crudas = () => $$('.lin__fila', filas).map(f => ({ concepto: $('.lin__nom', f).value.trim(), cantidad: $('.lin__cant', f).value, precio: $('.lin__precio', f).value }));
+  const completas = () => Rp.lineasDe(crudas().filter(l => l.precio !== '').map(l => ({ ...l, cantidad: +l.cantidad, precio: +l.precio })));
+  let puesto = { texto: inicial.length ? Rp.textoDeLineas(inicial) : '', monto: inicial.length ? Rp.totalDeLineas(inicial) : 0 };
+  const sumar = () => {
+    const l = completas(), t = l.length ? Rp.textoDeLineas(l) : '', m = l.length ? Rp.totalDeLineas(l) : 0;
+    if (!texto.value.trim() || texto.value === puesto.texto) texto.value = t;
+    if (!monto.value || +monto.value === puesto.monto) monto.value = m || '';
+    puesto = { texto: t, monto: m };
+  };
+  const agregar = (l = {}) => {
+    const f = document.createElement('div'); f.className = 'lin__fila';
+    f.innerHTML = `<input class="lin__nom" list="${dl}" maxlength="80" placeholder="Producto" aria-label="Producto" autocomplete="off" value="${esc(l.concepto ?? '')}">
+      <input class="lin__cant" type="number" min="0" step="any" aria-label="Cantidad" value="${esc(String(l.cantidad ?? 1))}">
+      <input class="lin__precio" type="number" min="0" step="0.01" placeholder="Precio" aria-label="Precio de cada uno" value="${esc(String(l.precio ?? ''))}">
+      <button type="button" class="icono-btn lin__quitar" aria-label="Quitar producto">${I.cerrar}</button>`;
+    filas.append(f);
+    const nom = $('.lin__nom', f), precio = $('.lin__precio', f);
+    let automatico = '';
+    nom.addEventListener('input', () => {
+      const p = porNombre.get(Rp.claveProducto(nom.value)), v = p ? Rp.precioFijo(p.precio) : null;
+      if (!precio.value || precio.value === automatico) { automatico = v === null ? '' : String(v); precio.value = automatico; }
+      sumar();
+    });
+    // al salir del campo queda escrito como en la lista
+    nom.addEventListener('change', () => { const p = porNombre.get(Rp.claveProducto(nom.value)); if (p) { nom.value = p.nombre; sumar(); } });
+    f.addEventListener('input', e => { if (e.target !== nom) sumar(); });
+    $('.lin__quitar', f).addEventListener('click', () => { f.remove(); sumar(); });
+    return f;
+  };
+  inicial.forEach(agregar);
+  if (!inicial.length && lista.length) agregar();
+  $('.lin__mas', caja).addEventListener('click', () => $('.lin__nom', agregar()).focus());
+  return {
+    leer() {
+      if (caja.hidden) return { lineas: [] };
+      const usadas = crudas().filter(l => l.concepto || l.precio !== '');
+      if (usadas.length > Rp.MAX_LINEAS) return { error: `Máximo ${Rp.MAX_LINEAS} productos.` };
+      const mal = usadas.find(l => !l.concepto || !(+l.cantidad > 0) || l.precio === '' || !(+l.precio >= 0));
+      if (mal) return { error: mal.concepto ? `Falta la cantidad o el precio de «${mal.concepto}».` : 'Ponle nombre al producto.' };
+      return { lineas: usadas.map(l => ({ concepto: l.concepto, cantidad: +l.cantidad, precio: +l.precio })) };
+    },
+  };
+}
+const HUECO_LINEAS = '<div class="campo lin" data-lin></div>';
+
+/** «Tus productos»: la misma lista que usa el bot, editable desde Reportes. */
+function dialogoProductos() {
+  const fila = (p = {}) => `<div class="lin__fila lin__fila--lista" data-detalle="${esc(p.detalle ?? '')}">
+    <input class="lin__nom" maxlength="80" placeholder="Producto o servicio" aria-label="Producto" value="${esc(p.nombre ?? '')}">
+    <input class="lin__precio" maxlength="20" placeholder="Precio" aria-label="Precio" value="${esc(p.precio ?? '')}">
+    <button type="button" class="icono-btn lin__quitar" aria-label="Quitar producto">${I.cerrar}</button></div>`;
+  const actuales = productosDelNegocio();
+  const d = dialogo('Tus productos', `<p class="nota">Lo que vendes. Es la misma lista que usa tu bot para dar precios y cotizar.</p>
+    <div class="campo lin__filas lin__filas--lista">${(actuales.length ? actuales : [{}]).map(fila).join('')}</div>
+    <button type="button" class="enlace-btn lin__mas">+ Agregar producto</button>`,
+    () => {
+      const productos = $$('.lin__fila', d).map(f => ({ nombre: $('.lin__nom', f).value.trim(), precio: $('.lin__precio', f).value.trim(), detalle: f.dataset.detalle })).filter(p => p.nombre);
+      if (productos.length > db.BOT_MAX_PRODUCTOS) return `Máximo ${db.BOT_MAX_PRODUCTOS} productos.`;
+      const b = db.bot(); db.guardarBot({ ...b, conocimiento: { ...b.conocimiento, productos } });
+      aviso('Productos guardados'); render();
+    });
+  const filas = $('.lin__filas', d);
+  filas.addEventListener('click', e => e.target.closest('.lin__quitar')?.parentElement.remove());
+  $('.lin__mas', d).addEventListener('click', () => { filas.insertAdjacentHTML('beforeend', fila()); $('.lin__nom', filas.lastElementChild).focus(); });
+}
 
 // ---------------------------------------------------------------- ayuda
 /** «¿Tienes dudas?»: el tipo de problema y el mensaje le llegan por correo a Enlaza; al lado, respuestas rápidas. */
@@ -1471,7 +1550,7 @@ let periodoReporte = 'mes';
 // Reportes = tablero personalizable: cada persona elige qué tarjetas ver y en qué orden (se guarda en su navegador,
 // por negocio y por usuario). Todas salen de lo que el negocio registra: nada inventado. La de «Consejos» dice qué hacer.
 // Reportes responde tres preguntas; cada una es una vista con sus bloques, que se pueden mover, quitar y agregar.
-const VISTAS_REP = [['ventas', '¿Cuánto vendí?'], ['escapo', '¿Qué se me escapó?'], ['atencion', '¿Cómo atendimos?']];
+const VISTAS_REP = [['ventas', 'Ventas'], ['productos', 'Productos'], ['escapo', 'Por recuperar'], ['atencion', 'Atención']];
 const TARJETAS = {
   camino: { vista: 'ventas', ancho: 'todo', nombre: 'Del chat a la venta', desc: 'De quienes te escriben, cuántos compran' },
   mas_vendido: { vista: 'ventas', ancho: 'tercio', nombre: 'Lo que más vendes', desc: 'Los servicios o productos que más dejan' },
@@ -1486,6 +1565,8 @@ const TARJETAS = {
   ticket: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Ticket promedio', desc: 'Por venta ganada', calc: 'Promedio de las ventas ganadas que tienen monto.' },
   ganado: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Ventas ganadas', desc: 'Cotizaciones que se cerraron', calc: 'Monto de las cotizaciones marcadas «Ganado» en el periodo.' },
   clientes: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Clientes nuevos', desc: 'Llegaron en el periodo', calc: 'Clientes registrados en el periodo.' },
+  prod_lista: { vista: 'productos', ancho: 'mitad', nombre: 'Ventas por producto', desc: 'Unidades y dinero de cada uno' },
+  prod_detalle: { vista: 'productos', ancho: 'tercio', nombre: 'Un producto a fondo', desc: 'Sus últimos meses y quién lo compra' },
   escapo_res: { vista: 'escapo', ancho: 'todo', nombre: 'En resumen', desc: 'Cuánto dinero está en riesgo' },
   enfrian: { vista: 'escapo', ancho: 'mitad', nombre: 'Ventas que se enfrían', desc: 'Sin respuesta o perdidas' },
   deben: { vista: 'escapo', ancho: 'tercio', nombre: 'Quién te debe', desc: 'Y desde cuándo' },
@@ -1532,6 +1613,18 @@ function escribirle(cid) {
   return chat ? `<a class="btn btn--mini btn--suave" href="#/conversaciones/${encodeURIComponent(chat.id)}">${I.chat} Escribirle</a>`
     : `<a class="btn btn--mini btn--suave" href="#/clientes/${encodeURIComponent(db.contacto(cid).nombre)}">Ver</a>`;
 }
+const unidades = n => n.toLocaleString('es-PA', { maximumFractionDigits: 2 });
+let productoElegido = '';
+/** Las ventas por producto con los nombres escritos como en la lista del negocio. */
+function ventasPorProducto(D, desde, hasta) {
+  const P = Rp.porProducto(D, desde, hasta), nombres = new Map(productosDelNegocio().map(p => [Rp.claveProducto(p.nombre), p.nombre]));
+  return { ...P, productos: P.productos.map(x => ({ ...x, nombre: nombres.get(x.clave) ?? x.nombre })) };
+}
+/** El producto que se muestra a fondo: el que se tocó; si no, el que más dejó. */
+function productoAbierto(D, P) {
+  const x = P.productos.find(p => p.clave === productoElegido) ?? P.productos[0];
+  return x ?? null;
+}
 const EN_PERIODO = { mes: 'este mes', '3m': 'en los últimos 3 meses', anio: 'este año', todo: 'en total' };
 function bloqueNuevo(id, R, T) {
   const nombreP = EN_PERIODO[periodoReporte];
@@ -1569,6 +1662,32 @@ function bloqueNuevo(id, R, T) {
         : x.ventas < MIN_CERRADAS ? `${x.repetidas} de ${plural(x.ventas, 'venta', 'ventas')} ${nombreP} ${x.repetidas === 1 ? 'fue' : 'fueron'} de clientes que ya te habían comprado.`
           : `${Math.round(x.repetidas / x.ventas * 10)} de cada 10 ventas fueron de clientes que ya te habían comprado.`;
       return `<h4 class="solo-lector">Clientes que repiten</h4><p class="rfrase">${I.estrella}<span>${texto}</span></p>`;
+    }
+    case 'prod_lista': {
+      const P = ventasPorProducto(D, r.desde), tope = Math.max(...P.productos.map(x => x.total), 1);
+      const elegido = productoAbierto(D, P);
+      const antes = new Map((r.antes ? Rp.porProducto(D, ...r.antes).productos : []).map(x => [x.clave, x.unidades]));
+      const cambio = x => { const d = x.unidades - (antes.get(x.clave) ?? 0); return !antes.has(x.clave) || !d ? '' : `<em class="rprod__cmp rprod__cmp--${d > 0 ? 'sube' : 'baja'}" title="${unidades(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} ${r.contra}">${d > 0 ? '▲' : '▼'} ${unidades(Math.abs(d))}</em>`; };
+      const vendidos = new Set(P.productos.map(x => x.clave)), sinSalir = productosDelNegocio().filter(p => !vendidos.has(Rp.claveProducto(p.nombre))).map(p => p.nombre);
+      return `<h4>Ventas por producto <small>${nombreP}</small></h4>
+        ${P.productos.length ? `<ul class="rprod">
+          <li class="rprod__cab" aria-hidden="true"><span>Producto</span><span>Unidades</span><span>Vendido</span></li>
+          ${P.productos.map(x => `<li><button type="button" data-prod="${esc(x.clave)}" aria-pressed="${x.clave === elegido?.clave}">
+            <span class="rprod__nom" title="${esc(x.nombre)}">${esc(x.nombre)}</span><span class="rprod__und">${unidades(x.unidades)}${cambio(x)}</span><b>${dinero(x.total)}</b>
+            <i style="--v:${(x.total / tope).toFixed(2)}"></i></button></li>`).join('')}</ul>`
+          : vacioLinea(I.factura, `Sin ventas con producto ${nombreP}. Al cotizar o cobrar, escoge el producto y aquí verás cuánto vendes de cada uno.`)}
+        ${sinSalir.length && P.productos.length ? `<p class="nota">Sin ventas ${nombreP}: ${esc(sinSalir.slice(0, 6).join(', '))}${sinSalir.length > 6 ? ` y ${sinSalir.length - 6} más` : ''}.</p>` : ''}
+        ${P.sinDetalle.n ? `<p class="nota">Además, ${dinero(P.sinDetalle.monto)} en ${plural(P.sinDetalle.n, 'venta', 'ventas')} sin producto anotado.</p>` : ''}
+        <div class="rprod__pie">${db.soyDueno() ? `<button type="button" class="btn btn--mini btn--suave" data-prod-editar>${I.lapiz} Tus productos</button>` : ''}<small>Cuenta lo ganado o pagado que registraste en Enlaza.</small></div>`;
+    }
+    case 'prod_detalle': {
+      const x = productoAbierto(D, ventasPorProducto(D, r.desde));
+      if (!x) return `<h4>Un producto a fondo</h4>${vacioLinea(I.grafica, 'Cuando haya ventas, aquí verás cómo le va a cada producto y quién lo compra.')}`;
+      const H = Rp.historiaProducto(D, x.clave), tope = Math.max(...H.meses.map(m => m.unidades), 1);
+      return `<h4>${esc(x.nombre)} <small>${nombreP}</small></h4>
+        <div class="rcam rcam--dos">${cifraRep(unidades(x.unidades), x.unidades === 1 ? 'unidad vendida' : 'unidades vendidas')}${cifraRep(dinero(x.total), `en ${plural(x.ventas, 'venta', 'ventas')}`)}</div>
+        <div class="rmeses" role="img" aria-label="Unidades por mes: ${H.meses.map(m => `${m.etiqueta} ${unidades(m.unidades)}`).join(', ')}">${H.meses.map((m, k) => `<span class="${k === H.meses.length - 1 ? 'hoy' : ''}" title="${dinero(m.total)}"><b>${m.unidades ? unidades(m.unidades) : ''}</b><i style="--h:${(m.unidades / tope).toFixed(2)}"></i><small>${m.etiqueta}</small></span>`).join('')}</div>
+        <ul class="rlista rlista--corta">${H.compras.slice(0, 4).map(c => `<li><span><b>${de(c.contacto_id)}</b><small>${new Date(c.fecha).toLocaleDateString('es-PA', { day: 'numeric', month: 'short' })} · ${unidades(c.unidades)} ${c.unidades === 1 ? 'unidad' : 'unidades'}</small></span><b class="rlista__monto">${dinero(c.total)}</b></li>`).join('')}</ul>`;
     }
     case 'escapo_res': {
       const E = Rp.escapo(D, r.desde, ahora);
@@ -1682,6 +1801,17 @@ function rangoPeriodo(p) {
   return mismoMes ? `Del 1 al ${h.getDate()} de ${f(h, { month: 'long', year: 'numeric' })} (mes en curso)`
     : `Del ${f(desde, { day: 'numeric', month: 'long' })} al ${f(h, { day: 'numeric', month: 'long', year: 'numeric' })}`;
 }
+/** La cifra que resume cada sección en el periodo: se ve sin entrar. */
+function portadaSecciones(T) {
+  const D = datosReporte(), r = Rp.rangos(periodoReporte), P = ventasPorProducto(D, r.desde), E = Rp.escapo(D, r.desde, new Date());
+  const primero = P.productos[0];
+  return {
+    ventas: [dinero(Rp.cobrado(D, r.desde)), `cobrado ${EN_PERIODO[periodoReporte]}`],
+    productos: primero ? [primero.nombre, `lo que más deja · ${dinero(primero.total)}`] : ['—', 'sin productos todavía'],
+    escapo: [dinero(E.calladas.monto + E.vencido.monto), 'sin respuesta o vencido'],
+    atencion: [db.duracionTexto(T.respuesta), 'en la primera respuesta'],
+  };
+}
 V.reportes = () => {
   const R = db.reporte(periodoReporte), T = db.tablero(periodoReporte);
   const nombreP = db.PERIODOS.find(p => p[0] === periodoReporte)[1].toLowerCase();
@@ -1696,15 +1826,17 @@ V.reportes = () => {
     return `<section class="tj tj--${t.ancho}${esKpi ? ' kpi' : ''}" data-tarjeta="${id}"${ed ? ' draggable="true"' : ''}>${ctl}${contenidoTarjeta(id, R, T, nombreP)}${esKpi && t.calc && !ed ? `<details class="tj__info" id="info-${id}"><summary>¿Cómo se calcula?</summary><p class="tj__calc">${esc(t.calc)}</p></details>` : ''}</section>`;
   };
   const ocultas = tab.orden.filter(id => tab.ocultas.includes(id));
-  const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar a esta pregunta <small>Toca uno para ponerlo · arrastra los de abajo para ordenarlos</small></h4>
+  const bandeja = ed ? `<section class="caja tab-agregar"><h4>${I.mas} Agregar a esta sección <small>Toca uno para ponerlo · arrastra los de abajo para ordenarlos</small></h4>
       ${ocultas.length ? `<div class="tab-agregar__lista">${ocultas.map(id => `<button type="button" class="tab-agregar__op" data-tj-mostrar="${id}"><b>${esc(TARJETAS[id].nombre)}</b><small>${esc(TARJETAS[id].desc)}</small></button>`).join('')}</div>`
         : '<p class="nota">Ya está todo puesto.</p>'}
       <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="tab-restablecer">Volver a como venía</button></div></section>` : '';
+  const resumen = portadaSecciones(T);
   return `<div class="cab-vista"><div><h1>Reportes</h1><p class="rep-rango">${I.calendario}<span>${rangoPeriodo(periodoReporte)}${db.enModoReal() ? '' : ' · datos de ejemplo'}</span></p></div>
-      <div class="tab-acc"><div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div></div></div>
-    <div class="rpreg"><div class="rpreg__tabs" role="tablist" aria-label="Qué quieres saber">${VISTAS_REP.map(([id, t]) => `<button type="button" role="tab" aria-selected="${id === vistaReporte}" data-rep-vista="${id}">${t}</button>`).join('')}</div>
-      <div class="rpreg__acc"><button type="button" class="btn btn--mini btn--suave" id="rep-descargar" title="Un archivo para Excel con lo de esta pregunta">${I.abajo} Descargar</button>
-        <button type="button" class="btn btn--mini ${ed ? 'btn--verde' : 'btn--suave'}" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button></div></div>
+      <div class="tab-acc rsec__acc"><button type="button" class="enlace-btn" id="rep-descargar" title="Un archivo para Excel con lo de esta sección">${I.abajo} Descargar</button>
+        <button type="button" class="enlace-btn" id="tab-personalizar" aria-pressed="${ed}">${ed ? `${I.check} Listo` : `${I.lapiz} Personalizar`}</button>
+        <div class="periodos" role="tablist" aria-label="Periodo">${db.PERIODOS.map(([id, t]) => `<button role="tab" aria-selected="${id === periodoReporte}" data-periodo="${id}">${t}</button>`).join('')}</div></div></div>
+    <div class="rsec" role="tablist" aria-label="Secciones del reporte">${VISTAS_REP.map(([id, t]) => `<button type="button" role="tab" aria-selected="${id === vistaReporte}" data-rep-vista="${id}">
+      <span class="rsec__nom">${t}</span><b class="rsec__val" title="${esc(resumen[id][0])}">${esc(resumen[id][0])}</b><span class="rsec__pie">${esc(resumen[id][1])}</span></button>`).join('')}</div>
     ${bandeja}
     <div class="rtab${ed ? ' rtab--editando' : ''}" id="rtab">${visibles.map(tarjeta).join('') || '<p class="nota rtab__nada">No hay nada aquí. Toca «Personalizar» para agregar.</p>'}</div>
     ${conEquipo() && !ed && vistaReporte === 'atencion' ? `<section class="caja cifras" id="cifras-equipo" hidden></section>` : ''}`;
@@ -1715,7 +1847,7 @@ function descargarReporte() {
   const texto = Rp.csv(Rp.filasDeVista(vistaReporte, datosReporte(), periodoReporte));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
-  a.download = `reporte-${{ ventas: 'ventas', escapo: 'por-recuperar', atencion: 'atencion' }[vistaReporte]}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `reporte-${{ ventas: 'ventas', productos: 'productos', escapo: 'por-recuperar', atencion: 'atencion' }[vistaReporte]}-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -1743,6 +1875,8 @@ function enlazarTablero() {
   $('#tab-personalizar')?.addEventListener('click', () => { editandoTablero = !editandoTablero; render(); });
   $('#tab-restablecer')?.addEventListener('click', () => { guardarTablero(deFabrica(vistaReporte)); render(); aviso('Quedó como venía'); });
   $('#rep-descargar')?.addEventListener('click', descargarReporte);
+  $$('[data-prod]').forEach(b => b.addEventListener('click', () => { productoElegido = b.dataset.prod; render(); $(`[data-prod="${CSS.escape(productoElegido)}"]`)?.focus({ preventScroll: true }); }));
+  $('[data-prod-editar]')?.addEventListener('click', dialogoProductos);
   $$('[data-rep-vista]').forEach(b => b.addEventListener('click', () => { vistaReporte = b.dataset.repVista; render(); $(`[data-rep-vista="${vistaReporte}"]`)?.focus({ preventScroll: true }); }));
   $$('[data-tj-ocultar]').forEach(b => b.addEventListener('click', () => cambiar(t => { t.ocultas.push(b.dataset.tjOcultar); })));
   $$('[data-tj-mostrar]').forEach(b => b.addEventListener('click', () => cambiar(t => {
@@ -3184,16 +3318,6 @@ function proximamente(motivo = '') {
   document.getElementById('ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
 }
 
-// En pantallas anchas el título de la sección y sus botones viven en la barra de arriba: una sola franja.
-const BARRA_ANCHA = window.matchMedia('(min-width: 1100px)');
-BARRA_ANCHA.addEventListener('change', () => { if (puedeRedibujar()) redibujar(); });
-function subirCabecera() {
-  const cab = $('#vista > .cab-vista'), sitio = $('.barra__donde');
-  if (!BARRA_ANCHA.matches || !cab || !sitio) return;
-  cab.classList.add('cab-vista--barra');
-  sitio.replaceWith(cab);
-}
-
 // La cuenta se abre en un solo sitio: en computadora, el círculo arriba a la derecha; en el celular, el nombre del
 // negocio al pie del cajón (ahí la barra chica de arriba se queda: tiene el botón del menú).
 const MENU_AL_LADO = window.matchMedia('(min-width: 861px)');
@@ -3229,7 +3353,6 @@ function render({ siCambio = false } = {}) {
   const avisos = [...document.querySelectorAll('.aviso')];
   document.body.innerHTML = html;
   avisos.forEach(a => document.body.append(a));
-  subirCabecera();
   document.title = `${contadorPestana()}${RUTAS.find(r => r[0] === vista)?.[1] || { plan: 'Tu plan', admin: 'Administración' }[vista] || 'Ajustes'} · Enlaza Studio`;
   // En Conversaciones la pantalla no se desplaza: la bandeja llena el alto disponible.
   document.body.classList.toggle('en-chat', vista === 'conversaciones' && !!$('.bandeja2:not(.bandeja2--vacia)'));
@@ -3372,8 +3495,14 @@ function enlazar(vista) {
   $$('[data-editar-cot]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     const q = db.cotizaciones().find(x => x.id === b.dataset.editarCot); if (!q) return;
-    dialogo(`Cotización #${q.numero}`, campo('Servicio', `<input name="servicio" required value="${esc(q.servicio)}">`) + campo('Monto ($)', `<input name="monto" type="number" min="0" step="0.01" required value="${q.monto || ''}">`),
-      d => { if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.'; db.editarCotizacion(q.id, { servicio: d.servicio.trim(), monto: +d.monto }); aviso('Cotización actualizada'); render(); });
+    let sel;
+    const dlg = dialogo(`Cotización #${q.numero}`, HUECO_LINEAS + campo('Servicio', `<input name="servicio" required value="${esc(q.servicio)}">`) + campo('Monto ($)', `<input name="monto" type="number" min="0" step="0.01" required value="${q.monto || ''}">`),
+      d => {
+        const { lineas, error } = sel.leer(); if (error) return error;
+        if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.';
+        db.editarCotizacion(q.id, { servicio: d.servicio.trim(), monto: +d.monto, lineas }); aviso('Cotización actualizada'); render();
+      });
+    sel = selectorLineas($('[data-lin]', dlg), { texto: $('[name=servicio]', dlg), monto: $('[name=monto]', dlg), inicial: Rp.lineasDe(q.lineas) });
   }));
   $$('[data-anular]').forEach(b => b.addEventListener('click', () => {
     const cb = db.cobros().find(x => x.id === b.dataset.anular); if (!cb) return;
@@ -3384,15 +3513,22 @@ function enlazar(vista) {
   const sinClientes = () => { if (db.contactos().length) return false; aviso('Primero agrega un cliente'); location.hash = '#/clientes'; return true; };
   // Desde el chat: la cotización nueva se puede mandar de una vez con los botones Aceptar / Rechazar.
   const enChat = () => !!$('#chat-id') && rutaDe(location.hash) === 'conversaciones';
-  const abrirCot = sel => !sinClientes() && dialogo('Nueva cotización',
-    campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
-    campo('Servicio', '<input name="servicio" required placeholder="Ej.: mudanza de 2 recámaras">') + campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') +
-    (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarla al chat con los botones <b>Aceptar</b>, <b>Rechazar</b> y <b>Tengo una duda</b></span></label>` : ''),
-    d => {
-      if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.';
-      const q = db.crearCotizacion(d);
-      if (d.enviar) mandarAlChat('cotizacion', q.id); else { aviso('Cotización creada'); render(); }
-    }, enChat() ? 'Crear' : 'Guardar');
+  const abrirCot = sel => {
+    if (sinClientes()) return;
+    let prod;
+    const dlg = dialogo('Nueva cotización',
+      campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
+      HUECO_LINEAS +
+      campo('Servicio', '<input name="servicio" required placeholder="Ej.: mudanza de 2 recámaras">') + campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') +
+      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarla al chat con los botones <b>Aceptar</b>, <b>Rechazar</b> y <b>Tengo una duda</b></span></label>` : ''),
+      d => {
+        const { lineas, error } = prod.leer(); if (error) return error;
+        if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.';
+        const q = db.crearCotizacion({ ...d, lineas });
+        if (d.enviar) mandarAlChat('cotizacion', q.id); else { aviso('Cotización creada'); render(); }
+      }, enChat() ? 'Crear' : 'Guardar');
+    prod = selectorLineas($('[data-lin]', dlg), { texto: $('[name=servicio]', dlg), monto: $('[name=monto]', dlg) });
+  };
   // Manda al cliente una cotización, un cobro o un seguimiento ('cotizacion' | 'cobro' | 'seguimiento'), desde el chat,
   // la ficha, el tablero o Cobros. Todo sale desde la plataforma; nunca se abre WhatsApp solo:
   //  - cuenta real con WhatsApp conectado: por la API, sin importar las 24 h (el servidor manda el mensaje con
@@ -3444,22 +3580,39 @@ function enlazar(vista) {
   const abrirCobro = sel => {
     if (sinClientes()) return;
     const cliente = sel || db.contactos()[0]?.id;
+    let prod;
     const d = dialogo('Nuevo cobro',
       `<p class="dialogo__numero">Factura <b class="mono">${db.numFactura(db.siguienteFactura())}</b><span>El número se pone solo y sigue en orden.</span></p>` +
       campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(cliente)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
       campo('Cotización', `<select name="cotizacion_id" aria-describedby="nota-cot-cobro">${opcionesCotizacion(cliente)}</select>`) +
       '<p class="nota" id="nota-cot-cobro">Al crear el cobro, esa cotización pasa a Agendado; cuando te pague, a Ganado.</p>' +
+      HUECO_LINEAS + '<p class="nota" data-lin-de-cot hidden>Los productos salen de la cotización.</p>' +
       campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
       campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
       (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con los botones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
       datos => {
+        const { lineas, error } = prod.leer(); if (error) return error;
         if (!datos.concepto.trim() || !(+datos.monto > 0) || !datos.vence) return 'Completa el concepto, el monto y la fecha.';
-        const cb = db.crearCobro({ ...datos, concepto: datos.concepto.trim() });
+        const cb = db.crearCobro({ ...datos, concepto: datos.concepto.trim(), lineas });
         if (datos.enviar) mandarAlChat('cobro', cb.id); else { aviso('Cobro agregado'); render(); }
       }, enChat() ? 'Crear' : 'Guardar');
     // al cambiar de cliente, cambian sus cotizaciones
     const selCli = $('select[name=contacto_id]', d), selCot = $('select[name=cotizacion_id]', d);
-    if (selCli && !selCli.disabled) selCli.addEventListener('change', () => { selCot.innerHTML = opcionesCotizacion(selCli.value); });
+    const concepto = $('[name=concepto]', d), monto = $('[name=monto]', d), hueco = $('[data-lin]', d);
+    prod = selectorLineas(hueco, { texto: concepto, monto });
+    // si la cotización ya trae sus productos no se piden otra vez, y de ella salen el concepto y el monto
+    let deCot = { texto: '', monto: '' };
+    const segunCotizacion = () => {
+      const q = db.cotizaciones().find(x => x.id === selCot.value), trae = !!Rp.lineasDe(q?.lineas).length;
+      hueco.hidden = trae; $('[data-lin-de-cot]', d).hidden = !trae;
+      const nuevo = trae ? { texto: q.servicio, monto: String(q.monto || '') } : { texto: '', monto: '' };
+      if (!concepto.value || concepto.value === deCot.texto) concepto.value = nuevo.texto;
+      if (!monto.value || monto.value === deCot.monto) monto.value = nuevo.monto;
+      deCot = nuevo;
+    };
+    segunCotizacion();
+    selCot.addEventListener('change', segunCotizacion);
+    if (selCli && !selCli.disabled) selCli.addEventListener('change', () => { selCot.innerHTML = opcionesCotizacion(selCli.value); segunCotizacion(); });
   };
   const nuevaCot = $('#nueva-cot'); if (nuevaCot) nuevaCot.addEventListener('click', () => abrirCot());
   const nuevoCobro = $('#nuevo-cobro'); if (nuevoCobro) nuevoCobro.addEventListener('click', () => abrirCobro());

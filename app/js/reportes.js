@@ -40,10 +40,99 @@ export function camino(D, desde, hasta) {
   return { escribieron: escribieron.size, cotizados: de(cotizados), compraron: de(compraron), cobrado: cobrado(D, desde, hasta) };
 }
 
+// ---------- lo que se vende, producto por producto ----------
+export const MAX_LINEAS = 30;
+export const claveProducto = n => limpio(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+/** Las líneas {concepto, cantidad, precio} que se entienden; lo demás se deja fuera. */
+export const lineasDe = v => (Array.isArray(v) ? v : []).filter(l => l && limpio(l.concepto) && Number(l.cantidad) > 0 && Number(l.precio) >= 0);
+/** El texto de la cotización o del cobro a partir de sus líneas (igual que servicioDe en el servidor). */
+export const textoDeLineas = l => l.map(x => (Number(x.cantidad) === 1 ? x.concepto : `${x.cantidad} × ${x.concepto}`)).join(' + ').slice(0, 300);
+export const totalDeLineas = l => Math.round(suma(l, x => x.cantidad * x.precio) * 100) / 100;
+/** Precio de la lista («$2.50», «B/. 8», «12,5»). null si no es un monto fijo («desde $20»). */
+export function precioFijo(v) {
+  let t = String(v ?? '').replace(/B\/\.?|US\$|\$|\s/gi, '');
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replaceAll(',', '');
+  else if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}
+
+const CERCA = 7 * DIA;
+/** Cada venta una sola vez: una cotización ganada y su cobro son la misma, aunque se haya pagado en partes. */
+export function ventasHechas(D) {
+  const pagados = D.cobros.filter(pagado);
+  const deCot = new Map();
+  for (const cb of pagados) if (cb.cotizacion_id) deCot.set(cb.cotizacion_id, [...(deCot.get(cb.cotizacion_id) ?? []), cb]);
+  const ventas = [], cubiertas = new Set();
+  for (const q of D.cotizaciones) {
+    const cbs = deCot.get(q.id) ?? [];
+    if (q.etapa !== 'ganado' && !cbs.length) continue;
+    if (q.id) cubiertas.add(q.id);
+    const fecha = (q.etapa === 'ganado' && q.ganada_el) || cbs.map(c => c.pagado_el).sort()[0];
+    const propias = lineasDe(q.lineas);
+    ventas.push({ fecha, contacto_id: q.contacto_id, monto: Number(q.monto) || suma(cbs, c => c.monto),
+      lineas: propias.length ? propias : cbs.flatMap(c => lineasDe(c.lineas)), libre: !cbs.length });
+  }
+  // cobros sin cotización: su propia venta, salvo que repitan una ganada del mismo cliente, monto y semana
+  for (const cb of pagados) {
+    if (cb.cotizacion_id && cubiertas.has(cb.cotizacion_id)) continue;
+    const gemela = ventas.find(v => v.libre && v.contacto_id === cb.contacto_id && Math.abs(v.monto - Number(cb.monto)) < 0.005
+      && Math.abs(new Date(v.fecha) - new Date(cb.pagado_el)) <= CERCA);
+    if (gemela) { gemela.libre = false; if (!gemela.lineas.length) gemela.lineas = lineasDe(cb.lineas); continue; }
+    ventas.push({ fecha: cb.pagado_el, contacto_id: cb.contacto_id, monto: Number(cb.monto) || 0, lineas: lineasDe(cb.lineas), libre: false });
+  }
+  return ventas;
+}
+
+/** Las líneas de una venta con el dinero que de verdad entró (si hubo descuento, se reparte). */
+function repartir(v) {
+  const bruto = totalDeLineas(v.lineas), factor = bruto > 0 && v.monto > 0 ? v.monto / bruto : 1;
+  return v.lineas.map(l => ({ clave: claveProducto(l.concepto), nombre: limpio(l.concepto), unidades: Number(l.cantidad), total: l.cantidad * l.precio * factor }));
+}
+const centavos = n => Math.round(n * 100) / 100;
+
+/** Cuánto se vendió de cada producto en el tramo, y cuánto dinero quedó sin producto anotado. */
+export function porProducto(D, desde, hasta) {
+  const g = new Map(), sinDetalle = { n: 0, monto: 0 };
+  for (const v of ventasHechas(D)) {
+    if (!entre(v.fecha, desde, hasta)) continue;
+    if (!v.lineas.length) { sinDetalle.n++; sinDetalle.monto += v.monto; continue; }
+    const vistos = new Set();
+    for (const l of repartir(v)) {
+      const x = g.get(l.clave) ?? { clave: l.clave, nombre: l.nombre, unidades: 0, total: 0, ventas: 0 };
+      x.unidades += l.unidades; x.total += l.total;
+      if (!vistos.has(l.clave)) { x.ventas++; vistos.add(l.clave); }
+      g.set(l.clave, x);
+    }
+  }
+  const productos = [...g.values()].map(x => ({ ...x, unidades: centavos(x.unidades), total: centavos(x.total) }))
+    .sort((a, b) => b.total - a.total || b.unidades - a.unidades);
+  return { productos, sinDetalle: { n: sinDetalle.n, monto: centavos(sinDetalle.monto) } };
+}
+
+/** Un producto: sus últimos meses y quién lo compró último. */
+export function historiaProducto(D, clave, ahora = new Date(), cuantos = 6) {
+  const meses = Array.from({ length: cuantos }, (_, k) => {
+    const d = new Date(ahora.getFullYear(), ahora.getMonth() - (cuantos - 1 - k), 1);
+    return { desde: iso(d), hasta: iso(new Date(d.getFullYear(), d.getMonth() + 1, 1)), etiqueta: d.toLocaleDateString('es-PA', { month: 'short' }).replace('.', ''), unidades: 0, total: 0 };
+  });
+  const compras = [];
+  for (const v of ventasHechas(D)) {
+    const suyas = repartir(v).filter(l => l.clave === clave);
+    if (!suyas.length) continue;
+    const unidades = centavos(suma(suyas, l => l.unidades)), total = centavos(suma(suyas, l => l.total));
+    compras.push({ fecha: v.fecha, contacto_id: v.contacto_id, unidades, total });
+    const m = meses.find(x => entre(v.fecha, x.desde, x.hasta));
+    if (m) { m.unidades = centavos(m.unidades + unidades); m.total = centavos(m.total + total); }
+  }
+  return { meses, compras: compras.sort((a, b) => b.fecha.localeCompare(a.fecha)) };
+}
+
 /** Lo que más dinero dejó: las ventas ganadas por servicio; sin ventas registradas, los cobros pagados por concepto. */
 export function masVendido(D, desde, cuantos = 4) {
-  let filas = D.cotizaciones.filter(q => q.etapa === 'ganado' && q.monto > 0 && entre(q.ganada_el, desde)).map(q => [q.servicio, q.monto]);
-  if (!filas.length) filas = D.cobros.filter(cb => pagado(cb) && entre(cb.pagado_el, desde)).map(cb => [cb.concepto, cb.monto]);
+  // con productos anotados cada uno va por su nombre; si no, el texto de la cotización o del cobro
+  const suelto = (nombre, v) => (lineasDe(v.lineas).length ? repartir({ monto: Number(v.monto), lineas: lineasDe(v.lineas) }).map(l => [l.nombre, l.total]) : [[nombre, v.monto]]);
+  let filas = D.cotizaciones.filter(q => q.etapa === 'ganado' && q.monto > 0 && entre(q.ganada_el, desde)).flatMap(q => suelto(q.servicio, q));
+  if (!filas.length) filas = D.cobros.filter(cb => pagado(cb) && entre(cb.pagado_el, desde)).flatMap(cb => suelto(cb.concepto, cb));
   const g = new Map();
   for (const [nombre, monto] of filas) {
     const n = limpio(nombre) || 'Sin nombre', k = n.toLowerCase(), x = g.get(k) ?? { nombre: n, total: 0, veces: 0 };
@@ -149,6 +238,11 @@ const plata = n => Math.round(n * 100) / 100;
 export function filasDeVista(vista, D, periodo, ahora = new Date()) {
   const { desde } = rangos(periodo, ahora);
   const nombre = id => D.contactos.find(x => x.id === id)?.nombre ?? '';
+  if (vista === 'productos') {
+    const P = porProducto(D, desde);
+    return [['Producto', 'Unidades', 'Ventas', 'Vendido (USD)'], ...P.productos.map(x => [x.nombre, x.unidades, x.ventas, x.total]),
+      ...(P.sinDetalle.n ? [['Sin producto anotado', '', P.sinDetalle.n, P.sinDetalle.monto]] : [])];
+  }
   if (vista === 'escapo') {
     const E = escapo(D, desde, ahora);
     return [['Qué pasa', 'Cliente', 'Detalle', 'Monto (USD)', 'Días'],

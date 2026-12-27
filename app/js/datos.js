@@ -280,6 +280,7 @@ function semilla() {
   ejemploEquipo(datos);
   ejemploVentas(datos);
   ejemploReportes(datos);
+  ejemploProductos(datos);
   return datos;
 }
 
@@ -335,6 +336,27 @@ function ejemploReportes(datos) {
     const x = { id: id(), nombre, telefono: '+507 6' + String(dias).padStart(3, '0') + '-0000', origen: 'WhatsApp', nota: 'Mudanza local', creado: hace(dias + 5) };
     datos.contactos.push(x); pagado(x, 'Mudanza local', monto, dias);
   }
+}
+
+/** Demostración: productos con precio y las ventas de ejemplo detalladas, para «¿Qué productos vendí?». */
+function ejemploProductos(datos) {
+  datos.ejemplo_productos = true;
+  const lista = [['Mudanza local', 290], ['Mudanza de oficina', 1000], ['Acarreo de mercancía', 230], ['Retiro de muebles', 260], ['Caja de cartón', 2.5], ['Embalaje de muebles', 45], ['Ayudante extra', 40]];
+  datos.bot ??= botDemo();
+  const k = datos.bot.conocimiento ??= {};
+  if (!k.productos?.length) k.productos = lista.map(([nombre, precio]) => ({ nombre, precio: '$' + precio.toFixed(2), detalle: '' }));
+  const linea = (concepto, cantidad, precio) => ({ concepto, cantidad, precio });
+  // cada venta se parte en su servicio y sus extras, sin cambiar el total
+  const partir = (texto, monto) => {
+    const extras = monto >= 1000 ? [linea('Caja de cartón', 40, 2.5), linea('Ayudante extra', 2, 40)]
+      : monto >= 300 ? [linea('Caja de cartón', 20, 2.5), linea('Embalaje de muebles', 1, 45)] : /cajas/i.test(texto) ? [linea('Caja de cartón', 30, 2.5)] : [];
+    const resto = Math.round((monto - extras.reduce((s, x) => s + x.cantidad * x.precio, 0)) * 100) / 100;
+    const principal = /oficina|archivos|equipo/i.test(texto) ? 'Mudanza de oficina' : /retiro|escombros/i.test(texto) ? 'Retiro de muebles'
+      : /acarreo|cajas|traslado/i.test(texto) ? 'Acarreo de mercancía' : 'Mudanza local';
+    return [linea(principal, 1, resto), ...extras];
+  };
+  for (const q of datos.cotizaciones) if (q.etapa === 'ganado' && q.monto > 0) q.lineas ??= partir(q.servicio, q.monto);
+  for (const cb of datos.cobros) if (cb.estado === 'pagado' && !cb.cotizacion_id) cb.lineas ??= partir(cb.concepto, cb.monto);
 }
 
 /** Demostración: un chat que llegó por Instagram y otro por Messenger (con el bot y respuestas rápidas). */
@@ -529,6 +551,7 @@ function cargarDemo() {
   if (!D.ejemplo_equipo) { ejemploEquipo(D); guardar(); }
   if (!D.ejemplo_ventas) { ejemploVentas(D); guardar(); }
   if (!D.ejemplo_reportes) { ejemploReportes(D); guardar(); }
+  if (!D.ejemplo_productos) { ejemploProductos(D); guardar(); }
   // los archivos grandes de la demostración no sobreviven a recargar la página
   D.conversaciones.forEach(c => c.mensajes.forEach(m => { if (m.archivo?.ruta.startsWith('blob:') && !INCRUSTADA) delete m.archivo; }));
   revisarSinRespuesta();
@@ -827,9 +850,9 @@ async function cargarReal() {
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('contactos').select(cols).eq('negocio_id', n).order('creado').order('id').range(a, b)),
       'id, nombre, telefono, origen, nota, creado', 'baja', 'correo, etiquetas, persona'),   // baja: 013 · lo demás: 017
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
-      'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el'),
+      'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el', 'lineas'),   // lineas: 022
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
-      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido'),
+      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido', 'lineas'),
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
       'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion', 'estado, asignado_a'),
@@ -2037,13 +2060,16 @@ export function guardarNota(cid, nota) {
 let alNumerar = () => {};
 const guardando = new Map();   // cotización recién creada → promesa de que ya está en la base
 export function cuandoNumere(fn) { alNumerar = fn; }
-export function crearCotizacion({ contacto_id, servicio, monto }) {
+// Productos de una cotización o un cobro: lo que alimenta «¿Qué productos vendí?» (columna de la migración 022).
+const conLineas = l => (Array.isArray(l) && l.length ? { lineas: l } : {});
+export function crearCotizacion({ contacto_id, servicio, monto, lineas }) {
   // Número provisional (el siguiente del negocio); el definitivo lo pone la base y se actualiza al responder.
   const base = modo === 'real' ? (D.negocio.ultima_cotizacion || 0) : 119;
-  const q = { id: uuid(), numero: Math.max(base, ...D.cotizaciones.map(x => x.numero || 0)) + 1, contacto_id, servicio, monto: +monto || 0, etapa: 'nuevo', creada: new Date().toISOString(), ultimo_contacto: new Date().toISOString(), ganada_el: null };
+  const q = { id: uuid(), numero: Math.max(base, ...D.cotizaciones.map(x => x.numero || 0)) + 1, contacto_id, servicio, monto: +monto || 0, etapa: 'nuevo', creada: new Date().toISOString(), ultimo_contacto: new Date().toISOString(), ganada_el: null, ...conLineas(lineas) };
   D.cotizaciones.push(q);
   if (modo === 'real') {
-    const listo = sb.from('cotizaciones').insert({ id: q.id, negocio_id: nid(), contacto_id, servicio, monto: q.monto }).select('numero').single()
+    const listo = sinColumnasNuevas(f => sb.from('cotizaciones').insert(f).select('numero').single(),
+      { id: q.id, negocio_id: nid(), contacto_id, servicio, monto: q.monto, ...conLineas(lineas) }, ['lineas'])
       .then(({ data, error }) => {
         if (error) throw error;
         const cambio = q.numero !== data.numero; q.numero = data.numero; D.negocio.ultima_cotizacion = Math.max(D.negocio.ultima_cotizacion || 0, data.numero);
@@ -2055,10 +2081,13 @@ export function crearCotizacion({ contacto_id, servicio, monto }) {
   } else registrar('cotizacion', `Nueva cotización #${q.numero}`, `${contacto(contacto_id).nombre} · ${servicio}`);
   guardar(); return q;
 }
-export function editarCotizacion(qid, { servicio, monto }) {
+export function editarCotizacion(qid, { servicio, monto, lineas }) {
   const q = D.cotizaciones.find(x => x.id === qid); if (!q) return;
   q.servicio = servicio; q.monto = +monto || 0;
-  enSupabase(sb?.from('cotizaciones').update({ servicio, monto: q.monto }).eq('id', qid));
+  // lineas: undefined no las toca; vacías, las quita
+  const cambios = { servicio, monto: q.monto };
+  if (lineas !== undefined && (lineas.length || q.lineas?.length)) cambios.lineas = q.lineas = lineas.length ? lineas : null;
+  enSupabase(sb && sinColumnasNuevas(c => sb.from('cotizaciones').update(c).eq('id', qid), cambios, ['lineas']));
   guardar();
 }
 export function moverCotizacion(qid, etapa) {
@@ -2084,18 +2113,20 @@ export const cotizacionesAbiertas = contacto_id => D.cotizaciones.filter(q => q.
  * Crear cobro. Con cotizacion_id, esa cotización pasa a «Agendado» (y a «Ganado» cuando se pague);
  * sin ella, como siempre: la cotización abierta más reciente del cliente.
  */
-export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id }) {
+export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id, lineas }) {
   const q = cotizacion_id ? D.cotizaciones.find(x => x.id === cotizacion_id && x.contacto_id === contacto_id) : null;
-  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null, cotizacion_id: q?.id ?? null };
+  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null, cotizacion_id: q?.id ?? null, ...conLineas(lineas) };
   D.cobros.push(cb);
   D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, cb.numero);
   const anotar = () => registrar('cobro', `Nuevo cobro · factura ${numFactura(cb.numero)}`, `${contacto(contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
   // En la base el número lo pone el servidor (así dos personas nunca sacan el mismo); se actualiza al responder.
   if (modo === 'real') {
-    const fila = { id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence, ...(q ? { cotizacion_id: q.id } : {}) };
+    const fila = { id: cb.id, negocio_id: nid(), contacto_id, concepto, monto: cb.monto, vence, ...(q ? { cotizacion_id: q.id } : {}), ...conLineas(lineas) };
     // si la cotización se acaba de crear, primero tiene que estar en la base
     const listo = Promise.resolve(q && guardando.get(q.id))
-      .then(() => sinColumnasNuevas(f => sb.from('cobros').insert(f).select('numero').single(), fila, ['cotizacion_id']))
+      .then(() => sinColumnasNuevas(f => sb.from('cobros').insert(f).select('numero').single(), fila, ['lineas']))
+      .then(r => (faltaColumna(r.error) && 'cotizacion_id' in fila   // base sin la 004: tampoco tiene la columna de la cotización
+        ? sinColumnasNuevas(f => sb.from('cobros').insert(f).select('numero').single(), fila, ['lineas', 'cotizacion_id']) : r))
       .then(({ data, error }) => {
         if (error) throw error;
         const cambio = cb.numero !== data.numero; cb.numero = data.numero; D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, data.numero);
