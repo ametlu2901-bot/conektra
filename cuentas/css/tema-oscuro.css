@@ -5,7 +5,7 @@ html[data-tema="oscuro"] {
   --fondo: #101318; --fondo-2: #171c23; --papel: #151920; --salvia: #101318; --salvia-2: #1d222a;
   --tinta: #e5e9ee; --tinta-2: #cad0da; --gris: #99a3b3; --gris-2: #8792a2;
   --borde: #242a32; --borde-2: #303843; --linea: rgba(255, 255, 255, .08); --linea-2: rgba(255, 255, 255, .14);
-  --bosque: #0b2a20; --esmeralda: #3fbf86; --esmeralda-2: #57cf98; --verde: #36c98a; --verde-2: #49d79a; --menta: #a8e6c3;
+  --bosque: #0b2a20; --esmeralda: #6ea8fe; --esmeralda-2: #93c0ff; --verde: #36c98a; --verde-2: #49d79a; --menta: #a8e6c3;
   --activo: #1b2534; --menta-s: #1b2534; --menta-t: #8fe0b6;
   --ok-s: #182230; --ok-t: #8fe0b6;
   --aviso-s: #33280f; --aviso-t: #f2c36b; --ambar: #e8a33a;
@@ -24,7 +24,7 @@ html[data-tema="oscuro"] ::selection { background: #245a41; color: #fff; }
 html[data-tema="oscuro"] input:not([type=checkbox]):not([type=radio]):not([type=range]), html[data-tema="oscuro"] select, html[data-tema="oscuro"] textarea {
   background: #11151a; color: var(--tinta); border-color: var(--borde-2); }
 html[data-tema="oscuro"] input::placeholder, html[data-tema="oscuro"] textarea::placeholder { color: #697485; }
-/* el botón principal sigue verde con texto blanco; el de tinta, claro sobre oscuro */
+/* el botón principal va claro sobre oscuro; --esmeralda es el azul de Cuentas, aclarado para leerse sobre oscuro */
 html[data-tema="oscuro"] .btn--tinta, html[data-tema="oscuro"] .btn.btn--tinta { background: #e5e9ee !important; color: #0e1116 !important; }
 html[data-tema="oscuro"] .btn--tinta svg { color: #0e1116; }
 html[data-tema="oscuro"] .btn--tinta:hover, html[data-tema="oscuro"] .btn.btn--tinta:hover { background: #ffffff !important; }
@@ -65,8 +65,10 @@ html[data-tema="oscuro"] .cu-registrar-movil, html[data-tema="oscuro"] .cu-forma
 html[data-tema="oscuro"] .cu-lista--pasos .cu-ahora .cu-paso__n, html[data-tema="oscuro"] .cu-pasos-pl .ahora i { background: #2a6fd1; border-color: #2a6fd1; color: #fff; }
 html[data-tema="oscuro"] .cu-campana > .icono-btn b, html[data-tema="oscuro"] .cu-avisos-btn b { background: #c0392f; color: #fff; }
 html[data-tema="oscuro"] .cu-cerrado { color: var(--tinta); }
-html[data-tema="oscuro"][data-tema="oscuro"] .cu-saltar { color: #0b2a20; }
+html[data-tema="oscuro"][data-tema="oscuro"] .cu-saltar { color: #0a1a33; }
 /* la vista de impresión siempre en claro */
+/* «Entró» va en el azul de Cuentas, como en claro (la regla general de .verde de oscuro.css lo dejaba verde) */
+html[data-tema="oscuro"] .cu-saldos-linea--suelta b.verde { color: var(--esmeralda); }
 /* barra lateral: el violeta de la marca también en oscuro */
 html[data-tema="oscuro"] .cu-cifra--plata { background: var(--cu-violeta); border-color: transparent; }
 html[data-tema="oscuro"] .lado .cu-registrar, html[data-tema="oscuro"] .lado .cu-registrar:hover, html[data-tema="oscuro"] .cu-registrar-movil { background: var(--cu-violeta); color: #fff; }
