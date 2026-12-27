@@ -1276,10 +1276,17 @@ html[data-tema="oscuro"] .tj__info > p { background-color: var(--papel); backgro
 html[data-tema="oscuro"] .rep-can li.rep-can__cab { color: var(--gris-2); }
 html[data-tema="oscuro"] .rep-can li.rep-can__cab + li { border-top-color: var(--linea); }
 html[data-tema="oscuro"] .rep-et li.rep-et--perdido .rep-et__barra i { background-color: #e0a097; background-image: none; }
-html[data-tema="oscuro"] .rpreg { border-bottom-color: var(--borde); }
-html[data-tema="oscuro"] .rpreg__tabs button { border-bottom-color: transparent; background-color: transparent; background-image: none; color: var(--gris); }
-html[data-tema="oscuro"] .rpreg__tabs button:hover { color: var(--tinta); }
-html[data-tema="oscuro"] .rpreg__tabs button[aria-selected="true"] { border-bottom-color: var(--esmeralda); color: var(--tinta); }
+html[data-tema="oscuro"] .rsec { border-top-color: var(--borde); border-bottom-color: var(--borde); }
+html[data-tema="oscuro"] .rsec button { border-left-color: var(--borde); background-color: transparent; background-image: none; color: var(--gris); }
+html[data-tema="oscuro"] .rsec button::before { background-color: var(--esmeralda); background-image: none; }
+html[data-tema="oscuro"] .rsec button:hover { background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .rsec button[aria-selected="true"] { background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .rsec button[aria-selected="true"] .rsec__nom { color: #62d2a0; }
+html[data-tema="oscuro"] .rsec__val { color: var(--tinta-2); }
+html[data-tema="oscuro"] .rsec button[aria-selected="true"] .rsec__val { color: var(--tinta); }
+@media (max-width: 640px) {
+  html[data-tema="oscuro"] .rsec button:nth-child(n+3) { border-top-color: var(--borde); }
+}
 html[data-tema="oscuro"] body .portal .rtab { border-color: var(--borde); background-color: var(--borde); background-image: none; }
 html[data-tema="oscuro"] body .portal .rtab > .tj { background-color: var(--papel); background-image: none; box-shadow: none; }
 html[data-tema="oscuro"] body .portal .rtab > .tj:hover { box-shadow: none; }
@@ -1651,8 +1658,8 @@ html[data-tema="oscuro"] .tabla--cobros .pill--pronto { box-shadow: inset 0 0 0 
 html[data-tema="oscuro"] .tabla--cobros .acciones .btn--suave { background-color: #19221d; background-image: none; color: var(--tinta-2); box-shadow: inset 0 0 0 1px #35493f; }
 html[data-tema="oscuro"] .tabla--cobros .acciones .btn--suave:hover { background-color: #1e2923; background-image: none; color: var(--tinta); box-shadow: inset 0 0 0 1px #3b5246; }
 html[data-tema="oscuro"] .tabla--cobros .acciones .btn--tinta { box-shadow: 0 1px 2px rgba(19, 34, 28, .14); }
-html[data-tema="oscuro"] .tabla--cobros .acciones [data-no-corresponde] { box-shadow: none; color: var(--gris); }
-html[data-tema="oscuro"] .tabla--cobros .acciones [data-no-corresponde]:hover { background-color: #301916; background-image: none; color: #e1938e; box-shadow: none; }
+html[data-tema="oscuro"] .tabla--cobros .acciones [data-no-corresponde] { box-shadow: none; color: #e1938e; }
+html[data-tema="oscuro"] .tabla--cobros .acciones [data-no-corresponde]:hover { background-color: #301916; background-image: none; color: #ed9782; box-shadow: none; }
 html[data-tema="oscuro"] .tabla--cobros .acciones .icono-btn:hover { background-color: #301916; background-image: none; color: #e1938e; }
 html[data-tema="oscuro"] .can2__dato { background-color: var(--fondo); background-image: none; }
 html[data-tema="oscuro"] .can2__dato small { color: var(--gris-2); }
@@ -1908,6 +1915,67 @@ html[data-tema="oscuro"] .cel__ideas-t { color: var(--gris); }
 @media (min-width: 1001px) {
   html[data-tema="oscuro"] .panel4-oculto .ln__flota { box-shadow: 0 8px 22px rgba(11, 31, 24, .28); }
 }
+html[data-tema="oscuro"] .lin__tit small { color: var(--gris); }
+html[data-tema="oscuro"] .rprod__cab { color: var(--gris-2); }
+html[data-tema="oscuro"] .rprod button { border-top-color: var(--borde); background-color: transparent; background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .rprod button:hover { background-color: var(--fondo-2); background-image: none; }
+html[data-tema="oscuro"] .rprod button[aria-pressed="true"] { background-color: var(--fondo-2); background-image: none; box-shadow: inset 3px 0 0 var(--esmeralda); }
+html[data-tema="oscuro"] .rprod__cmp--sube { color: #62d2a0; }
+html[data-tema="oscuro"] .rprod__cmp--baja { color: #d99c96; }
+html[data-tema="oscuro"] .rprod button i { background: linear-gradient(90deg, var(--esmeralda) calc(var(--v) * 100%), transparent 0); }
+html[data-tema="oscuro"] .rprod__pie small { color: var(--gris); }
+html[data-tema="oscuro"] .rmeses i { background-color: var(--borde-2); background-image: none; }
+html[data-tema="oscuro"] .rmeses span.hoy i { background-color: var(--esmeralda); background-image: none; }
+html[data-tema="oscuro"] .rmeses small { color: var(--gris); }
+html[data-tema="oscuro"] .ln__mas { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ln__mas:hover { border-color: var(--borde-2); }
+html[data-tema="oscuro"] .ln__mas small { color: var(--gris); }
+html[data-tema="oscuro"] .ln__accion.ln__accion--lapiz { border-color: transparent; background-color: transparent; background-image: none; color: var(--gris); }
+html[data-tema="oscuro"] .ln__fila:hover .ln__accion--lapiz { color: #62d2a0; }
+html[data-tema="oscuro"] .ln__paso.ln__paso--falta > .ln__punto { border-color: var(--ambar); background-color: var(--aviso-s, #39301a); background-image: none; color: var(--aviso-t, #edca82); }
+html[data-tema="oscuro"] .ln__toques button { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ln__toques button[aria-pressed="true"] { border-color: var(--esmeralda); background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ln__muestra { background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .cel__saber { border-color: var(--ambar); background-color: var(--aviso-s, #39301a); background-image: none; color: var(--aviso-t, #edca82); }
+html[data-tema="oscuro"] .cel__saber button { background-color: var(--esmeralda); background-image: none; color: #fff; }
+html[data-tema="oscuro"] .flujo4--lista .flujo4__lienzo { background-color: transparent; background-image: none; }
+html[data-tema="oscuro"] .ml__cab p { color: var(--gris); }
+html[data-tema="oscuro"] .ml__migas button { background-color: transparent; background-image: none; color: #62d2a0; }
+html[data-tema="oscuro"] .ml__migas i { color: var(--gris); }
+html[data-tema="oscuro"] .ml__card { border-color: var(--borde); background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .ml__card--saludo { border-color: var(--borde-2); }
+html[data-tema="oscuro"] .ml__luego { color: var(--gris); }
+html[data-tema="oscuro"] .ml__rot { color: var(--gris); }
+html[data-tema="oscuro"] .ml__nota { color: var(--gris); }
+html[data-tema="oscuro"] .ml__op { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ml__op:hover { border-color: var(--esmeralda); }
+html[data-tema="oscuro"] .ml__num { background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ml__tag { color: var(--gris); }
+html[data-tema="oscuro"] .ml__tag--info { color: #62d2a0; }
+html[data-tema="oscuro"] .ml__tag--menu { color: #85bcea; }
+html[data-tema="oscuro"] .ml__tag--dato, html[data-tema="oscuro"] .ml__tag--falta { color: var(--aviso-t, #edca82); }
+html[data-tema="oscuro"] .ml__ir { color: var(--gris); }
+html[data-tema="oscuro"] .ml__menu > summary { border-color: transparent; color: var(--gris); }
+html[data-tema="oscuro"] .ml__menu > summary:hover, html[data-tema="oscuro"] .ml__menu[open] > summary { border-color: var(--borde-2); background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .ml__menu > div { border-color: var(--borde); background-color: var(--papel); background-image: none; box-shadow: 0 10px 26px rgba(11, 31, 24, .16); }
+html[data-tema="oscuro"] .ml__menu > div button { background-color: transparent; background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ml__menu > div button:hover:not(:disabled) { background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ml__menu > div .ml__quitar { color: #e3938c; }
+html[data-tema="oscuro"] .ml__acciones button { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ml__acciones button[aria-pressed="true"] { border-color: var(--esmeralda); background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ml__otras > summary { color: #62d2a0; }
+html[data-tema="oscuro"] .ml__borrar { color: var(--gris); }
+html[data-tema="oscuro"] .ml__despues > summary { border-color: var(--borde-2); color: #62d2a0; }
+html[data-tema="oscuro"] .ml__despues > div button { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ml__dias button { border-color: var(--borde-2); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .ml__dias button[aria-pressed="true"] { border-color: var(--esmeralda); background-color: var(--menta-s); background-image: none; color: var(--menta-t); }
+html[data-tema="oscuro"] .ml__vacio p { color: var(--gris); }
+html[data-tema="oscuro"] .cob__buscar { border-color: #33463c; background-color: #19221d; background-image: none; color: var(--gris-2); }
+html[data-tema="oscuro"] .cob__buscar input { background-color: transparent; background-image: none; box-shadow: none; color: var(--tinta); }
+html[data-tema="oscuro"] .cob__buscar:focus-within { border-color: var(--esmeralda); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14); }
+html[data-tema="oscuro"] .cob__tabs .cob__tab--activos svg, html[data-tema="oscuro"] .cob__tabs .cob__tab--activos b { color: #edc682; }
+html[data-tema="oscuro"] .cob__tabs .cob__tab[aria-selected="true"].cob__tab--activos b { background-color: #3c311b; background-image: none; }
+html[data-tema="oscuro"] .cob__aviso { color: var(--gris-2); }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

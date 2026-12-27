@@ -1,28 +1,28 @@
 // La línea de tiempo del modo con IA: qué secciones hay, en qué estado está cada una y a cuál se pasa después.
 // El estado sale de los datos del negocio y de lo que el dueño decidió (omitir, confirmar), nunca de cuántos mensajes
 // se mandaron. Sin pantalla, para probarlo solo; se dibuja en bot-linea.js.
-import { GIROS, preguntasDePrueba } from './bot-guia.js?v=5';
+import { GIROS, preguntasDePrueba } from './bot-guia.js?v=6';
 
 /** temas: las partes de «lo que sabe tu bot» que viven en esa sección. opcional: no cuenta para el avance. */
 export const SECCIONES = [
-  { id: 'negocio', pregunta: '¿A qué se dedica tu negocio?', nombre: 'Información del negocio', desc: 'A qué te dedicas.', temas: [] },
-  { id: 'productos', pregunta: '¿Qué vendes y cuánto cuesta?', nombre: 'Productos y precios', desc: 'Lo que vendes y a cuánto.', temas: ['productos'] },
-  { id: 'sucursales', pregunta: '¿Cuándo y dónde atiendes?', nombre: 'Horarios y ubicación', desc: 'Cuándo atiendes y dónde estás.', temas: ['sucursales'] },
-  { id: 'delivery', pregunta: '¿Haces entregas a domicilio?', nombre: 'Entregas', desc: 'Si llevas a domicilio, a dónde y cuánto cuesta.', temas: ['delivery'] },
-  { id: 'pagos', pregunta: '¿Cómo te pagan tus clientes?', nombre: 'Formas de pago', desc: 'Cómo te pueden pagar.', temas: ['pagos'] },
-  { id: 'extras', pregunta: '¿Qué suelen preguntarte?', nombre: 'Preguntas y políticas', desc: 'Preguntas frecuentes, garantías, promociones y otros datos.', temas: ['preguntas', 'garantias', 'promos', 'memoria'], opcional: true },
-  { id: 'personalidad', pregunta: '¿Cómo quieres que hable tu bot?', nombre: 'Personalidad del bot', desc: 'Cómo suena cuando le escriben.', temas: [], opcional: true },
-  { id: 'atencion', pregunta: '¿Cuándo quieres atender tú?', nombre: 'Atención y límites', desc: 'Cuándo contesta, cuándo te pasa el chat y si cotiza.', temas: [], opcional: true },
-  { id: 'publicar', pregunta: 'Prueba y publica', nombre: 'Probar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
+  { id: 'negocio', corto: 'Negocio', pregunta: '¿A qué se dedica tu negocio?', nombre: 'Información del negocio', desc: 'A qué te dedicas.', temas: [] },
+  { id: 'productos', corto: 'Productos', pregunta: '¿Qué vendes y cuánto cuesta?', nombre: 'Productos y precios', desc: 'Lo que vendes y a cuánto.', temas: ['productos'] },
+  { id: 'sucursales', corto: 'Horario y ubicación', pregunta: '¿Cuándo y dónde atiendes?', nombre: 'Horarios y ubicación', desc: 'Cuándo atiendes y dónde estás.', temas: ['sucursales'] },
+  { id: 'delivery', corto: 'Entregas', pregunta: '¿Haces entregas a domicilio?', nombre: 'Entregas', desc: 'Si llevas a domicilio, a dónde y cuánto cuesta.', temas: ['delivery'] },
+  { id: 'pagos', corto: 'Pagos', pregunta: '¿Cómo te pagan tus clientes?', nombre: 'Formas de pago', desc: 'Cómo te pueden pagar.', temas: ['pagos'] },
+  { id: 'extras', corto: 'Preguntas frecuentes', pregunta: '¿Qué suelen preguntarte?', nombre: 'Preguntas y políticas', desc: 'Preguntas frecuentes, garantías, promociones y otros datos.', temas: ['preguntas', 'garantias', 'promos', 'memoria'], opcional: true },
+  { id: 'personalidad', corto: 'Cómo habla', pregunta: '¿Cómo quieres que hable tu bot?', nombre: 'Personalidad del bot', desc: 'Cómo suena cuando le escriben.', temas: [], opcional: true },
+  { id: 'atencion', corto: 'Cuándo contesta', pregunta: '¿Cuándo quieres atender tú?', nombre: 'Atención y límites', desc: 'Cuándo contesta, cuándo te pasa el chat y si cotiza.', temas: [], opcional: true },
+  { id: 'publicar', corto: 'Publicar', pregunta: 'Prueba y publica', nombre: 'Probar y publicar', desc: 'Pruébalo y publícalo cuando te guste.', temas: [] },
 ];
 /** Cómo se agrupan en pantalla: el negocio, cómo se porta el bot y la salida. */
 export const GRUPOS = [
-  { titulo: 'Información de tu negocio', ids: ['negocio', 'productos', 'sucursales', 'delivery', 'pagos', 'extras'] },
-  { titulo: 'Personaliza las respuestas', nota: 'Puedes hacerlo cuando quieras.', ids: ['personalidad', 'atencion'] },
-  { titulo: 'Prueba antes de publicar', nota: 'Habla con tu bot como si fueras un cliente.', probar: true, ids: ['publicar'] },
+  { titulo: 'Lo que tu bot sabe', ids: ['negocio', 'productos', 'sucursales', 'delivery', 'pagos'] },
+  // lo que no hace falta para empezar va plegado; publicar y probar no son filas: se publica arriba y se prueba al lado
+  { titulo: 'Mejorar respuestas', nota: 'Preguntas frecuentes, tono y cuándo contesta.', plegable: true, ids: ['extras', 'personalidad', 'atencion'] },
 ];
 /** El estado dicho en pocas palabras: listo, revisar o sin completar. */
-export const estadoCorto = s => (s.estado === 'completado' ? 'Listo' : s.estado === 'revisar' ? 'Revisar' : s.estado === 'noaplica' ? 'No aplica' : 'Sin completar');
+export const estadoCorto = s => (s.estado === 'completado' ? 'Listo' : s.estado === 'revisar' ? 'Revisar' : s.estado === 'noaplica' ? 'No aplica' : 'Falta');
 export const ESTADOS = { pendiente: 'Pendiente', curso: 'En curso', revisar: 'Por revisar', completado: 'Completado', omitido: 'Omitido', noaplica: 'No aplica' };
 
 /** Dónde se arregla un tema: «preguntas» vive en «extras» y los límites en «atención». */
@@ -129,8 +129,8 @@ export function siguienteSeccion(lista, desde = '', omitidas = []) {
   return vuelta.find(s => s.id !== 'publicar' && (s.estado === 'pendiente' || s.estado === 'revisar') && !omitidas.includes(s.id))?.id ?? 'publicar';
 }
 
-/** Con qué probar el bot según lo que se está llenando. */
-export function ideasDe(seccion, K, hayPagos = false) {
+/** Con qué probar el bot: primero lo de la sección abierta y siempre varias, sin las que ya preguntó. */
+export function ideasDe(seccion, K, hayPagos = false, preguntadas = []) {
   const p = (K.productos ?? []).find(x => lleno(x.nombre)), q = (K.preguntas ?? []).find(x => lleno(x.pregunta));
   const POR = {
     productos: [p ? `¿Cuánto cuesta ${p.nombre.trim()}?` : '¿Cuánto cuesta?', '¿Qué venden?'],
@@ -141,9 +141,10 @@ export function ideasDe(seccion, K, hayPagos = false) {
     personalidad: ['Hola, buenas', 'Quiero información'],
     atencion: ['Quiero hablar con alguien', '¿Me das una cotización?'],
   };
-  if (POR[seccion]) return POR[seccion];
-  // tres preguntas fáciles: primero las que salen de lo guardado
-  const propias = preguntasDePrueba(K, hayPagos);
-  const faciles = [['¿Cuánto cuesta?', 'cuesta'], ['¿A qué hora abren?', 'hora'], ['¿Hacen entregas?', 'entrega']].filter(([, tema]) => !propias.some(x => x.includes(tema))).map(([f]) => f);
-  return [...propias, ...faciles].slice(0, 3);
+  // tres, para que quepan sin desplazar: primero las que ya puede contestar con lo guardado (antes las de la sección)
+  const propias = preguntasDePrueba(K, hayPagos), deAqui = POR[seccion] ?? [];
+  const suyas = [...deAqui.filter(q => propias.includes(q)), ...propias, ...deAqui];
+  const faciles = [['¿Cuánto cuesta?', 'cuesta'], ['¿A qué hora abren?', 'hora'], ['¿Hacen entregas?', 'entrega'], ['¿Dónde están?', 'Dónde']]
+    .filter(([, tema]) => !suyas.some(x => x.includes(tema))).map(([f]) => f);
+  return [...new Set([...suyas, ...faciles])].filter(q => !preguntadas.includes(q)).slice(0, 3);
 }

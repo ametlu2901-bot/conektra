@@ -2,6 +2,15 @@
 // sugeridas y con qué probarlo. Sin pantalla, para probarlo solo; se dibuja en bot-flujo.js.
 
 export const GIROS = [['comida', 'Comida'], ['salud', 'Salud'], ['belleza', 'Belleza'], ['tienda', 'Tienda'], ['servicios', 'Servicios'], ['otro', 'Otro']];
+/** El ejemplo del cuadro «¿A qué se dedica tu negocio?», según el tipo que se toque. */
+export const EJEMPLO_GIRO = {
+  comida: 'Ej.: Tengo una cafetería. Abrimos de lunes a viernes de 8 a 5 y el café cuesta $3.',
+  salud: 'Ej.: Somos un consultorio dental. Atendemos con cita de lunes a sábado y la limpieza cuesta $40.',
+  belleza: 'Ej.: Tengo un salón de belleza. El corte cuesta $15 y las uñas $20. Se aparta con cita.',
+  tienda: 'Ej.: Vendo ropa en línea. Las camisetas cuestan $12 y envío a todo el país por $5.',
+  servicios: 'Ej.: Arreglamos aires acondicionados. La revisión cuesta $25 y agendamos de lunes a sábado.',
+  otro: 'Ej.: Qué vendes o qué haces, cuánto cuesta y en qué horario atiendes.',
+};
 const FRECUENTES = {
   comida: ['¿Tienen opciones sin gluten o vegetarianas?', '¿Se puede pedir por encargo?', '¿Hacen pedidos para eventos?'],
   salud: ['¿Cómo agendo una cita?', '¿Cuánto dura la cita?', '¿Aceptan seguro?'],

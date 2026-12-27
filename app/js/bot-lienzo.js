@@ -181,10 +181,6 @@ export function lienzo() {
   const total = f ? pasos(f) : 0;
   return `<div class="fl5${esOscuro() ? ' fl5--oscuro' : ''}">
     <div class="fl5__cabeza">
-      <div class="modo-bot modo-bot--mini" role="radiogroup" aria-label="Cómo contesta el bot">
-        <button type="button" class="modo-bot__op" role="radio" aria-checked="true" data-modo="menu"><b>Con menú</b></button>
-        <button type="button" class="modo-bot__op" role="radio" aria-checked="false" data-modo="ia"${C.db.permiteIA() ? '' : ' disabled title="En los planes Negocio y Acompañado"'}><b>Con IA</b></button>
-      </div>
       <div class="fl5__tabs" role="tablist" aria-label="Tus flujos">${tabs}<button type="button" class="fl5__tab fl5__tab--nuevo" data-fl-nuevo${d.flujos.length >= MAX_FLUJOS ? ' disabled' : ''}>${I.mas}<span>Flujo</span></button></div>
     </div>
     ${A.convertido() ? `<p class="fl5__aviso">${I.info}<span>Pasamos tu menú a un flujo: hace lo mismo y ahora puedes agregarle preguntas, ramas y esperas. Tus clientes siguen viendo el menú de antes hasta que publiques.</span></p>` : ''}
@@ -601,6 +597,8 @@ function cuerpoCondicion(f, pid, p) {
 const NOTA_PAUSA = 'El bot ya no contesta: le pasó el chat a tu equipo y se calla 12 horas en este chat.';
 function ctxPrueba(abrir) { const { db } = A.C; return { ahora: Date.now(), abrir, canal: 'whatsapp', nombre: 'Ana Pérez', negocio: db.negocio().nombre, pagos: db.pagos(), zona: 'America/Panama' }; }
 export function probar() { pSel = null; prueba = null; menuMas = null; }
+/** La lista (bot-lista.js) pone en el teléfono la conversación que lleva a lo que se está editando. */
+export function mostrar({ hist, est, pausado }) { pSel = null; prueba = { est, hist, pausado, recorrido: new Set(), lista: null }; }
 function empezarPrueba() {
   prueba = { est: null, hist: [], recorrido: new Set(), pausado: false, lista: null };
   enviarPrueba({ tipo: 'mensaje', texto: 'Hola, buenas' }, 'Hola, buenas', true);
@@ -629,7 +627,7 @@ function panelPrueba() {
   return `<div class="panel4__vista panel4__vista--fijo">
       <header><b>Así lo verá tu cliente</b><span class="panel4__botones"><button type="button" class="btn btn--mini btn--suave" data-fl-cel-reiniciar>Reiniciar</button><button type="button" class="panel4__cerrar icono-btn" data-cerrar-panel aria-label="Cerrar">${I.cerrar}</button></span></header>
       <div class="cel" id="cel"></div>
-      <p class="nota">Toca un botón o escribe como cliente. Los pasos por donde pasó quedan marcados en el lienzo.</p>
+      <p class="nota">${A.enLista?.() ? 'Toca un botón para editar esa opción, o escribe como cliente.' : 'Toca un botón o escribe como cliente. Los pasos por donde pasó quedan marcados en el lienzo.'}</p>
     </div>`;
 }
 export function pintarCelular() {

@@ -1,10 +1,11 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=88';
+import * as db from './datos.js?v=91';
+import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=43';
+import * as flujo from './bot-flujo.js?v=47';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad } from './hoy.js?v=3';
@@ -302,12 +303,14 @@ function bandaPrueba() {
   if (e.estado === 'gracia') return `<div class="prueba-banda prueba-banda--ultimo">${I.reloj}<span><b>Tu plan venció el ${fechaLarga(e.hasta)}.</b> Todo sigue funcionando hasta el ${fechaLarga(e.gracia)}; renueva antes para que el bot no se detenga.</span><a class="btn btn--mini btn--tinta" href="#/plan">Renovar</a></div>`;
   return '';
 }
+/** Con el plan Básico solo se abren el bot y la bandeja (más el plan y los ajustes). */
+const abreConPlan = r => !db.soloMenu() || ['conversaciones', 'bot', 'plan', 'ajustes', 'admin'].includes(r);
 /** El nivel del bot de cada plan: tres barritas que suben de plan en plan. */
-const nivelBot = p => `<span class="nivel"><span class="nivel__barras" aria-hidden="true">${[1, 2, 3].map(n => `<i${n <= p.nivel ? ' class="si"' : ''}></i>`).join('')}</span><strong>${p.bot}</strong><em>${p.lema}</em></span>`;
+const nivelBot = p => `<span class="nivel"><span class="nivel__barras" aria-hidden="true">${[1, 2, 3, 4].map(n => `<i${n <= p.nivel ? ' class="si"' : ''}></i>`).join('')}</span><strong>${p.bot}</strong><em>${p.lema}</em></span>`;
 /** En pausa (la prueba terminó sin plan, o el plan venció y pasó la gracia): el panel muestra los planes. */
 function vistaPausa() {
   const vencido = db.estadoPlan().estado === 'vencido';
-  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p], i) => `<article class="pausa__plan${i === 1 ? ' pausa__plan--top' : ''}">${i === 1 ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p>${nivelBot(p)}<p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
+  const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<article class="pausa__plan${k === 'negocio' ? ' pausa__plan--top' : ''}">${k === 'negocio' ? '<span class="pausa__sello">Recomendado</span>' : ''}<h3>${p.nombre}</h3><p class="pausa__precio"><b>${dolares(p.precio)}</b>/mes</p>${nivelBot(p)}<p>${p.texto}</p><a class="btn ${i === 1 ? 'btn--verde' : 'btn--suave'}" href="#/plan/${k}">${I.pago} Elegir ${p.nombre}</a></article>`).join('');
   return `<section class="pausa"><span class="pausa__ico">${I.reloj}</span><h2>${vencido ? 'Tu plan venció' : 'Tu prueba gratis terminó'}</h2>
     <p>Tus clientes, chats, cotizaciones y cobros siguen guardados. Mientras ${vencido ? 'renuevas tu pago' : 'eliges un plan'}, el bot no contesta y no salen mensajes ni recordatorios.</p>
     <div class="pausa__planes">${tarjetas}</div>
@@ -317,7 +320,7 @@ function vistaPausa() {
 /** El plan en pocas palabras, para la tarjeta de la barra y la de Ajustes.
  *  tono: 'calmo' (todo al día), 'fuerte' (toca elegir plan) o 'urgente' (por vencer o vencido). */
 function planCorto() {
-  if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.inicial.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
+  if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.basico.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
   const N = db.negocio(), p = db.prueba(), e = db.estadoPlan();
   if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 24 horas', boton: 'Ver planes', tono: 'fuerte' };
   if (p.estado === 'activa') return { texto: p.horas <= 24 ? `Prueba: ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Prueba: quedan ${p.dias} días`, boton: 'Elegir plan', tono: p.horas <= 24 ? 'urgente' : 'fuerte' };
@@ -331,7 +334,7 @@ function planCorto() {
 function tarjetaPlan(ruta) {
   const t = planCorto(), calmo = t.tono === 'calmo';
   const titulo = calmo ? 'Tu plan' : t.boton === 'Renovar' ? 'Renueva tu plan' : 'Activa tu plan';
-  const precio = calmo || t.boton === 'Renovar' ? '' : `<div class="lado__plan-precio"><b>${dolares(db.PLANES_PAGOS.inicial.precio)}</b><small>al mes</small></div>`;
+  const precio = calmo || t.boton === 'Renovar' ? '' : `<div class="lado__plan-precio"><b>${dolares(db.PLANES_PAGOS.basico.precio)}</b><small>al mes</small></div>`;
   const estado = !db.enModoReal() ? 'Bot, chats y cobros' : t.texto;
   const chispa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.6zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
   return `<a href="#/plan" class="lado__plan lado__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${titulo}: ${esc(t.texto)}"><i class="lado__plan-ico">${calmo ? I.pago : chispa}</i><div class="lado__plan-txt"><b>${titulo}</b><small>${esc(estado)}</small></div><div class="lado__plan-pie">${precio}<em class="lado__plan-btn">${calmo ? t.boton : `${t.boton} →`}</em></div></a>`;
@@ -340,8 +343,8 @@ function tarjetaPlan(ruta) {
 /** La entrada a «Tu plan» en la barra de arriba: un botón, con el estado al pasar el puntero. */
 function planArriba(ruta) {
   const t = planCorto();
-  if (t.tono === 'calmo') return '';
-  const texto = t.boton === 'Renovar' ? 'Renovar plan' : 'Activar plan';
+  if (t.tono === 'calmo' && !db.soloMenu()) return '';
+  const texto = t.boton === 'Renovar' ? 'Renovar plan' : t.tono === 'calmo' ? 'Mejorar plan' : 'Activar plan';
   return `<a href="#/plan" class="arriba__plan arriba__plan--${t.tono}"${ruta === 'plan' ? ' aria-current="page"' : ''} title="${esc(t.texto)}">${I.pago}<span>${texto}</span></a>`;
 }
 
@@ -382,13 +385,13 @@ function marco(ruta, contenido) {
     : r === 'cobros' && cobrosAccion ? `<b class="${R.vencidos.length ? 'num--urge' : 'num--aviso'}" title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
   const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${ICONO_MENU[r] ?? I[ic]}<span>${t}</span>${contador(r)}</a>`; };
   const dueno = db.soyDueno();
-  const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
+  const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => [grupo, rs.filter(abreConPlan)]).filter(([, rs]) => rs.length).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   // En computadora la navegación va arriba, en una sola barra; la lateral queda como cajón del celular (≤860px).
   // En pantallas angostas, Bot y Automatizaciones se guardan en «Herramientas».
   const herramientas = ['bot', 'automatizaciones'];
-  const delMenu = MENU.flatMap(([, rs]) => rs).filter(r => dueno || r !== 'bot');
+  const delMenu = MENU.flatMap(([, rs]) => rs).filter(r => (dueno || r !== 'bot') && abreConPlan(r));
   const enlaceArriba = (r, clase = '') => { const [, t] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${[clase, r === ruta ? 'activo' : ''].join(' ').trim()}"${r === ruta ? ' aria-current="page"' : ''}>${t}${contador(r)}</a>`; };
   const guardadas = delMenu.filter(r => herramientas.includes(r));
   const arriba = `<header class="arriba">
@@ -856,48 +859,60 @@ function ajustarHoy() {
 }
 addEventListener('resize', ajustarHoy);
 
-// Cobros en pestañas (como «Hoy toca»): lo que hay que revisar primero, de 8 en 8.
-const COB = { tab: null, cuantos: 8 };
-const COB_TABS = [
-  ['confirmar', 'Por confirmar', 'check', cb => cb.estado === 'por_confirmar'],
-  ['vencidos', 'Vencidos', 'reloj', cb => cb.estado === 'pendiente' && db.estadoCobro(cb).id === 'vencido'],
-  ['pendientes', 'Pendientes', 'pago', cb => cb.estado === 'pendiente' && db.estadoCobro(cb).id !== 'vencido'],
-  ['pagados', 'Pagados', 'factura', cb => cb.estado === 'pagado'],
-];
+// Cobros: «Por cobrar» (todo lo que falta, en orden de urgencia) y «Pagados», con buscador; de 12 en 12.
+const COB = { tab: 'activos', cuantos: 12, buscar: '' };
+const COB_TABS = [['activos', 'Por cobrar', 'pago'], ['pagados', 'Pagados', 'factura']];
 V.cobros = () => {
   const R = db.resumen();
   const todos = db.cobros();
-  const cuenta = id => todos.filter(COB_TABS.find(t => t[0] === id)[3]).length;
-  if (!COB.tab || !cuenta(COB.tab)) COB.tab = COB_TABS.find(([id]) => cuenta(id))?.[0] ?? 'pendientes';
-  const [, , , filtro] = COB_TABS.find(t => t[0] === COB.tab);
+  const hoy = fechaLocal(0);
+  const listas = { activos: Cl.activos(todos, hoy), pagados: Cl.pagados(todos) };
+  if (!listas[COB.tab]?.length) COB.tab = listas.activos.length || !listas.pagados.length ? 'activos' : 'pagados';
   const pagados = COB.tab === 'pagados';
-  // pagados: lo más reciente primero; lo demás: lo que vence antes, primero
-  const lista = todos.filter(filtro).sort((a, b) => pagados ? String(b.pagado_el ?? '').localeCompare(String(a.pagado_el ?? '')) : a.vence.localeCompare(b.vence));
+  const lista = listas[COB.tab];
   const quedan = lista.length - COB.cuantos;
-  const pestanas = COB_TABS.map(([id, t, ic]) => `<button type="button" class="hoy__tab cob__tab cob__tab--${id}" role="tab" data-cob-tab="${id}" aria-selected="${id === COB.tab}"${cuenta(id) ? '' : ' disabled'}>${I[ic]}<span>${t}</span><b>${cuenta(id)}</b></button>`).join('');
-  const filas = lista.slice(0, COB.cuantos).map(cb => {
+  const pestanas = COB_TABS.map(([id, t, ic]) => `<button type="button" class="hoy__tab cob__tab cob__tab--${id}" role="tab" data-cob-tab="${id}" aria-selected="${id === COB.tab}"${listas[id].length ? '' : ' disabled'}>${I[ic]}<span>${t}</span><b>${listas[id].length}</b></button>`).join('');
+  // van todas en la página (el buscador las encuentra); sin buscar, solo se ven las primeras
+  const filas = lista.map((cb, i) => {
     const e = db.estadoCobro(cb); const x = db.contacto(cb.contacto_id);
     // el nombre lleva a su chat (si tiene), para seguir la conversación sin buscarlo otra vez
     const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
     const nombre = conv ? `<a class="cob__cliente" href="#/conversaciones/${encodeURIComponent(conv.id)}" title="Abrir su chat"><b>${esc(x.nombre)}</b></a>` : `<b>${esc(x.nombre)}</b>`;
-    return `<tr class="cob__fila cob__fila--${e.id}"><td><span class="mini-av mini-av--t${[...String(x.nombre ?? '')].reduce((n, l) => n + l.codePointAt(0), 0) % 5}">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : fechaCorta(cb.vence)}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
+    const busca = `${x.nombre} ${cb.concepto} ${db.numFactura(cb.numero)}`;
+    const se = COB.buscar ? Cl.coincide(busca, COB.buscar) : i < COB.cuantos;
+    return `<tr class="cob__fila cob__fila--${e.id}" data-busca="${esc(busca)}"${se ? '' : ' hidden'}><td><span class="mini-av mini-av--t${[...String(x.nombre ?? '')].reduce((n, l) => n + l.codePointAt(0), 0) % 5}">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : `${fechaCorta(cb.vence)}${cb.estado === 'pendiente' ? `<small class="cob__aviso">${Cl.textoAviso(cb.recordado_el)}</small>` : ''}`}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
-        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Recordar`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}${db.enlacePago(cb) ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-enlace="${esc(db.enlacePago(cb))}" title="Copiar el enlace para que pague con Yappy">${I.enlace} Enlace</button>` : ''}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
+        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Enviar recordatorio`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}${db.enlacePago(cb) ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-enlace="${esc(db.enlacePago(cb))}" title="Copiar el enlace para que pague con Yappy">${I.enlace} Enlace</button>` : ''}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
   }).join('');
+  const nada = todos.length ? 'Nada por cobrar: todo está pagado.' : 'Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.';
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
     <div class="kpis kpis--3 kpis--cob"><div class="kpi"><small>Por cobrar</small><b>${dinero(R.porCobrar)}</b><span>${R.porConfirmar ? `<span class="ambar">${R.porConfirmar} por confirmar</span> · ` : ''}${R.venceSemana ? plural(R.venceSemana, 'vence esta semana', 'vencen esta semana') : 'Nada vence esta semana'}</span></div>
       <div class="kpi"><small>Vencido</small><b class="${R.vencidos.length ? 'rojo' : ''}">${dinero(R.vencidos.reduce((s, cb) => s + cb.monto, 0))}</b><span>${plural(R.vencidos.length, 'cobro', 'cobros')}</span></div>
       <div class="kpi"><small>Cobrado este mes</small><b>${dinero(R.cobradoMes)}</b><span>Pagos registrados</span></div></div>
-    ${todos.length ? `<div class="hoy__tabs cob__tabs" role="tablist" aria-label="Estado de los cobros">${pestanas}</div>` : ''}
-    <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>${pagados ? 'Pagado el' : 'Vence'}</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.</td></tr>'}</tbody></table>
-      ${quedan > 0 ? `<button type="button" class="hoy__mas" data-cob-mas>Ver ${Math.min(quedan, 8)} más <span>de ${quedan}</span></button>` : ''}</div>`;
+    ${todos.length ? `<div class="cob__barra"><div class="hoy__tabs cob__tabs" role="tablist" aria-label="Estado de los cobros">${pestanas}</div>
+      <label class="cob__buscar">${I.lupa}<input type="search" id="cob-buscar" placeholder="Buscar cliente o concepto…" aria-label="Buscar cliente o concepto" value="${esc(COB.buscar)}" autocomplete="off"></label></div>` : ''}
+    <div class="caja caja--tabla"><table class="tabla tabla--cobros"><thead><tr><th>Cliente</th><th class="num">Monto</th><th>${pagados ? 'Pagado el' : 'Vence'}</th><th>Estado</th><th></th></tr></thead><tbody>${filas || `<tr><td colspan="5" class="vacio">${nada}</td></tr>`}<tr data-cob-nada${COB.buscar && filas && !lista.some(cb => Cl.coincide(`${db.contacto(cb.contacto_id).nombre} ${cb.concepto} ${db.numFactura(cb.numero)}`, COB.buscar)) ? '' : ' hidden'}><td colspan="5" class="vacio">No hay cobros con ese nombre o concepto${pagados ? ' en Pagados' : ''}.</td></tr></tbody></table>
+      ${quedan > 0 ? `<button type="button" class="hoy__mas" data-cob-mas${COB.buscar ? ' hidden' : ''}>Ver ${Math.min(quedan, 12)} más <span>de ${quedan}</span></button>` : ''}</div>`;
 };
+
+/** El buscador de Cobros: esconde filas sin redibujar la página (así no se pierde el cursor). */
+function buscarCobros(escrito) {
+  COB.buscar = escrito;
+  let hay = 0;
+  $$('.tabla--cobros tr[data-busca]').forEach((tr, i) => {
+    const se = escrito ? Cl.coincide(tr.dataset.busca, escrito) : i < COB.cuantos;
+    tr.hidden = !se; if (se) hay++;
+  });
+  const nada = $('[data-cob-nada]'), mas = $('[data-cob-mas]');
+  if (nada) nada.hidden = !escrito || hay > 0;
+  if (mas) mas.hidden = !!escrito;
+}
 
 /** Un cobro «por confirmar» (el cliente mandó el comprobante): verlo, confirmar el pago o decir que no corresponde. */
 const botonesComprobante = cb => `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}"${cb.comprobante_ruta ? '' : ' disabled title="No hay archivo guardado"'}>${I.factura} Ver comprobante</button>`
   + `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente por WhatsApp">${I.check} Confirmar pago</button>`
-  + `<button type="button" class="btn btn--mini btn--suave" data-no-corresponde="${esc(cb.id)}" title="Vuelve a pendiente y se le pide otra foto al cliente">No corresponde</button>`;
+  + `<button type="button" class="btn btn--mini btn--suave" data-no-corresponde="${esc(cb.id)}" title="El comprobante no corresponde: vuelve a pendiente y se le pide otra foto al cliente">Rechazar</button>`;
 
 /** Muestra el comprobante (imagen o PDF) en un diálogo. Con el cobro «por confirmar», ahí mismo se confirma o se rechaza. */
 async function verComprobante(ruta, cb = null) {
@@ -907,7 +922,7 @@ async function verComprobante(ruta, cb = null) {
   const x = cb && db.contacto(cb.contacto_id);
   const recibido = cb?.comprobante_recibido ? ` · recibido el ${new Date(cb.comprobante_recibido).toLocaleString('es-PA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
   const acciones = cb?.estado === 'por_confirmar'
-    ? `<button type="button" class="btn btn--suave" data-dlg-no>No corresponde</button><button type="button" class="btn btn--tinta" data-dlg-si>${I.check} Confirmar pago</button>` : '';
+    ? `<button type="button" class="btn btn--suave" data-dlg-no>Rechazar</button><button type="button" class="btn btn--tinta" data-dlg-si>${I.check} Confirmar pago</button>` : '';
   d.innerHTML = `<div class="dialogo__cuerpo"><header><h3 id="${tid}">Comprobante${cb ? ` · factura ${db.numFactura(cb.numero)}` : ''}</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
     ${cb ? `<p class="tenue">${esc(x.nombre)} · ${esc(cb.concepto)} · <b>${dinero(cb.monto)}</b>${recibido}</p>` : ''}
     <div class="comprobante" aria-live="polite"><p class="tenue">Cargando el comprobante…</p></div>
@@ -942,17 +957,17 @@ async function confirmarPagoUI(cid, boton = null) {
   aviso(`${base} ${demo ? 'Le avisamos en su chat (demostración).' : r.plantilla ? 'Le avisamos por WhatsApp con el mensaje aprobado (pasaron más de 24 h).' : 'Le avisamos por WhatsApp.'}`, false, null, verChat);
 }
 
-/** «No corresponde»: se pregunta primero (al cliente le llega un mensaje); el cobro vuelve a pendiente. */
+/** «Rechazar»: se pregunta primero (al cliente le llega un mensaje); el cobro vuelve a pendiente. */
 function noCorrespondeUI(cid) {
   const cb = db.cobros().find(c => c.id === cid); if (!cb) return;
   const x = db.contacto(cb.contacto_id);
   const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
   const puedeEscribir = !db.enModoReal() || (!!conv && db.dentroDe24h(conv));
-  dialogo('El comprobante no corresponde',
+  dialogo('¿Rechazar el comprobante?',
     `<p>La factura <b class="mono">${db.numFactura(cb.numero)}</b> de ${esc(x.nombre)} (${dinero(cb.monto)}) vuelve a <b>pendiente</b>. El archivo se queda guardado.</p>` +
     (puedeEscribir ? `<p class="nota">Le escribiremos: «${esc(db.textoOtraFoto(cb))}»</p>`
       : '<p class="nota">Pasaron más de 24 h desde su último mensaje: WhatsApp no deja escribirle ahora, así que solo se marca como pendiente.</p>'),
-    () => { rechazar(); }, 'No corresponde');
+    () => { rechazar(); }, 'Rechazar');
   async function rechazar() {
     if (db.enModoReal()) aviso('Marcando el comprobante…');
     const r = await db.rechazarComprobante(cid);
@@ -2059,7 +2074,7 @@ function ajustesEquipo() {
   </div>`;
 }
 
-/** Ajustes → Tu plan: los tres planes a la vista en cualquier cuenta; el que ya tiene, marcado. */
+/** Ajustes → Tu plan: los planes a la vista en cualquier cuenta; el que ya tiene, marcado. */
 function ajustesPlan() {
   const N = db.negocio(), e = db.estadoPlan();
   const actual = db.enModoReal() && db.PLANES_PAGOS[N.plan] ? N.plan : null;
@@ -2258,7 +2273,7 @@ async function esperarYappy(orden) {
 }
 
 // ---------------------------------------------------------------- administración (solo Enlaza Studio)
-const PLAN_OPCIONES = [['prueba', 'Prueba gratis'], ['inicial', 'Inicial'], ['negocio', 'Negocio'], ['acompanado', 'Acompañado'], ['activo', 'Sin vencimiento']];
+const PLAN_OPCIONES = [['prueba', 'Prueba gratis'], ['basico', 'Básico'], ['inicial', 'Inicial'], ['negocio', 'Negocio'], ['acompanado', 'Acompañado'], ['activo', 'Sin vencimiento']];
 function estadoNegocioAdmin(n) {
   const ahora = Date.now();
   if (n.plan === 'prueba') return !n.prueba_hasta ? 'Prueba sin empezar' : new Date(n.prueba_hasta) > ahora ? `Prueba hasta el ${fechaLarga(n.prueba_hasta)}` : `<b class="adm-rojo">Prueba terminó</b> (${fechaLarga(n.prueba_hasta)})`;
@@ -2381,7 +2396,7 @@ function enlazarPlan(vista) {
     if (!n) return;
     const fecha = n.pagado_hasta ? new Date(n.pagado_hasta).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) : '';
     dialogo(`Plan de ${n.nombre}`, campo('Plan', `<select name="plan">${PLAN_OPCIONES.map(([v, t]) => `<option value="${v}"${v === n.plan ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
-      + campo('Pagado hasta (para Inicial, Negocio o Acompañado; vacío = no vence)', `<input name="pagado_hasta" type="date" value="${fecha}">`), datos => {
+      + campo('Pagado hasta (para un plan pagado; vacío = no vence)', `<input name="pagado_hasta" type="date" value="${fecha}">`), datos => {
       db.adminPlan(n.id, datos.plan, datos.pagado_hasta).then(r => { if (r.error) return aviso(r.error, true); aviso('Plan cambiado.'); recargar(); });
     });
   }));
@@ -3344,7 +3359,9 @@ function render({ siCambio = false } = {}) {
   }
   const [, ruta = 'inicio', extra] = location.hash.split('/');
   // lo que es solo del dueño no se abre para quien atiende (la base también lo impide)
-  const vista = !V[ruta] || (!db.soyDueno() && ['bot', 'automatizaciones', 'plan', 'admin'].includes(ruta)) ? 'inicio' : ruta;
+  let vista = !V[ruta] || (!db.soyDueno() && ['bot', 'automatizaciones', 'plan', 'admin'].includes(ruta)) ? 'inicio' : ruta;
+  if (!abreConPlan(vista)) vista = db.soyDueno() ? 'bot' : 'conversaciones';
+  document.body.classList.toggle('solo-menu', db.soloMenu());
   if (vista !== 'bot') flujo.salir();   // fuera del editor del bot ya no hay cambios pendientes ni aviso al cerrar
   const html = marco(vista, V[vista](extra ? decodificar(extra) : undefined));
   if (siCambio && html === htmlMostrado && location.hash === hashMostrado) return false;
@@ -3633,8 +3650,9 @@ function enlazar(vista) {
       () => { db.marcarPendiente(cb.id); aviso('Listo: el cobro vuelve a estar pendiente'); render(); }, 'Marcar pendiente');
   }));
   // comprobantes de pago: ver (Cobros, ficha y chat), confirmar el pago o decir que no corresponde
-  $$('[data-cob-tab]').forEach(b => b.addEventListener('click', () => { COB.tab = b.dataset.cobTab; COB.cuantos = 8; render(); }));
-  $('[data-cob-mas]')?.addEventListener('click', () => { COB.cuantos += 8; render(); });
+  $$('[data-cob-tab]').forEach(b => b.addEventListener('click', () => { COB.tab = b.dataset.cobTab; COB.cuantos = 12; render(); }));
+  $('[data-cob-mas]')?.addEventListener('click', () => { COB.cuantos += 12; render(); });
+  $('#cob-buscar')?.addEventListener('input', e => buscarCobros(e.target.value));
   $$('[data-ver-comprobante]').forEach(b => b.addEventListener('click', () => {
     const cb = db.cobros().find(x => x.id === b.dataset.verComprobante); if (cb) verComprobante(cb.comprobante_ruta, cb);
   }));

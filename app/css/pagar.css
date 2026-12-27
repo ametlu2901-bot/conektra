@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; background: #0b2a20; color: #13221c; font: 500 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.pago { width: min(100%, 400px); background: #fff; border-radius: 22px; padding: 28px 24px; text-align: center; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .6); }
+.pago p { margin: 0; }
+.pago__estado { color: #56635c; }
+.pago__negocio { font-weight: 800; color: #17744b; }
+.pago__monto { font-size: 48px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-top: 6px !important; }
+.pago__concepto { color: #56635c; margin-bottom: 20px !important; }
+.pago__aviso { border-radius: 12px; padding: 12px 14px; background: #fbf0da; color: #855509; font-size: 14.5px; margin-bottom: 14px !important; }
+.pago__aviso.bien { background: #e7f3ec; color: #17663f; font-weight: 700; }
+.pago__aviso.mal { background: #fbe8e6; color: #b0362d; }
+form { display: grid; gap: 8px; text-align: left; }
+label { font-size: 14px; font-weight: 700; }
+input { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #d3d8cf; border-radius: 12px; font: inherit; font-size: 20px; letter-spacing: .04em; color: inherit; }
+input:focus { outline: 2px solid #17744b; outline-offset: 1px; border-color: transparent; }
+#boton { min-height: 50px; margin-top: 8px; }
+#boton btn-yappy { display: block; width: 100%; }
+#boton .yappy-button.ecommerce { width: 100% !important; }
+.demo { display: block; width: 100%; height: 50px; border: 0; border-radius: 99px; background: #13a8ee; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.pago__nota { font-size: 13px; color: #56635c; text-align: center; }
+.pie { max-width: 400px; text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .7); }
+.pie a { color: #8df0c2; }
+.pago__o { display: flex; align-items: center; gap: 10px; margin: 16px 0 !important; color: #8a958e; font-size: 13px; }
+.pago__o::before, .pago__o::after { content: ''; flex: 1; height: 1px; background: #e3e7e0; }
+#correo { font-size: 16px; letter-spacing: 0; }
+.con-tarjeta { width: 100%; height: 50px; margin-top: 8px; border: 0; border-radius: 99px; background: #163a2d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.con-tarjeta:disabled { opacity: .6; cursor: default; }
+.tilopay { height: 16px; width: auto; vertical-align: -3px; }

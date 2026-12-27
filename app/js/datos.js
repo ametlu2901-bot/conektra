@@ -135,7 +135,7 @@ export function textoConocimiento(k, extra = '') {
   return L.join('\n');
 }
 /** Uso del bot con IA en el mes (migración 008, ia_uso). Tope por plan, igual que en el servidor (plan.ts). */
-export const TOPE_IA = { prueba: 300, inicial: 500, negocio: 3000, acompanado: 10000, activo: 10000 };
+export const TOPE_IA = { prueba: 300, basico: 0, inicial: 1500, negocio: 3000, acompanado: 10000, activo: 10000 };
 export const topeIA = () => { const p = D?.negocio?.plan; return !p ? 10000 : TOPE_IA[p] ?? 0; };
 const mesIA = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(0, 8) + '01';
 export async function usoIA() {
@@ -464,6 +464,8 @@ function ejemploComprobante(datos) {
   if (!cb) return;
   const ruta = imagenComprobante(cb.monto, datos.negocio.nombre);
   Object.assign(cb, { estado: 'por_confirmar', comprobante_ruta: ruta, comprobante_recibido: hace(0, .5) });
+  const avisado = datos.cobros.find(x => x.estado === 'pendiente' && x.vence < en(0));
+  if (avisado) avisado.recordado_el = hace(2);
   let conv = datos.conversaciones.find(c => c.contacto_id === rosa.id);
   if (!conv) { conv = { id: id(), contacto_id: rosa.id, no_leidos: 0, mensajes: [] }; datos.conversaciones.push(conv); }
   const vencio = cb.vence < en(0);
@@ -852,7 +854,7 @@ async function cargarReal() {
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el', 'lineas'),   // lineas: 022
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
-      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido', 'lineas'),
+      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido', 'lineas', 'recordado_el'),   // recordado_el: 024
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
       'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion', 'estado, asignado_a'),
@@ -1004,6 +1006,8 @@ export function prueba() {
 export const DIAS_PRUEBA = 1; // empieza con el primer canal conectado
 /** ¿Puede usar el bot con IA? (todos los planes; cambia el tope del mes) */
 export const permiteIA = () => topeIA() > 0;
+/** El plan Básico trae solo el bot con menú y la bandeja: lo demás no se muestra. */
+export const soloMenu = () => D?.negocio?.plan === 'basico';
 /** Retocar o traducir un texto ('mejorar', 'formal', 'cercano', 'corto', 'ingles', 'espanol'). Devuelve { texto } o { error }. */
 export async function redactarTexto(como, texto) {
   if (modo !== 'demo') return llamar('asistente', { accion: 'redactar', como, texto });
@@ -1044,9 +1048,14 @@ export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }, 
 }
 export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
   if (modo !== 'real') return cotizacionDemo(historial, conocimiento)
-    ?? { texto: respuestaDemoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia)), persona: false };
+    ?? demoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia));
   const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });
   return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona, opciones: r.opciones ?? [], pedirUbicacion: !!r.pedirUbicacion, nota: r.nota ?? '' };
+}
+/** La demostración también marca cuándo el chat pasa a una persona, como la IA de verdad. */
+function demoIA(pregunta, info) {
+  const texto = respuestaDemoIA(pregunta, info);
+  return { texto, persona: /te escribe una persona|consultarlo con el equipo/.test(texto) };
 }
 /** El precio si es un número fijo («$25», «B/. 8»); null con «desde $40» o vacío. Como numero() del servidor. */
 export const precioFijo = v => { const t = String(v ?? '').replace(/B\/\.?|\$|\s|,(?=\d{3})/g, ''); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
@@ -1606,9 +1615,10 @@ async function refrescarPrueba() {
 // ---------- cómo le paga el negocio a Enlaza (función «suscripcion», migración 009) ----------
 /** Planes que se pagan cada mes, en dólares. Los mismos del servidor (plan.ts) y de la portada. */
 export const PLANES_PAGOS = {
-  inicial: { nombre: 'Inicial', precio: 25, nivel: 1, bot: 'Bot básico', lema: 'Con tu menú, y con IA para probar', texto: 'Bandeja, cotizaciones, cobros, bot con menú sin límite y 500 respuestas con IA al mes' },
-  negocio: { nombre: 'Negocio', precio: 49, nivel: 2, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
-  acompanado: { nombre: 'Acompañado', precio: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes (las primeras 2,000 con IA avanzada), el correo del negocio y te dejamos todo armado' },
+  basico: { nombre: 'Básico', precio: 10, nivel: 1, bot: 'Bot con menú', lema: 'Tu cliente toca opciones y recibe la respuesta', texto: 'El bot con menú sin límite y la bandeja para contestar cuando pidan una persona. Sin IA' },
+  inicial: { nombre: 'Inicial', precio: 25, nivel: 2, bot: 'Bot con IA', lema: 'Con tu menú, y con IA para probar', texto: 'Bandeja, cotizaciones, cobros, bot con menú sin límite y 1,500 respuestas con IA al mes' },
+  negocio: { nombre: 'Negocio', precio: 49, nivel: 3, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
+  acompanado: { nombre: 'Acompañado', precio: 89, nivel: 4, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes (las primeras 2,000 con IA avanzada), el correo del negocio y te dejamos todo armado' },
 };
 export const DIAS_GRACIA = 3;
 const NOMBRES_PLAN = { prueba: 'Prueba gratis', activo: 'Plan sin vencimiento', ...Object.fromEntries(Object.entries(PLANES_PAGOS).map(([k, v]) => [k, v.nombre])) };
@@ -2278,6 +2288,8 @@ export async function urlComprobante(ruta) {
 export const dineroTexto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 });
 export function marcarRecordatorio(cid) {
   const cb = D.cobros.find(x => x.id === cid);
+  cb.recordado_el = new Date().toISOString();
+  sb?.from('cobros').update({ recordado_el: cb.recordado_el }).eq('id', cid).then(() => {});   // sin la migración 024 no pasa nada
   registrar('cobro', 'Recordatorio de pago', `${contacto(cb.contacto_id).nombre} · ${estadoCobro(cb).texto.toLowerCase()}`); guardar();
 }
 export function alternarAutomatizacion(aid) {
