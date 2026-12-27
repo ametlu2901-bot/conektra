@@ -1,9 +1,9 @@
 // El asistente con IA (el panel flotante).
-import * as db from '../datos.js?v=8aee71f4';
-import * as C from '../contabilidad.js?v=d9213725';
-import { I } from '../iconos.js?v=0392ac11';
-import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=f350da10';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=2b72f143';
+import * as db from '../datos.js?v=02f2e0bd';
+import * as C from '../contabilidad.js?v=70072292';
+import { I } from '../iconos.js?v=c0fbf60e';
+import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=db7cbee4';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=81a60ed4';
 
 let preguntasPedidas = false;
 let preguntasIA = null;

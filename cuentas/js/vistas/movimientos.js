@@ -1,15 +1,15 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=8aee71f4';
-import { I } from '../iconos.js?v=0392ac11';
-import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { abrirImportador } from '../importador.js?v=3a2f6d66';
-import { fechaRara } from '../revision.js?v=21894e52';
-import { cuentaActual } from './banco.js?v=84cdecc8';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=84cdecc8';
-import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=2b72f143';
-import { dialogoFactura } from './conexiones.js?v=d46da48e';
-import { panelInventario } from './inventario.js?v=84cdecc8';
+import * as db from '../datos.js?v=02f2e0bd';
+import { I } from '../iconos.js?v=c0fbf60e';
+import { libroEnlaza } from '../excel.js?v=daf58578';
+import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=4a08d418';
+import { abrirImportador } from '../importador.js?v=b896bdb4';
+import { fechaRara } from '../revision.js?v=d4b1143b';
+import { cuentaActual } from './banco.js?v=c6e6b10b';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=c6e6b10b';
+import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=81a60ed4';
+import { dialogoFactura } from './conexiones.js?v=597c88e3';
+import { panelInventario } from './inventario.js?v=c6e6b10b';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };

@@ -354,6 +354,10 @@ body:has(.recordar) .aviso { top: 190px; }
 .entrar { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .entrar__caja { width: min(400px, calc(100% - 48px)); margin: auto; display: grid; gap: 14px; }
 .entrar__caja .lado__marca { padding: 0 0 20px; }
+.entrar__volver { display: inline-flex; align-items: center; gap: 7px; justify-self: start; order: -20; margin-top: 18px; color: var(--gris); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.entrar__volver:hover, .entrar__volver:focus-visible { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+.entrar__caja .entrar__volver svg { width: 16px; height: 16px; }
+.entrar__caja .entrar__volver svg path { stroke: currentColor; }
 .entrar h1 { font-family: var(--serif); font-weight: 400; font-size: 2.8rem; letter-spacing: -.01em; line-height: 1.05; }
 .entrar__caja > p { color: var(--gris); margin-top: -6px; }
 .entrar form { display: grid; gap: 12px; margin-top: 10px; }

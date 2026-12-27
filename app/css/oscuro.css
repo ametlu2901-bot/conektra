@@ -154,6 +154,9 @@ html[data-tema="oscuro"] .dialogo__numero span { color: var(--gris); }
 html[data-tema="oscuro"] .dialogo__error { color: var(--rojo); }
 html[data-tema="oscuro"] .aviso { border-color: var(--linea); background-color: #19221d; background-image: none; color: var(--tinta); }
 html[data-tema="oscuro"] .aviso > svg { background-color: #193828; background-image: none; color: var(--verde-2); }
+html[data-tema="oscuro"] .entrar__volver { color: var(--gris); }
+html[data-tema="oscuro"] .entrar__volver:hover, html[data-tema="oscuro"] .entrar__volver:focus-visible { color: var(--tinta); }
+html[data-tema="oscuro"] .entrar__caja .entrar__volver svg path { stroke: currentColor; }
 html[data-tema="oscuro"] .entrar__caja > p { color: var(--gris); }
 html[data-tema="oscuro"] .separador { color: var(--gris-2); }
 html[data-tema="oscuro"] .separador::before, html[data-tema="oscuro"] .separador::after { background-color: var(--linea-2); background-image: none; }

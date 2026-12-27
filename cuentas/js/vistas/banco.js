@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=8aee71f4';
-import * as C from '../contabilidad.js?v=d9213725';
-import { I } from '../iconos.js?v=0392ac11';
-import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=815eb212';
-import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
-import { propuesta } from '../asistente.js?v=f350da10';
-import { contextoAsistente, laCharla } from './asistente.js?v=975c64f7';
-import { dialogoApertura } from './cierre.js?v=84cdecc8';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=2b72f143';
-import { botonImprimir, impreso } from './libros.js?v=84cdecc8';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=84cdecc8';
+import * as db from '../datos.js?v=02f2e0bd';
+import * as C from '../contabilidad.js?v=70072292';
+import { I } from '../iconos.js?v=c0fbf60e';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=e51f0b8b';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=705c53ae';
+import { propuesta } from '../asistente.js?v=db7cbee4';
+import { contextoAsistente, laCharla } from './asistente.js?v=7f205474';
+import { dialogoApertura } from './cierre.js?v=c6e6b10b';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=81a60ed4';
+import { botonImprimir, impreso } from './libros.js?v=c6e6b10b';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=c6e6b10b';
 
 let tipoBanco = '';
 let reglaPropuesta = null;

@@ -6,7 +6,7 @@
    puede registrar solo (seguro) o si queda en la Bandeja para que una persona lo mire. Las facturas de compra
    siguen pasando por revision.js (repetidas, montos raros, banco). */
 
-import { fechaRara } from './revision.js?v=21894e52';
+import { fechaRara } from './revision.js?v=d4b1143b';
 
 export const TIPOS = ['factura_compra', 'extracto_banco', 'factura_venta', 'pago_cliente', 'pago_proveedor', 'nota_credito', 'planilla', 'otro'];
 export const DESTINOS = { factura_compra: 'gastos', extracto_banco: 'banco', factura_venta: 'ventas', pago_cliente: 'cobros', pago_proveedor: 'proveedores', nota_credito: 'proveedores', planilla: 'planilla', otro: 'bandeja' };

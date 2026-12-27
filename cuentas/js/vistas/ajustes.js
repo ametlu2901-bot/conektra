@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=8aee71f4';
-import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
-import { I } from '../iconos.js?v=0392ac11';
-import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
-import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=2b72f143';
-import { hoy } from './movimientos.js?v=84cdecc8';
+import * as db from '../datos.js?v=02f2e0bd';
+import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=72a64d45';
+import { I } from '../iconos.js?v=c0fbf60e';
+import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=2634a07d';
+import { libroEnlaza } from '../excel.js?v=daf58578';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=81a60ed4';
+import { hoy } from './movimientos.js?v=c6e6b10b';
 
 let planEmbudo = null;
 let planAdmin = null;

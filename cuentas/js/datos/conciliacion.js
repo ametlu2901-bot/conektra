@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
-import { mayor as mayorDe } from '../contabilidad.js?v=d9213725';
-import { mes } from './ajustes.js?v=25b8e4bf';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=25b8e4bf';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=25b8e4bf';
-import { anotar, diferencia } from './catalogo.js?v=25b8e4bf';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b8e4bf';
-import { apertura } from './inicio.js?v=25b8e4bf';
-import { libro } from './libros.js?v=25b8e4bf';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=25b8e4bf';
-import { facturaDe, notas } from './notas.js?v=25b8e4bf';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=25b8e4bf';
+import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=e51f0b8b';
+import { mayor as mayorDe } from '../contabilidad.js?v=70072292';
+import { mes } from './ajustes.js?v=f3261395';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=f3261395';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=f3261395';
+import { anotar, diferencia } from './catalogo.js?v=f3261395';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=f3261395';
+import { apertura } from './inicio.js?v=f3261395';
+import { libro } from './libros.js?v=f3261395';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=f3261395';
+import { facturaDe, notas } from './notas.js?v=f3261395';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=f3261395';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {

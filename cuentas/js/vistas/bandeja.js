@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=8aee71f4';
-import * as C from '../contabilidad.js?v=d9213725';
-import { I } from '../iconos.js?v=0392ac11';
-import { NOMBRE_SECCION } from '../destino.js?v=20a70998';
-import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=617231cf';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=2b72f143';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=84cdecc8';
+import * as db from '../datos.js?v=02f2e0bd';
+import * as C from '../contabilidad.js?v=70072292';
+import { I } from '../iconos.js?v=c0fbf60e';
+import { NOMBRE_SECCION } from '../destino.js?v=7735a367';
+import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=4a08d418';
+import { rutaDe } from './campana.js?v=a80e14ed';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=81a60ed4';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=c6e6b10b';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };

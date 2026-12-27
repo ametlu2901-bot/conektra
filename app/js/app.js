@@ -3010,7 +3010,7 @@ const HISTORIA = [
 ];
 // la puerta de entrada se ve siempre clara; el modo oscuro es del panel (render lo vuelve a poner)
 const pantallaEntrada = cuerpo => (ponerTema('claro'), `<main class="entrar">
-    <div class="entrar__caja"><a class="lado__marca" href="#/">${LOGO}<span>Enlaza Studio</span></a>${cuerpo}
+    <div class="entrar__caja"><a class="entrar__volver" href="/" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Volver a enlazastudio.com</span></a><a class="lado__marca" href="/" target="_top">${LOGO}<span>Enlaza Studio</span></a>${cuerpo}
       <p class="entrar__seguro">${I.escudo}<span>Tus datos están protegidos. Cada negocio ve solo lo suyo.</span></p></div>
     <div class="ez-escenario" aria-hidden="true"><svg class="ez-anillos" viewBox="0 0 200 140" aria-hidden="true"><circle cx="72" cy="70" r="56"/><circle cx="128" cy="70" r="56"/></svg>
       <p class="ez-lema">Tu negocio, mejor <em>conectado.</em></p>
