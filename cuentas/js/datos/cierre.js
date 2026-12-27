@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «cierre» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=4d2ad3a8';
 import { calendario, impuestoRenta } from '../impuestos.js?v=3e008fb7';
-import { mes } from './ajustes.js?v=1120f625';
-import { D, centavos, dia, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=1120f625';
-import { anotar } from './catalogo.js?v=1120f625';
-import { fotoDeHoy, libro, mesesConDatos } from './libros.js?v=1120f625';
-import { cierres, fotoDeCierre, mesCerrado } from './movimientos.js?v=1120f625';
+import { mes } from './ajustes.js?v=fe0471e6';
+import { D, centavos, dia, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=fe0471e6';
+import { anotar } from './catalogo.js?v=fe0471e6';
+import { fotoDeHoy, libro, mesesConDatos } from './libros.js?v=fe0471e6';
+import { cierres, fotoDeCierre, mesCerrado } from './movimientos.js?v=fe0471e6';
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR
 export const ejercicios = () => D?.ejercicios ?? [];
 /** Cerrar el año: queda por pagar el impuesto sobre la renta (si se pone) y la utilidad o pérdida pasa a Utilidades

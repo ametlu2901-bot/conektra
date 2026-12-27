@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { decidir, textoAviso } from '../destino.js?v=df613498';
 import { candidatoBanco, revisar } from '../revision.js?v=969d5a54';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=1120f625';
-import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=1120f625';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1120f625';
-import { cuentasBancarias } from './conciliacion.js?v=1120f625';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=1120f625';
-import { notas, registrarNota } from './notas.js?v=1120f625';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=1120f625';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=fe0471e6';
+import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=fe0471e6';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=fe0471e6';
+import { cuentasBancarias } from './conciliacion.js?v=fe0471e6';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=fe0471e6';
+import { notas, registrarNota } from './notas.js?v=fe0471e6';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=fe0471e6';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -52,9 +52,12 @@ export function registrar(g) {
 }
 /** Facturas leídas de un archivo subido: cada una se revisa; las claras se registran solas. */
 async function subirOriginal(file) {
-  if (modo !== 'real' || !file || !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) return null;
+  if (modo !== 'real' || !file) return null;
+  // PDF y fotos como son; XML, CSV y demás texto se guardan como texto plano (es lo que admite el depósito)
+  const tipo = /^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type) ? file.type : /\.(xml|txt|csv|tsv|json|html?|md)$/i.test(file.name) ? 'text/plain' : null;
+  if (!tipo) return null;
   const r = `${nid()}/${uuid()}-${String(file.name).normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)}`;
-  const { error } = await sb.storage.from('cuadre-documentos').upload(r, file, { contentType: file.type });
+  const { error } = await sb.storage.from('cuadre-documentos').upload(r, tipo === file.type ? file : new Blob([file], { type: tipo }), { contentType: tipo });
   return error ? null : r;
 }
 export async function aLaBandeja(archivo, leidos, file = null, ruta = undefined) {

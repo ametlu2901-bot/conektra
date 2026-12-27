@@ -1,13 +1,24 @@
-/* «Enséñale a tu bot con tus documentos» (Bot → Lo que sabe tu bot): lee en el navegador lo que sube el negocio.
-   - Excel (.xlsx, .xls) y CSV: con SheetJS (se baja solo cuando hace falta) → una tabla por hoja y su texto.
-   - Word (.docx): el texto del documento (con las tablas fila por fila).  - Texto (.txt, .md): tal cual.
-   - PDF y fotos (JPG, PNG, WebP): en base64; solo la IA del servidor los puede leer (función bot-leer). Las fotos
-     se achican antes de enviarlas (lado mayor de 2000 px, JPG).
+/* Lee en el navegador lo que sube la persona. La IA solo recibe PDF, imágenes y texto: todo lo demás se convierte aquí.
+   - Excel, OpenDocument (.ods), CSV y TSV: con SheetJS (se baja solo cuando hace falta) → una tabla por hoja y su texto.
+   - Word (.docx) y OpenDocument (.odt): el texto (tablas fila por fila); si solo traen una foto pegada, la foto.
+   - XML (factura electrónica), HTML, texto y JSON: como texto. Se acepta Latin-1 (CSV de Excel en Windows).
+   - PDF: tal cual (con contraseña no se puede). Fotos: se achican (lado mayor de 2000 px) y van como JPG.
+   - ZIP: se abre y se lee lo de adentro (desempacar).
    Límites: hasta MAX_ARCHIVOS por vez, 15 MB por archivo, unos 4 MB por PDF y MAX_TEXTO caracteres de texto.
-   lecturaLocal() saca productos y datos de una tabla o un texto sin IA: para la demostración y para cuando la IA
-   no está activada. Nada se guarda aquí: la pantalla muestra lo encontrado y el dueño elige qué agregar. */
+   lecturaLocal() saca productos y datos de una tabla o un texto sin IA. Nada se guarda aquí. */
+import { abrirZip } from './zip.js?v=3582d010';
+
 export const SHEETJS = new URL('../vendor/sheetjs/xlsx.mjs?v=0.20.3', import.meta.url).href;   // SheetJS guardado en vendor/
-export const ACEPTA = '.pdf,.docx,.xlsx,.xls,.csv,.json,.txt,.md,.jpg,.jpeg,.png,.webp';
+export const TABLAS = ['xlsx', 'xls', 'xlsm', 'xlsb', 'ods', 'csv', 'tsv'];
+const FOTOS = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'bmp', 'avif'];
+// HEIC y TIFF no se ofrecen en el selector (así el iPhone convierte solo a JPG); si llegan, se intenta abrirlos
+const FOTOS_RARAS = ['heic', 'heif', 'tif', 'tiff'];
+const LEIBLES = ['pdf', 'docx', 'odt', ...TABLAS, 'json', 'xml', 'html', 'htm', 'txt', 'md', ...FOTOS, ...FOTOS_RARAS];
+const puntos = lista => lista.map(e => '.' + e).join(',');
+export const ACEPTA = puntos([...LEIBLES.filter(e => !FOTOS_RARAS.includes(e)), 'zip']);
+/** Para «Ventas» y «Banco», que importan tablas. */
+export const ACEPTA_TABLAS = puntos([...TABLAS, 'json', 'zip']);
+const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 export const MAX_ARCHIVOS = 5;
 export const MAX_TEXTO = 60000;            // lo mismo que acepta el servidor (ia.ts)
 const MAX_PDF_BYTES = 4_400_000;           // en base64 queda por debajo de los 6 MB del servidor
@@ -15,6 +26,43 @@ const MAX_ARCHIVO = 15_000_000;
 
 const extension = n => (String(n).split('.').pop() || '').toLowerCase();
 const celda = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+export const esTablaArchivo = nombre => TABLAS.includes(extension(nombre));
+/** Los zip se cambian por lo que traen adentro. Si vienen el PDF y el XML de la misma factura, el XML sobra. */
+export async function desempacar(lista) {
+  let archivos = []; const notas = [];
+  for (const a of [...lista]) {
+    if (extension(a.name) !== 'zip') { archivos.push(a); continue; }
+    if (a.size > MAX_ARCHIVO) { notas.push(`«${a.name}»: el zip es muy grande (hasta 15 MB).`); continue; }
+    let dentro;
+    try { dentro = await abrirZip(new Uint8Array(await a.arrayBuffer())); } catch (_) { notas.push(`«${a.name}»: no se pudo abrir ese zip. Si tiene contraseña, sácale los archivos y súbelos.`); continue; }
+    const utiles = dentro.filter(x => !/(^|\/)(\.|__MACOSX)/.test(x.nombre) && LEIBLES.includes(extension(x.nombre)));
+    if (!utiles.length) notas.push(`«${a.name}»: ese zip no trae archivos que se puedan leer.`);
+    for (const x of utiles) archivos.push(new File([x.bytes], x.nombre.split('/').pop(), { type: MIME[extension(x.nombre)] || '' }));
+  }
+  const sinExt = n => String(n).replace(/\.[^.]+$/, '').toLowerCase();
+  const conPdf = new Set(archivos.filter(a => extension(a.name) === 'pdf').map(a => sinExt(a.name)));
+  archivos = archivos.filter(a => !(extension(a.name) === 'xml' && conPdf.has(sinExt(a.name))));
+  return { archivos, notas };
+}
+/** El texto de un archivo: UTF-8, UTF-16 o Latin-1 (así salen los CSV de Excel y de varios bancos). */
+async function textoDe(archivo) {
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('windows-1252').decode(bytes); }
+}
+/** XML sin la firma digital ni los bloques en base64: la IA no los necesita y ocupan casi todo. */
+export function limpiarXml(t) {
+  return String(t).replace(/<((?:[\w-]+:)?Signature)[\s>][\s\S]*?<\/\1>/g, '').replace(/[A-Za-z0-9+/=]{300,}/g, '…').replace(/>\s+</g, '>\n<').trim();
+}
+const ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ' };
+export function textoDeHtml(t) {
+  return String(t).replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<\/t[dh]>/gi, ' | ').replace(/<\/(tr|p|div|li|h[1-6]|table)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff))).replace(/&(\w+);/g, (m, e) => ENTIDADES[e] ?? m)
+    .replace(/[ \t]{2,}/g, ' ').replace(/ ?\| ?\n/g, '\n').replace(/\s*\n\s*/g, '\n').trim();
+}
+/** Un PDF con contraseña o permisos cifrados lleva «/Encrypt n 0 R» al final: la IA no lo abre. */
+export const pdfProtegido = bytes => /\/Encrypt\s+\d+\s+\d+\s+R/.test(new TextDecoder('latin1').decode(bytes));
 function base64(archivo) {
   return new Promise((ok, mal) => {
     const r = new FileReader();
@@ -38,19 +86,21 @@ export async function leerArchivoBot(archivo) {
   if (archivo.size > MAX_ARCHIVO) throw new Error('Ese archivo es muy grande. Súbelo en partes (hasta 15 MB).');
   if (ext === 'pdf') {
     if (archivo.size > MAX_PDF_BYTES) throw new Error('Ese PDF es muy grande. Súbelo en partes (hasta unos 4 MB).');
+    if (pdfProtegido(new Uint8Array(await archivo.arrayBuffer()))) throw new Error(`«${nombre}» está protegido y la IA no puede abrirlo. Ábrelo, usa Imprimir → Guardar como PDF y súbelo otra vez.`);
     return { nombre, tipo: 'pdf', pdf: await base64(archivo) };
   }
-  if (ext === 'txt' || ext === 'md') return recortar({ nombre, tipo: 'texto', texto: (await archivo.text()).trim() });
-  if (ext === 'json') return leerJson(nombre, await archivo.text());
-  if (ext === 'docx') return recortar({ nombre, tipo: 'texto', texto: await textoDeDocx(await archivo.arrayBuffer()) });
-  if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return { nombre, tipo: 'imagen', ...(await fotoChica(archivo)) };
+  if (ext === 'txt' || ext === 'md') return recortar({ nombre, tipo: 'texto', texto: (await textoDe(archivo)).trim() });
+  if (ext === 'json') return leerJson(nombre, await textoDe(archivo));
+  if (ext === 'xml') return recortar({ nombre, tipo: 'texto', texto: limpiarXml(await textoDe(archivo)) });
+  if (ext === 'html' || ext === 'htm') return recortar({ nombre, tipo: 'texto', texto: textoDeHtml(await textoDe(archivo)) });
+  if (ext === 'docx' || ext === 'odt') return leerDocumento(nombre, await archivo.arrayBuffer());
+  if (FOTOS.includes(ext) || FOTOS_RARAS.includes(ext)) return { nombre, tipo: 'imagen', ...(await fotoChica(archivo)) };
   if (ext === 'doc') throw new Error(`«${nombre}» es un Word antiguo (.doc): guárdalo como .docx o PDF y súbelo otra vez.`);
-  if (ext === 'heic' || ext === 'heif') throw new Error(`«${nombre}» es una foto HEIC del iPhone: envíala como JPG (en el iPhone: Compartir → Opciones → Más compatible).`);
-  if (!['xlsx', 'xls', 'csv'].includes(ext)) throw new Error(`«${nombre}» no se puede leer. Sube PDF, Word (.docx), Excel, CSV, fotos (JPG, PNG) o texto.`);
+  if (!TABLAS.includes(ext)) throw new Error(`«${nombre}» no se puede leer. Sube PDF, fotos, Word, Excel, CSV, XML, texto o un zip con esos archivos.`);
   let XLSX;
   try { XLSX = await import(SHEETJS); } catch (_) { throw new Error('No se pudo cargar el lector de Excel. Revisa tu conexión e inténtalo otra vez.'); }
   // las fechas de Excel salen como AAAA-MM-DD (sin confundir día y mes)
-  const libro = ext === 'csv' ? XLSX.read(await archivo.text(), { type: 'string' }) : XLSX.read(await archivo.arrayBuffer(), { type: 'array', cellDates: true });
+  const libro = ext === 'csv' || ext === 'tsv' ? XLSX.read(await textoDe(archivo), { type: 'string' }) : XLSX.read(await archivo.arrayBuffer(), { type: 'array', cellDates: true });
   const hojas = libro.SheetNames.map(n => ({
     nombre: n,
     filas: XLSX.utils.sheet_to_json(libro.Sheets[n], { header: 1, raw: false, defval: '', blankrows: false, dateNF: 'yyyy-mm-dd' })
@@ -75,34 +125,34 @@ function leerJson(nombre, texto) {
   }
   return recortar({ nombre, tipo: 'texto', texto: JSON.stringify(d, null, 1) });
 }
-// Word (.docx) es un ZIP: se busca word/document.xml en el directorio central y se descomprime con el navegador.
-async function textoDeDocx(buf) {
-  const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
-  let fin = -1;
-  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { fin = i; break; }
-  if (fin < 0) throw new Error('Ese Word no se pudo abrir. Guárdalo otra vez como .docx o PDF.');
-  let p = v.getUint32(fin + 16, true);
-  for (let k = 0, n = v.getUint16(fin + 10, true); k < n; k++) {
-    const metodo = v.getUint16(p + 10, true), largo = v.getUint32(p + 20, true), lnom = v.getUint16(p + 28, true);
-    const nombre = dec.decode(u8.subarray(p + 46, p + 46 + lnom));
-    if (nombre === 'word/document.xml') {
-      const local = v.getUint32(p + 42, true), ini = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-      const datos = u8.subarray(ini, ini + largo);
-      const xml = metodo === 0 ? dec.decode(datos) : await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-      const ent = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-      // tablas: cada celda en una sola línea y las celdas de una fila separadas por « | »
-      return xml.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, c => c.replace(/<\/w:p>/g, ' ').replace(/<\/w:tc>$/, ' | ')).replace(/( \| )+(\s*<\/w:tr>)/g, '$2')
-        .replace(/<\/w:tr>|<\/w:p>|<w:br\/>/g, '\n').replace(/<w:tab\/>/g, ' ')
-        .replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ent[e]).replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-    }
-    p += 46 + lnom + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+// Word (.docx) y OpenDocument (.odt) son un zip con el texto en un XML.
+async function leerDocumento(nombre, buf) {
+  const odt = extension(nombre) === 'odt';
+  let partes;
+  try { partes = await abrirZip(new Uint8Array(buf)); } catch (_) { throw new Error(`«${nombre}» no se pudo abrir. Guárdalo otra vez, o como PDF.`); }
+  const doc = partes.find(p => p.nombre === (odt ? 'content.xml' : 'word/document.xml'));
+  const texto = doc ? textoDeXmlDoc(new TextDecoder().decode(doc.bytes)) : '';
+  // casi sin texto pero con una foto pegada (una factura fotografiada dentro del Word): se lee la foto más grande
+  if (texto.length < 40) {
+    const foto = partes.filter(p => /^(word\/media|Pictures)\/.+\.(png|jpe?g|gif|bmp|webp)$/i.test(p.nombre)).sort((a, b) => b.bytes.length - a.bytes.length)[0];
+    if (foto) return { nombre, tipo: 'imagen', ...(await fotoChica(new File([foto.bytes], foto.nombre.split('/').pop()))) };
   }
-  throw new Error('Ese Word no tiene texto que leer.');
+  if (!texto) throw new Error(`«${nombre}» no tiene texto que leer.`);
+  return recortar({ nombre, tipo: 'texto', texto });
+}
+export function textoDeXmlDoc(xml) {
+  const ent = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  // tablas: cada celda en una sola línea y las celdas de una fila separadas por « | »
+  return xml.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, c => c.replace(/<\/w:p>/g, ' ').replace(/<\/w:tc>$/, ' | '))
+    .replace(/<table:table-cell\b[^>]*?(?:\/>|>[\s\S]*?<\/table:table-cell>)/g, c => c.replace(/<\/text:[ph]>/g, ' ') + ' | ')
+    .replace(/( \| )+(\s*<\/(w:tr|table:table-row)>)/g, '$2')
+    .replace(/<\/(w:tr|w:p|table:table-row|text:p|text:h)>|<(w:br|text:line-break)\/>/g, '\n').replace(/<(w:tab|text:tab)\/>|<text:s\b[^>]*\/>/g, ' ')
+    .replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ent[e]).replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 // Fotos: se achican (lado mayor de 2000 px) y se mandan como JPG, para que pesen poco y quepan en el límite de la IA.
 async function fotoChica(archivo) {
   let img;
-  try { img = await createImageBitmap(archivo); } catch (_) { throw new Error(`No se pudo abrir la foto «${archivo.name}». Envíala como JPG o PNG.`); }
+  try { img = await createImageBitmap(archivo); } catch (_) { throw new Error(FOTOS_RARAS.includes(extension(archivo.name)) ? `«${archivo.name}»: este navegador no abre fotos ${extension(archivo.name).toUpperCase()}. Envíala como JPG (en el iPhone: Compartir → Opciones → Más compatible).` : `No se pudo abrir la foto «${archivo.name}». Envíala como JPG o PNG.`); }
   const k = Math.min(1, 2000 / Math.max(img.width, img.height));
   const lienzo = document.createElement('canvas');
   lienzo.width = Math.round(img.width * k); lienzo.height = Math.round(img.height * k);

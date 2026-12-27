@@ -1,11 +1,11 @@
 // Clientes y lo que te deben.
-import * as db from '../datos.js?v=97c99e08';
+import * as db from '../datos.js?v=a362364d';
 import { I } from '../iconos.js?v=08f49dad';
 import { antiguedad, recordatorio } from '../clientes.js?v=6d054b7e';
-import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=0c99f63a';
-import { fechaLarga } from './libros.js?v=36d631f4';
-import { estadoCobro, hoy } from './movimientos.js?v=36d631f4';
-import { venceTxt } from './proveedores.js?v=36d631f4';
+import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=05028c2e';
+import { fechaLarga } from './libros.js?v=6bd68a3f';
+import { estadoCobro, hoy } from './movimientos.js?v=6bd68a3f';
+import { venceTxt } from './proveedores.js?v=6bd68a3f';
 
 // ------------------------------------------------------------------ clientes y lo que te deben
 const filaCobro = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>

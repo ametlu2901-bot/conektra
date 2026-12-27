@@ -1,9 +1,9 @@
 // La campana: lo que llegó y dónde se puso.
-import * as db from '../datos.js?v=97c99e08';
+import * as db from '../datos.js?v=a362364d';
 import { I } from '../iconos.js?v=08f49dad';
 import { DESTINOS, RUTAS as RUTA_DESTINO, partesAviso } from '../destino.js?v=df613498';
-import { haceCuanto } from './bandeja.js?v=f1c255e5';
-import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=0c99f63a';
+import { haceCuanto } from './bandeja.js?v=31920bbc';
+import { $, $$, campanaAbierta, dinero, esc, fijar, plural, render } from './comun.js?v=05028c2e';
 
 // ------------------------------------------------------------------ campana: lo que llegó y dónde se puso
 export const rutaDe = b => RUTA_DESTINO[b.estado === 'para_revisar' || b.estado === 'error' ? 'bandeja' : b.destino || DESTINOS[b.tipo || 'factura_compra']] || '#/bandeja';

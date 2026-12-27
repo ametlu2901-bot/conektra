@@ -1,16 +1,16 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=97c99e08';
+import * as db from '../datos.js?v=a362364d';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
+import { ACEPTA, ACEPTA_TABLAS, MAX_ARCHIVOS, desempacar, esTablaArchivo, leerArchivoBot } from '../archivo.js?v=6e23dede';
 import { abrirImportador } from '../importador.js?v=1eb7c06b';
 import { fechaRara } from '../revision.js?v=969d5a54';
-import { cuentaActual } from './banco.js?v=36d631f4';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=36d631f4';
-import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=0c99f63a';
-import { dialogoFactura } from './conexiones.js?v=7f91ebb2';
-import { panelInventario } from './inventario.js?v=36d631f4';
+import { cuentaActual } from './banco.js?v=6bd68a3f';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=6bd68a3f';
+import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=05028c2e';
+import { dialogoFactura } from './conexiones.js?v=702a2809';
+import { panelInventario } from './inventario.js?v=6bd68a3f';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
@@ -49,11 +49,11 @@ V.ventas = () => {
       ${R.ventas.length && db.permisos().ver ? `<tfoot><tr><td colspan="5">${elegidos.length ? `Total de ${esc(elegidos.join(' · '))} <span class="tenue">· ${plural(lista.length, 'venta', 'ventas')} de ${R.ventas.length}</span>` : 'Total del mes'}</td><td class="num"><b>${dinero(elegidos.length ? lista.reduce((t, v) => t + v.monto, 0) : R.entro)}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
 };
 /** `mini`: solo el botón, para cuando ya hay datos y la zona grande estorba. */
-export const zona = (tipo, mini = false) => mini && !leyendo ? `<div class="subir4 subir4--mini" id="zona" data-tipo="${tipo}"><label class="btn ${tipo === 'banco' ? 'btn--mini btn--tinta' : 'btn--suave'}" for="archivo">${I.subir} ${tipo === 'banco' ? 'Subir extracto' : 'Subir factura'}</label><input type="file" id="archivo" accept="${tipo === 'banco' ? '.xlsx,.xls,.csv,.json,.pdf,.txt' : ACEPTA}" multiple hidden></div>` : `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
+export const zona = (tipo, mini = false) => mini && !leyendo ? `<div class="subir4 subir4--mini" id="zona" data-tipo="${tipo}"><label class="btn ${tipo === 'banco' ? 'btn--mini btn--tinta' : 'btn--suave'}" for="archivo">${I.subir} ${tipo === 'banco' ? 'Subir extracto' : 'Subir factura'}</label><input type="file" id="archivo" accept="${tipo === 'banco' ? `${ACEPTA_TABLAS},.pdf,.txt` : ACEPTA}" multiple hidden></div>` : `<div class="subir4 subir4--grande${leyendo ? ' subir4--leyendo' : ''}" id="zona" data-tipo="${tipo}">
     <label class="subir4__zona" for="archivo">${I.subir}<span><b>${leyendo ? `Leyendo ${esc(leyendo)}…` : tipo === 'bandeja' ? 'O sube documentos aquí' : tipo === 'gastos' ? 'Sube tus facturas y recibos' : tipo === 'ventas' ? 'Importa ventas de otro sistema' : 'Sube el extracto del banco'}</b>
-      <small>${leyendo ? 'Puede tardar unos segundos.' : tipo === 'bandeja' ? `PDF, fotos, Word o Excel, hasta ${MAX_ARCHIVOS} a la vez: facturas, extractos, comprobantes de pago, notas de crédito. La IA ve qué es cada uno y lo pone en su sección.` : tipo === 'ventas' ? 'Excel, CSV o JSON exportado de tu punto de venta o tienda. Antes de importar ves cómo quedará cada fila. Si tu caja separa la tarjeta de débito, escribe «Clave» o «débito» en el concepto de esas ventas: así el banco las cuadra aparte.' : tipo === 'gastos' ? `Fotos, PDF, Word, Excel o JSON; hasta ${MAX_ARCHIVOS} a la vez. La IA saca proveedor, fecha, total e ITBMS, y tú eliges qué guardar.` : 'Excel, CSV o JSON del estado de cuenta (el PDF se lee con IA). Cada movimiento se cuadra con tus ventas y gastos.'}</small></span>
+      <small>${leyendo ? 'Puede tardar unos segundos.' : tipo === 'bandeja' ? `PDF, fotos, Word, Excel, XML o un zip, hasta ${MAX_ARCHIVOS} a la vez: facturas, extractos, comprobantes de pago, notas de crédito. La IA ve qué es cada uno y lo pone en su sección.` : tipo === 'ventas' ? 'Excel, CSV o JSON exportado de tu punto de venta o tienda. Antes de importar ves cómo quedará cada fila. Si tu caja separa la tarjeta de débito, escribe «Clave» o «débito» en el concepto de esas ventas: así el banco las cuadra aparte.' : tipo === 'gastos' ? `Fotos, PDF, Word, Excel, XML o un zip; hasta ${MAX_ARCHIVOS} a la vez. La IA saca proveedor, fecha, total e ITBMS, y tú eliges qué guardar.` : 'Excel, CSV o JSON del estado de cuenta (el PDF se lee con IA). Cada movimiento se cuadra con tus ventas y gastos.'}</small></span>
       ${leyendo ? '' : '<span class="btn btn--tinta btn--mini subir4__boton">Elegir archivos</span>'}</label>
-    <input type="file" id="archivo" accept="${tipo === 'banco' ? '.xlsx,.xls,.csv,.json,.pdf,.txt' : tipo === 'ventas' ? '.xlsx,.xls,.csv,.json' : ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>`;
+    <input type="file" id="archivo" accept="${tipo === 'banco' ? `${ACEPTA_TABLAS},.pdf,.txt` : tipo === 'ventas' ? ACEPTA_TABLAS : ACEPTA}" multiple hidden${leyendo ? ' disabled' : ''}></div>`;
 /** Cómo va una compra a crédito: por pagar (con su vencimiento), vencida o pagada. */
 export function estadoCredito(g, deuda = new Map(db.porPagar().map(x => [x.gasto.id, x]))) {
   const x = deuda.get(g.id);
@@ -191,9 +191,9 @@ const NO_ES_GASTO = {
   por_cobrar: 'lo emitió tu negocio: son ventas o lo que te deben tus clientes, no gastos. Súbelo en la Bandeja o en Ventas.',
   otro: 'no encontré facturas ni recibos de compra en este archivo.',
 };
-const esTabla = a => /\.(xlsx|xls|csv|json)$/i.test(a.name || '');
+const esTabla = a => esTablaArchivo(a.name) || /\.json$/i.test(a.name || '');
 export async function procesar(tipo, lista) {
-  let archivos = [...lista]; const notas = [], filas = [], tablas = [];
+  let { archivos, notas } = await desempacar(lista); const filas = [], tablas = [];
   if (archivos.length > MAX_ARCHIVOS) { notas.push(`Se leyeron los primeros ${MAX_ARCHIVOS} archivos.`); archivos = archivos.slice(0, MAX_ARCHIVOS); }
   const sinIa = db.enModoReal() && tipo !== 'ventas' ? (!db.habilitado() ? 'tu plan venció' : iaNoDisponible) : '';
   if (sinIa) {

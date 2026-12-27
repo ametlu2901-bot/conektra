@@ -1,18 +1,18 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=4d2ad3a8';
-import { banco, trabaDeCuadre } from './banco.js?v=1120f625';
-import { bandeja } from './bandeja.js?v=1120f625';
-import { D, centavos, enSupabase, escribir, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=1120f625';
-import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=1120f625';
-import { clientes, cobranzas } from './clientes.js?v=1120f625';
-import { extracto, guardarExtracto } from './conciliacion.js?v=1120f625';
-import { activos, anularActivo } from './impuestos.js?v=1120f625';
-import { conteos } from './inventario.js?v=1120f625';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=1120f625';
-import { planillas } from './planilla.js?v=1120f625';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=1120f625';
-import { notas } from './notas.js?v=1120f625';
-import { pagos, proveedores } from './proveedores.js?v=1120f625';
+import { banco, trabaDeCuadre } from './banco.js?v=fe0471e6';
+import { bandeja } from './bandeja.js?v=fe0471e6';
+import { D, centavos, enSupabase, escribir, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=fe0471e6';
+import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=fe0471e6';
+import { clientes, cobranzas } from './clientes.js?v=fe0471e6';
+import { extracto, guardarExtracto } from './conciliacion.js?v=fe0471e6';
+import { activos, anularActivo } from './impuestos.js?v=fe0471e6';
+import { conteos } from './inventario.js?v=fe0471e6';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=fe0471e6';
+import { planillas } from './planilla.js?v=fe0471e6';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=fe0471e6';
+import { notas } from './notas.js?v=fe0471e6';
+import { pagos, proveedores } from './proveedores.js?v=fe0471e6';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
