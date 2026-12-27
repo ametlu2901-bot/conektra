@@ -1,27 +1,27 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=cfb2d01d';
+import * as db from './datos.js?v=8eb147a1';
 import { comaDecimal } from './numeros.js?v=44dca4f3';
 import { alFinal, apilarTablas, mostrarPestanaElegida } from './tablas.js?v=8b1cd7e3';
 import { I, LOGO_CUENTAS } from './iconos.js?v=0392ac11';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=3c273931';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=0c62eb3e';
-import { enlazarBanco } from './vistas/banco.js?v=3c273931';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=56646bde';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=56646bde';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=3c273931';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=3c273931';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=4f296cd8';
-import { enlazarConexiones } from './vistas/conexiones.js?v=0e3e48a5';
-import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=4c51673b';
-import { enlazarEstados } from './vistas/estados.js?v=74df87a3';
-import { enlazarInventario } from './vistas/inventario.js?v=3c273931';
-import { enlazarLibros } from './vistas/libros.js?v=3c273931';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=3c273931';
-import { enlazarPlanilla } from './vistas/planilla.js?v=3f91685c';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=3c273931';
-import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=c38d84a2';
-import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=736917b7';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=fa9c98e4';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=95e297bf';
+import { enlazarBanco } from './vistas/banco.js?v=fa9c98e4';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=3f32b0b8';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=3f32b0b8';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=fa9c98e4';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=fa9c98e4';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=5ea5fc89';
+import { enlazarConexiones } from './vistas/conexiones.js?v=50cf1fca';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=0e554a00';
+import { enlazarEstados } from './vistas/estados.js?v=de83fde9';
+import { enlazarInventario } from './vistas/inventario.js?v=fa9c98e4';
+import { enlazarLibros } from './vistas/libros.js?v=fa9c98e4';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=fa9c98e4';
+import { enlazarPlanilla } from './vistas/planilla.js?v=679358d6';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=fa9c98e4';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=556b4064';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=0ef4affa';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -229,7 +229,7 @@ const PORTADA = /(^|\.)enlazastudio\.com$/.test(location.hostname) ? '/' : 'http
 // La escena de la entrada: el hilo de Enlaza va encendiendo el recorrido de una factura (llega, se lee, cuadra y queda lista).
 const HISTORIA = [
   ['Llega', 'Factura de ENSA · $193.70', 'A tu correo de facturas'],
-  ['La lee la IA', 'Gasto · Servicios', 'La anota sin que la teclees'],
+  ['La lee la IA', 'Gasto · Servicios', 'Sin teclear: tú la apruebas'],
   ['Cuadra', 'Encontró el pago en tu banco', '42 de 43 movimientos'],
   ['Lista', 'Saldo $<span class="cu-saldo-n">12,580.50</span>', 'Libros para tu contador'],
 ];

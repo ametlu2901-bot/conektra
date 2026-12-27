@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=cfb2d01d';
+import * as db from '../datos.js?v=8eb147a1';
 import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
 import { I } from '../iconos.js?v=0392ac11';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=4f296cd8';
-import { hoy } from './movimientos.js?v=3c273931';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=5ea5fc89';
+import { hoy } from './movimientos.js?v=fa9c98e4';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -252,7 +252,7 @@ function pasosRecorrido() {
   return [
     { titulo: 'Bienvenido a Enlaza Cuentas', texto: 'Te muestro dónde está cada cosa en menos de un minuto. Puedes salir cuando quieras con «✕» o la tecla Esc.' },
     { ruta: 'resumen', sel: '.lado__nav a[href="#/resumen"]', titulo: 'El Resumen', texto: 'Es tu inicio: lo que tienes que hacer, cuánto dinero te queda libre y cómo va el mes.' },
-    { ruta: 'resumen', sel: '.cu-hacer', titulo: 'Lo que tienes que hacer', texto: 'Facturas por revisar, pagos que vencen, el banco por cuadrar… Toca cualquiera y te lleva directo al lugar.' },
+    { ruta: 'resumen', sel: '.cu-hacer', titulo: 'Lo que tienes que hacer', texto: 'Documentos por revisar, pagos que vencen, el banco por cuadrar… Toca cualquiera y te lleva directo al lugar.' },
     ver && { ruta: 'resumen', sel: '.cu-plata', titulo: 'Tu dinero hoy', texto: 'Lo que tienes en caja y banco, menos lo que debes y el ITBMS por pagar: lo que de verdad te queda libre.' },
     { sel: '.lado .cu-registrar', titulo: 'Registrar', texto: 'Desde cualquier pantalla: una venta, un gasto, un documento o un pago.' },
     { sel: '.lado__nav a[href="#/bandeja"]', titulo: 'La Bandeja', texto: 'Sube o reenvía tus facturas, extractos y comprobantes. La IA los lee y dice dónde van. Lo del correo espera tu visto bueno; lo que subes y está claro se registra solo.' },

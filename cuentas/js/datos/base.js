@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=7f1c5667';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
 import { revisar } from '../revision.js?v=969d5a54';
-import { integraciones, mes } from './ajustes.js?v=869e5ef6';
-import { banco } from './banco.js?v=869e5ef6';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=869e5ef6';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=869e5ef6';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=869e5ef6';
-import { clientes, cobranzas } from './clientes.js?v=869e5ef6';
-import { extractosDemo, reglas } from './conciliacion.js?v=869e5ef6';
-import { activos, cuentasContables } from './impuestos.js?v=869e5ef6';
-import { categorias } from './inicio.js?v=869e5ef6';
-import { contar, conteos, productos } from './inventario.js?v=869e5ef6';
-import { equipo } from './libros.js?v=869e5ef6';
-import { llegadasDemo } from './llego.js?v=869e5ef6';
-import { cierres, gastos, ventas } from './movimientos.js?v=869e5ef6';
-import { notas } from './notas.js?v=869e5ef6';
-import { empleados, planillas } from './planilla.js?v=869e5ef6';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=869e5ef6';
+import { integraciones, mes } from './ajustes.js?v=c04a0499';
+import { banco } from './banco.js?v=c04a0499';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=c04a0499';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=c04a0499';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=c04a0499';
+import { clientes, cobranzas } from './clientes.js?v=c04a0499';
+import { extractosDemo, reglas } from './conciliacion.js?v=c04a0499';
+import { activos, cuentasContables } from './impuestos.js?v=c04a0499';
+import { categorias } from './inicio.js?v=c04a0499';
+import { contar, conteos, productos } from './inventario.js?v=c04a0499';
+import { equipo } from './libros.js?v=c04a0499';
+import { llegadasDemo } from './llego.js?v=c04a0499';
+import { cierres, gastos, ventas } from './movimientos.js?v=c04a0499';
+import { notas } from './notas.js?v=c04a0499';
+import { empleados, planillas } from './planilla.js?v=c04a0499';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=c04a0499';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -582,7 +582,7 @@ function escucharVentas() {
     if (!v || D.ventas.some(x => x.id === v.id)) return;
     D.ventas.push({ ...v, monto: num(v.monto), itbms: num(v.itbms) }); cambio(); alCambiar('venta');
   }).on('postgres_changes', { event: '*', schema: 'public', table: 'bandeja', filter: `negocio_id=eq.${nid()}` }, ({ eventType, new: b, old }) => {
-    // facturas que llegan por correo (las registra o deja para revisar el servidor)
+    // facturas que llegan por correo (el servidor las deja para que una persona las apruebe)
     if (eventType === 'DELETE') { D.bandeja = bandeja().filter(x => x.id !== old?.id); cambio(); return alCambiar('bandeja'); }
     if (!b?.id) return;
     const i = bandeja().findIndex(x => x.id === b.id);
@@ -786,7 +786,7 @@ function semilla() {
   const cuando = (f, h) => `${f}T${h}:00-05:00`;
   const texaco = gastos.find(g => g.proveedor.startsWith('Texaco'));
   const historial = [
-    { id: uuid(), tabla: 'gastos', registro: solo.id, accion: 'crear', antes: null, despues: solo, correo: '', cuando: hace(0.8) },
+    { id: uuid(), tabla: 'gastos', registro: solo.id, accion: 'crear', antes: null, despues: solo, correo: QUIEN_DEMO, cuando: hace(0.8) },
     ...gastos.filter(g => g.fecha >= dia(10) && g !== solo).map(g => ({ id: uuid(), tabla: 'gastos', registro: g.id, accion: 'crear', antes: null, despues: g, correo: QUIEN_DEMO, cuando: cuando(g.fecha, '10:15') })),
     { id: uuid(), tabla: 'gastos', registro: texaco.id, accion: 'cambiar', antes: { monto: 80 }, despues: { monto: 85 }, correo: QUIEN_DEMO, cuando: cuando(texaco.fecha, '18:40') },
     ...ventas.filter(v => v.origen === 'manual').map(v => ({ id: uuid(), tabla: 'ventas', registro: v.id, accion: 'crear', antes: null, despues: v, correo: QUIEN_DEMO, cuando: cuando(v.fecha, '16:05') })),

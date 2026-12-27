@@ -1,16 +1,16 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=cfb2d01d';
+import * as db from '../datos.js?v=8eb147a1';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
 import { abrirImportador } from '../importador.js?v=3a2f6d66';
 import { fechaRara } from '../revision.js?v=969d5a54';
-import { cuentaActual } from './banco.js?v=3c273931';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=3c273931';
-import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=4f296cd8';
-import { dialogoFactura } from './conexiones.js?v=0e3e48a5';
-import { panelInventario } from './inventario.js?v=3c273931';
+import { cuentaActual } from './banco.js?v=fa9c98e4';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=fa9c98e4';
+import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=5ea5fc89';
+import { dialogoFactura } from './conexiones.js?v=50cf1fca';
+import { panelInventario } from './inventario.js?v=fa9c98e4';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };

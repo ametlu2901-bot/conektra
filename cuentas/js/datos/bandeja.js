@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { decidir, textoAviso } from '../destino.js?v=df613498';
 import { candidatoBanco, revisar } from '../revision.js?v=969d5a54';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=869e5ef6';
-import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=869e5ef6';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=869e5ef6';
-import { cuentasBancarias } from './conciliacion.js?v=869e5ef6';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=869e5ef6';
-import { notas, registrarNota } from './notas.js?v=869e5ef6';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=869e5ef6';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=c04a0499';
+import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=c04a0499';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=c04a0499';
+import { cuentasBancarias } from './conciliacion.js?v=c04a0499';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=c04a0499';
+import { notas, registrarNota } from './notas.js?v=c04a0499';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=c04a0499';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -157,10 +157,10 @@ export function recuperar(id) {
   f.estado = !f.gasto && (!f.tipo || f.tipo === 'factura_compra') ? 'error' : 'para_revisar'; guardarFila(f);
   return true;
 }
-/** Lo que se registró solo y no estaba bien: se borra el gasto y vuelve a «para revisar». */
+/** Un gasto ya registrado desde la Bandeja que no estaba bien: se borra y vuelve a «para revisar». */
 export function deshacer(id) {
   const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'registrado' || !f.gasto_id) return false;
-  if (anularGasto(f.gasto_id, 'Deshecho desde la bandeja (se había registrado solo)').error) return false;
+  if (anularGasto(f.gasto_id, f.automatico ? 'Deshecho desde la bandeja (se había registrado solo)' : 'Deshecho desde la bandeja').error) return false;
   Object.assign(f, { estado: 'para_revisar', automatico: false, gasto_id: null, avisos: revisarDeNuevo(f.gasto).avisos }); guardarFila(f);
   return true;
 }
