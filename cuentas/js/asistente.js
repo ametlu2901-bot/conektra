@@ -5,6 +5,8 @@
    asistente de ejemplo con las mismas herramientas.
    Probado en pruebas/asistente.test.js (con un db de mentira). */
 
+import { adivinarCategoria } from './importador.js?v=1eb7c06b';
+
 export const CAMBIAN = new Set(['registrar_gasto', 'registrar_venta', 'registrar_cobro', 'pagar_factura', 'aplicar_sugerencias']);
 // qué permiso pide cada una: lo mismo que exige la base (quien «registra» anota ventas y gastos; cobros, pagos y banco son de la contabilidad)
 const NECESITA = { registrar_gasto: 'registrar', registrar_venta: 'registrar', registrar_cobro: 'contabilidad', pagar_factura: 'contabilidad', aplicar_sugerencias: 'contabilidad' };
@@ -21,11 +23,7 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
     : { id: x.id, fecha: x.fecha, descripcion: corto(x.descripcion), monto: c2(x.monto), cuadrado: !!(x.cuadra_tipo || x.contra_cuenta) };
   const FORMAS = ['efectivo', 'yappy', 'transferencia', 'tarjeta', 'credito', 'otro'];
   const normal = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const PISTAS = [[/insumo|materia|mercan|harina|compra|ingredient|inventar/, 'Compras e insumos'], [/alquiler|renta|arrend/, 'Alquiler'], [/luz|agua|internet|telefon|servicio|electric|ensa|naturgy|cable/, 'Servicios (luz, agua, internet)'],
-    [/gasolina|combust|transporte|taxi|uber|flete/, 'Transporte y combustible'], [/publicidad|anuncio|marketing|facebook|instagram/, 'Publicidad'], [/comision|banco|cargo/, 'Comisiones y bancos'],
-    [/impuesto|dgi|municip|tasa/, 'Impuestos'], [/manten|repar|ferret/, 'Mantenimiento'], [/planilla|salario|sueldo/, 'Planilla']];
-  const categoria = c => { const cats = db.categorias?.() ?? []; const n = normal(c); const exacta = cats.find(x => normal(x) === n); if (exacta) return exacta;
-    const pista = PISTAS.find(([re]) => re.test(n))?.[1]; return cats.includes(pista) ? pista : cats.find(x => n && normal(x).includes(n)) ?? 'Otros'; };
+  const categoria = c => adivinarCategoria(c, db.categorias?.() ?? []);
   /** Las sugerencias del banco de un mes que cumplen lo pedido: grupos, texto que debe tener (o no) el movimiento. */
   const elegirSugerencias = ({ mes, grupos, contiene = '', excepto = '' } = {}) => {
     const m0 = mesDe(mes), si = normal(contiene).trim(), no = normal(excepto).trim();

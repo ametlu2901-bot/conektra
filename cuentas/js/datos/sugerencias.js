@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «sugerencias» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { canalDelMovimiento, sugerirAgrupado, sugerirDeposito, tipoFijo, conciliacionPorForma } from '../banco.js?v=815eb212';
 import { totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { aprendido, banco, hayClave } from './banco.js?v=c04a0499';
-import { D, DIA, canal, centavos, dineroTexto, guardar, memo, version, guardarAjustes } from './base.js?v=c04a0499';
-import { porCobrar } from './clientes.js?v=c04a0499';
-import { clasificar, dividir } from './conciliacion.js?v=c04a0499';
-import { catalogo, plural2 } from './libros.js?v=c04a0499';
-import { ventas } from './movimientos.js?v=c04a0499';
-import { nombrePlanilla, planillas } from './planilla.js?v=c04a0499';
-import { porPagar } from './proveedores.js?v=c04a0499';
+import { aprendido, banco, hayClave } from './banco.js?v=68f3be75';
+import { D, DIA, canal, centavos, dineroTexto, guardar, memo, version, guardarAjustes } from './base.js?v=68f3be75';
+import { porCobrar } from './clientes.js?v=68f3be75';
+import { clasificar, dividir } from './conciliacion.js?v=68f3be75';
+import { catalogo, plural2 } from './libros.js?v=68f3be75';
+import { ventas } from './movimientos.js?v=68f3be75';
+import { nombrePlanilla, planillas } from './planilla.js?v=68f3be75';
+import { porPagar } from './proveedores.js?v=68f3be75';
 // ------------------------------------------------------------------ sugerencias del banco (tarjetas y pagos agrupados)
 export const comisionMaxima = () => Number(D?.negocio?.comision_tarjeta_max ?? 5);
 /** ¿El banco descuenta la comisión del depósito de tarjetas? (Banco General no: deposita la venta completa y cobra aparte) */
@@ -70,6 +70,14 @@ function sugerenciaSinCache(m) {
     if (P) return { tipo: 'agrupado', grupo: 'agrupado', texto: `Pago de ${plural2(P.facturas.length, 'factura')} de ${P.nombre}`, partes: P.facturas.map(f => ({ tipo: 'pagar', id: f.id, monto: f.saldo })) };
   }
   return null;
+}
+/** Con la comisión apagada, un depósito de tarjetas que solo cuadra restándola: { ventas, total, comision, pct, desde, hasta } o null.
+    No se cuadra solo ni se sugiere como hecho: primero se le pregunta a la persona si su banco descuenta antes de depositar. */
+export function posibleComision(m) {
+  if (m.cuadra_tipo || !(m.monto > 0) || comisionEnDeposito() || !['tarjeta', 'clave'].includes(canalDelMovimiento(m.descripcion)) || sugerencia(m)) return null;
+  const usados = usadosEnBanco(), libres = ventasEntre(restarDias(m.fecha, 22), m.fecha).filter(v => !usados.has(v.id));
+  const L = sugerirDeposito(m, libres, { maxComision: comisionMaxima(), hayClave: hayClave(), ...aprendido() });
+  return L && L.tipo === 'liquidacion' && L.comision > 0 ? L : null;
 }
 /** Qué hace cada tipo de sugerencia, en palabras de la persona (para la ventana de revisar y para el asistente). */
 export const GRUPOS_SUGERENCIA = {

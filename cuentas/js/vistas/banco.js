@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=08f49dad';
 import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=815eb212';
 import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
-import { propuesta } from '../asistente.js?v=36fb21ba';
-import { contextoAsistente, laCharla } from './asistente.js?v=20483bcc';
-import { dialogoApertura } from './cierre.js?v=36bdf4d2';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=506d6a40';
-import { botonImprimir, impreso } from './libros.js?v=36bdf4d2';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=36bdf4d2';
+import { propuesta } from '../asistente.js?v=dcdc6a3f';
+import { contextoAsistente, laCharla } from './asistente.js?v=0f0dec39';
+import { dialogoApertura } from './cierre.js?v=a340b4d7';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=a23249e4';
+import { botonImprimir, impreso } from './libros.js?v=a340b4d7';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=a340b4d7';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -237,6 +237,15 @@ function filaHecha(m, saldo) {
     <td><span class="cu-hecho">${I.check}<span>${esc(texto)}</span>${cerrado ? '<small class="tenue">mes cerrado</small>' : `<button type="button" class="enlace-btn" data-cambiar-mov="${esc(m.id)}">Cambiar</button>`}</span></td>
     <td class="acciones">${cerrado ? '' : `<button type="button" class="icono-btn" data-borrar-mov="${esc(m.id)}" aria-label="Quitar">${I.basura}</button>`}</td></tr>`;
 }
+/** Un depósito de tarjetas que llegó con menos: se pregunta si el banco ya le quitó la comisión y, si dice que sí, se cuadra. */
+function preguntaComision(m) {
+  const L = db.posibleComision(m); if (!L) return '';
+  return `<div class="cu-sug">${I.rayo}<span>Parece tu depósito de tarjetas: ${plural(L.ventas.length, 'venta', 'ventas')} por ${dinero(L.total)} menos ${dinero(L.comision)} de comisión (${L.pct} %). ¿Tu banco la descuenta antes de depositar?</span><button type="button" class="btn btn--mini btn--tinta" data-con-comision="${esc(m.id)}">Sí, cuadrar así</button></div>`;
+}
+function cuadrarConComision(mid) {
+  db.ponerComisionEnDeposito(true); const r = db.aplicarSugerencia(mid); render();
+  aviso(r.error || 'Cuadrado. Desde ahora los depósitos de tarjeta se sugieren menos la comisión (lo cambias en Banco › Reglas).', !!r.error);
+}
 function filaMovimiento(m, saldo) {
   if (!pendiente(m) && m.id !== cambiando) return filaHecha(m, saldo);
   const c = db.candidatos(m), actual = m.cuadra_tipo === 'otro' ? (m.contra_cuenta ? `cuenta:${m.contra_cuenta}` : 'otro') : m.cuadra_tipo === 'varios' ? 'varios' : m.cuadra_tipo ? `${m.cuadra_tipo}:${m.cuadra_id}` : '';
@@ -251,7 +260,7 @@ function filaMovimiento(m, saldo) {
     <td><select class="cu-cuadra" data-cuadrar="${esc(m.id)}" aria-label="Con qué cuadra"${cerrado ? ' disabled title="Ese mes está cerrado"' : ''}>${opciones}</select>
       ${(() => { if (cerrado || (!m.cuadra_tipo && db.opcionesEfectivo(m.id).length)) return '';   // X4: las opciones de abajo ya dicen qué hacer
         const sg = !m.cuadra_tipo && db.sugerencia(m); return sg ? `<div class="cu-sug">${I.rayo}<span>${esc(sg.texto)}</span><span class="cu-ayuda" tabindex="0" role="note" aria-label="${esc(queHaraSug(sg))}" data-ayuda="${esc(queHaraSug(sg))}">?</span><button type="button" class="btn btn--mini btn--tinta" data-aplicar-sug="${esc(m.id)}">Aplicar</button></div>`
-        : !m.cuadra_tipo && !c.length ? accionRapida(m) : !m.cuadra_tipo && c.length === 1 && (c[0].tipo === 'pagar' || c[0].tipo === 'cobrar') ? confirmarPago(m, c[0]) : ''; })()}${opcionesDeEfectivo(m)}${!cerrado && pendiente(m) ? `<button type="button" class="enlace-btn cu-comparar-btn" data-comparar="${esc(m.id)}">Comparar lado a lado</button>` : ''}</td>
+        : !m.cuadra_tipo && db.posibleComision(m) ? preguntaComision(m) : !m.cuadra_tipo && !c.length ? accionRapida(m) : !m.cuadra_tipo && c.length === 1 && (c[0].tipo === 'pagar' || c[0].tipo === 'cobrar') ? confirmarPago(m, c[0]) : ''; })()}${opcionesDeEfectivo(m)}${!cerrado && pendiente(m) ? `<button type="button" class="enlace-btn cu-comparar-btn" data-comparar="${esc(m.id)}">Comparar lado a lado</button>` : ''}</td>
     <td class="acciones">${cerrado ? '' : `<button type="button" class="icono-btn" data-borrar-mov="${esc(m.id)}" aria-label="Quitar">${I.basura}</button>`}</td></tr>`;
 }
 V.banco = () => {
@@ -437,9 +446,10 @@ function dialogoComparar(mid) {
     <dl><div><dt>Fecha</dt><dd>${fechaCorta(m.fecha)}</dd></div><div><dt>Detalle</dt><dd>${esc(m.descripcion || 'Movimiento')}</dd></div>${m.referencia ? `<div><dt>Referencia</dt><dd>${esc(m.referencia)}</dd></div>` : ''}${t ? `<div><dt>Tipo</dt><dd>${esc(t.nombre)}</dd></div>` : ''}</dl></div>`;
   const sugerida = sg ? `<div class="cu-cotejo__sug">${I.rayo}<span><b>${esc(sg.texto)}</b><small>${esc(queHaraSug(sg))}</small></span><button type="button" class="btn btn--mini btn--tinta" data-comp="sugerencia">Aplicar</button></div>` : '';
   const opciones = c.map((x, i) => `<label class="cu-cotejo__op"><input type="radio" name="que" value="${esc(`${x.tipo}:${x.id}`)}"${c.length === 1 && x.dias <= 15 ? ' checked' : ''}><span><b>${esc(x.texto)}</b><small>${fechaCorta(x.fecha)} · ${dinero(Math.abs(m.monto))} · ${esc(porQue(m, x))}</small>${x.dias > 15 ? '<small class="ambar">Las fechas están lejos: revísalo bien.</small>' : ''}${x.tipo === 'pagar' || x.tipo === 'cobrar' ? `<small>Al conciliar se registra el ${x.tipo === 'pagar' ? 'pago' : 'cobro'} de esa factura.</small>` : ''}</span></label>`).join('');
-  const sinNada = !c.length && !sg ? '<p class="cu-cotejo__nada">No hay ninguna venta, gasto ni pago anotado por este monto. Elige qué hacer:</p>' : '';
+  const conComision = sg ? '' : preguntaComision(m).replace('data-con-comision', 'data-comp="comision" data-mov');
+  const sinNada = !c.length && !sg && !conComision ? '<p class="cu-cotejo__nada">No hay ninguna venta, gasto ni pago anotado por este monto. Elige qué hacer:</p>' : '';
   const otras = `<div class="cu-cotejo__otras"><button type="button" class="btn btn--mini btn--suave" data-comp="registrar">${I.mas} Registrar como ${sale ? 'gasto' : 'venta'}</button><button type="button" class="btn btn--mini btn--suave" data-comp="dividir">Dividir en varias partes</button><button type="button" class="btn btn--mini btn--suave" data-comp="clasificar">Clasificarlo en una cuenta</button></div>`;
-  const d = dialogo('Conciliar movimiento', `<div class="cu-cotejo">${lado}<div class="cu-cotejo__libros"><small>En tus cuentas</small>${sugerida}${opciones}${sinNada}${otras}</div></div>`, x => {
+  const d = dialogo('Conciliar movimiento', `<div class="cu-cotejo">${lado}<div class="cu-cotejo__libros"><small>En tus cuentas</small>${sugerida}${conComision}${opciones}${sinNada}${otras}</div></div>`, x => {
     if (!x.que) return 'Elige con cuál se concilia.';
     const [tipo, id] = x.que.split(':'); db.cuadrar(mid, tipo, id); render(); aviso(tipo === 'pagar' ? 'Pago registrado y conciliado' : tipo === 'cobrar' ? 'Cobro registrado y conciliado' : 'Conciliado');
   }, 'Conciliar con el elegido');
@@ -449,6 +459,7 @@ function dialogoComparar(mid) {
     const q = e.target.closest('[data-comp]')?.dataset.comp; if (!q) return;
     d.close();
     if (q === 'sugerencia') { const r = db.aplicarSugerencia(mid); render(); return aviso(r.error || HECHO_SUG[r.grupo] || 'Listo: conciliado', !!r.error); }
+    if (q === 'comision') return cuadrarConComision(mid);
     if (q === 'dividir') return dialogoDividir(mid);
     if (q === 'registrar') { if (sale) return dialogoGastoMov(mid); const x = db.ventaDesdeMovimiento(mid); render(); return x ? aviso('Registrado como venta. Puedes editarla en Ventas.') : aviso('Ese mes está cerrado: reábrelo para registrar la venta.', true); }
     $(`[data-cuadrar="${CSS.escape(mid)}"]`)?.focus();
@@ -585,6 +596,7 @@ export function enlazarBanco(v) {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.efectivoOp) { const r = db.cuadrarEfectivo(d.efectivoOp, +d.opK); render(); return aviso(r.error || 'Listo: el depósito de efectivo quedó cuadrado con esas ventas', !!r.error); }
     if (d.cobroViejo) return dialogoCobroViejo(d.cobroViejo);
+    if (d.conComision) return cuadrarConComision(d.conComision);
     if (d.aplicarSug) { const r = db.aplicarSugerencia(d.aplicarSug); render(); return aviso(r.error || HECHO_SUG[r.grupo] || 'Listo: cuadrado', !!r.error); }
     if (d.aperturaBanco) return dialogoApertura({ mes: d.aperturaBanco, bancos: { [cuentaSel]: Number(d.aperturaMonto) } });
     if (d.bancoTab) { fijar.bancoTab(d.bancoTab); if (d.filtroIr) filtroBanco = d.filtroIr; return render(); }

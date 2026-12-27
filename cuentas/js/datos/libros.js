@@ -2,20 +2,20 @@
 import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=72c12986';
 import { ajustesInventario } from '../inventario.js?v=6fc3b604';
 import { asientoPlanilla } from '../planilla.js?v=23f845ea';
-import { cobraItbms, mes } from './ajustes.js?v=c04a0499';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=c04a0499';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=c04a0499';
-import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=c04a0499';
-import { anularApertura, apertura } from './inicio.js?v=c04a0499';
-import { ejercicios, recurrentes } from './cierre.js?v=c04a0499';
-import { cobranzas } from './clientes.js?v=c04a0499';
-import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=c04a0499';
-import { activos, compras43, itbms430 } from './impuestos.js?v=c04a0499';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=c04a0499';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=c04a0499';
-import { facturaDe, notas } from './notas.js?v=c04a0499';
-import { planillas } from './planilla.js?v=c04a0499';
-import { fijos, pagos } from './proveedores.js?v=c04a0499';
+import { cobraItbms, mes } from './ajustes.js?v=68f3be75';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=68f3be75';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=68f3be75';
+import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=68f3be75';
+import { anularApertura, apertura } from './inicio.js?v=68f3be75';
+import { ejercicios, recurrentes } from './cierre.js?v=68f3be75';
+import { cobranzas } from './clientes.js?v=68f3be75';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=68f3be75';
+import { activos, compras43, itbms430 } from './impuestos.js?v=68f3be75';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=68f3be75';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=68f3be75';
+import { facturaDe, notas } from './notas.js?v=68f3be75';
+import { planillas } from './planilla.js?v=68f3be75';
+import { fijos, pagos } from './proveedores.js?v=68f3be75';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
@@ -59,7 +59,9 @@ export function anularAsiento(aid, motivo) {
 /** Los meses (AAAA-MM) que tienen algo en los libros (sin lo anulado ni las facturas de los saldos iniciales), en orden. */
 export function mesesConDatos() {
   const s = new Set(), pon = f => { if (f) s.add(String(f).slice(0, 7)); };
-  for (const x of [...(D?.ventas ?? []), ...(D?.gastos ?? []), ...banco(), ...asientosManuales(), ...pagos(), ...cobranzas(), ...notas(),
+  // los saldos iniciales no son un mes de trabajo: cerrar el primer mes con movimientos ya los deja cerrados
+  const propios = asientosManuales().filter(a => !String(a.descripcion ?? '').startsWith('Saldos iniciales al '));
+  for (const x of [...(D?.ventas ?? []), ...(D?.gastos ?? []), ...banco(), ...propios, ...pagos(), ...cobranzas(), ...notas(),
     ...planillas().filter(p => p.estado === 'aprobada'), ...conteos().filter(c => c.estado === 'aprobado')]) if (!x.anulado_el && !x.apertura) pon(x.fecha);
   for (const c of cobrosCanales()) pon(c.pagado_el);
   for (const a of activos()) { if (!a.apertura) pon(a.fecha); pon(a.baja_el); }

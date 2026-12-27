@@ -1,16 +1,16 @@
 // Ventas y gastos: listas, formularios, importar archivos y exportar.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=08f49dad';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { abrirImportador } from '../importador.js?v=3a2f6d66';
+import { abrirImportador } from '../importador.js?v=1eb7c06b';
 import { fechaRara } from '../revision.js?v=969d5a54';
-import { cuentaActual } from './banco.js?v=36bdf4d2';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=36bdf4d2';
-import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=506d6a40';
-import { dialogoFactura } from './conexiones.js?v=5a0c19a7';
-import { panelInventario } from './inventario.js?v=36bdf4d2';
+import { cuentaActual } from './banco.js?v=a340b4d7';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=a340b4d7';
+import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=a23249e4';
+import { dialogoFactura } from './conexiones.js?v=98f2229e';
+import { panelInventario } from './inventario.js?v=a340b4d7';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
@@ -111,11 +111,20 @@ function conLista(id, nombres, html) {
 const TASAS = [[7, '7 %'], [10, '10 % (licores, hospedaje)'], [15, '15 % (tabaco)'], [0, 'Exento']];
 const tasaYMonto = (x, etiqueta, vacio, deFactura = false) => `<div class="cu-dos">${campo('Tasa de ITBMS', `<select name="tasa_itbms" aria-label="Tasa de ITBMS">${(deFactura ? [['', 'La de la factura'], ...TASAS] : TASAS).map(([t, n]) => `<option value="${t}"${t === (x.tasa_itbms ?? (deFactura ? '' : 7)) ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}${campo(etiqueta, `<input name="itbms" type="number" step="0.01" min="0" value="${x.itbms ?? ''}"${vacio ? ` placeholder="${vacio}"` : ''}>`)}</div>`;
 const mas = (titulo, abierto, html) => `<details class="cu-mas"${abierto ? ' open' : ''}><summary>${titulo}</summary><div>${html}</div></details>`;
+/** La fecha que se propone al anotar: hoy; si se está viendo un mes pasado sin cerrar, la última anotada en ese mes (o su último día). */
+export function fechaSugerida() {
+  const h = hoy(); if (!mes || mes >= h.slice(0, 7) || db.mesCerrado(mes)) return h;
+  const usadas = [...db.ventas(), ...db.gastos()].map(x => String(x.fecha ?? '')).filter(f => f.startsWith(mes)).sort();
+  return usadas.at(-1) ?? new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5), 0)).toISOString().slice(0, 10);
+}
+const campoFecha = dada => campo('Fecha', `<input name="fecha" type="date" required value="${esc(dada || fechaSugerida())}">`);
+/** Si la fecha propuesta no es de este mes, se dice por qué (va debajo de la fila, para no descuadrarla). */
+const notaFecha = dada => !dada && fechaSugerida().slice(0, 7) !== hoy().slice(0, 7) ? `<p class="nota">Estás viendo ${esc(nombreMes(mes).toLowerCase())}: la fecha sale en ese mes.</p>` : '';
 const camposVenta = (v = {}) => montoGrande('¿Cuánto vendiste? <small>Total cobrado, con ITBMS</small>', v.monto)
   + formas('¿Cómo te pagaron?', db.FORMAS_VENTA, v.forma || 'efectivo')
   + `<div data-vence${v.forma === 'credito' ? '' : ' hidden'}>${campo('Vence (fecha en que te paga)', `<input name="vence" type="date" value="${esc(v.vence || '')}">`)}<small class="tenue">A crédito hay que decir a quién. Sin fecha, se usan los días de crédito del cliente (o 30).</small></div>`
   + campo('¿Qué vendiste?', `<input name="concepto" maxlength="160" value="${esc(v.concepto || '')}" placeholder="Ej.: Pedido de pasteles">`)
-  + `<div class="cu-dos">${conLista('dl-clientes', db.clientes().map(c => c.nombre), campo('Cliente', `<input name="cliente" maxlength="80" list="dl-clientes" autocomplete="off" value="${esc(v.cliente || '')}" placeholder="Opcional">`))}${campo('Fecha', `<input name="fecha" type="date" required value="${esc(v.fecha || hoy())}">`)}</div>`
+  + `<div class="cu-dos">${conLista('dl-clientes', db.clientes().map(c => c.nombre), campo('Cliente', `<input name="cliente" maxlength="80" list="dl-clientes" autocomplete="off" value="${esc(v.cliente || '')}" placeholder="Opcional">`))}${campoFecha(v.fecha)}</div>${notaFecha(v.fecha)}`
   + mas('Más detalles: RUC, factura, sucursal e ITBMS', !!(v.id || v.cliente_ruc || v.numero_factura || v.sucursal),
     `<div class="cu-dos">${campo('RUC del cliente', `<input name="cliente_ruc" maxlength="40" value="${esc(v.cliente_ruc || '')}" placeholder="Ej.: 8-123-4567">`)}${campo('N.º de factura', `<input name="numero_factura" maxlength="40" value="${esc(v.numero_factura || '')}">`)}</div>`
     + campo('Sucursal', `<input name="sucursal" maxlength="60" value="${esc(v.sucursal || '')}">`)
@@ -124,10 +133,12 @@ export const camposGasto = (g = {}) => montoGrande(`${g.forma === 'credito' ? '�
   + formas(g.forma === 'credito' ? '¿Cómo se paga?' : '¿Cómo se pagó?', db.FORMAS_GASTO, g.forma || 'transferencia')
   + `<div data-vence${g.forma === 'credito' ? '' : ' hidden'}>${campo('Vence (fecha para pagarla)', `<input name="vence" type="date" value="${esc(g.vence || '')}">`)}<small class="tenue">Si lo dejas vacío, se usan los días de crédito del proveedor (o 30).</small></div>`
   + conLista('dl-proveedores', db.proveedores().map(p => p.nombre), campo('¿A quién?', `<input name="proveedor" maxlength="80" list="dl-proveedores" autocomplete="off" value="${esc(g.proveedor || '')}" placeholder="Ej.: Super 99">`))
-  + `<div class="cu-dos">${campo('Categoría', `<select name="categoria">${db.categorias().map(c => `<option${c === (g.categoria || 'Otros') ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}${campo('Fecha', `<input name="fecha" type="date" required value="${esc(g.fecha || hoy())}">`)}</div>`
+  + `<div class="cu-dos">${campo('Categoría', `<select name="categoria">${db.categorias().map(c => `<option${c === (g.categoria || 'Otros') ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}${campoFecha(g.fecha)}</div>${notaFecha(g.fecha)}`
   + `<div class="cu-dos">${campo('RUC del proveedor (con DV)', `<input name="proveedor_ruc" maxlength="40" value="${esc(g.proveedor_ruc || '')}" placeholder="Ej.: 155612345-2-2016 DV 12">`)}${campo('N.º de factura', `<input name="numero_factura" maxlength="40" value="${esc(g.numero_factura || '')}" placeholder="Como sale en la factura">`)}</div>`
-  + mas('Más detalles: qué se compró e ITBMS', !!(g.id || g.concepto || g.itbms),
-    campo('Qué se compró', `<input name="concepto" maxlength="160" value="${esc(g.concepto || '')}">`) + tasaYMonto(g, 'ITBMS de la factura', '0.00', true));
+  // el ITBMS va a la vista: escondido se quedaba sin anotar y la compra perdía su crédito fiscal
+  + tasaYMonto(g, 'ITBMS de la factura', 'Lo que dice', true)
+  + mas('Más detalles: qué se compró', !!(g.id || g.concepto),
+    campo('Qué se compró', `<input name="concepto" maxlength="160" value="${esc(g.concepto || '')}">`));
 const cerradoEn = (...fechas) => { const f = fechas.find(x => x && db.mesCerrado(x)); return f ? `${nombreMes(f.slice(0, 7))} está cerrado: cambia la fecha o reabre el mes en Cierre del mes.` : null; };
 /** Un ITBMS que no tiene sentido: con tasa exenta, o mayor que el que cabe en ese total. */
 function itbmsRaro(d) {
@@ -141,10 +152,13 @@ export const validar = (d, antes = null) => !(+d.monto > 0) ? 'Escribe el total.
   : cerradoEn(d.fecha, antes?.fecha) ? cerradoEn(d.fecha, antes?.fecha)
   // X6: con el plan que trae Planilla, los salarios salen de Planilla (así van el Seguro Social, el décimo y las vacaciones);
   // un gasto que ya estaba en «Planilla» se puede seguir editando
-  : d.forma === 'credito' && d.vence && d.vence < d.fecha ? 'La fecha de vencimiento no puede ser antes de la fecha de la factura.'
+  // en una compra, un ITBMS en blanco no se toma por «exento» sin preguntar (quien no cobra ITBMS no lo descuenta: no importa)
+  : d.proveedor !== undefined && d.tasa_itbms === '' && d.itbms === '' && db.cobraItbms() && !['Planilla', 'Impuestos'].includes(d.categoria) ? 'Falta el ITBMS: escribe lo que dice la factura, o elige la tasa (7 %) o «Exento».'
+  : d.forma === 'credito' && d.vence && d.vence < d.fecha ?'La fecha de vencimiento no puede ser antes de la fecha de la factura.'
   : d.forma === 'credito' && d.proveedor !== undefined && !String(d.proveedor).trim() ? 'Escribe a quién le debes esta factura.'
   : d.categoria === 'Planilla' && db.permite('planilla') && antes?.categoria !== 'Planilla' ? 'Los salarios se registran en Planilla: así salen solos el Seguro Social, el décimo y las vacaciones. Ve a Planilla › Nueva planilla.' : null;
-export const conItbms = d => { const t = d.tasa_itbms === undefined ? 7 : +d.tasa_itbms; return { ...d, itbms: d.itbms === '' && db.cobraItbms() ? +d.monto * t / (100 + t) : t === 0 ? 0 : d.itbms }; };
+// «La de la factura» (tasa vacía) no dice que sea exenta: se respeta el ITBMS que está escrito
+export const conItbms = d => { if (d.tasa_itbms === '') return d; const t = d.tasa_itbms === undefined ? 7 : +d.tasa_itbms;return { ...d, itbms: d.itbms === '' && db.cobraItbms() ? +d.monto * t / (100 + t) : t === 0 ? 0 : d.itbms }; };
 
 // ------------------------------------------------------------------ leer archivos
 // Tablas (Excel, CSV, JSON): vista previa con columnas, como el asistente de Excel; nada entra sin verlo.

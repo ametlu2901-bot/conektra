@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=08f49dad';
 import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
 import { resultados } from '../contabilidad.js?v=72c12986';
-import { esperandoFija, faltanFijas } from './bandeja.js?v=9926e7a5';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=506d6a40';
-import { exportar, hoy } from './movimientos.js?v=36bdf4d2';
+import { esperandoFija, faltanFijas } from './bandeja.js?v=f7dbf296';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=a23249e4';
+import { exportar, hoy } from './movimientos.js?v=a340b4d7';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -56,6 +56,7 @@ function pendientesHoy() {
   if (sinRuc) lista.push({ grave: false, ir: '#/gastos', boton: 'Ver gastos', texto: plural(sinRuc, 'factura grande sin RUC', 'facturas grandes sin RUC'), ayuda: 'Lo pide el informe de compras de la DGI.' });
   return lista;
 }
+const finDe = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).toISOString().slice(0, 10);
 function dineroHoy() {
   const m = hoyMes(), I7 = proximoItbms(hoy()), A = db.libro(), S = C.saldos(A, '', hoy());
   const I = itbmsSinPagar(A, hoy(), db.itbms430(m).aPagar), ant = moverMes(m, -1);
@@ -119,7 +120,8 @@ V.resumen = () => {
   const contra = (k, bueno) => Cv.cambio[k] === null ? `en ${nam}: ${dinero(Cv.anterior[k])}` : `${pctTexto(Cv.cambio[k], bueno)} frente a ${nam}`;
   const primera = enCurso
     ? cifra('cu-cifra--plata cu-plata', 'Dinero libre', Dn.libre, `de ${dinero(Dn.disponible)} en caja y banco`, '#cu-calculo', 'Cómo se calcula', 'hoy')
-    : cifra('cu-cifra--plata', 'Banco', R.bancoEntro - R.bancoSalio, R.banco.length ? `entró ${dinero(R.bancoEntro)} · salió ${dinero(R.bancoSalio)}` : 'No subiste el extracto de este mes', '#/banco', R.sinCuadrar ? plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar') : 'Ver el banco');
+    // el saldo al terminar ese mes; lo que entró y salió va debajo (la diferencia sola parecía una cuenta en rojo)
+    : cifra('cu-cifra--plata', 'En el banco', dineroLibre(C.saldos(A, '', finDe(mes))).bancos, R.banco.length ? `entró ${dinero(R.bancoEntro)} · salió ${dinero(R.bancoSalio)}` : 'No subiste el extracto de este mes', '#/banco', R.sinCuadrar ? plural(R.sinCuadrar, 'movimiento sin cuadrar', 'movimientos sin cuadrar') : 'Ver el banco', `al ${fechaCorta(finDe(mes))}`);
   const cifras = `<div class="cu-cifras">${primera}
     ${cifra('', 'Ventas', Cv.actual.ventas, contra('ventas', 'sube'), '#/ventas', 'Ver ventas')}
     ${cifra('', 'Gastos', Cv.actual.gastos, contra('gastos', 'baja'), '#/gastos', 'Ver gastos')}

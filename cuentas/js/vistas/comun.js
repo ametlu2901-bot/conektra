@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import { I } from '../iconos.js?v=08f49dad';
 
 let numCampo = 0;
@@ -98,7 +98,8 @@ function ajustarItbms({ monto, tasa_itbms: tasa, itbms }) {
   const traia = itbms.value !== '' && +monto.value > 0;
   if (!deFactura && !traia) return;
   const total0 = +monto.value, tasa0 = tasa.value, itbms0 = +itbms.value; let aMano = false, calcula = traia;
-  itbms.addEventListener('input', () => { aMano = true; });
+  // en un gasto, escribir un monto en uno «exento» quiere decir que sí lo trae: la tasa deja de ser «exento»
+  itbms.addEventListener('input', () => { aMano = true; if (deFactura && tasa.value === '0' && +itbms.value > 0) tasa.value = ''; });
   const ajustar = () => {
     if (aMano || !calcula || tasa.value === '' || !(+monto.value > 0)) return;
     itbms.value = (traia && tasa.value === tasa0 ? itbms0 * +monto.value / total0 : +monto.value * +tasa.value / (100 + +tasa.value)).toFixed(2);

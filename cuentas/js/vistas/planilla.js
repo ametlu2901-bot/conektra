@@ -1,9 +1,9 @@
 // Planilla: empleados, quincenas, liquidaciones y prestaciones.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import { I } from '../iconos.js?v=08f49dad';
-import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, redibujarSinPerderCursor, render } from './comun.js?v=506d6a40';
-import { botonImprimir, impreso } from './libros.js?v=36bdf4d2';
-import { hoy } from './movimientos.js?v=36bdf4d2';
+import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, opciones, planillaAbierta, redibujarSinPerderCursor, render } from './comun.js?v=a23249e4';
+import { botonImprimir, impreso } from './libros.js?v=a340b4d7';
+import { hoy } from './movimientos.js?v=a340b4d7';
 
 let planillaTab = 'planillas';
 alCambiarDeNegocio(() => { planillaTab = 'planillas'; });
@@ -121,12 +121,24 @@ function dialogoEmpleado(e = null) {
 }
 function dialogoNuevaPlanilla(previo = null) {
   const activos = db.empleados().filter(e => !e.salida);
-  const m = hoyMes(), [a, mm] = m.split('-').map(Number), d = +hoy().slice(8, 10), fin = new Date(Date.UTC(a, mm, 0)).toISOString().slice(0, 10);
-  const opciones = [[`${m}-${d <= 15 ? 1 : 2}`, `Quincena (${d <= 15 ? '1.ª' : '2.ª'} de ${mesSolo(m)} de ${a})`], [m, `Mes (${mesSolo(m)} de ${a})`], ...[1, 2, 3].map(n => [`decimo-${a}-${n}`, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][n]} ${a}`])];
-  if (previo && !opciones.some(([v]) => v === previo.periodo)) opciones.unshift([previo.periodo, db.nombrePlanilla({ periodo: previo.periodo, tipo: 'regular', lineas: [] })]);
-  const v = dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === previo?.periodo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
-    ${campo('Otro período (opcional)', '<input name="otro" placeholder="Ej.: 2026-11-2 (2.ª quincena de noviembre) o 2026-11 (mes)" pattern="\\d{4}-\\d{2}(-[12])?">')}
-    ${campo('Fecha de pago', `<input name="fecha" type="date" required value="${previo?.fecha ?? (d <= 15 ? `${m}-15` : fin)}">`)}
+  const m = hoyMes(), [a, mm] = m.split('-').map(Number), d = +hoy().slice(8, 10), visto = mes < m ? mes : m;
+  const hecha = new Set(db.planillas().filter(p => !p.anulado_el).map(p => p.periodo));
+  // este mes, los tres anteriores y el que se está viendo, según cómo se le paga a la gente
+  const meses = [...new Set([0, 1, 2, 3].map(n => new Date(Date.UTC(a, mm - 1 - n, 1)).toISOString().slice(0, 7)).concat(visto))].sort().reverse();
+  const porQuincena = activos.some(e => e.pago === 'quincenal'), porMes = activos.some(e => e.pago === 'mensual');
+  const periodos = meses.flatMap(x => [...(porQuincena ? [`${x}-2`, `${x}-1`] : []), ...(porMes ? [x] : [])]);
+  // se propone lo que falte del mes que se está viendo (en el de hoy, primero la quincena que corre)
+  const actual = `${m}-${d <= 15 ? 1 : 2}`, delVisto = periodos.filter(x => x.startsWith(visto)).reverse();
+  if (delVisto.includes(actual)) delVisto.unshift(...delVisto.splice(delVisto.indexOf(actual), 1));
+  const elegido = previo?.periodo ?? delVisto.find(x => !hecha.has(x)) ?? [actual, m, ...periodos].find(x => periodos.includes(x) && !hecha.has(x)) ?? delVisto[0];
+  const fechaDe = per => per.startsWith('decimo') ? `${per.split('-')[1]}-${['04', '08', '12'][+per.split('-')[2] - 1]}-15`
+    : per.endsWith('-1') ? `${per.slice(0, 7)}-15` : new Date(Date.UTC(+per.slice(0, 4), +per.slice(5, 7), 0)).toISOString().slice(0, 10);
+  const nombre = per => db.nombrePlanilla({ periodo: per, tipo: 'regular', lineas: [] });
+  const opciones = [...periodos.map(x => [x, `${nombre(x)}${hecha.has(x) ? ' · ya hecha' : ''}`]), ...[1, 2, 3].map(n => [`decimo-${a}-${n}`, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][n]} ${a}`])];
+  if (elegido && !opciones.some(([v]) => v === elegido)) opciones.unshift([elegido, nombre(elegido)]);
+  const v = dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
+    ${campo('Uno más antiguo (opcional)', '<input name="otro" placeholder="Ej.: 2026-03-2 (2.ª quincena de marzo) o 2026-03 (mes)" pattern="\\d{4}-\\d{2}(-[12])?">')}
+    ${campo('Fecha de pago', `<input name="fecha" type="date" required value="${previo?.fecha ?? fechaDe(elegido)}">`)}
     <p class="nota" data-entran></p>`, x => {
     const periodo = x.otro?.trim() || x.periodo;
     const r = db.nuevaPlanilla({ tipo: periodo.startsWith('decimo') ? 'decimo' : 'regular', periodo, fecha: x.fecha }); if (r.error) return r.error;
@@ -138,7 +150,15 @@ function dialogoNuevaPlanilla(previo = null) {
     const L = /^\d{4}-(0[1-9]|1[0-2])(-[12])?$/.test(per) ? db.previaPlanilla(per, f.fecha.value || hoy()) : [];
     nota.textContent = `${L.length ? `Entran ${L.length}: ${L.slice(0, 6).map(l => l.nombre).join(', ')}${L.length > 6 ? '…' : ''}.` : 'En ese período no entra nadie.'} Las horas extra, vacaciones y descuentos se ajustan en el paso siguiente, antes de aprobar.`;
   };
-  v.addEventListener('input', decir); v.addEventListener('change', decir); decir();
+  // al cambiar de período la fecha de pago lo acompaña, salvo que la persona ya la haya puesto
+  let aMano = false;
+  f.fecha.addEventListener('input', () => { aMano = true; });
+  const alCambiar = e => {
+    const per = f.otro.value.trim() || f.periodo.value;
+    if (!aMano && e.target !== f.fecha && /^(decimo-\d{4}-[123]|\d{4}-(0[1-9]|1[0-2])(-[12])?)$/.test(per)) f.fecha.value = fechaDe(per);
+    decir();
+  };
+  v.addEventListener('input', alCambiar); v.addEventListener('change', alCambiar); decir();
 }
 /** Comprobantes de pago (talonarios) de cada empleado, para imprimir. */
 function comprobantes(pid) {

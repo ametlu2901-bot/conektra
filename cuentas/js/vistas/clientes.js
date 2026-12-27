@@ -1,11 +1,11 @@
 // Clientes y lo que te deben.
-import * as db from '../datos.js?v=8eb147a1';
+import * as db from '../datos.js?v=2f2e70d6';
 import { I } from '../iconos.js?v=08f49dad';
 import { antiguedad, recordatorio } from '../clientes.js?v=0077ac81';
-import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=506d6a40';
-import { fechaLarga } from './libros.js?v=36bdf4d2';
-import { estadoCobro, hoy } from './movimientos.js?v=36bdf4d2';
-import { venceTxt } from './proveedores.js?v=36bdf4d2';
+import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=a23249e4';
+import { fechaLarga } from './libros.js?v=a340b4d7';
+import { estadoCobro, hoy } from './movimientos.js?v=a340b4d7';
+import { venceTxt } from './proveedores.js?v=a340b4d7';
 
 // ------------------------------------------------------------------ clientes y lo que te deben
 const filaCobro = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
@@ -106,10 +106,13 @@ export function dialogoNota(tipo, id) {
   const f = (tipo === 'venta' ? db.ventas() : db.gastos()).find(x => x.id === id); if (!f) return;
   const ya = db.notasDe(id).reduce((s, n) => s + n.monto, 0), resto = Math.round((f.monto - ya) * 100) / 100, nombre = tipo === 'venta' ? f.cliente || 'el cliente' : f.proveedor || 'el proveedor';
   if (resto <= 0) return aviso('Esta factura ya tiene notas de crédito por todo su total.', true);
+  // a crédito y con abonos, se propone lo que todavía se debe (más que eso es devolver dinero)
+  const debe = f.forma !== 'credito' ? 0 : (tipo === 'venta' ? db.porCobrar().find(x => x.venta.id === id) : db.porPagar().find(x => x.gasto.id === id))?.saldo ?? 0;
+  const propuesto = debe > 0 ? Math.min(debe, resto) : resto;
   const formas = [...(f.forma === 'credito' ? [['credito', tipo === 'venta' ? 'Rebaja lo que me debe' : 'Rebaja lo que le debo']] : []), ...db.FORMAS.map(([v, t]) => [v, `${tipo === 'venta' ? 'Le devolví' : 'Me devolvió'} en ${t.toLowerCase()}`])];
   dialogo(`Nota de crédito · ${nombre}`, `<p class="tenue">${tipo === 'venta' ? 'Devolución o descuento que le diste' : 'Devolución o descuento que te dio'} sobre la factura del ${fechaCorta(f.fecha)} por ${dinero(f.monto)}${ya ? ` (ya tiene ${dinero(ya)} en notas)` : ''}. Baja ${tipo === 'venta' ? 'tus ventas' : 'el gasto'} y el ITBMS.</p>
     <div class="cu-dos">${campo('Fecha', `<input name="fecha" type="date" required value="${hoy() < f.fecha ? f.fecha : hoy()}" min="${f.fecha}">`)}${campo('Número de la nota', '<input name="numero" maxlength="40" placeholder="Ej.: NC-0012">')}</div>
-    <div class="cu-dos">${campo('Monto (con ITBMS)', `<input name="monto" type="number" step="0.01" min="0.01" max="${resto}" required value="${resto}">`)}${campo('ITBMS', `<input name="itbms" type="number" step="0.01" min="0" placeholder="Se calcula proporcional">`)}</div>
+    <div class="cu-dos">${campo('Monto (con ITBMS)', `<input name="monto" type="number" step="0.01" min="0.01" max="${resto}" required value="${propuesto}">`)}${campo('ITBMS', `<input name="itbms" type="number" step="0.01" min="0" placeholder="Se calcula proporcional">`)}</div>
     ${campo('¿Qué pasó con el dinero?', `<select name="forma">${formas.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`)}${campo('Motivo', '<input name="motivo" maxlength="300" placeholder="Ej.: devolvieron 2 cajas dañadas">')}`, d => {
     const r = db.registrarNota({ ...d, tipo, ref_id: id }); if (r.error) return r.error; render(); aviso('Nota de crédito registrada');
   }, 'Registrar nota');

@@ -37,6 +37,17 @@ const valida = f => { const d = new Date(f + 'T12:00Z'); return !isNaN(d) && d.t
 const FORMA_TXT = { credito: 'A crédito', yappy: 'Yappy', efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', otro: 'Otro' };
 const forma = v => { const t = sinAcentos(v); return /tarjeta|tdc|visa|master|clave|card/.test(t) ? 'tarjeta' : /yappy/.test(t) ? 'yappy' : /efectivo|cash|contado/.test(t) ? 'efectivo' : /credito|credit/.test(t) ? 'credito' : /transfer|ach|banca|deposito/.test(t) ? 'transferencia' : 'otro'; };
 
+/** Cómo le dice la gente a cada categoría: «Insumos» es «Compras e insumos», «Internet y teléfono» son los servicios… */
+const PISTAS = [[/insumo|materia|mercan|harina|compra|ingredient|inventar|empaque|envase|desechable|bebida|aliment/, 'Compras e insumos'], [/impuesto|dgi|municip|tasa/, 'Impuestos'], [/alquiler|renta|arrend/, 'Alquiler'],
+  [/luz|agua|internet|telefon|celular|servicio|electric|energia|ensa|naturgy|cable/, 'Servicios (luz, agua, internet)'], [/gasolina|combust|transporte|taxi|uber|flete|peaje|envio/, 'Transporte y combustible'], [/publicidad|anuncio|marketing|mercadeo|facebook|instagram/, 'Publicidad'],
+  [/comision|banco|bancari|cargo/, 'Comisiones y bancos'], [/manten|repar|ferret|limpieza|aseo|fumig/, 'Mantenimiento'], [/planilla|salario|sueldo/, 'Planilla']];
+/** La categoría del negocio que más se parece a ese nombre; 'Otros' si ninguna. */
+export function adivinarCategoria(nombre, categorias = []) {
+  const n = sinAcentos(nombre); if (!n) return 'Otros';
+  const exacta = categorias.find(c => sinAcentos(c) === n); if (exacta) return exacta;
+  const pista = PISTAS.find(([re]) => re.test(n))?.[1]; if (categorias.includes(pista)) return pista;
+  return categorias.find(c => sinAcentos(c).includes(n) || sinAcentos(c).startsWith(n.slice(0, 5))) ?? 'Otros';
+}
 /** La fila de títulos: la primera que tenga «fecha»; si ninguna, la primera con varias palabras. */
 export function filaTitulos(filas) {
   const k = filas.findIndex(f => f.some(c => /fecha|date/.test(sinAcentos(c)))); if (k >= 0) return k;
@@ -49,7 +60,8 @@ export function adivinar(tipo, titulos) {
 }
 /** Una fila del archivo → el registro, o { error }. mapa: columna → campo. */
 /* op: cerrado(fecha) → si ese mes no admite cambios; egresosEnNegativo: el archivo de gastos trae todo con signo menos;
-   tasaItbms: el archivo de ventas no trae ITBMS y los totales lo incluyen con esa tasa (0 = exentas). */
+   tasaItbms: el archivo de ventas no trae ITBMS y los totales lo incluyen con esa tasa (0 = exentas);
+   categorias: lo que la persona eligió para un nombre de categoría del archivo ({ nombre del archivo: categoría }). */
 export function interpretar(tipo, fila, mapa, categorias = [], op = {}) {
   const v = {}; mapa.forEach((c, k) => { if (c) v[c] = fila[k]; });
   const out = { fecha: fecha(v.fecha) };
@@ -65,7 +77,7 @@ export function interpretar(tipo, fila, mapa, categorias = [], op = {}) {
   if (crudo < 0 && !op.egresosEnNegativo) return { error: `Monto negativo (devolución o crédito): regístralo como nota de crédito en su ${tipo === 'ventas' ? 'venta' : 'factura'}` };
   const conTasa = tipo === 'ventas' && op.tasaItbms !== undefined;
   const itbms = conTasa ? Math.round(monto * op.tasaItbms / (100 + op.tasaItbms) * 100) / 100 : Math.abs(numero(v.itbms)) || 0; if (itbms > monto) return { error: 'El ITBMS es mayor que el total' };
-  const cat = categorias.find(c => sinAcentos(c) === sinAcentos(v.categoria)) || categorias.find(c => v.categoria && sinAcentos(c).startsWith(sinAcentos(v.categoria).slice(0, 5))) || 'Otros';
+  const cat = op.categorias?.[String(v.categoria ?? '').trim()] ?? adivinarCategoria(v.categoria, categorias);
   if (tipo === 'gastos') {
     // a crédito: el vencimiento de la factura (si no viene, el que dé el proveedor) y su número, para no repetirla
     const vence = fecha(v.vence); if (v.vence && !vence) return { error: `Vencimiento que no se entiende: «${v.vence}»` };
@@ -83,6 +95,7 @@ export function abrirImportador(tipo, leido, u) {
   const { esc, dinero } = u;
   return new Promise(listo => {
     let hoja = 0, titulos = filaTitulos(leido.hojas[0].filas), mapa = adivinar(tipo, leido.hojas[0].filas[titulos] ?? []), tasa = 7;
+    const elegidas = {};   // categoría del archivo → la que eligió la persona
     const d = document.createElement('dialog'); d.className = 'dialogo dialogo--ancho cu-importar';
     document.body.append(d);
     const columnasDe = () => leido.hojas[hoja].filas;
@@ -91,7 +104,10 @@ export function abrirImportador(tipo, leido, u) {
       const n = Math.min(cab.length || Math.max(...filas.map(f => f.length)), 14);
       const colMonto = mapa.indexOf('monto'), montos = tipo === 'gastos' && colMonto >= 0 ? datos.map(f => numero(f[colMonto])).filter(Number.isFinite) : [];
       const sinItbms = tipo === 'ventas' && u.cobraItbms && !mapa.includes('itbms');
-      const op = { cerrado: u.cerrado, egresosEnNegativo: montos.length > 0 && montos.every(x => x < 0), tasaItbms: sinItbms ? tasa : undefined };
+      const op = { cerrado: u.cerrado, egresosEnNegativo: montos.length > 0 && montos.every(x => x < 0), tasaItbms: sinItbms ? tasa : undefined, categorias: elegidas };
+      // las categorías del archivo que aquí se llaman distinto: se ve a cuál va cada una y se puede cambiar antes de importar
+      const colCat = tipo === 'gastos' ? mapa.indexOf('categoria') : -1, cats = u.categorias ?? [];
+      const distintas = colCat < 0 ? [] : [...new Set(datos.map(f => String(f[colCat] ?? '').trim()).filter(Boolean))].filter(x => !cats.some(c => sinAcentos(c) === sinAcentos(x))).slice(0, 30);
       const res = datos.map(f => interpretar(tipo, f, mapa, u.categorias, op));
       const bien = res.filter(r => !r.error).length, mal = res.length - bien;
       const opciones = k => `<option value="">— No usar —</option>${CAMPOS[tipo].map(([id, t]) => `<option value="${id}"${mapa[k] === id ? ' selected' : ''}>${t}</option>`).join('')}`;
@@ -108,10 +124,13 @@ export function abrirImportador(tipo, leido, u) {
             <label>Títulos en la fila <select data-titulos>${Array.from({ length: Math.min(8, filas.length) }, (_, k) => `<option value="${k}"${k === titulos ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>
             ${sinItbms ? `<label>Tu archivo no trae el ITBMS <select data-tasa>${[[7, 'Los totales lo incluyen (7 %)'], [10, 'Los totales lo incluyen (10 %)'], [15, 'Los totales lo incluyen (15 %)'], [0, 'Son ventas exentas']].map(([t, n]) => `<option value="${t}"${t === tasa ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
           <h4>Tu archivo</h4>${crudo}
+          ${distintas.length ? `<h4>Tus categorías</h4><p class="tenue">Estas se llaman distinto aquí. Revisa a cuál va cada una.</p>
+          <div class="cu-imp__op">${distintas.map((x, k) => { const va = elegidas[x] ?? adivinarCategoria(x, cats); return `<label>«${esc(x)}» va en <select data-cat="${k}">${cats.map(c => `<option${c === va ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
           <h4>Así quedará</h4>${asi}${res.length > 8 ? `<p class="tenue">… y ${res.length - 8} filas más.</p>` : ''}
           <p class="cu-imp__resumen"><b>${bien} ${bien === 1 ? 'fila lista' : 'filas listas'}</b>${mal ? ` · <span class="rojo">${mal} con error (no se importan)</span>` : ''}</p>
         </div>
         <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok"${bien ? '' : ' disabled'}>Importar ${bien} ${bien === 1 ? 'fila' : 'filas'}</button></footer></form>`;
+      d.querySelectorAll('[data-cat]').forEach(s => s.addEventListener('change', e => { e.stopPropagation(); elegidas[distintas[+s.dataset.cat]] = s.value; dibujar(); }));
       d.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => { d.close(); }));
       d.querySelector('form').addEventListener('submit', () => { listo(res.filter(r => !r.error)); resuelto = true; });
     };
