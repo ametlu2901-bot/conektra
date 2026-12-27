@@ -1,15 +1,15 @@
 // Enlaza Cuentas — datos: parte «impuestos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=25b8e4bf';
 import { CATALOGO, valorEnLibros } from '../contabilidad.js?v=d9213725';
 import { informeCompras, itbmsDelMes } from '../impuestos.js?v=08520527';
-import { mes } from './ajustes.js?v=244b20f7';
-import { D, centavos, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=244b20f7';
-import { FECHA_ANTIGUA, FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { cobranzas } from './clientes.js?v=244b20f7';
-import { cuentasBancarias } from './conciliacion.js?v=244b20f7';
-import { apertura } from './inicio.js?v=244b20f7';
-import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=244b20f7';
-import { facturaDe, notas } from './notas.js?v=244b20f7';
+import { mes } from './ajustes.js?v=25b8e4bf';
+import { D, centavos, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { cobranzas } from './clientes.js?v=25b8e4bf';
+import { cuentasBancarias } from './conciliacion.js?v=25b8e4bf';
+import { apertura } from './inicio.js?v=25b8e4bf';
+import { cierres, gastos, mesCerrado, ventas } from './movimientos.js?v=25b8e4bf';
+import { facturaDe, notas } from './notas.js?v=25b8e4bf';
 // ------------------------------------------------------------------ impuestos, activos fijos y cuentas propias
 /** ITBMS del mes (form. 430), con el saldo a favor que viene arrastrado desde el primer mes con datos. */
 export function itbms430(m) { return memo(`itbms:${m}`, () => itbmsSinMemo(m)); }
@@ -44,7 +44,7 @@ export function guardarActivo(datos) {
   const a = { id: uuid(), nombre: String(datos.nombre).trim().slice(0, 80), fecha: datos.fecha, costo, vida_meses: vida, valor_residual: residual, cuenta_activo: /^1\d{3}(-\d{2})?$/.test(datos.cuenta_activo ?? '') ? datos.cuenta_activo : '1201',
     pagado_con: /^[1-5]\d{3}(-\d{2})?$/.test(datos.pagado_con ?? '') ? datos.pagado_con : '1102', gasto_id: g?.id ?? null, baja_el: null, nota: String(datos.nota ?? '').trim().slice(0, 300) };
   (D.activos ??= []).push(a); anotar('activos_fijos', a.id, 'crear', null, a);
-  enSupabase(sb?.from('activos_fijos').insert({ ...a, negocio_id: nid() })); guardar(); return { activo: a };
+  enSupabase(escribir('activos_fijos').insert({ ...a, negocio_id: nid() })); guardar(); return { activo: a };
 }
 export function darDeBaja(id, fecha) {
   const a = activos().find(x => x.id === id); if (!a) return { error: 'No se encontró.' };
@@ -53,7 +53,7 @@ export function darDeBaja(id, fecha) {
   const ultimoCerrado = [...cierres()].sort().pop();
   if (mesCerrado(fecha) || (ultimoCerrado && fecha.slice(0, 7) < ultimoCerrado)) return { error: 'Esa fecha cae en un mes cerrado. Reábrelo primero.' };
   a.baja_el = fecha; anotar('activos_fijos', id, 'cambiar', { baja_el: null }, { baja_el: fecha, nombre: a.nombre });
-  enSupabase(sb?.from('activos_fijos').update({ baja_el: fecha }).eq('id', id)); guardar(); return { ok: true };
+  enSupabase(escribir('activos_fijos').update({ baja_el: fecha }).eq('id', id)); guardar(); return { ok: true };
 }
 export const anularActivo = (id, motivo) => {
   const g = gastos().find(x => x.id === (D?.activos ?? []).find(a => a.id === id)?.gasto_id);
@@ -70,5 +70,5 @@ export function guardarCuentaContable({ codigo, nombre, tipo }) {
   if (CATALOGO.some(([k]) => k === codigo) || cuentasContables().some(c => c.codigo === codigo) || cuentasBancarias().some(c => c.cuenta_contable === codigo)) return { error: 'Ese código ya existe.' };
   const c = { codigo, nombre, tipo: ['activo', 'pasivo', 'patrimonio', 'ingreso', 'gasto'].includes(tipo) ? tipo : tipoPorCodigo, activa: true };
   (D.cuentasContables ??= []).push(c); anotar('cuentas_contables', codigo, 'crear', null, c);
-  enSupabase(sb?.from('cuentas_contables').insert({ ...c, negocio_id: nid() })); guardar(); return { cuenta: c };
+  enSupabase(escribir('cuentas_contables').insert({ ...c, negocio_id: nid() })); guardar(); return { cuenta: c };
 }

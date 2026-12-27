@@ -1,10 +1,10 @@
 // Estados financieros: resultados, situación, comparativo y flujo.
 import * as C from '../contabilidad.js?v=d9213725';
-import * as db from '../datos.js?v=8bae4abc';
+import * as db from '../datos.js?v=8aee71f4';
 import { I } from '../iconos.js?v=0392ac11';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=c2863957';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=8bd8e8bf';
+import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=2b72f143';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=84cdecc8';
 
 let estadosTab = 'resultados';
 let vistaEstados = '';   // 'ejecutiva' | 'contable'; vacío = según quién mira

@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=15a14a7d';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, nombraA, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=815eb212';
-import { cobraItbms } from './ajustes.js?v=244b20f7';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=244b20f7';
-import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=244b20f7';
-import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=244b20f7';
-import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=244b20f7';
-import { apertura } from './inicio.js?v=244b20f7';
-import { libro } from './libros.js?v=244b20f7';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=244b20f7';
-import { facturaDe, notas } from './notas.js?v=244b20f7';
-import { cobro } from './plan.js?v=244b20f7';
-import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=244b20f7';
+import { cobraItbms } from './ajustes.js?v=25b8e4bf';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, escribir, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=25b8e4bf';
+import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b8e4bf';
+import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=25b8e4bf';
+import { apertura } from './inicio.js?v=25b8e4bf';
+import { libro } from './libros.js?v=25b8e4bf';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=25b8e4bf';
+import { facturaDe, notas } from './notas.js?v=25b8e4bf';
+import { cobro } from './plan.js?v=25b8e4bf';
+import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -26,7 +26,7 @@ export function agregarMovimientos(lista, cuentaId = null) {
     const k = clave(x), n = ya.get(k) ?? 0; if (n) { ya.set(k, n - 1); continue; }
     nuevos.push({ id: uuid(), ...x, cuadra_tipo: null, cuadra_id: null });
   }
-  if (nuevos.length) { D.banco.push(...nuevos); enSupabase(sb?.from('movimientos_banco').insert(nuevos.map(m => ({ ...m, negocio_id: nid() })))); anotar('movimientos_banco', '', 'crear', null, { movimientos: nuevos.length }); guardar(); }
+  if (nuevos.length) { D.banco.push(...nuevos); enSupabase(escribir('movimientos_banco').insert(nuevos.map(m => ({ ...m, negocio_id: nid() })))); anotar('movimientos_banco', '', 'crear', null, { movimientos: nuevos.length }); guardar(); }
   return { nuevos: nuevos.length, repetidos: lista.length - nuevos.length - cerrados, cerrados };
 }
 export function borrarMovimiento(mid) {
@@ -34,7 +34,7 @@ export function borrarMovimiento(mid) {
   const creados = m ? creadosPor(m) : [];
   D.banco = banco().filter(x => x.id !== mid);
   if (m) anotar('movimientos_banco', mid, 'borrar', m, null);
-  enSupabase(sb?.from('movimientos_banco').delete().eq('id', mid)); guardar();
+  enSupabase(escribir('movimientos_banco').delete().eq('id', mid)); guardar();
   anularHuerfanos(creados);
 }
 // ------------------------------------------------------------------ lo que un cuadre creó y lo que un documento sostiene
@@ -232,7 +232,7 @@ export function guardarEstados(lista) {
   for (const e of lista) { const i = D.estados.findIndex(x => x.plataforma === e.plataforma && x.desde === e.desde); if (i >= 0) D.estados[i] = e; else D.estados.push(e); }
   D.estados.sort((a, b) => a.desde.localeCompare(b.desde));
   anotar('estados_plataforma', '', 'crear', null, { estados: lista.length });
-  if (lista.length) enSupabase(sb?.from('estados_plataforma').upsert(lista.map(e => ({ ...e, negocio_id: nid() })), { onConflict: 'negocio_id,plataforma,desde' }));
+  if (lista.length) enSupabase(escribir('estados_plataforma').upsert(lista.map(e => ({ ...e, negocio_id: nid() })), { onConflict: 'negocio_id,plataforma,desde' }));
   guardar();
 }
 /** Cada estado semanal con su depósito: ventas de la caja de esa semana + comisión e ITBMS exactos del estado.

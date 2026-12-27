@@ -1,6 +1,6 @@
 // Enlaza Cuentas — datos: parte «catalogo» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { D, enSupabase, modo, nid, sb, uuid } from './base.js?v=244b20f7';
-import { mesCerrado } from './movimientos.js?v=244b20f7';
+import { D, enSupabase, escribir, modo, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { mesCerrado } from './movimientos.js?v=25b8e4bf';
 // ------------------------------------------------------------------ catálogos
 export const FORMAS = [['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['yappy', 'Yappy'], ['efectivo', 'Efectivo'], ['otro', 'Otro']];
 export const CATEGORIAS = ['Compras e insumos', 'Alquiler', 'Planilla', 'Servicios (luz, agua, internet)', 'Transporte y combustible', 'Publicidad', 'Comisiones y bancos', 'Impuestos', 'Mantenimiento', 'Otros'];
@@ -59,7 +59,7 @@ export function marcarAnulado(lista, tabla, id, motivo) {
   if (mesCerrado(x.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   if (motivo.length < 3) return { error: 'Escribe por qué se anula.' };
   x.anulado_el = new Date().toISOString(); x.motivo_anulacion = motivo;
-  enSupabase(sb?.from(tabla).update({ anulado_el: x.anulado_el, motivo_anulacion: motivo }).eq('id', id));
+  enSupabase(escribir(tabla).update({ anulado_el: x.anulado_el, motivo_anulacion: motivo }).eq('id', id));
   anotar(tabla, id, 'anular', { anulado_el: null }, { anulado_el: x.anulado_el, motivo_anulacion: motivo });
   return { ok: true, registro: x };
 }

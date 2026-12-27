@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { claveFijo, fijosDelMes } from '../fijos.js?v=8ea75b67';
 import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=199aeabe';
-import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=244b20f7';
-import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { fichaPorNombre, gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=244b20f7';
-import { notas } from './notas.js?v=244b20f7';
+import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=25b8e4bf';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { fichaPorNombre, gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=25b8e4bf';
+import { notas } from './notas.js?v=25b8e4bf';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
@@ -15,11 +15,11 @@ export function ocultarFijo(clave, proveedor = '') {
   if (!clave || fijosOcultos().includes(clave)) return;
   anotar('gastos_fijos_ocultos', clave, 'crear', null, { proveedor });
   D.fijosOcultos = [...fijosOcultos(), clave]; D.nombresOcultos = { ...(D.nombresOcultos ?? {}), [clave]: proveedor }; guardar();
-  enSupabase(sb?.from('gastos_fijos_ocultos').insert({ negocio_id: nid(), clave, proveedor }));
+  enSupabase(escribir('gastos_fijos_ocultos').insert({ negocio_id: nid(), clave, proveedor }));
 }
 export function mostrarFijo(clave) {
   D.fijosOcultos = fijosOcultos().filter(c => c !== clave); anotar('gastos_fijos_ocultos', clave, 'borrar', { proveedor: nombreOculto(clave) }, null); guardar();
-  enSupabase(sb?.from('gastos_fijos_ocultos').delete().eq('negocio_id', nid()).eq('clave', clave));
+  enSupabase(escribir('gastos_fijos_ocultos').delete().eq('negocio_id', nid()).eq('clave', clave));
 }
 export const nombreOculto = clave => D?.nombresOcultos?.[clave] || clave;
 
@@ -39,7 +39,7 @@ export function guardarProveedor(clave, datos) {
     correo: String(datos.correo ?? '').trim().slice(0, 120), dias_credito: Math.max(0, Math.min(365, Math.round(+datos.dias_credito || 0))), nota: String(datos.nota ?? '').trim().slice(0, 500) };
   D.proveedores = { ...(D.proveedores ?? {}), [clave]: x };
   const dif = diferencia(antes, x); if (dif) anotar('proveedores', clave, Object.keys(antes).length ? 'cambiar' : 'crear', dif.antes, { ...dif.despues, nombre: x.nombre });
-  enSupabase(sb?.from('proveedores').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
+  enSupabase(escribir('proveedores').upsert({ negocio_id: nid(), clave, ...x, actualizado: new Date().toISOString() }));
   guardar(); return { ok: true };
 }
 /** Cuánto ITBMS de una compra a crédito falta por retener: el de la factura, menos sus notas de crédito y lo ya retenido. */
@@ -66,7 +66,7 @@ export function registrarPago({ gasto_id, fecha, monto, forma = 'transferencia',
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const p = { id: uuid(), gasto_id, fecha, monto, itbms_retenido: ret, forma: formaValida(forma), nota: String(nota ?? '').trim().slice(0, 300) };
   (D.pagos ??= []).push(p);
-  enSupabase(sb?.from('pagos_proveedor').insert({ ...p, negocio_id: nid() }));
+  enSupabase(escribir('pagos_proveedor').insert({ ...p, negocio_id: nid() }));
   anotar('pagos_proveedor', p.id, 'crear', null, { ...p, proveedor: g.proveedor });
   if (!sinCuadrar) cuadrarSolos();
   guardar(); return { pago: p, saldo: centavos(deuda.saldo - monto - ret) };

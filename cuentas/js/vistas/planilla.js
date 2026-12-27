@@ -1,9 +1,9 @@
 // Planilla: empleados, quincenas, liquidaciones y prestaciones.
-import * as db from '../datos.js?v=8bae4abc';
+import * as db from '../datos.js?v=8aee71f4';
 import { I } from '../iconos.js?v=0392ac11';
-import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=c2863957';
-import { botonImprimir, impreso } from './libros.js?v=8bd8e8bf';
-import { hoy } from './movimientos.js?v=8bd8e8bf';
+import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=2b72f143';
+import { botonImprimir, impreso } from './libros.js?v=84cdecc8';
+import { hoy } from './movimientos.js?v=84cdecc8';
 
 let planillaTab = 'planillas';
 alCambiarDeNegocio(() => { planillaTab = 'planillas'; });

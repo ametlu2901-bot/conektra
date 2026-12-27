@@ -1,8 +1,8 @@
 // Enlaza Cuentas — datos: parte «filtros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { TIPOS_BANCO, patronDe, patronesSinTipo, reglaDeFiltro, tipoFijo } from '../banco.js?v=815eb212';
-import { banco } from './banco.js?v=244b20f7';
-import { D, centavos, enSupabase, guardar, memo, modo, nid, sb } from './base.js?v=244b20f7';
-import { reglas } from './conciliacion.js?v=244b20f7';
+import { banco } from './banco.js?v=25b8e4bf';
+import { D, centavos, enSupabase, escribir, guardar, memo, modo, nid, sb } from './base.js?v=25b8e4bf';
+import { reglas } from './conciliacion.js?v=25b8e4bf';
 // ------------------------------------------------------------------ tipos y filtros del banco (migración 027)
 export { TIPOS_BANCO };
 export const filtrosBanco = () => D?.filtros ?? [];
@@ -52,7 +52,7 @@ export async function ponerTipo(m, categoria, nombre = '') {
   const f = { patron: patronDe(m.descripcion), sentido: m.monto > 0 ? 'entra' : 'sale', categoria, nombre: String(nombre).slice(0, 40), palabra: '', origen: 'persona' };
   const k = `${f.sentido}|${f.patron}`, ya = mapaFiltros().get(k);
   if (ya) Object.assign(ya, f); else (D.filtros ??= []).push(f);
-  enSupabase(sb?.from('banco_filtros').upsert({ ...f, negocio_id: nid() }, { onConflict: 'negocio_id,patron,sentido' })); guardar();
+  enSupabase(escribir('banco_filtros').upsert({ ...f, negocio_id: nid() }, { onConflict: 'negocio_id,patron,sentido' })); guardar();
   return { ok: true };
 }
 /** Las reglas que se pueden crear de los filtros (tipos que van a una cuenta fija), sin repetir las que ya existen. */

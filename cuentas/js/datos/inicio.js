@@ -1,18 +1,18 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuentaDeGasto } from '../contabilidad.js?v=d9213725';
-import { banco, trabaDeCuadre } from './banco.js?v=244b20f7';
-import { bandeja } from './bandeja.js?v=244b20f7';
-import { D, centavos, enSupabase, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=244b20f7';
-import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { clientes, cobranzas } from './clientes.js?v=244b20f7';
-import { extracto, guardarExtracto } from './conciliacion.js?v=244b20f7';
-import { activos, anularActivo } from './impuestos.js?v=244b20f7';
-import { conteos } from './inventario.js?v=244b20f7';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=244b20f7';
-import { planillas } from './planilla.js?v=244b20f7';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=244b20f7';
-import { notas } from './notas.js?v=244b20f7';
-import { pagos, proveedores } from './proveedores.js?v=244b20f7';
+import { banco, trabaDeCuadre } from './banco.js?v=25b8e4bf';
+import { bandeja } from './bandeja.js?v=25b8e4bf';
+import { D, centavos, enSupabase, escribir, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=25b8e4bf';
+import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { clientes, cobranzas } from './clientes.js?v=25b8e4bf';
+import { extracto, guardarExtracto } from './conciliacion.js?v=25b8e4bf';
+import { activos, anularActivo } from './impuestos.js?v=25b8e4bf';
+import { conteos } from './inventario.js?v=25b8e4bf';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=25b8e4bf';
+import { planillas } from './planilla.js?v=25b8e4bf';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=25b8e4bf';
+import { notas } from './notas.js?v=25b8e4bf';
+import { pagos, proveedores } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
@@ -34,7 +34,7 @@ export function guardarCategoria({ nombre, cuenta }) {
   const antes = ya ? { ...ya } : null;
   if (ya) Object.assign(ya, { cuenta, activa: true }); else D.categorias.push({ nombre, cuenta, activa: true });
   anotar('categorias_gasto', nombre, ya ? 'cambiar' : 'crear', antes, { nombre, cuenta });
-  enSupabase(sb?.from('categorias_gasto').upsert({ negocio_id: nid(), nombre, cuenta, activa: true }));
+  enSupabase(escribir('categorias_gasto').upsert({ negocio_id: nid(), nombre, cuenta, activa: true }));
   guardar(); return { ok: true };
 }
 
@@ -88,15 +88,15 @@ export function cargarApertura(datos) {
   const gs = prv.map(x => ({ id: uuid(), ...limpiarGasto({ ...x, forma: 'credito', fecha: FECHA.test(x.fecha ?? '') && x.fecha <= f ? x.fecha : f, vence: x.vence, concepto: 'Saldo inicial', categoria: 'Otros' }), itbms: 0, apertura: true }));
   for (const v of vs) if (v.vence < v.fecha) v.vence = v.fecha;
   for (const g of gs) if (g.vence < g.fecha) g.vence = g.fecha;
-  if (vs.length) { D.ventas.push(...vs); enSupabase(sb?.from('ventas').insert(vs.map(v => ({ ...v, negocio_id: nid() })))); }
-  if (gs.length) { D.gastos.push(...gs); enSupabase(sb?.from('gastos').insert(gs.map(g => ({ ...g, negocio_id: nid() })))); }
+  if (vs.length) { D.ventas.push(...vs); enSupabase(escribir('ventas').insert(vs.map(v => ({ ...v, negocio_id: nid() })))); }
+  if (gs.length) { D.gastos.push(...gs); enSupabase(escribir('gastos').insert(gs.map(g => ({ ...g, negocio_id: nid() })))); }
   // activos que ya tenía: siguen depreciándose desde la apertura con los meses que les faltan
   const meses = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
   const as = act.map(x => {
     const usados = FECHA_ANTIGUA.test(x.fecha ?? '') ? Math.max(0, meses(x.fecha, f)) : 0;
     return { id: uuid(), nombre: String(x.nombre).trim().slice(0, 80), fecha: f, costo: n(x.costo), vida_meses: Math.max(1, Math.round(+x.vida_total) - usados), valor_residual: 0, cuenta_activo: '1201', pagado_con: '3102', gasto_id: null, baja_el: null, nota: `Comprado el ${x.fecha || 'antes de la apertura'}`, apertura: true, depreciacion_inicial: n(x.depreciado) };
   });
-  if (as.length) { (D.activos ??= []).push(...as); enSupabase(sb?.from('activos_fijos').insert(as.map(a => ({ ...a, negocio_id: nid() })))); }
+  if (as.length) { (D.activos ??= []).push(...as); enSupabase(escribir('activos_fijos').insert(as.map(a => ({ ...a, negocio_id: nid() })))); }
   // si los saldos son de un fin de mes, el extracto del mes siguiente empieza con ese saldo
   const [a0, m0] = f.slice(0, 7).split('-').map(Number);
   if (new Date(Date.UTC(a0, m0, 0)).toISOString().slice(0, 10) === f) {

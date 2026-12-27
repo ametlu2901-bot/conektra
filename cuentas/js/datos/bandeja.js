@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { decidir, textoAviso } from '../destino.js?v=20a70998';
 import { candidatoBanco, revisar } from '../revision.js?v=21894e52';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=244b20f7';
-import { D, cliente, correoUsuario, enSupabase, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=244b20f7';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=244b20f7';
-import { cuentasBancarias } from './conciliacion.js?v=244b20f7';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=244b20f7';
-import { notas, registrarNota } from './notas.js?v=244b20f7';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=244b20f7';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=25b8e4bf';
+import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=25b8e4bf';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b8e4bf';
+import { cuentasBancarias } from './conciliacion.js?v=25b8e4bf';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=25b8e4bf';
+import { notas, registrarNota } from './notas.js?v=25b8e4bf';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -17,11 +17,11 @@ export function agregarRemitente(correo, nombre = '') {
   if (!CORREO_RE.test(correo) || correo.length > 120) return { error: 'Escribe un correo válido.' };
   if (remitentes().some(r => r.correo === correo)) return { ya: true };
   (D.remitentes ??= []).push({ correo, nombre }); D.remitentes.sort((a, b) => a.correo.localeCompare(b.correo));
-  enSupabase(sb?.from('cuadre_remitentes').upsert({ negocio_id: nid(), correo, nombre }, { onConflict: 'negocio_id,correo' })); guardar(); return { ok: true };
+  enSupabase(escribir('cuadre_remitentes').upsert({ negocio_id: nid(), correo, nombre }, { onConflict: 'negocio_id,correo' })); guardar(); return { ok: true };
 }
 export function quitarRemitente(correo) {
   D.remitentes = remitentes().filter(r => r.correo !== correo);
-  enSupabase(sb?.from('cuadre_remitentes').delete().eq('negocio_id', nid()).eq('correo', correo)); guardar();
+  enSupabase(escribir('cuadre_remitentes').delete().eq('negocio_id', nid()).eq('correo', correo)); guardar();
 }
 /** Al aprobar algo que llegó de un correo nuevo, ese correo pasa a la lista: las siguientes se leen solas. */
 function aprenderRemitente(f, nombre = '') {
@@ -38,8 +38,8 @@ const datosRevision = () => ({ gastos: gastos(), banco: banco(), cierres: cierre
 /** Vuelve a revisar con lo que hay ahora (otra factura pudo registrarse después). */
 export const revisarDeNuevo = g => revisar(g, datosRevision());
 function guardarFila(f, nueva = false) {
-  if (nueva) { D.bandeja.unshift(f); enSupabase(sb?.from('bandeja').insert({ ...f, negocio_id: nid() })); }
-  else enSupabase(sb?.from('bandeja').update({ estado: f.estado, automatico: f.automatico, gasto: f.gasto, avisos: f.avisos, gasto_id: f.gasto_id, datos: f.datos ?? null, registro_id: f.registro_id ?? null }).eq('id', f.id));
+  if (nueva) { D.bandeja.unshift(f); enSupabase(escribir('bandeja').insert({ ...f, negocio_id: nid() })); }
+  else enSupabase(escribir('bandeja').update({ estado: f.estado, automatico: f.automatico, gasto: f.gasto, avisos: f.avisos, gasto_id: f.gasto_id, datos: f.datos ?? null, registro_id: f.registro_id ?? null }).eq('id', f.id));
   guardar();
 }
 export function registrar(g) {
@@ -121,7 +121,7 @@ export const avisoDe = textoAviso;
 export function marcarVisto(ids = null) {
   const lista = ids ? bandeja().filter(b => ids.includes(b.id) && b.visto === false) : sinVer(); if (!lista.length) return;
   for (const b of lista) b.visto = true;
-  enSupabase(sb?.from('bandeja').update({ visto: true }).in('id', lista.map(b => b.id))); guardar();
+  enSupabase(escribir('bandeja').update({ visto: true }).in('id', lista.map(b => b.id))); guardar();
 }
 /** La persona aprueba (con sus cambios): se registra el gasto. */
 export function aprobar(id, cambios = {}) {

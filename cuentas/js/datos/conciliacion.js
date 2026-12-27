@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
 import { mayor as mayorDe } from '../contabilidad.js?v=d9213725';
-import { mes } from './ajustes.js?v=244b20f7';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=244b20f7';
-import { D, centavos, dineroTexto, enSupabase, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=244b20f7';
-import { anotar, diferencia } from './catalogo.js?v=244b20f7';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=244b20f7';
-import { apertura } from './inicio.js?v=244b20f7';
-import { libro } from './libros.js?v=244b20f7';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=244b20f7';
-import { facturaDe, notas } from './notas.js?v=244b20f7';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=244b20f7';
+import { mes } from './ajustes.js?v=25b8e4bf';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=25b8e4bf';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { anotar, diferencia } from './catalogo.js?v=25b8e4bf';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=25b8e4bf';
+import { apertura } from './inicio.js?v=25b8e4bf';
+import { libro } from './libros.js?v=25b8e4bf';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=25b8e4bf';
+import { facturaDe, notas } from './notas.js?v=25b8e4bf';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -24,12 +24,12 @@ export function guardarCuenta(datos, id = null) {
   if (!x.nombre) return { error: 'Ponle un nombre a la cuenta.' };
   D.cuentas ??= [];
   let c = id ? D.cuentas.find(y => y.id === id) : null;
-  if (c) { const dif = diferencia(c, { ...c, ...x }); Object.assign(c, x); if (dif) anotar('cuentas_bancarias', c.id, 'cambiar', dif.antes, dif.despues); enSupabase(sb?.from('cuentas_bancarias').update(x).eq('id', c.id)); }
+  if (c) { const dif = diferencia(c, { ...c, ...x }); Object.assign(c, x); if (dif) anotar('cuentas_bancarias', c.id, 'cambiar', dif.antes, dif.despues); enSupabase(escribir('cuentas_bancarias').update(x).eq('id', c.id)); }
   else {
     const usados = new Set((D.cuentas ?? []).map(y => y.cuenta_contable));   // la primera que se guarda es la principal (1102)
     let codigo = '1102'; for (let k = 2; usados.has(codigo); k++) codigo = `1102-${String(k).padStart(2, '0')}`;
     c = { id: uuid(), ...x, cuenta_contable: codigo, activa: true }; D.cuentas.push(c);
-    anotar('cuentas_bancarias', c.id, 'crear', null, c); enSupabase(sb?.from('cuentas_bancarias').insert({ ...c, negocio_id: nid() }));
+    anotar('cuentas_bancarias', c.id, 'crear', null, c); enSupabase(escribir('cuentas_bancarias').insert({ ...c, negocio_id: nid() }));
   }
   guardar(); return { cuenta: c };
 }
@@ -41,7 +41,7 @@ export function guardarExtracto(codigo, m, { saldo_inicial, saldo_final }) {
   const antes = extracto(codigo, m);
   D.extractos = { ...(D.extractos ?? {}), [`${codigo}|${m}`]: x };
   const dif = diferencia(antes, x); if (dif) anotar('extractos_banco', m, 'cambiar', dif.antes, { ...dif.despues, cuenta: codigo });
-  enSupabase(sb?.from('extractos_banco').upsert({ negocio_id: nid(), cuenta_contable: codigo, mes: m, ...x, actualizado: new Date().toISOString() }));
+  enSupabase(escribir('extractos_banco').upsert({ negocio_id: nid(), cuenta_contable: codigo, mes: m, ...x, actualizado: new Date().toISOString() }));
   guardar(); return x;
 }
 export const reglas = () => D?.reglas ?? [];
@@ -51,12 +51,12 @@ export function guardarRegla({ contiene, sentido = 'ambos', contra_cuenta, nombr
   if (!/^[1-5]\d{3}(-\d{2})?$/.test(contra_cuenta ?? '')) return { error: 'Elige la cuenta.' };
   const r = { id: uuid(), contiene, sentido: ['entra', 'sale', 'ambos'].includes(sentido) ? sentido : 'ambos', contra_cuenta, nombre: String(nombre).slice(0, 80), activa: true };
   (D.reglas ??= []).push(r); anotar('reglas_banco', r.id, 'crear', null, r);
-  enSupabase(sb?.from('reglas_banco').insert({ ...r, negocio_id: nid() })); guardar(); return { regla: r };
+  enSupabase(escribir('reglas_banco').insert({ ...r, negocio_id: nid() })); guardar(); return { regla: r };
 }
 export function quitarRegla(id) {
   const r = reglas().find(x => x.id === id); if (!r) return;
   D.reglas = reglas().filter(x => x.id !== id); anotar('reglas_banco', id, 'borrar', r, null);
-  enSupabase(sb?.from('reglas_banco').delete().eq('id', id)); guardar();
+  enSupabase(escribir('reglas_banco').delete().eq('id', id)); guardar();
 }
 /** Clasificar un movimiento en una cuenta contable (comisión, aporte, préstamo…); 'traspaso' = el lado que recibe un traspaso ya contado. */
 export function clasificar(mid, contra, reglaId = null) {

@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=8ea75b67';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
 import { revisar } from '../revision.js?v=21894e52';
-import { integraciones, mes } from './ajustes.js?v=244b20f7';
-import { banco } from './banco.js?v=244b20f7';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=244b20f7';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=244b20f7';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=244b20f7';
-import { clientes, cobranzas } from './clientes.js?v=244b20f7';
-import { extractosDemo, reglas } from './conciliacion.js?v=244b20f7';
-import { activos, cuentasContables } from './impuestos.js?v=244b20f7';
-import { categorias } from './inicio.js?v=244b20f7';
-import { contar, conteos, productos } from './inventario.js?v=244b20f7';
-import { equipo } from './libros.js?v=244b20f7';
-import { llegadasDemo } from './llego.js?v=244b20f7';
-import { cierres, gastos, ventas } from './movimientos.js?v=244b20f7';
-import { notas } from './notas.js?v=244b20f7';
-import { empleados, planillas } from './planilla.js?v=244b20f7';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=244b20f7';
+import { integraciones, mes } from './ajustes.js?v=25b8e4bf';
+import { banco } from './banco.js?v=25b8e4bf';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=25b8e4bf';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=25b8e4bf';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=25b8e4bf';
+import { clientes, cobranzas } from './clientes.js?v=25b8e4bf';
+import { extractosDemo, reglas } from './conciliacion.js?v=25b8e4bf';
+import { activos, cuentasContables } from './impuestos.js?v=25b8e4bf';
+import { categorias } from './inicio.js?v=25b8e4bf';
+import { contar, conteos, productos } from './inventario.js?v=25b8e4bf';
+import { equipo } from './libros.js?v=25b8e4bf';
+import { llegadasDemo } from './llego.js?v=25b8e4bf';
+import { cierres, gastos, ventas } from './movimientos.js?v=25b8e4bf';
+import { notas } from './notas.js?v=25b8e4bf';
+import { empleados, planillas } from './planilla.js?v=25b8e4bf';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=25b8e4bf';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -59,19 +59,86 @@ export const guardar = () => { cambio(); if (modo !== 'demo' || D?.__local) retu
 const pendientes = new Set();
 let fallidos = 0, alGuardar = () => {};
 /** Cómo va el guardado: { guardando, fallidos }. La pantalla lo muestra y ofrece recargar si algo no se guardó. */
-export const estadoGuardado = () => ({ guardando: pendientes.size, fallidos });
+export const estadoGuardado = () => ({ guardando: pendientes.size + (programada ? 1 : 0), fallidos });
 export function cuandoGuarde(fn) { alGuardar = fn; }
 // qué se estaba guardando (por la tabla) y por qué falló, para que el aviso lo diga en vez de «el último cambio»
 const NOMBRE_TABLA = { ventas: 'la venta', gastos: 'el gasto', movimientos_banco: 'el movimiento del banco', asientos: 'el asiento', planillas: 'la planilla', empleados: 'el empleado', productos: 'el producto', conteos: 'el conteo', pagos_proveedor: 'el pago', cobranzas: 'el cobro', notas_credito: 'la nota de crédito', activos_fijos: 'el activo', cierres: 'el cierre del mes', cuentas_bancarias: 'la cuenta bancaria', reglas_banco: 'la regla', extractos_banco: 'los saldos del extracto', negocios: 'los ajustes', bandeja: 'el documento', cuadre_remitentes: 'el remitente', banco_filtros: 'el tipo del movimiento', estados_plataforma: 'la liquidación', clientes: 'el cliente', proveedores: 'el proveedor', categorias_gasto: 'la categoría', cuentas_contables: 'la cuenta contable', asientos_recurrentes: 'el asiento que se repite', recordatorios: 'el recordatorio', contadores: 'el acceso del equipo', invitaciones_contador: 'la invitación' };
 const tablaDe = p => { try { return p?.tabla || String(new URL(p.url).pathname).split('/').pop() || ''; } catch (_) { return ''; } };   // supabase-js guarda la URL; el cliente de pruebas, la tabla
 const motivoDe = e => { const m = String(e?.message ?? e ?? ''); return /row-level security/i.test(m) ? 'tu rol no puede hacer este cambio' : /duplicate key/i.test(m) ? 'ya existe uno igual' : /failed to fetch|network/i.test(m) ? 'no hubo conexión' : m.replace(/\s+/g, ' ').replace(/\.+$/, '').slice(0, 160); };
+// Lo que una misma acción escribe en la contabilidad va junto (migración 045): un pago y el movimiento del banco que lo
+// cuadra son una sola transacción; si falla o se corta el internet, no queda uno sin el otro. Lo demás (fichas,
+// remitentes, ajustes) se guarda aparte: si falla, no tiene por qué echar atrás una factura.
+const JUNTAS = new Set(['ventas', 'gastos', 'movimientos_banco', 'pagos_proveedor', 'cobranzas', 'notas_credito', 'asientos', 'activos_fijos', 'cierres', 'ejercicios', 'planillas', 'empleados', 'conteos', 'productos', 'bandeja', 'cuentas_bancarias', 'extractos_banco', 'cuentas_contables']);
+let accion = [], programada = false, sinTodo = false;   // lo que escribió la acción en curso
+/** Anota una escritura (mismos nombres que supabase-js); enSupabase la manda al terminar la acción. */
+export function escribir(tabla) {
+  const paso = { tabla, op: '', datos: null, conflicto: '', filtros: [] };
+  const copia = d => JSON.parse(JSON.stringify(d));   // como quedó ahora, no como esté cuando le toque salir
+  const q = {
+    paso,
+    insert(d) { paso.op = 'insert'; paso.datos = copia(d); return q; },
+    update(d) { paso.op = 'update'; paso.datos = copia(d); return q; },
+    upsert(d, o) { paso.op = 'upsert'; paso.datos = copia(d); paso.conflicto = o?.onConflict ?? ''; return q; },
+    delete() { paso.op = 'delete'; return q; },
+    eq(c, v) { paso.filtros.push([c, 'eq', v]); return q; },
+    in(c, v) { paso.filtros.push([c, 'in', copia(v)]); return q; },
+  };
+  return q;
+}
+function consulta(p) {
+  let q = sb.from(p.tabla);
+  q = p.op === 'insert' ? q.insert(p.datos) : p.op === 'update' ? q.update(p.datos) : p.op === 'upsert' ? q.upsert(p.datos, p.conflicto ? { onConflict: p.conflicto } : undefined) : q.delete();
+  for (const [c, o, v] of p.filtros) q = q[o](c, v);
+  return q;
+}
+const sinRed = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+function fallo(e, que, junto = false) {
+  console.error('[cuadre]', e); fallidos++;
+  const por = motivoDe(e);
+  alFallar(junto && (sinRed() || por === 'no hubo conexión') ? 'Se cortó la conexión mientras se guardaba. Ese cambio no quedó a medias: recarga la página para ver si entró.'
+    : sinRed() ? 'Sin internet: el último cambio no se guardó.'
+    : `No se guardó ${junto ? 'nada de este cambio' : que ?? 'el último cambio'}${por ? `: ${por}` : ''}. Recarga la página para ver lo que quedó.`);
+}
 export function enSupabase(p) {
   cambio();
   if (!p || modo !== 'real') return;
-  const que = NOMBRE_TABLA[tablaDe(p)];
-  const fallo = e => { console.error('[cuadre]', e); fallidos++; const por = motivoDe(e); alFallar(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin internet: el último cambio no se guardó.' : `No se guardó ${que ?? 'el último cambio'}${por ? `: ${por}` : ''}. Recarga la página para ver lo que quedó.`); };
-  const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error); }).catch(fallo).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
+  if (p.paso) { accion.push(p.paso); programar(); return; }
+  seguirGuardado(p, NOMBRE_TABLA[tablaDe(p)]);
+}
+function seguirGuardado(p, que, junto = false) {
+  const t = Promise.resolve(p).then(r => { if (r?.error) fallo(r.error, que, junto); }).catch(e => fallo(e, que, junto)).finally(() => { pendientes.delete(t); alGuardar(estadoGuardado()); });
   pendientes.add(t); alGuardar(estadoGuardado());
+}
+function programar() {
+  if (programada) return;
+  programada = true; setTimeout(despachar, 0); alGuardar(estadoGuardado());
+}
+/** Al terminar la acción: lo anotado sale en orden, después de lo que todavía se está guardando. */
+function despachar() {
+  if (!programada) return;
+  programada = false;
+  const pasos = accion, cuadres = [...bancoAccion.values()]; accion = []; bancoAccion = new Map();
+  for (const p of pasos.filter(p => !JUNTAS.has(p.tabla))) enviar([p], []);
+  const juntas = pasos.filter(p => JUNTAS.has(p.tabla));
+  if (juntas.length && (juntas.length > 1 || cuadres.length)) { for (const f of cuadres) colaBanco.delete(f.id); return enviar(juntas, cuadres); }
+  if (juntas.length) enviar(juntas, []);
+  for (const f of cuadres) colaBanco.set(f.id, f);
+  vaciarBanco();
+  alGuardar(estadoGuardado());
+}
+function enviar(pasos, cuadres) {
+  const antes = [...pendientes], junto = pasos.length > 1 || cuadres.length > 0;
+  seguirGuardado(Promise.allSettled(antes).then(() => junto ? guardarJunto(pasos, cuadres) : consulta(pasos[0])), NOMBRE_TABLA[pasos[0].tabla], junto);
+}
+async function guardarJunto(pasos, cuadres) {
+  if (!sinTodo) {
+    const r = await sb.rpc('cuadre_guardar_todo', { p_pasos: pasos, p_banco: cuadres });
+    if (!r?.error || !faltaFuncion(r.error, 'cuadre_guardar_todo')) return r;
+    sinTodo = true;   // la base todavía no tiene la 045
+  }
+  for (const p of pasos) { const r = await consulta(p); if (r?.error) return r; }   // en orden, y se para en lo primero que falle
+  const malos = await guardarLoteBanco(cuadres);
+  return malos ? { error: { message: 'no se guardó el cuadre del banco' } } : { error: null };
 }
 /** Guarda ajustes del negocio (ITBMS, tasas, emisor…). La función comprueba que seas el dueño o el contador (migración 041). */
 export function guardarAjustes(cambios) { enSupabase(sb?.rpc('cuadre_guardar_ajustes', { p_negocio: nid(), p_cambios: cambios })); }
@@ -96,18 +163,17 @@ export function reportarError({ ruta = '', mensaje = '', detalle = '' } = {}) {
 // anota cómo quedó el movimiento; al terminar lo que está haciendo la pantalla, se mandan en lotes de 300 (uno tras otro,
 // con reintento). Si algo no se guarda, se avisa cuántos exactamente.
 const LOTE_BANCO = 300, colaBanco = new Map();   // id → cómo quedó (el último cambio manda)
-let vaciandoBanco = false, programadoBanco = false, loteFallidos = 0, loteTotal = 0;
+let vaciandoBanco = false, loteFallidos = 0, loteTotal = 0, bancoAccion = new Map();   // los de la acción en curso
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const filaBanco = m => ({ id: m.id, cuadra_tipo: m.cuadra_tipo ?? null, cuadra_id: m.cuadra_id ?? null, contra_cuenta: m.contra_cuenta ?? null, partes: m.partes ?? null, regla_id: m.regla_id ?? null });
 /** Anota cómo quedó el cuadre de un movimiento, para guardarlo en el próximo lote. */
 export function guardarCuadreBanco(m) {
   cambio();
   if (modo !== 'real' || !sb || !m?.id) return;
-  colaBanco.set(m.id, filaBanco(m));
-  if (!programadoBanco && !vaciandoBanco) { programadoBanco = true; setTimeout(vaciarBanco, 0); }
+  bancoAccion.set(m.id, filaBanco(m));
+  programar();
 }
 function vaciarBanco() {
-  programadoBanco = false;
   if (vaciandoBanco || !colaBanco.size) return;
   vaciandoBanco = true; loteFallidos = 0; loteTotal = 0;
   const antes = [...pendientes];   // lo que ya se estaba guardando (los movimientos recién importados) va primero
@@ -131,13 +197,13 @@ function vaciarBanco() {
   pendientes.add(t); alGuardar(estadoGuardado());
 }
 const errorPasajero = e => !e?.code || e.code === '57014' || /fetch|network|timeout|tiempo|503|502|504|429/i.test(String(e?.message ?? e));
-const sinFuncion = e => e?.code === 'PGRST202' || /cuadre_guardar_banco/.test(String(e?.message ?? '')) && /not find|does not exist|no existe/i.test(String(e?.message ?? ''));
+const faltaFuncion = (e, nombre) => e?.code === 'PGRST202' || String(e?.message ?? '').includes(nombre) && /not find|does not exist|no existe/i.test(String(e?.message ?? ''));
 /** Guarda un lote; devuelve cuántos movimientos NO quedaron guardados. Reintenta lo pasajero y parte en dos lo que falla. */
 async function guardarLoteBanco(filas, intento = 0) {
   if (!filas.length) return 0;
   let r; try { r = await sb.rpc('cuadre_guardar_banco', { p_filas: filas }); } catch (e) { r = { error: e }; }
   if (!r?.error) { const ok = new Set(r.data ?? []); return filas.filter(f => !ok.has(f.id)).length; }
-  if (sinFuncion(r.error)) return guardarUnoPorUno(filas);   // la base todavía no tiene la función: de a pocos
+  if (faltaFuncion(r.error, 'cuadre_guardar_banco')) return guardarUnoPorUno(filas);   // la base todavía no tiene la función: de a pocos
   if (errorPasajero(r.error) && intento < 2) { await espera(700 * (intento + 1)); return guardarLoteBanco(filas, intento + 1); }
   if (filas.length > 1) { const k = Math.ceil(filas.length / 2); return (await guardarLoteBanco(filas.slice(0, k))) + (await guardarLoteBanco(filas.slice(k))); }
   console.error('[cuadre] no se guardó el movimiento', filas[0].id, r.error); return 1;
@@ -154,13 +220,13 @@ async function guardarUnoPorUno(filas) {
 /** Vuelve a cargar todo desde la base (después de un error de guardado, para ver lo que de verdad quedó). */
 export async function recargar() {
   if (modo !== 'real') return true;
-  await guardadoListo(); fallidos = 0;
-  const r = await cargarReal(); alGuardar(estadoGuardado()); return r === true;
+  await guardadoListo(); const antes = fallidos; fallidos = 0;
+  const r = await cargarReal(); if (r !== true) fallidos = antes; alGuardar(estadoGuardado()); return r === true;
 }
 /** Espera a que terminen los guardados en curso (antes de salir, y en las pruebas). */
-export async function guardadoListo() { while (pendientes.size || programadoBanco || colaBanco.size) { if (programadoBanco || (colaBanco.size && !vaciandoBanco)) vaciarBanco(); await Promise.all([...pendientes]); } }
+export async function guardadoListo() { while (pendientes.size || programada || colaBanco.size) { despachar(); if (colaBanco.size && !vaciandoBanco) vaciarBanco(); await Promise.all([...pendientes]); } }
 /** Solo para las pruebas (supabase/pruebas/app-real.test.ts): conecta un cliente de prueba y carga el negocio. */
-export async function _conectarPrueba(cliente, user) { sb = cliente; usuario = user; D = null; return cargarReal(); }
+export async function _conectarPrueba(cliente, user) { sb = cliente; usuario = user; D = null; sinTodo = false; return cargarReal(); }
 export const nid = () => D.negocio.id;
 export const num = v => Number(v ?? 0);
 export const centavos = n => { n = Number(n); return Number.isFinite(n) ? Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100 : 0; };
@@ -337,8 +403,10 @@ async function traerTodo(consulta) {
   }
 }
 const ELEGIDO = 'enlaza-cuadre-negocio';
+// lo que todavía no existe en la base (una migración sin aplicar) no es un fallo de carga
+const noExiste = e => ['42P01', 'PGRST205', 'PGRST202', '42883'].includes(e?.code);
 /** Los negocios que puede abrir (propios y los que lleva como contador) y el elegido, con todos sus datos. */
-async function cargarReal() {
+async function cargarReal(intento = 0) {
   // las invitaciones a su correo como contador se aceptan solas al entrar (migración 002; sin ella, se sigue)
   await sb.rpc('aceptar_invitaciones_contador').then(() => {}, () => {});
   let lista = [];
@@ -407,6 +475,16 @@ async function cargarReal() {
   ]);
   // el código de Gmail para confirmar el reenvío (migración 005; sin ella, nada)
   const conf = await sb.from('cuadre_buzones').select('confirmacion_codigo, confirmacion_cuenta, confirmacion_el').eq('negocio_id', n).maybeSingle();
+  // Si no llegó algo de lo que salen las cifras, no se muestran: sin los pagos, una factura pagada parece deuda y
+  // se podría pagar dos veces (S4). Se intenta otra vez y, si sigue, «No se pudo cargar».
+  const faltan = Object.entries({ negocio: neg, ventas: ven, gastos: gas, banco: mov, cobros: cbz, pagos: pag, notas: nts, canales: cob, asientos: asi, cierres: cie, cuentas: cta, extractos: ext,
+    catalogo: ccc, activos: act, categorias: cat, ejercicios: eje, recurrentes: rec, empleados: emp, planillas: pla, productos: pro, conteos: cnt, facturas: fac })
+    .filter(([, r]) => r.error && !noExiste(r.error));
+  if (faltan.length) {
+    console.error('[cuadre] no cargó', faltan.map(([k, r]) => `${k}: ${r.error.message}`));
+    if (intento) return 'error';
+    await espera(900); return cargarReal(1);
+  }
   D = {
     perfil: perfilCargado,
     negocios: lista, rol: actual.rol,

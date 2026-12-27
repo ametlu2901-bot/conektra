@@ -4,14 +4,14 @@ import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '..
 import { tasaDe } from '../impuestos.js?v=08520527';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=199aeabe';
 import { mismoProveedor } from '../revision.js?v=21894e52';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
-import { D, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=244b20f7';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { cobranzas } from './clientes.js?v=244b20f7';
-import { activos } from './impuestos.js?v=244b20f7';
-import { categorias } from './inicio.js?v=244b20f7';
-import { notas } from './notas.js?v=244b20f7';
-import { detalleProveedor, pagos } from './proveedores.js?v=244b20f7';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=25b8e4bf';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { cobranzas } from './clientes.js?v=25b8e4bf';
+import { activos } from './impuestos.js?v=25b8e4bf';
+import { categorias } from './inicio.js?v=25b8e4bf';
+import { notas } from './notas.js?v=25b8e4bf';
+import { detalleProveedor, pagos } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -56,7 +56,7 @@ export function agregarVentas(lista, origen = 'manual', { evitarRepetidos = fals
   nuevas.repetidas = repetidas;
   if (!nuevas.length) return nuevas;
   D.ventas.push(...nuevas);
-  enSupabase(sb?.from('ventas').insert(nuevas.map(v => ({ ...v, negocio_id: nid() }))));
+  enSupabase(escribir('ventas').insert(nuevas.map(v => ({ ...v, negocio_id: nid() }))));
   for (const v of nuevas) anotar('ventas', v.id, 'crear', null, v);
   guardar(); return nuevas;
 }
@@ -87,7 +87,7 @@ export function editarVenta(vid, cambios) {
   Object.assign(v, nueva);
   const dif = diferencia(antes, v); if (dif) anotar('ventas', vid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, origen: _o, referencia: _r, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = v;
-  enSupabase(sb?.from('ventas').update(datos).eq('id', vid)); guardar(); if (suelta) soltarCuadres(vid); return v;
+  enSupabase(escribir('ventas').update(datos).eq('id', vid)); guardar(); if (suelta) soltarCuadres(vid); return v;
 }
 /** Anular una venta (no se borra: queda en la historia con su motivo). */
 export function anularVenta(vid, motivo) {
@@ -130,7 +130,7 @@ export function agregarGastos(lista, { evitarRepetidos = false } = {}) {
   nuevos.repetidos = repetidos;
   if (!nuevos.length) return nuevos;
   D.gastos.push(...nuevos);
-  enSupabase(sb?.from('gastos').insert(nuevos.map(g => ({ ...g, negocio_id: nid() }))));
+  enSupabase(escribir('gastos').insert(nuevos.map(g => ({ ...g, negocio_id: nid() }))));
   for (const g of nuevos) anotar('gastos', g.id, 'crear', null, g);
   guardar(); return nuevos;
 }
@@ -147,7 +147,7 @@ export function editarGasto(gid, cambios) {
   Object.assign(g, nuevo);
   const dif = diferencia(antes, g); if (dif) anotar('gastos', gid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = g;
-  enSupabase(sb?.from('gastos').update(datos).eq('id', gid)); guardar(); if (suelta) soltarCuadres(gid); return g;
+  enSupabase(escribir('gastos').update(datos).eq('id', gid)); guardar(); if (suelta) soltarCuadres(gid); return g;
 }
 /** Anular un gasto (no se borra: queda en la historia con su motivo). */
 export function anularGasto(gid, motivo) {

@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
-import { D, centavos, dineroTexto, enSupabase, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=244b20f7';
-import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { porCobrar } from './clientes.js?v=244b20f7';
-import { mesCerrado } from './movimientos.js?v=244b20f7';
-import { porPagar } from './proveedores.js?v=244b20f7';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=25b8e4bf';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=25b8e4bf';
+import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { porCobrar } from './clientes.js?v=25b8e4bf';
+import { mesCerrado } from './movimientos.js?v=25b8e4bf';
+import { porPagar } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -34,7 +34,7 @@ export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   const n = { id: uuid(), tipo, ref_id, fecha, monto, itbms: iv, forma, numero: String(numero).trim().slice(0, 40), motivo: String(motivo).trim().slice(0, 300) };
   (D.notas ??= []).push(n);
-  enSupabase(sb?.from('notas_credito').insert({ ...n, negocio_id: nid() }));
+  enSupabase(escribir('notas_credito').insert({ ...n, negocio_id: nid() }));
   anotar('notas_credito', n.id, 'crear', null, { ...n, nombre: tipo === 'venta' ? f.cliente : f.proveedor });
   if (forma !== 'credito' && forma !== 'efectivo') cuadrarSolos();
   guardar(); return { nota: n };

@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «llego» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { banco } from './banco.js?v=244b20f7';
-import { archivarDoc, bandeja } from './bandeja.js?v=244b20f7';
-import { cliente, hoyPanama } from './base.js?v=244b20f7';
-import { porCobrar } from './clientes.js?v=244b20f7';
-import { cuentasBancarias } from './conciliacion.js?v=244b20f7';
-import { notas } from './notas.js?v=244b20f7';
-import { pagos, porPagar } from './proveedores.js?v=244b20f7';
+import { banco } from './banco.js?v=25b8e4bf';
+import { archivarDoc, bandeja } from './bandeja.js?v=25b8e4bf';
+import { cliente, hoyPanama } from './base.js?v=25b8e4bf';
+import { porCobrar } from './clientes.js?v=25b8e4bf';
+import { cuentasBancarias } from './conciliacion.js?v=25b8e4bf';
+import { notas } from './notas.js?v=25b8e4bf';
+import { pagos, porPagar } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ demostración: lo que «llegó al correo» hoy
 // Como si la IA ya hubiera leído cada documento: pasan por la misma decisión (destino.js) que en el servidor.
 export function llegadasDemo() {

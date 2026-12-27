@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «cierre» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { asientoValido, resultados as resultadosDe } from '../contabilidad.js?v=d9213725';
 import { calendario, impuestoRenta } from '../impuestos.js?v=08520527';
-import { mes } from './ajustes.js?v=244b20f7';
-import { D, centavos, dia, enSupabase, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=244b20f7';
-import { anotar } from './catalogo.js?v=244b20f7';
-import { fotoDeHoy, libro, mesesConDatos } from './libros.js?v=244b20f7';
-import { cierres, fotoDeCierre, mesCerrado } from './movimientos.js?v=244b20f7';
+import { mes } from './ajustes.js?v=25b8e4bf';
+import { D, centavos, dia, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=25b8e4bf';
+import { anotar } from './catalogo.js?v=25b8e4bf';
+import { fotoDeHoy, libro, mesesConDatos } from './libros.js?v=25b8e4bf';
+import { cierres, fotoDeCierre, mesCerrado } from './movimientos.js?v=25b8e4bf';
 // ------------------------------------------------------------------ cierre del año, asientos recurrentes, recordatorios e ISR
 export const ejercicios = () => D?.ejercicios ?? [];
 /** Cerrar el año: queda por pagar el impuesto sobre la renta (si se pone) y la utilidad o pérdida pasa a Utilidades
@@ -26,14 +26,14 @@ export function cerrarAnio(anio, { isr = 0 } = {}) {
   if (!cierres().includes(dic)) {
     const foto = fotoDeCierre(dic) ?? fotoDeHoy();
     D.cierres.push(dic); (D.fotos ??= {})[dic] = foto;
-    enSupabase(sb?.from('cierres').insert({ negocio_id: nid(), mes: dic }).then(r => r.error ? r : sb.from('ejercicios').insert(fila)));
-  } else enSupabase(sb?.from('ejercicios').insert(fila));
+    enSupabase(escribir('cierres').insert({ negocio_id: nid(), mes: dic })); enSupabase(escribir('ejercicios').insert(fila));
+  } else enSupabase(escribir('ejercicios').insert(fila));
   guardar(); return { ok: true };
 }
 export function reabrirAnio(anio) {
   anio = +anio;
   D.ejercicios = ejercicios().filter(a => a !== anio); delete D.isrAnios?.[anio]; anotar('ejercicios', String(anio), 'borrar', { anio }, null);
-  enSupabase(sb?.from('ejercicios').delete().eq('negocio_id', nid()).eq('anio', anio)); guardar(); return { ok: true };
+  enSupabase(escribir('ejercicios').delete().eq('negocio_id', nid()).eq('anio', anio)); guardar(); return { ok: true };
 }
 export const recurrentes = () => D?.recurrentes ?? [];
 /** Plantilla de un asiento que se repite cada mes (desde un mes que no esté cerrado). */
@@ -46,7 +46,7 @@ export function guardarRecurrente({ descripcion, lineas, dia, desde }) {
   if (cierres().some(m => m >= desde)) return { error: 'Ya hay meses cerrados desde ese mes: empieza después del último mes cerrado.' };
   const r = { id: uuid(), descripcion, lineas: L, dia: Math.max(1, Math.min(28, Math.round(+dia || 28))), desde, hasta: null };
   (D.recurrentes ??= []).push(r); anotar('asientos_recurrentes', r.id, 'crear', null, r);
-  enSupabase(sb?.from('asientos_recurrentes').insert({ ...r, negocio_id: nid() })); guardar(); return { recurrente: r };
+  enSupabase(escribir('asientos_recurrentes').insert({ ...r, negocio_id: nid() })); guardar(); return { recurrente: r };
 }
 /** Detenerla: ya no se genera desde el mes siguiente al último que corresponde (si ya pasó su día este mes, este mes queda). */
 export function detenerRecurrente(id) {
@@ -57,7 +57,7 @@ export function detenerRecurrente(id) {
   if (ultimoCerrado && hasta < ultimoCerrado) hasta = ultimoCerrado;
   if (hasta < r.desde) hasta = r.desde;
   r.hasta = hasta; anotar('asientos_recurrentes', id, 'cambiar', { hasta: null }, { hasta, descripcion: r.descripcion });
-  enSupabase(sb?.from('asientos_recurrentes').update({ hasta }).eq('id', id)); guardar(); return { ok: true };
+  enSupabase(escribir('asientos_recurrentes').update({ hasta }).eq('id', id)); guardar(); return { ok: true };
 }
 export const recordatorios = () => D?.recordatorios ?? [];
 export function guardarRecordatorio({ titulo, dia, mes, repetir, nota = '' }) {
@@ -67,12 +67,12 @@ export function guardarRecordatorio({ titulo, dia, mes, repetir, nota = '' }) {
   if (repetir === 'anual' && !(mes >= 1 && mes <= 12)) return { error: 'Elige el mes.' };
   const r = { id: uuid(), titulo, dia, mes, repetir, nota: String(nota).trim().slice(0, 300), activo: true };
   (D.recordatorios ??= []).push(r); anotar('recordatorios', r.id, 'crear', null, r);
-  enSupabase(sb?.from('recordatorios').insert({ ...r, negocio_id: nid() })); guardar(); return { recordatorio: r };
+  enSupabase(escribir('recordatorios').insert({ ...r, negocio_id: nid() })); guardar(); return { recordatorio: r };
 }
 export function quitarRecordatorio(id) {
   const r = recordatorios().find(x => x.id === id); if (!r) return;
   D.recordatorios = recordatorios().filter(x => x.id !== id); anotar('recordatorios', id, 'borrar', r, null);
-  enSupabase(sb?.from('recordatorios').delete().eq('id', id)); guardar();
+  enSupabase(escribir('recordatorios').delete().eq('id', id)); guardar();
 }
 export const proximos = (dias = 60) => calendario(hoyPanama(), recordatorios(), dias);
 export const tipoContribuyente = () => D?.negocio?.tipo_contribuyente ?? 'juridica';

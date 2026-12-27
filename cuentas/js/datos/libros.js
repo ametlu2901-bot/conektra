@@ -2,20 +2,20 @@
 import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=d9213725';
 import { ajustesInventario } from '../inventario.js?v=cbf456e8';
 import { asientoPlanilla } from '../planilla.js?v=23f845ea';
-import { cobraItbms, mes } from './ajustes.js?v=244b20f7';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=244b20f7';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=244b20f7';
-import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=244b20f7';
-import { anularApertura, apertura } from './inicio.js?v=244b20f7';
-import { ejercicios, recurrentes } from './cierre.js?v=244b20f7';
-import { cobranzas } from './clientes.js?v=244b20f7';
-import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=244b20f7';
-import { activos, compras43, itbms430 } from './impuestos.js?v=244b20f7';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=244b20f7';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=244b20f7';
-import { facturaDe, notas } from './notas.js?v=244b20f7';
-import { planillas } from './planilla.js?v=244b20f7';
-import { fijos, pagos } from './proveedores.js?v=244b20f7';
+import { cobraItbms, mes } from './ajustes.js?v=25b8e4bf';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=25b8e4bf';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=25b8e4bf';
+import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=25b8e4bf';
+import { anularApertura, apertura } from './inicio.js?v=25b8e4bf';
+import { ejercicios, recurrentes } from './cierre.js?v=25b8e4bf';
+import { cobranzas } from './clientes.js?v=25b8e4bf';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=25b8e4bf';
+import { activos, compras43, itbms430 } from './impuestos.js?v=25b8e4bf';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=25b8e4bf';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=25b8e4bf';
+import { facturaDe, notas } from './notas.js?v=25b8e4bf';
+import { planillas } from './planilla.js?v=25b8e4bf';
+import { fijos, pagos } from './proveedores.js?v=25b8e4bf';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
@@ -47,7 +47,7 @@ export function agregarAsiento({ fecha, descripcion, lineas }) {
   const v = asientoValido(lineas ?? []); if (!v.ok) return { error: v.error };   // también lo exige la base (migración 035)
   const a = { id: uuid(), fecha, descripcion: String(descripcion ?? '').trim().slice(0, 200), lineas: lineas.map(l => ({ cuenta: String(l.cuenta), debe: centavos(l.debe), haber: centavos(l.haber) })).filter(l => l.debe || l.haber) };
   D.asientos.push(a);
-  enSupabase(sb?.from('asientos').insert({ ...a, negocio_id: nid(), creado_por: usuario?.id ?? null }));
+  enSupabase(escribir('asientos').insert({ ...a, negocio_id: nid(), creado_por: usuario?.id ?? null }));
   anotar('asientos', a.id, 'crear', null, a);
   guardar(); return { asiento: a };
 }
@@ -84,7 +84,7 @@ export function cerrarMes(m) {
   const abierto = mesPendienteAntes(m);
   if (abierto) return { error: `Primero cierra ${nombreMesCorto(abierto)}: los meses se cierran en orden.` };
   D.cierres.push(m); (D.fotos ??= {})[m] = fotoDeHoy(); anotar('cierres', m, 'cerrar');
-  enSupabase(sb?.from('cierres').insert({ negocio_id: nid(), mes: m, cerrado_por: usuario?.id ?? null })); guardar(); return { ok: true };
+  enSupabase(escribir('cierres').insert({ negocio_id: nid(), mes: m, cerrado_por: usuario?.id ?? null })); guardar(); return { ok: true };
 }
 /** Reabre un mes (del último cerrado hacia atrás: no se reabre uno con otro posterior cerrado). */
 export function reabrirMes(m) {
@@ -92,7 +92,7 @@ export function reabrirMes(m) {
   const posterior = cierres().filter(x => x > m).sort()[0];
   if (posterior) return { error: `Primero reabre ${nombreMesCorto(posterior)}: los meses se reabren del último hacia atrás.` };
   D.cierres = cierres().filter(x => x !== m); delete D.fotos?.[m]; anotar('cierres', m, 'reabrir');
-  enSupabase(sb?.from('cierres').delete().eq('negocio_id', nid()).eq('mes', m)); guardar(); return { ok: true };
+  enSupabase(escribir('cierres').delete().eq('negocio_id', nid()).eq('mes', m)); guardar(); return { ok: true };
 }
 /** Lo que conviene revisar antes de cerrar el mes (lista de cierre). */
 export function listaDeCierre(m) {
