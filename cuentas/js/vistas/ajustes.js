@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
 import { I } from '../iconos.js?v=0392ac11';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=893f6691';
-import { hoy } from './movimientos.js?v=1f3e9706';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=4f296cd8';
+import { hoy } from './movimientos.js?v=3c273931';
 
 let planEmbudo = null;
 let planAdmin = null;

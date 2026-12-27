@@ -1,9 +1,9 @@
 // El asistente con IA (el panel flotante).
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
-import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=b31642bc';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=893f6691';
+import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=36fb21ba';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=4f296cd8';
 
 let preguntasPedidas = false;
 let preguntasIA = null;
@@ -23,7 +23,8 @@ const POR_SECCION = {
 };
 // la demostración no tiene IA: solo se ofrece lo que sabe contestar
 const SIN_EJEMPLO = /aumentaron|repetidos/;
-const sugerencias = () => (POR_SECCION[rutaActual()] ?? SUGERENCIAS).filter(t => db.enModoReal() || !SIN_EJEMPLO.test(t));
+const PARA_REGISTRAR = ['¿Qué me falta por revisar?', 'Registra un gasto de ENSA por $107'];
+const sugerencias = () => (db.permisos().ver ? POR_SECCION[rutaActual()] ?? SUGERENCIAS : PARA_REGISTRAR).filter(t => db.enModoReal() || !SIN_EJEMPLO.test(t));
 export function laCharla() {
   const clave = `cuadre-asistente-${db.idNegocio()}`;
   if (charla && charlaDe === clave) return charla;

@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=8e9e1144';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8e9e1144';
-import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=8e9e1144';
-import { porCobrar } from './clientes.js?v=8e9e1144';
-import { mesCerrado } from './movimientos.js?v=8e9e1144';
-import { porPagar } from './proveedores.js?v=8e9e1144';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=869e5ef6';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, permisos, sb, uuid } from './base.js?v=869e5ef6';
+import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=869e5ef6';
+import { porCobrar } from './clientes.js?v=869e5ef6';
+import { mesCerrado } from './movimientos.js?v=869e5ef6';
+import { porPagar } from './proveedores.js?v=869e5ef6';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -15,6 +15,7 @@ export const facturaDe = n => n.tipo === 'venta' ? (D?.ventas ?? []).find(v => v
  * era a crédito); si no, cómo se devolvió el dinero. El ITBMS sale proporcional si no se escribe.
  */
 export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero = '', motivo = '' }) {
+  if (!permisos().contabilidad) return { error: 'Las notas de crédito las registra el dueño o el contador.' };
   const f = (tipo === 'venta' ? D?.ventas : D?.gastos)?.find(x => x.id === ref_id && !x.anulado_el);
   if (!f) return { error: 'No se encontró la factura.' };
   monto = Math.abs(centavos(monto));

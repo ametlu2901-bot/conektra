@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
 import { NOMBRE_SECCION } from '../destino.js?v=df613498';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=66721335';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=893f6691';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=1f3e9706';
+import { rutaDe } from './campana.js?v=56646bde';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=4f296cd8';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=3c273931';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -64,6 +64,8 @@ function tarjetaDoc(b) {
   } else if (b.tipo === 'planilla') {
     boton = `<a class="btn btn--suave" href="#/planilla">Ver la planilla</a><button type="button" class="btn btn--tinta" data-guardar-doc="${b.id}">${I.check} Ya lo revisé</button>`;
   } else boton = `<button type="button" class="btn btn--suave" data-guardar-doc="${b.id}">Guardarlo</button>`;
+  // banco, cobros, pagos y notas de crédito los aplica quien lleva la contabilidad (la base tampoco deja)
+  if (!db.permisos().contabilidad && ['extracto_banco', 'pago_cliente', 'pago_proveedor', 'nota_credito'].includes(b.tipo)) { cuerpo = '<p class="tenue">Esto lo aplica el dueño o el contador.</p>'; boton = ''; }
   const n = (d.movimientos ?? []).length, monto = d.venta?.monto ?? d.pago?.monto ?? d.nota?.monto;
   const cuanto = b.tipo === 'extracto_banco' ? `<b>${n}</b><small>movimiento${n === 1 ? '' : 's'}</small>` : monto ? `<b>${dinero(monto)}</b>` : '';
   const ver = b.ruta ? `<button type="button" class="enlace-btn" data-ver-archivo="${b.id}">Ver documento</button>` : '';

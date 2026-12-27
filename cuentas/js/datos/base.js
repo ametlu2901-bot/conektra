@@ -4,22 +4,22 @@ import { SUPABASE } from '../config.js?v=1a6f00d3';
 import { claveFijo } from '../fijos.js?v=7f1c5667';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
 import { revisar } from '../revision.js?v=969d5a54';
-import { integraciones, mes } from './ajustes.js?v=8e9e1144';
-import { banco } from './banco.js?v=8e9e1144';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=8e9e1144';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=8e9e1144';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=8e9e1144';
-import { clientes, cobranzas } from './clientes.js?v=8e9e1144';
-import { extractosDemo, reglas } from './conciliacion.js?v=8e9e1144';
-import { activos, cuentasContables } from './impuestos.js?v=8e9e1144';
-import { categorias } from './inicio.js?v=8e9e1144';
-import { contar, conteos, productos } from './inventario.js?v=8e9e1144';
-import { equipo } from './libros.js?v=8e9e1144';
-import { llegadasDemo } from './llego.js?v=8e9e1144';
-import { cierres, gastos, ventas } from './movimientos.js?v=8e9e1144';
-import { notas } from './notas.js?v=8e9e1144';
-import { empleados, planillas } from './planilla.js?v=8e9e1144';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=8e9e1144';
+import { integraciones, mes } from './ajustes.js?v=869e5ef6';
+import { banco } from './banco.js?v=869e5ef6';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=869e5ef6';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=869e5ef6';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=869e5ef6';
+import { clientes, cobranzas } from './clientes.js?v=869e5ef6';
+import { extractosDemo, reglas } from './conciliacion.js?v=869e5ef6';
+import { activos, cuentasContables } from './impuestos.js?v=869e5ef6';
+import { categorias } from './inicio.js?v=869e5ef6';
+import { contar, conteos, productos } from './inventario.js?v=869e5ef6';
+import { equipo } from './libros.js?v=869e5ef6';
+import { llegadasDemo } from './llego.js?v=869e5ef6';
+import { cierres, gastos, ventas } from './movimientos.js?v=869e5ef6';
+import { notas } from './notas.js?v=869e5ef6';
+import { empleados, planillas } from './planilla.js?v=869e5ef6';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=869e5ef6';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -540,7 +540,7 @@ export const rol = () => D?.rol ?? 'dueno';
 export const permisos = () => { const r = rol(); return { contabilidad: r === 'dueno' || r === 'contador', ver: r !== 'registra', registrar: r !== 'mira', dueno: r === 'dueno' }; };
 /** Solo en la demostración: ver Enlaza Cuentas como lo ve cada rol. */
 export function verComoDemo(r) { if (modo === 'real' || !['dueno', 'contador', 'registra', 'mira'].includes(r)) return; D.rol = r; cambio(); guardar(); }
-export const ROLES = [['contador', 'Contador', 'Lleva toda la contabilidad: banco, libros, planilla, cierre.'], ['registra', 'Registra', 'Anota ventas, gastos y facturas, y cuenta el inventario. No ve el banco, los libros ni los salarios.'], ['mira', 'Solo mira', 'Ve todo (libros, estados, banco) y no cambia nada. Para un socio o un gerente.']];
+export const ROLES = [['contador', 'Contador', 'Lleva toda la contabilidad: banco, libros, planilla, cierre.'], ['registra', 'Registra', 'Anota ventas, gastos y facturas, y cuenta el inventario. No ve los totales del mes, el banco, los libros ni los salarios, ni hace notas de crédito.'], ['mira', 'Solo mira', 'Ve todo (libros, estados, banco) y no cambia nada. Para un socio o un gerente.']];
 /** El panel del contador: cómo va cada negocio que lleva (sin abrirlo). */
 export async function despacho() {
   if (modo !== 'real') return carteraDemo();

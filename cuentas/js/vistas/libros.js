@@ -1,12 +1,12 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=1f3e9706';
-import { panelActivos } from './cierre.js?v=1f3e9706';
-import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=893f6691';
-import { hoy } from './movimientos.js?v=1f3e9706';
+import { dentro, tablaCategorias } from './ajustes.js?v=3c273931';
+import { panelActivos } from './cierre.js?v=3c273931';
+import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=4f296cd8';
+import { hoy } from './movimientos.js?v=3c273931';
 
 let periodoTipo = 'mes';
 alCambiarDeNegocio(() => { periodoTipo = 'mes'; });

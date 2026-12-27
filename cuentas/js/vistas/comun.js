@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import { I } from '../iconos.js?v=0392ac11';
 
 let numCampo = 0;
@@ -148,7 +148,7 @@ export const GRUPOS = () => db.rol() === 'registra' ? [['Tu trabajo', ['bandeja'
 // la cartera es del contador, no de un negocio: tiene su propio menú (en la demostración se respeta el «Ver como»)
 export const puedeDespacho = () => conDespacho() && (db.enModoReal() || !['mira', 'registra'].includes(db.rol()));
 const rutasPermitidas = () => [...GRUPOS().flatMap(([, rs]) => rs), ...(puedeDespacho() ? ['despacho'] : [])];
-export const ROL_TXT = { registra: ['Registras ventas, gastos y facturas.', 'El banco, los libros y la planilla los ve el dueño o el contador.'], mira: ['Puedes mirar todo.', 'No puedes cambiar nada: es acceso de solo lectura.'] };
+export const ROL_TXT = { registra: ['Registras ventas, gastos y facturas.', 'Los totales, el banco, los libros y la planilla los ve el dueño o el contador.'], mira: ['Puedes mirar todo.', 'No puedes cambiar nada: es acceso de solo lectura.'] };
 // las direcciones de antes siguen sirviendo (#/historial, #/contador, #/conexiones, #/seguridad)
 const ALIAS = { clientes: ['ventas', () => { ventasTab = 'clientes'; }], historial: ['libros', () => { libroTab = 'historial'; }], contador: ['ajustes', () => { ajustesTab = 'contador'; }], conexiones: ['ajustes', () => { ajustesTab = 'conexiones'; }], seguridad: ['ajustes', () => { ajustesTab = 'seguridad'; }] };
 
@@ -175,8 +175,8 @@ export function filtroAutomatico(id, etiqueta, lista, grupoDe, montoDe, mas = 'M
   const arriba = L.slice(0, TOPE_FILTRO); if (elegido && !arriba.includes(elegido)) arriba.push(elegido);
   const resto = L.filter(g => !arriba.includes(g)).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const chip = (clave, nombre, n, title = '') => `<button type="button" class="cu-filtro" data-filtro="${id}" data-valor="${esc(clave)}" aria-pressed="${filtros[id] === clave}"${title ? ` title="${esc(title)}"` : ''}>${esc(nombre)} <b>${n}</b></button>`;
-  const barra = `<div class="cu-filtros__fila" role="group" aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><span class="cu-filtros__et"><i>${I[icono]}</i>${esc(etiqueta)}</span><div class="cu-filtros__chips">${chip('', 'Todos', lista.length)}${arriba.map(g => chip(g.clave, g.nombre, g.n, `${g.nombre}: ${dinero(g.total)}`)).join('')}
-    ${resto.length ? `<select class="cu-filtro" data-filtro-mas="${id}" aria-label="${esc(mas)}"><option value="">${esc(mas)} (${resto.length})…</option>${resto.map(g => `<option value="${esc(g.clave)}">${esc(g.nombre)} · ${g.n} · ${dinero(g.total)}</option>`).join('')}</select>` : ''}</div></div>`;
+  const barra = `<div class="cu-filtros__fila" role="group" aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><span class="cu-filtros__et"><i>${I[icono]}</i>${esc(etiqueta)}</span><div class="cu-filtros__chips">${chip('', 'Todos', lista.length)}${arriba.map(g => chip(g.clave, g.nombre, g.n, db.permisos().ver ? `${g.nombre}: ${dinero(g.total)}` : '')).join('')}
+    ${resto.length ? `<select class="cu-filtro" data-filtro-mas="${id}" aria-label="${esc(mas)}"><option value="">${esc(mas)} (${resto.length})…</option>${resto.map(g => `<option value="${esc(g.clave)}">${esc(g.nombre)} · ${g.n}${db.permisos().ver ? ` · ${dinero(g.total)}` : ''}</option>`).join('')}</select>` : ''}</div></div>`;
   return { barra, elegido, pasa };
 }
 /** El mismo filtro, en una sola lista desplegable («Proveedor: Todos»): para las pantallas donde los botones ocupan demasiado. */
@@ -191,7 +191,7 @@ export function filtroCompacto(id, etiqueta, lista, grupoDe, montoDe) {
   const pasa = x => !elegido || de.get(x) === elegido.clave;
   if (G.size < 2) return { barra: '', elegido, pasa };
   const L = [...G.values()].sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
-  const barra = `<select class="cu-filtro-lista${elegido ? ' activo' : ''}" data-filtro-mas="${id}" data-todos aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><option value="">${esc(etiqueta)}: todos</option>${L.map(g => `<option value="${esc(g.clave)}"${g === elegido ? ' selected' : ''}>${esc(g.nombre)} (${g.n} · ${dinero(g.total)})</option>`).join('')}</select>`;
+  const barra = `<select class="cu-filtro-lista${elegido ? ' activo' : ''}" data-filtro-mas="${id}" data-todos aria-label="Filtrar por ${esc(etiqueta.toLowerCase())}"><option value="">${esc(etiqueta)}: todos</option>${L.map(g => `<option value="${esc(g.clave)}"${g === elegido ? ' selected' : ''}>${esc(g.nombre)} (${g.n}${db.permisos().ver ? ` · ${dinero(g.total)}` : ''})</option>`).join('')}</select>`;
   return { barra, elegido, pasa };
 }
 /** Las cifras de arriba de una pantalla: título, número y una línea que lo explica. */

@@ -1,11 +1,11 @@
 // «+ Registrar»: un solo botón, desde cualquier pantalla, para empezar una operación. Solo salen las que tu rol y tu plan permiten.
-import * as db from '../datos.js?v=49e0082c';
+import * as db from '../datos.js?v=cfb2d01d';
 import { I } from '../iconos.js?v=0392ac11';
-import { $, $$, aviso, campo, dialogo, dinero, esc, fechaCorta, render } from './comun.js?v=893f6691';
-import { nuevoGasto, nuevaVenta } from './movimientos.js?v=1f3e9706';
-import { nuevaPlanilla } from './planilla.js?v=ba9d4813';
-import { dialogoPago } from './proveedores.js?v=1f3e9706';
-import { dialogoCobro } from './clientes.js?v=1f3e9706';
+import { $, $$, aviso, campo, dialogo, dinero, esc, fechaCorta, render } from './comun.js?v=4f296cd8';
+import { nuevoGasto, nuevaVenta } from './movimientos.js?v=3c273931';
+import { nuevaPlanilla } from './planilla.js?v=3f91685c';
+import { dialogoPago } from './proveedores.js?v=3c273931';
+import { dialogoCobro } from './clientes.js?v=3c273931';
 
 export const puedeRegistrar = () => db.permisos().registrar && !(db.listo() && !db.habilitado());
 

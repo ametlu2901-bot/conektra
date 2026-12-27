@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, diasDelPeriodo, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=8e9e1144';
-import { FECHA_ANTIGUA, FECHA_HECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=8e9e1144';
-import { activos } from './impuestos.js?v=8e9e1144';
-import { mesCerrado } from './movimientos.js?v=8e9e1144';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=869e5ef6';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=869e5ef6';
+import { activos } from './impuestos.js?v=869e5ef6';
+import { mesCerrado } from './movimientos.js?v=869e5ef6';
 // ------------------------------------------------------------------ planilla
 /** Una fecha de salida a más de un año es un error de dedo. */
 const muyLejos = f => Date.parse(f) - Date.parse(hoyPanama()) > 366 * 864e5;

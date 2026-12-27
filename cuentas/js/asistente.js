@@ -64,7 +64,7 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
       const t = String(texto).toLowerCase().trim();
       const r = lista.filter(x => (!desde || x.fecha >= desde) && (!hasta || x.fecha <= hasta) && (!t || [x.cliente, x.proveedor, x.concepto, x.descripcion, x.categoria, x.numero_factura].some(v => String(v ?? '').toLowerCase().includes(t))))
         .sort((a, b) => b.fecha.localeCompare(a.fecha));
-      return { total_encontrados: r.length, suma: c2(r.reduce((s, x) => s + (+x.monto || 0), 0)), resultados: r.slice(0, 25).map(x => fila(x, tipo)) };
+      return { total_encontrados: r.length, ...(p.ver ? { suma: c2(r.reduce((s, x) => s + (+x.monto || 0), 0)) } : {}), resultados: r.slice(0, 25).map(x => fila(x, tipo)) };
     },
     pendientes: () => { const m = mesActual(), R = db.mes(m);
       return { por_revisar_en_bandeja: db.porRevisar().length, documentos: db.porRevisar().slice(0, 5).map(b => db.avisoDe(b)),
@@ -112,6 +112,8 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
     pagar_factura: x => { const r = db.registrarPago({ gasto_id: x.gasto_id, fecha: x.fecha, monto: x.monto, forma: x.forma || 'transferencia' }); return r.error ? { error: r.error } : { ok: true, saldo_que_queda: c2(r.saldo) }; },
   };
   for (const nombre of CAMBIAN) { const hacer = H[nombre]; H[nombre] = x => negado(nombre) ?? hacer(x); }
+  // quien «registra» no ve totales ni nada de la contabilidad (el servidor tampoco le ofrece estas herramientas)
+  if (!p.ver) for (const nombre of ['resumen_del_mes', 'por_cobrar', 'por_pagar', 'estados_financieros', 'itbms', 'planilla']) H[nombre] = () => ({ error: 'Los totales y la contabilidad los ve el dueño o el contador.' });
   // «negado» no es una herramienta que se le pueda pedir al modelo: queda fuera de las que se recorren por nombre
   return Object.defineProperty(H, 'negado', { value: negado });
 }
