@@ -57,14 +57,6 @@ main ul[class], main ul { padding-inline: 0; }
 .sn-portada h1 { font-size: clamp(34px, 4.2vw, 52px); line-height: 1.1; letter-spacing: -.02em; font-weight: 600; color: var(--t); text-wrap: balance; }
 .sn-portada h1 em { font-style: normal; color: var(--sn-v); }
 .sn-portada p { margin-top: 20px; font-size: 19px; line-height: 1.55; color: var(--t2); max-width: 30ch; }
-.sn-hero:has(.sn-escena) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); padding-block: 72px 88px; }
-.sn-escena { position: relative; }
-.sn-escena__foto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
-.sn-escena .sn-tarjeta { position: absolute; left: -20px; bottom: -24px; width: auto; min-width: 210px; padding: 16px 20px 10px; }
-.sn-escena .sn-tarjeta__grande { font-size: 30px; margin-block: 2px 0 !important; }
-.sn-escena .sn-tarjeta ul { display: none; }
-.sn-escena .sn-tarjeta__ok { margin-top: 4px !important; font-size: 14px; }
-.sn-escena .sn-tarjeta figcaption { text-align: left; margin-top: 6px; }
 
 html { --ic-relleno: #2bb673; --ic-papel: #163027; --ic-linea: #a9efd0; }
 html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea: #0d4a36; }
@@ -89,8 +81,6 @@ html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea
   .sn-portada__texto { max-width: none; padding: 32px 24px 56px; text-align: center; }
   .sn-portada p { margin-inline: auto; }
   .sn-portada .sn-boton { display: block; }
-  .sn-hero:has(.sn-escena) { grid-template-columns: minmax(0, 1fr); padding-block: 40px 64px; }
-  .sn-escena .sn-tarjeta { left: 12px; bottom: -28px; }
   .sn-acciones { justify-content: center; flex-direction: column; }
   .sn-acciones .sn-boton { align-self: stretch; text-align: center; }
   .sn-tarjeta { text-align: left; }
@@ -105,5 +95,60 @@ html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea
   .sn-funciones li p { max-width: none; }
     .sn-hero .sn-boton, .sn-fin .sn-boton { display: block; }
 }
-/* en celular la tarjeta solo monta el borde de abajo, para no tapar la escena */
-@media (max-width: 600px) { .sn-escena .sn-tarjeta { position: relative; left: 0; bottom: 0; width: fit-content; margin: -30px 12px -28px; } }
+
+
+/* Inicio: una demostración por producto */
+.sn-demos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.sn-portada .sn-demos p { width: 100%; max-width: none; margin: 0; font-size: 14px; font-weight: 600; color: var(--t2); }
+.sn-demos .sn-boton { margin-top: 0; }
+.sn-boton--linea { background: var(--sup); color: var(--sn-v); box-shadow: inset 0 0 0 2px #0b7a4b; }
+.sn-boton--linea:hover { background: #0b7a4b; color: #fff; }
+
+/* Enlaza canales y Cuentas: franja verde con los personajes parados en el borde de abajo */
+.sn-hero.sn-hero--tarima { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 56px; align-items: end; padding-block: 28px 0; overflow: hidden;
+  padding-inline: max(24px, calc((100% - 1180px) / 2)); background: radial-gradient(90% 120% at 74% 100%, #1c6648 0%, #10432f 52%, #0a2e21 100%); }
+.sn-hero--tarima .sn-hero__texto { align-self: center; padding-block: 36px 64px; }
+.sn-hero--tarima h1 { color: #fff; }
+.sn-hero--tarima h1 em { color: #66e3ab; }
+.sn-hero--tarima .sn-hero__texto > p { color: rgba(255, 255, 255, .84); }
+.sn-hero--tarima .sn-boton { background: #fff; color: #0a3a29; }
+.sn-hero--tarima .sn-boton:hover { background: #d9f7e8; color: #0a3a29; }
+.sn-hero--tarima .sn-enlace { color: #a6f0cd; }
+.sn-tarima { position: relative; isolation: isolate; padding-top: 92px; }
+.sn-tarima::before, .sn-tarima::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; translate: -50% 42%; aspect-ratio: 1; border-radius: 50%; }
+.sn-tarima::before { width: 94%; background: rgba(255, 255, 255, .07); }
+.sn-tarima::after { width: 122%; border: 1px solid rgba(255, 255, 255, .14); }
+.sn-tarima__gente { display: block; width: 100%; height: auto; margin-bottom: -2px; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .34)); }
+.sn-tarima--canales .sn-tarima__gente { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%); mask-image: linear-gradient(90deg, transparent, #000 7%); }
+.sn-tarima--cuentas .sn-tarima__gente { width: 90%; margin-inline: auto; }
+.sn-tarima .sn-chip { position: absolute; margin: 0; max-width: none; padding: 13px 18px; border-radius: 14px; background: #fff; color: #10231b; line-height: 1.3;
+  box-shadow: 0 18px 34px -14px rgba(0, 0, 0, .55); text-align: left; animation: sn-flota 6s ease-in-out infinite; }
+.sn-chip span, .sn-chip small { display: block; font-size: 13px; color: #5c6b64; }
+.sn-chip b { display: block; font-size: 27px; letter-spacing: -.02em; }
+.sn-chip small { color: #0b7a4b; font-weight: 600; }
+.sn-tarima .sn-chip--chat { border-radius: 16px 16px 16px 4px; font-size: 15px; font-weight: 500; }
+.sn-tarima .sn-chip--corto { padding: 10px 15px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sn-chip i { display: inline-grid; place-items: center; width: 19px; height: 19px; margin-right: 6px; border-radius: 50%; background: #0b7a4b; color: #fff; font-style: normal; font-size: 11px; }
+.sn-tarima--canales .sn-chip--a { left: 9%; top: 40px; }
+.sn-tarima--canales .sn-chip--b { right: 0; top: 4px; animation-delay: -3s; }
+.sn-tarima--cuentas .sn-chip--a { right: 3%; top: 38px; }
+.sn-tarima--cuentas .sn-chip--b { left: 43%; top: 27%; animation-delay: -2s; }
+.sn-tarima--cuentas .sn-chip--c { left: -3%; top: 46%; animation-delay: -4s; }
+@keyframes sn-flota { 50% { translate: 0 -7px; } }
+@media (prefers-reduced-motion: reduce) { .sn-tarima .sn-chip { animation: none; } }
+@media (max-width: 900px) {
+  .sn-hero.sn-hero--tarima { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-inline: 20px; }
+  .sn-hero--tarima .sn-hero__texto { padding-block: 16px 8px; }
+  .sn-tarima { padding-top: 84px; margin-inline: -20px; }
+  .sn-tarima .sn-chip { padding: 9px 12px; }
+  .sn-tarima .sn-chip--corto { padding: 7px 11px; font-size: 12px; }
+  .sn-chip span, .sn-chip small { font-size: 11px; }
+  .sn-chip b { font-size: 20px; }
+  .sn-tarima .sn-chip--chat { font-size: 12px; }
+  .sn-tarima--canales .sn-chip--a { left: 16px; top: 34px; }
+  .sn-tarima--canales .sn-chip--b { right: 14px; top: 6px; }
+  .sn-tarima--cuentas .sn-chip--a { right: 12px; top: 2px; }
+  .sn-tarima--cuentas .sn-chip--c { left: 8px; top: 34px; }
+  .sn-tarima--cuentas .sn-chip--b { display: none; }
+}
+@media (max-width: 900px) { .sn-demos { flex-direction: column; text-align: center; } }

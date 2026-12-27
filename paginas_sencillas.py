@@ -4,12 +4,12 @@ Cada página queda en: titular con un botón, tres pasos, lo que incluye, precio
 La usa portada_sencilla.aplicar(), que cambia el <main> y deja la barra, el pie y el chat como están.
 """
 from iconos_sencillos import funciones
-from portada_sencilla import foto
 
 
 def _hero(titulo, frase, boton, url, extra, visual):
     enlace = f'<a class="sn-enlace" href="{extra[1]}">{extra[0]} <span aria-hidden="true">→</span></a>' if extra else ""
-    return (f'<section class="sn-hero" aria-labelledby="pagina-titulo"><div class="sn-hero__texto"><h1 id="pagina-titulo">{titulo}</h1>'
+    clase = " sn-hero--tarima" if "sn-tarima" in visual else ""
+    return (f'<section class="sn-hero{clase}" aria-labelledby="pagina-titulo"><div class="sn-hero__texto"><h1 id="pagina-titulo">{titulo}</h1>'
             f'<p>{frase}</p><div class="sn-acciones"><a class="sn-boton" href="{url}">{boton}</a>{enlace}</div></div>{visual}</section>')
 
 
@@ -24,8 +24,20 @@ def _fin(titulo, frase, boton, url, externo=False):
             f'<a class="sn-boton" href="{url}"{attr}>{boton}</a></section>')
 
 
-def _con_foto(nombre, alt, tarjeta):
-    return f'<div class="sn-escena">{foto(nombre, alt, "sn-escena__foto", "(max-width: 900px) 100vw, 640px", True)}{tarjeta}</div>'
+def _tarima(cual, nombre, ancho, alto, alt, piezas):
+    """Los personajes recortados, parados sobre el borde de la franja verde, con datos de ejemplo flotando."""
+    return (f'<div class="sn-tarima sn-tarima--{cual}"><img class="sn-tarima__gente" src="/img/{nombre}-{ancho}.webp" '
+            f'srcset="/img/{nombre}-{ancho // 2}.webp {ancho // 2}w, /img/{nombre}-{ancho}.webp {ancho}w" sizes="(max-width: 900px) 100vw, 740px" '
+            f'width="{ancho}" height="{alto}" alt="{alt}" fetchpriority="high" decoding="async">{piezas}</div>')
+
+
+def _dato(cual, rotulo, grande, nota=""):
+    nota = f"<small>{nota}</small>" if nota else ""
+    return f'<p class="sn-chip sn-chip--{cual}"><span>{rotulo}</span><b>{grande}</b>{nota}</p>'
+
+
+def _listo(cual, texto):
+    return f'<p class="sn-chip sn-chip--corto sn-chip--{cual}"><i aria-hidden="true">✓</i> {texto}</p>'
 
 
 def _tarjeta(rotulo, grande, filas, pie):
@@ -35,8 +47,9 @@ def _tarjeta(rotulo, grande, filas, pie):
 
 
 def canales(wa):
-    visual = _con_foto("escena-atencion", "Equipo atendiendo y entregando un pedido en el mostrador",
-                       _tarjeta("Cotización para Ana", "$85.00", [], '<p class="sn-tarjeta__ok"><span aria-hidden="true">✓</span> Pagada por Yappy</p>'))
+    visual = _tarima("canales", "recorte-atencion", 1830, 981, "Equipo atendiendo y entregando un pedido en el mostrador",
+                     '<p class="sn-chip sn-chip--chat sn-chip--a">¿Me cotizas una entrega?</p>'
+                     + _dato("b", "Cotización para Ana", "$85.00", "✓ Pagada por Yappy · ejemplo"))
     return (_hero("Atiende, cotiza y cobra <em>sin perder</em> ni un chat", "WhatsApp, el chat de tu página y el correo en una sola bandeja.",
                   "Ver demostración", "/app/#demo", ("Probar 1 día gratis", "/app/#registro"), visual)
             + _tres("Así de simple", [("Conectas tu canal", "Sigues usando tu WhatsApp en el celular."),
@@ -53,8 +66,8 @@ def canales(wa):
 
 
 def cuentas(wa):
-    visual = _con_foto("escena-cuentas", "Gerente y contadora revisando las cuentas en una laptop",
-                       _tarjeta("Te queda libre", "$2,801", [], ""))
+    visual = _tarima("cuentas", "recorte-cuentas", 1389, 1015, "Gerente y contadora revisando las cuentas en una laptop",
+                     _dato("a", "Te queda libre", "$2,801", "Ejemplo") + _listo("b", "Banco cuadrado") + _listo("c", "ITBMS listo"))
     return (_hero("Tu contabilidad al día, <em>sin pelearte</em> con el Excel", "Ventas, gastos, banco, ITBMS y planilla en un solo lugar.",
                   "Ver demostración", "/cuentas/#demo", ("Probar 7 días gratis", "/cuentas/#registro"), visual)
             + _tres("Así de simple", [("Subes tus facturas", "La IA las lee y las anota."), ("El banco cuadra", "Tú solo revisas lo dudoso."),

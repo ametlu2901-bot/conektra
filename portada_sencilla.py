@@ -9,7 +9,7 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "5"
+CSS_V = "7"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza canales"),
@@ -41,7 +41,7 @@ def cuerpo(wa):
   <div class="sn-portada__texto">
     <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
     <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
-    <a class="sn-boton" href="/app/#demo">Ver demostración</a>
+    <div class="sn-demos"><p>Mira una demostración</p><a class="sn-boton" href="/app/#demo">Enlaza canales</a><a class="sn-boton sn-boton--linea" href="/cuentas/#demo">Enlaza Cuentas</a></div>
   </div>
 </section>
 
