@@ -9,7 +9,7 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "4"
+CSS_V = "5"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza canales"),
@@ -37,7 +37,7 @@ def cuerpo(wa):
                         for t, d, u, a in SERVICIOS)
     return f"""<main>
 <section class="sn-portada" aria-labelledby="portada-titulo">
-  {foto("foto-portada", "Encargada de operaciones revisando su tableta junto a la bodega", "sn-portada__foto", "100vw", True)}
+  {foto("escena-portada", "Encargada de operaciones revisando su tableta junto a la bodega", "sn-portada__foto", "100vw", True)}
   <div class="sn-portada__texto">
     <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
     <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>

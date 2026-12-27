@@ -105,3 +105,5 @@ html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea
   .sn-funciones li p { max-width: none; }
     .sn-hero .sn-boton, .sn-fin .sn-boton { display: block; }
 }
+/* en celular la tarjeta solo monta el borde de abajo, para no tapar la escena */
+@media (max-width: 600px) { .sn-escena .sn-tarjeta { position: relative; left: 0; bottom: 0; width: fit-content; margin: -30px 12px -28px; } }

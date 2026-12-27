@@ -35,7 +35,7 @@ def _tarjeta(rotulo, grande, filas, pie):
 
 
 def canales(wa):
-    visual = _con_foto("foto-atencion", "Equipo atendiendo y entregando un pedido en el mostrador",
+    visual = _con_foto("escena-atencion", "Equipo atendiendo y entregando un pedido en el mostrador",
                        _tarjeta("Cotización para Ana", "$85.00", [], '<p class="sn-tarjeta__ok"><span aria-hidden="true">✓</span> Pagada por Yappy</p>'))
     return (_hero("Atiende, cotiza y cobra <em>sin perder</em> ni un chat", "WhatsApp, el chat de tu página y el correo en una sola bandeja.",
                   "Ver demostración", "/app/#demo", ("Probar 1 día gratis", "/app/#registro"), visual)
@@ -53,7 +53,7 @@ def canales(wa):
 
 
 def cuentas(wa):
-    visual = _con_foto("foto-cuentas", "Gerente y contadora revisando las cuentas en una laptop",
+    visual = _con_foto("escena-cuentas", "Gerente y contadora revisando las cuentas en una laptop",
                        _tarjeta("Te queda libre", "$2,801", [], ""))
     return (_hero("Tu contabilidad al día, <em>sin pelearte</em> con el Excel", "Ventas, gastos, banco, ITBMS y planilla en un solo lugar.",
                   "Ver demostración", "/cuentas/#demo", ("Probar 7 días gratis", "/cuentas/#registro"), visual)
