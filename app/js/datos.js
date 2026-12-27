@@ -135,7 +135,7 @@ export function textoConocimiento(k, extra = '') {
   return L.join('\n');
 }
 /** Uso del bot con IA en el mes (migración 008, ia_uso). Tope por plan, igual que en el servidor (plan.ts). */
-export const TOPE_IA = { prueba: 300, negocio: 3000, acompanado: 10000, activo: 10000 };
+export const TOPE_IA = { prueba: 300, inicial: 500, negocio: 3000, acompanado: 10000, activo: 10000 };
 export const topeIA = () => { const p = D?.negocio?.plan; return !p ? 10000 : TOPE_IA[p] ?? 0; };
 const mesIA = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(0, 8) + '01';
 export async function usoIA() {
@@ -1002,8 +1002,8 @@ export function prueba() {
   return { estado: 'activa', dias: Math.ceil(falta / DIA), horas: Math.ceil(falta / 36e5), hasta: N.prueba_hasta };
 }
 export const DIAS_PRUEBA = 1; // empieza con el primer canal conectado
-/** ¿Puede usar el bot con IA? (no en el plan Inicial) */
-export const permiteIA = () => D?.negocio?.plan !== 'inicial';
+/** ¿Puede usar el bot con IA? (todos los planes; cambia el tope del mes) */
+export const permiteIA = () => topeIA() > 0;
 /** Retocar o traducir un texto ('mejorar', 'formal', 'cercano', 'corto', 'ingles', 'espanol'). Devuelve { texto } o { error }. */
 export async function redactarTexto(como, texto) {
   if (modo !== 'demo') return llamar('asistente', { accion: 'redactar', como, texto });
@@ -1606,7 +1606,7 @@ async function refrescarPrueba() {
 // ---------- cómo le paga el negocio a Enlaza (función «suscripcion», migración 009) ----------
 /** Planes que se pagan cada mes, en dólares. Los mismos del servidor (plan.ts) y de la portada. */
 export const PLANES_PAGOS = {
-  inicial: { nombre: 'Inicial', precio: 25, nivel: 1, bot: 'Bot básico', lema: 'Contesta con tu menú, a cualquier hora', texto: 'Bandeja, cotizaciones, cobros y respuestas del bot sin límite al mes (sin IA)' },
+  inicial: { nombre: 'Inicial', precio: 25, nivel: 1, bot: 'Bot básico', lema: 'Con tu menú, y con IA para probar', texto: 'Bandeja, cotizaciones, cobros, bot con menú sin límite y 500 respuestas con IA al mes' },
   negocio: { nombre: 'Negocio', precio: 49, nivel: 2, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
   acompanado: { nombre: 'Acompañado', precio: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes, el correo del negocio y te dejamos todo armado' },
 };

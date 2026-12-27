@@ -568,7 +568,7 @@ __TEL_CSS__
     </div>
     <div class="planes">
       <div class="plan"><h3>Inicial</h3><p>Para empezar a ordenar tus chats.</p><div class="plan__precio">$19<small>/mes</small></div>
-        <ul><li>Bandeja de WhatsApp</li><li>Bot con menú</li><li>Cotizaciones y cobros</li><li class="no">Bot con IA</li><li class="no">Recordatorios de pago</li></ul>
+        <ul><li>Bandeja de WhatsApp</li><li>Bot con menú</li><li>Cotizaciones y cobros</li><li class="no">Recordatorios de pago</li></ul>
         <a class="btn btn--o" href="/app/#registro">Probar gratis</a></div>
       <div class="plan plan--dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Para que el bot venda y cobre por ti.</p><div class="plan__precio">$35<small>/mes</small></div>
         <ul><li>Todo lo de Inicial</li><li>Bot con IA</li><li>Recordatorios de pago</li></ul>
