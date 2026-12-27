@@ -1,11 +1,11 @@
 // Inventario periódico: productos y conteos.
-import * as db from '../datos.js?v=1111e5bc';
+import * as db from '../datos.js?v=97c99e08';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { leerLista } from '../inventario.js?v=6fc3b604';
-import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, redibujarSinPerderCursor, render } from './comun.js?v=52ecca18';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=bf8b210b';
-import { hoy } from './movimientos.js?v=bf8b210b';
+import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, redibujarSinPerderCursor, render } from './comun.js?v=0c99f63a';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=36d631f4';
+import { hoy } from './movimientos.js?v=36d631f4';
 
 function dialogoProducto(p = null) {
   dialogo(p ? `Editar: ${p.nombre}` : 'Agregar producto', `${campo('Nombre', `<input name="nombre" required maxlength="100" value="${esc(p?.nombre ?? '')}">`)}<div class="cu-dos">${campo('Unidad', `<input name="unidad" maxlength="30" value="${esc(p?.unidad ?? 'unidad')}">`)}${campo('Costo unitario', `<input name="costo" type="number" step="0.0001" min="0" value="${p?.costo ?? ''}">`)}</div>`, x => {
@@ -52,7 +52,9 @@ export function enlazarInventario(v) {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.editarProducto) { const p = db.productos().find(x => x.id === d.editarProducto); return p && dialogoProducto(p); }
     if (d.quitarProducto) { db.desactivarProducto(d.quitarProducto); render(); return aviso('Ya no se cuenta ese producto'); }
-    if (d.aprobarConteo) { const previa = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: false, soloRevisar: true }); return dialogo('Aprobar el conteo', `${previa?.sinContar?.length ? `<p class="dialogo__error">${esc(previa.error)} Si de verdad no queda nada de eso, aprueba; si faltó contarlo, cancela y escribe la cantidad.</p>` : ''}<p>Se ajusta el inventario y el costo de ventas con este valor. Después no se cambia (se puede anular con un motivo).</p>`, () => { const r = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: true }); if (r.error) return r.error; render(); aviso('Conteo aprobado: costo de ventas ajustado'); }, 'Aprobar'); }
+    if (d.aprobarConteo) { const previa = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: false, soloRevisar: true }), c = db.conteos().find(x => x.id === d.aprobarConteo);
+      const sinInicial = !db.inventarioInicial() && !db.conteos().some(x => x.estado === 'aprobado' && x.fecha < c.fecha) && db.valorDe(c) > 0;
+      return dialogo('Aprobar el conteo', `${sinInicial ? `<p class="dialogo__error">No cargaste inventario inicial: los ${dinero(db.valorDe(c))} que contaste bajarán el costo de ventas de ese mes. Si ya tenías mercancía al empezar, cancela y ponla en los saldos iniciales (Libros contables).</p>` : ''}${previa?.sinContar?.length ? `<p class="dialogo__error">${esc(previa.error)} Si de verdad no queda nada de eso, aprueba; si faltó contarlo, cancela y escribe la cantidad.</p>` : ''}<p>Se ajusta el inventario y el costo de ventas con este valor. Después no se cambia (se puede anular con un motivo).</p>`, () => { const r = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: true }); if (r.error) return r.error; render(); aviso('Conteo aprobado: costo de ventas ajustado'); }, 'Aprobar'); }
     if (d.borrarConteo) return dialogo('Borrar el conteo', '<p>Se borra este conteo en borrador, con las cantidades que escribiste.</p>', () => { const r = db.borrarConteo(d.borrarConteo); if (r.error) return r.error; fijar.conteoAbierto(null); render(); aviso('Borrador borrado'); }, 'Borrar');
     if (d.anularConteo) return dialogo('Anular el conteo', `<p class="tenue">Se quita su ajuste de los libros y queda en el historial.</p>${campo('Por qué se anula', '<input name="motivo" required minlength="3" maxlength="300">')}`, x => { const r = db.anularConteo(d.anularConteo, x.motivo); if (r.error) return r.error; fijar.conteoAbierto(null); render(); aviso('Conteo anulado'); }, 'Anular');
   });

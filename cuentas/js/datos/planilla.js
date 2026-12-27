@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «planilla» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { calcularDecimo, calcularLinea, calcularLiquidacion, cuotaPatronalLey, decimoAcumulado, diasDelPeriodo, nombrePeriodo, periodoDecimo, prestaciones as calcularPrestaciones, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=1ff82016';
-import { FECHA_ANTIGUA, FECHA_HECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=1ff82016';
-import { activos } from './impuestos.js?v=1ff82016';
-import { mesCerrado } from './movimientos.js?v=1ff82016';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid, guardarAjustes } from './base.js?v=1120f625';
+import { FECHA_ANTIGUA, FECHA_HECHA, anotar, diferencia, marcarAnulado } from './catalogo.js?v=1120f625';
+import { activos } from './impuestos.js?v=1120f625';
+import { mesCerrado } from './movimientos.js?v=1120f625';
 // ------------------------------------------------------------------ planilla
 /** Una fecha de salida a más de un año es un error de dedo. */
 const muyLejos = f => Date.parse(f) - Date.parse(hoyPanama()) > 366 * 864e5;
@@ -52,6 +52,9 @@ export function liquidarEmpleado(empleadoId, { fecha, indemnizacion = 0, otros =
   if (!FECHA_HECHA.test(fecha ?? '') || fecha < e.ingreso || muyLejos(fecha)) return { error: 'Pon la fecha de salida.' };
   if (mesCerrado(fecha)) return { error: 'Ese mes está cerrado.' };
   if (planillas().some(p => p.tipo === 'liquidacion' && p.lineas.some(l => l.empleado_id === empleadoId))) return { error: 'Ese empleado ya tiene su liquidación.' };
+  // sus últimos días van primero en una planilla: si se hace después, su décimo, vacaciones y prima quedan sin pagar
+  const per = e.pago === 'quincenal' ? `${fecha.slice(0, 7)}-${+fecha.slice(8) <= 15 ? 1 : 2}` : fecha.slice(0, 7);
+  if (planillas().find(p => p.periodo === per)?.estado !== 'aprobada') return { error: `Antes de liquidar, aprueba la planilla de ${nombrePeriodo(per)}: ahí van sus últimos días.${e.salida ? '' : ' Primero usa «Dar de baja» con su fecha de salida, para que calcule solo los días que trabajó.'}` };
   const acum = calcularPrestaciones(planillas(), [e])[0], T = tasasParaFecha(tasasPlanilla(), fecha);
   const linea = calcularLiquidacion(e, acum, { indemnizacion, otros, descuentos }, T);
   if (!(linea.bruto > 0)) return { error: 'No hay nada que liquidar: no tiene prestaciones acumuladas ni montos agregados.' };
@@ -81,11 +84,12 @@ export function nuevaPlanilla({ tipo = 'regular', periodo, fecha }) {
   if (tipo === 'decimo') {
     const [, anio, n] = /^decimo-(\d{4})-([123])$/.exec(periodo) ?? [];
     if (!anio) return { error: 'Elige la partida del décimo.' };
-    const { desde, hasta } = periodoDecimo(+anio, +n, T), acum = decimoAcumulado(planillas(), desde, hasta);
-    // no más de lo que todavía se le debe: lo ya pagado en una liquidación o en otra partida no se paga otra vez
-    const debe = new Map(prestacionesActuales().map(x => [x.empleado.id, x.decimo]));
-    lineas = empleados().map(e => [e, centavos(Math.min(acum.get(e.id) || 0, debe.get(e.id) || 0))]).filter(([, monto]) => monto > 0).map(([e, monto]) => calcularDecimo(e, monto, T));
-    if (!lineas.length) return { error: `No hay décimo acumulado entre el ${desde} y el ${hasta} (sale de las planillas aprobadas de esas fechas).` };
+    const { desde, hasta } = periodoDecimo(+anio, +n, T), delPeriodo = decimoAcumulado(planillas(), desde, hasta);
+    // todo lo que se debe hasta el cierre de la partida: también lo que quedó de antes (una quincena aprobada después de
+    // pagar el décimo), menos lo ya pagado en una liquidación o en otra partida
+    const debe = calcularPrestaciones(planillas().filter(p => p.tipo !== 'regular' || p.fecha <= hasta), empleados());
+    lineas = debe.filter(x => x.decimo > 0).map(x => { const l = calcularDecimo(x.empleado, x.decimo, T), antes = centavos(x.decimo - (delPeriodo.get(x.empleado.id) || 0)); return antes > 0 ? { ...l, atrasado: antes } : l; });
+    if (!lineas.length) return { error: `No hay décimo por pagar hasta el ${hasta} (sale de las planillas aprobadas).` };
   } else {
     if (!/^\d{4}-(0[1-9]|1[0-2])(-[12])?$/.test(periodo ?? '')) return { error: 'Elige el período.' };
     lineas = lineasDe(periodo, T);
@@ -131,7 +135,19 @@ export function borrarBorrador(pid) {
   D.planillas = (D.planillas ?? []).filter(x => x.id !== pid); anotar('planillas', pid, 'borrar', { periodo: p.periodo }, null);
   enSupabase(escribir('planillas').delete().eq('id', pid)); guardar(); return { ok: true };
 }
-export const anularPlanilla = (pid, motivo) => { const r = marcarAnulado(D?.planillas ?? [], 'planillas', pid, motivo); if (!r.error) guardar(); return r; };
+/** La línea de una planilla regular cuyo décimo, vacaciones o prima ya se pagó después: anularla dejaría saldos en negativo. */
+function yaSeUso(p) {
+  if (p?.tipo !== 'regular' || p.estado !== 'aprobada') return null;
+  const queda = new Map(calcularPrestaciones(planillas().filter(x => x.id !== p.id), empleados()).map(x => [x.empleado.id, x]));
+  const pagos = planillas().filter(q => q.estado === 'aprobada' && q.tipo !== 'regular' && q.fecha >= p.fecha);
+  const pagado = (id, k) => pagos.some(q => q.lineas.some(l => l.empleado_id === id && (k === 'decimo' ? (q.tipo === 'decimo' ? l.bruto : l.decimoPagado) : k === 'vacaciones' ? l.vacaciones : l.primaPagada) > 0));
+  return p.lineas.find(l => ['decimo', 'vacaciones', 'prima'].some(k => queda.get(l.empleado_id)?.[k] < -0.005 && pagado(l.empleado_id, k))) ?? null;
+}
+export const anularPlanilla = (pid, motivo) => {
+  const usada = yaSeUso(planillas().find(x => x.id === pid));
+  if (usada) return { error: `No se puede anular: parte de lo que ${usada.nombre} acumuló en esta planilla ya se pagó en un décimo o una liquidación. Anula primero ese pago.` };
+  const r = marcarAnulado(D?.planillas ?? [], 'planillas', pid, motivo); if (!r.error) guardar(); return r;
+};
 export const totalesDe = p => totalesPlanilla(p.lineas);
 export const prestacionesActuales = () => calcularPrestaciones(planillas(), empleados());
 export const prestacionesAl = f => calcularPrestaciones(planillas().filter(p => p.fecha <= f), empleados());

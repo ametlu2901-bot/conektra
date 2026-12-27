@@ -1,9 +1,9 @@
 // Planilla: empleados, quincenas, liquidaciones y prestaciones.
-import * as db from '../datos.js?v=1111e5bc';
+import * as db from '../datos.js?v=97c99e08';
 import { I } from '../iconos.js?v=08f49dad';
-import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, opciones, planillaAbierta, redibujarSinPerderCursor, render } from './comun.js?v=52ecca18';
-import { botonImprimir, impreso } from './libros.js?v=bf8b210b';
-import { hoy } from './movimientos.js?v=bf8b210b';
+import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, opciones, planillaAbierta, redibujarSinPerderCursor, render } from './comun.js?v=0c99f63a';
+import { botonImprimir, impreso } from './libros.js?v=36d631f4';
+import { hoy } from './movimientos.js?v=36d631f4';
 
 let planillaTab = 'planillas';
 alCambiarDeNegocio(() => { planillaTab = 'planillas'; });
@@ -94,6 +94,7 @@ function panelPlanillaAbierta(pid) {
       <tbody>${filas}</tbody><tfoot><tr><td>Total</td>${regular ? `<td></td><td class="num">${dinero(T.salario)}</td><td class="num">${dinero(T.extras)}</td><td class="num">${dinero(T.vacaciones)}</td><td class="num">${dinero(T.ausencias)}</td>` : ''}<td class="num"><b>${dinero(T.bruto)}</b></td><td class="num">${dinero(T.seguroE + T.educativoE)}</td><td class="num">${dinero(T.isr)}</td>${regular ? `<td class="num">${dinero(T.descuentos)}</td>` : ''}<td class="num"><b>${dinero(T.neto)}</b></td><td class="num">${dinero(T.patrono)}</td></tr></tfoot></table></div>
     ${[...negativos, ...deMas].map(t => `<p class="cu-aviso-mini">${I.alerta}<span>${esc(t)}</span></p>`).join('')}
     ${borr && regular ? '<p class="tenue cu-ayuda-tabla">Las vacaciones reemplazan el salario de esos días (no se suman encima). Si pagas por adelantado dos quincenas, en la siguiente pon el salario en «Ausencias». Quien entró o salió en medio cobra solo sus días; puedes corregirlos.</p>' : ''}
+    ${p.lineas.some(l => l.atrasado) ? `<p class="tenue cu-ayuda-tabla">Incluye lo que quedó sin pagar de la partida anterior: ${p.lineas.filter(l => l.atrasado).map(l => `${esc(l.nombre)} ${dinero(l.atrasado)}`).join(' · ')}.</p>` : ''}
     ${p.tipo === 'liquidacion' ? `<p class="tenue cu-ayuda-tabla">Qué incluye: décimo ${dinero(p.lineas[0].decimoPagado)} · vacaciones ${dinero(p.lineas[0].vacaciones)} · prima de antigüedad ${dinero(p.lineas[0].primaPagada)} · indemnización ${dinero(p.lineas[0].indemnizacion)} · otros pagos ${dinero(p.lineas[0].extras)}. Salida el ${fechaCorta(p.fecha)}.</p>` : ''}
     <div class="cu-fila"><section class="caja cu-caja"><h3>Para pagar</h3><dl class="cu-dl"><div><dt>Salarios netos a los empleados</dt><dd>${dinero(T.neto)}</dd></div><div><dt>A la CSS (empleados y patrono${regular ? ', con riesgos' : ''})</dt><dd>${dinero(T.seguroSocial || T.seguroE + T.seguroP)}</dd></div><div><dt>ISR retenido (a la DGI)</dt><dd>${dinero(T.isr)}</dd></div></dl>
       <p class="nota">Cuando el pago salga del banco, Enlaza Cuentas lo sugiere: «Pago de salarios» o «Pago a la CSS».</p></section>
@@ -103,9 +104,9 @@ function panelPlanillaAbierta(pid) {
 function dialogoLiquidar(id) {
   const e = db.empleados().find(x => x.id === id); if (!e) return;
   const a = db.prestacionesActuales().find(x => x.empleado.id === id) ?? { decimo: 0, vacaciones: 0, prima: 0 };
-  dialogo(`Liquidar a ${e.nombre}`, `<p class="tenue">Según las planillas aprobadas se le debe: décimo ${dinero(a.decimo)}, vacaciones ${dinero(a.vacaciones)} y prima de antigüedad ${dinero(a.prima)}. Agrega lo que no esté en las planillas (lo que trabajó antes de Enlaza Cuentas, una indemnización, bonos pendientes). Vacaciones, décimo y otros pagos llevan seguro social; la prima y la indemnización no. El ISR de la liquidación lo revisa tu contador.</p>
+  dialogo(`Liquidar a ${e.nombre}`, `<p class="tenue">Según las planillas aprobadas se le debe: décimo ${dinero(a.decimo)}, vacaciones ${dinero(a.vacaciones)} y prima de antigüedad ${dinero(a.prima)}. Antes de calcular, aprueba la planilla de sus últimos días. Agrega lo que no esté en las planillas (lo que acumuló antes de Enlaza Cuentas, una indemnización, bonos pendientes). Vacaciones, décimo y otros pagos llevan seguro social; la prima y la indemnización no. El ISR de la liquidación lo revisa tu contador.</p>
     ${campo('Fecha de salida (y de pago)', `<input name="fecha" type="date" required value="${esc(e.salida ?? hoy())}">`)}
-    <div class="cu-dos">${campo('Indemnización (si aplica)', '<input name="indemnizacion" type="number" step="0.01" min="0" placeholder="0.00">')}${campo('Otros pagos (bonos, salario pendiente)', '<input name="otros" type="number" step="0.01" min="0" placeholder="0.00">')}</div>
+    <div class="cu-dos">${campo('Indemnización (si aplica)', '<input name="indemnizacion" type="number" step="0.01" min="0" placeholder="0.00">')}${campo('Otros pagos (bonos pendientes)', '<input name="otros" type="number" step="0.01" min="0" placeholder="0.00">')}</div>
     ${campo('Descuentos (adelantos, préstamos)', '<input name="descuentos" type="number" step="0.01" min="0" placeholder="0.00">')}`, d => {
     const r = db.liquidarEmpleado(id, d); if (r.error) return r.error;
     planillaTab = 'planillas'; fijar.planillaAbierta(r.planilla.id); render(); aviso('Liquidación calculada: revísala y apruébala');
@@ -134,7 +135,8 @@ function dialogoNuevaPlanilla(previo = null) {
   const fechaDe = per => per.startsWith('decimo') ? `${per.split('-')[1]}-${['04', '08', '12'][+per.split('-')[2] - 1]}-15`
     : per.endsWith('-1') ? `${per.slice(0, 7)}-15` : new Date(Date.UTC(+per.slice(0, 4), +per.slice(5, 7), 0)).toISOString().slice(0, 10);
   const nombre = per => db.nombrePlanilla({ periodo: per, tipo: 'regular', lineas: [] });
-  const opciones = [...periodos.map(x => [x, `${nombre(x)}${hecha.has(x) ? ' · ya hecha' : ''}`]), ...[1, 2, 3].map(n => [`decimo-${a}-${n}`, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][n]} ${a}`])];
+  const partidas = [a - 1, a].flatMap(y => [1, 2, 3].map(n => `decimo-${y}-${n}`)).filter(x => x.startsWith(`decimo-${a}`) || fechaDe(x) >= `${meses.at(-1)}-01`);
+  const opciones = [...periodos.map(x => [x, `${nombre(x)}${hecha.has(x) ? ' · ya hecha' : ''}`]), ...partidas.map(x => [x, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][+x.at(-1)]} ${x.slice(7, 11)}`])];
   if (elegido && !opciones.some(([v]) => v === elegido)) opciones.unshift([elegido, nombre(elegido)]);
   const v = dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === elegido ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
     ${campo('Uno más antiguo (opcional)', '<input name="otro" placeholder="Ej.: 2026-03-2 (2.ª quincena de marzo) o 2026-03 (mes)" pattern="\\d{4}-\\d{2}(-[12])?">')}
@@ -146,7 +148,7 @@ function dialogoNuevaPlanilla(previo = null) {
   }, 'Calcular');
   const f = v.querySelector('form').elements, decir = () => {
     const per = f.otro.value.trim() || f.periodo.value, nota = v.querySelector('[data-entran]');
-    if (per.startsWith('decimo')) { nota.textContent = 'Entran los que tengan décimo acumulado en esas fechas.'; return; }
+    if (per.startsWith('decimo')) { nota.textContent = 'Entran los que tengan décimo por pagar hasta el cierre de esa partida.'; return; }
     const L = /^\d{4}-(0[1-9]|1[0-2])(-[12])?$/.test(per) ? db.previaPlanilla(per, f.fecha.value || hoy()) : [];
     nota.textContent = `${L.length ? `Entran ${L.length}: ${L.slice(0, 6).map(l => l.nombre).join(', ')}${L.length > 6 ? '…' : ''}.` : 'En ese período no entra nadie.'} Las horas extra, vacaciones y descuentos se ajustan en el paso siguiente, antes de aprobar.`;
   };
