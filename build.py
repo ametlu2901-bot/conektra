@@ -527,7 +527,7 @@ if __name__ == "__main__":
     import barra_igual  # la misma barra de la portada en todas las páginas
     print("ok barra de la portada en", barra_igual.aplicar(RAIZ), "páginas más")
     print("ok barra superior nueva en", barra_nueva(), "páginas")
-    import proximamente  # Enlaza canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
+    import proximamente  # Enlaza Canales todavía no abre (dueño, 2026-12-18): sus botones dicen «Próximamente»
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")
     import menu_nuevo  # la barra de arriba ordenada en Productos, Soluciones, Recursos y Precios (dic 2026)
     print("ok barra con mega menú en", menu_nuevo.aplicar(RAIZ), "páginas")

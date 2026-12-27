@@ -263,7 +263,7 @@ SELECTOR_CSS = (
 
 def _selector(html, ruta, en_pagina):
     destino = url_es(ruta) if en_pagina else url_en(ruta)
-    etiqueta = "ES" if en_pagina else "EN"
+    etiqueta = "🌐 EN" if en_pagina else "🌐 ES"   # el idioma que se está viendo; al tocarlo cambia al otro
     otro = "es" if en_pagina else "en"
     nombre = "Ver en español" if en_pagina else "View in English"
     aviso = ("Esta página también está en español." if en_pagina else "This page is also available in English.")
@@ -278,7 +278,7 @@ def _selector(html, ruta, en_pagina):
     clase = "idioma-fijo idioma-fijo--menu" if en_menu else "idioma-fijo"
     bloque = (
         f'<style>{SELECTOR_CSS}</style>'
-        f'<a class="{clase}" href="{destino}" hreflang="{otro}" lang="{otro}" data-idioma="{otro}" aria-label="{nombre}">{etiqueta}</a>'
+        f'<a class="{clase}" href="{destino}" hreflang="{otro}" lang="{otro}" data-idioma="{otro}" aria-label="{etiqueta[-2:]}: {nombre}" title="{nombre}">{etiqueta}</a>'
         f'<div class="idioma-aviso" id="idioma-aviso" role="status"><b>{aviso}</b>'
         f'<a href="{destino}" data-idioma="{otro}">{boton}</a><button type="button" id="idioma-no">{cerrar}</button></div>'
         "<script>(function(){try{var g=localStorage,p=g.getItem('enlaza-idioma');"

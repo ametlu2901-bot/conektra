@@ -1,4 +1,4 @@
-"""Portada con los dos sistemas de Enlaza Studio (dic 2026): Enlaza canales (automatizaciones) y Enlaza Cuentas (contabilidad).
+"""Portada con los dos sistemas de Enlaza Studio (dic 2026): Enlaza Canales (automatizaciones) y Enlaza Cuentas (contabilidad).
 
 Es la última capa de la portada (la llama portada_principal.aplicar): cambia el inicio (texto y pestañas con los dos
 sistemas), marca las secciones de canales como suyas, agrega la sección de Enlaza Cuentas, y pone los dos sistemas en
@@ -71,7 +71,7 @@ def _hero(html):
     hero = re.sub(r'<h1 class="hero__title" id="portada-titulo">.*?</h1>',
                   '<h1 class="hero__title hero__title--dos" id="portada-titulo">Tus ventas y <br>tus cuentas, <em>sin perder el hilo.</em></h1>', hero, count=1, flags=re.S)
     hero = re.sub(r'<p class="hero__sub">.*?</p>',
-                  '<p class="hero__sub"><b>Enlaza canales</b> atiende, cotiza y cobra por WhatsApp. '
+                  '<p class="hero__sub"><b>Enlaza Canales</b> atiende, cotiza y cobra por WhatsApp. '
                   '<b>Enlaza Cuentas</b> lleva tu contabilidad con IA y cuadra tu banco. Usas uno o los dos, con una sola cuenta.</p>', hero, count=1, flags=re.S)
     hero = _rep(hero, '<a class="btn btn--o hero__servicios" href="#servicios">Ver soluciones <span aria-hidden="true">↓</span></a>',
                 '<a class="btn btn--o hero__servicios" href="#servicios">Conocer los dos sistemas <span aria-hidden="true">↓</span></a>')
@@ -79,12 +79,12 @@ def _hero(html):
                   lambda m: '<div class="hero__chips">' + re.search(r'<span class="sello">.*?</span>', m.group(0), re.S).group(0) + '</div>',
                   hero, count=1, flags=re.S)
     hero = re.sub(r'<p class="hero__real">.*?</p>', '', hero, count=1, flags=re.S)
-    # CTA principal primero (Enlaza Cuentas, abierto hoy) y secundario outline (Enlaza canales)
+    # CTA principal primero (Enlaza Cuentas, abierto hoy) y secundario outline (Enlaza Canales)
     flecha = re.search(r'(<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>)Probar 1 día gratis(</span> (<svg.*?</svg>)</a>)', hero, re.S)
     hero = re.sub(r'<div class="hero__btns">.*?</div>',
                   '<div class="hero__btns hero__btns--dos">'
                   f'<a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha.group(3)}</a>'
-                  f'<a class="btn btn--o btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> {flecha.group(3)}</a></div>'
+                  f'<a class="btn btn--o btn--real" href="/app/#registro" data-real><span>Probar Enlaza Canales</span> {flecha.group(3)}</a></div>'
                   '<a class="hero__conocer" href="#servicios">o conoce los dos sistemas <span aria-hidden="true">↓</span></a>', hero, count=1, flags=re.S)
     # las tres marcas de abajo en una sola línea limpia
     hero = re.sub(r'<p class="hero__nota">.*?</p>',
@@ -106,7 +106,7 @@ def _hero(html):
         <p class="hero__visual-help">La IA lee lo que llega a tu correo de facturas y lo pone en su sección; tú solo miras lo dudoso.</p>"""
     visual = f"""<div class="hero__visual">
       <div class="hero-tabs" role="tablist" aria-label="Los dos sistemas">
-        <button type="button" role="tab" id="tab-canales" aria-controls="panel-canales" aria-selected="true" data-sistema="canales"><i></i>Enlaza canales</button>
+        <button type="button" role="tab" id="tab-canales" aria-controls="panel-canales" aria-selected="true" data-sistema="canales"><i></i>Enlaza Canales</button>
         <button type="button" role="tab" id="tab-cuentas" aria-controls="panel-cuentas" aria-selected="false" tabindex="-1" data-sistema="cuentas"><i></i>Enlaza Cuentas <b>Nuevo</b></button>
       </div>
       <div class="hero-panel" role="tabpanel" id="panel-canales" aria-labelledby="tab-canales">{canales}</div>
@@ -170,7 +170,7 @@ PLANES_CUENTAS = f"""
         <ul><li>Todo lo de Negocio</li><li>La IA lee 400 documentos al mes</li><li>Asistente con la IA más avanzada (280 preguntas al mes)</li><li>Te lo dejamos todo armado: saldos iniciales, banco y correo</li></ul>
         <a class="btn btn--o" href="{_wa_plan('Completo')}" target="_blank" rel="noopener">Quiero este plan</a></div>
     </div>
-    <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""
+    <p class="nota">Usas Enlaza Cuentas solo o junto con Enlaza Canales, con la misma cuenta. <a href="{DEMO_CUENTAS}">Ver la demostración</a></p>"""
 
 
 def _wa_paquete(plan):
@@ -181,13 +181,13 @@ def _wa_paquete(plan):
 # 2026-12-22 junto con los precios de Enlaza Cuentas ($49 y $99)
 PLANES_COMBO = f"""
     <div class="planes">
-      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$35<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $9 al mes</b></p>
+      <div class="plan plan--combo"><h3>Inicial</h3><p>Enlaza Canales Inicial + Enlaza Cuentas Esencial.</p><div class="plan__precio">$35<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $9 al mes</b></p>
         <ul><li>Bandeja de WhatsApp, bot con menú, cotizaciones y cobros</li><li>Ventas, gastos, banco que cuadra solo e ITBMS</li><li>La IA lee tus facturas (200 documentos al mes)</li><li>Asistente con IA básica en tu contabilidad</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Inicial')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
-      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$75<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $23 al mes</b></p>
+      <div class="plan plan--dest plan--combo plan--combo-dest"><span class="plan__tag">Recomendado</span><h3>Negocio</h3><p>Enlaza Canales Negocio + Enlaza Cuentas Negocio.</p><div class="plan__precio">$75<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $23 al mes</b></p>
         <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li><li>La IA lee 300 documentos al mes</li><li>Asistente con IA intermedia</li></ul>
         <a class="btn btn--combo" href="{_wa_paquete('Negocio')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
-      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$145<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $43 al mes</b></p>
+      <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza Canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$145<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $43 al mes</b></p>
         <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada) y correo del negocio como chat</li><li>La IA lee 400 documentos al mes</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Acompañado')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
     </div>
@@ -212,7 +212,7 @@ RAZONES = f"""<section class="w sec razones3" aria-labelledby="razones-titulo">
         <div><span class="r3__ico r3__ico--mixto">{_svg('<rect x="5" y="7" width="10" height="20" rx="3" fill="currentColor" fill-opacity=".22"/><rect x="19" y="7" width="10" height="20" rx="3" fill="currentColor" fill-opacity=".22"/><path d="M15 17h4"/>')}</span>
         <h3>Crece a tu ritmo</h3>
         <p>Empieza atendiendo mejor a tus clientes o poniendo tus cuentas en orden. Cuando quieras, sumas el otro sistema sin empezar de cero: es la misma cuenta.</p></div>
-        <div class="r3__union" aria-hidden="true"><span class="r3__pildora r3__pildora--canales"><i></i>Enlaza canales</span><b>+</b><span class="r3__pildora r3__pildora--cuentas"><i></i>Enlaza Cuentas</span></div>
+        <div class="r3__union" aria-hidden="true"><span class="r3__pildora r3__pildora--canales"><i></i>Enlaza Canales</span><b>+</b><span class="r3__pildora r3__pildora--cuentas"><i></i>Enlaza Cuentas</span></div>
       </article>
       <article class="r3 r3--seguro">
         <span class="r3__ico r3__ico--vio">{_svg('<path d="M16 5 6.5 9v7c0 6 4 10.6 9.5 12 5.5-1.4 9.5-6 9.5-12V9L16 5Z" fill="currentColor" fill-opacity=".2"/>' + _badge(27, 25, "#16a35c", '<path d="m24.5 25 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.7"/>'))}</span>
@@ -229,7 +229,7 @@ RAZONES = f"""<section class="w sec razones3" aria-labelledby="razones-titulo">
   </section>"""
 
 
-PREGUNTAS = """<details><summary>¿Tengo que usar los dos sistemas?</summary><p>No. Usas Enlaza canales, Enlaza Cuentas o los dos, con la misma cuenta. Si los tomas juntos, en un paquete pagas menos que por separado.</p></details>
+PREGUNTAS = """<details><summary>¿Tengo que usar los dos sistemas?</summary><p>No. Usas Enlaza Canales, Enlaza Cuentas o los dos, con la misma cuenta. Si los tomas juntos, en un paquete pagas menos que por separado.</p></details>
       <details><summary>¿Enlaza Cuentas reemplaza a mi contador?</summary><p>No: le facilita el trabajo. Tu contador entra con su propio acceso, ve tus libros, tus estados y tus impuestos, y cierra el mes contigo.</p></details>
       <details><summary>¿Cómo llegan mis facturas a Enlaza Cuentas?</summary><p>Las reenvías a tu correo de facturas o las subes (PDF, foto, Word o Excel). La IA las lee, las compara con lo que ya tienes y registra lo que está claro; lo dudoso queda para que lo revises.</p></details>
       """
@@ -247,10 +247,10 @@ PLAN_BASICO = ('<div class="plan"><h3>Básico</h3><p>Un menú que contesta solo 
 def aplicar(html):
     html = _hero(html)
     # las secciones de canales: que se note de qué sistema son
-    for viejo, nuevo in (("</svg> Del chat al pago</span>", "</svg> Enlaza canales · del chat al pago</span>"),
-                         ("</svg> Canales</span>", "</svg> Enlaza canales · canales</span>"),
-                         ("</svg> Bot con IA</span>", "</svg> Enlaza canales · bot con IA</span>"),
-                         ("</svg> Prueba gratis</span>", "</svg> Enlaza canales · prueba gratis</span>"),
+    for viejo, nuevo in (("</svg> Del chat al pago</span>", "</svg> Enlaza Canales · del chat al pago</span>"),
+                         ("</svg> Canales</span>", "</svg> Enlaza Canales · canales</span>"),
+                         ("</svg> Bot con IA</span>", "</svg> Enlaza Canales · bot con IA</span>"),
+                         ("</svg> Prueba gratis</span>", "</svg> Enlaza Canales · prueba gratis</span>"),
                          ("</svg> Precios</span>", "</svg> Precios</span>")):
         html = _rep(html, viejo, nuevo)
     # canales: los estados como etiquetas de color
@@ -281,7 +281,7 @@ def aplicar(html):
     flecha_svg = flecha_p.group(1) if flecha_p else '→'
     prueba_nueva = f"""<section class="w sec" id="prueba">
     <div class="sec__cab">
-      <span class="etiqueta">{ico_prueba} Enlaza canales · prueba gratis</span>
+      <span class="etiqueta">{ico_prueba} Enlaza Canales · prueba gratis</span>
       <h2 class="pr2__h2">Pruébalo un día<br>con tus clientes de verdad</h2>
       <p>Las 24 horas cuentan desde que conectas WhatsApp o el chat de tu página, no desde que creas la cuenta.</p>
     </div>
@@ -411,16 +411,16 @@ def aplicar(html):
     html = html[:f] + "\n      " + PREGUNTAS + html[f:]
     # el cierre
     html = re.sub(r'(<section class="w fin">\s*<h2>).*?(</h2>\s*<p>).*?(</p>)',
-                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza Cuentas 7 días o Enlaza canales un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
+                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza Cuentas 7 días o Enlaza Canales un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
                   html, count=1, flags=re.S)
     # el cierre: un botón de prueba por sistema
     m = re.search(r'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Crear mi cuenta</span> (<svg.*?</svg>)</a>', html, re.S)
     if m:
-        html = html.replace(m.group(0), f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza canales</span> {m.group(1)}</a>'
+        html = html.replace(m.group(0), f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza Canales</span> {m.group(1)}</a>'
                                          f'<a class="btn btn--real btn--real-cuentas" data-real href="/cuentas/#registro"><span>Probar Enlaza Cuentas</span> {m.group(1)}</a>', 1)
     # el pie
     html = _rep(html, "<p>Todos tus chats, tu bot, tus cotizaciones y tus cobros en un solo lugar. Hecho para negocios en Panamá.</p>",
-                "<p>Enlaza canales para atender, cotizar y cobrar; Enlaza Cuentas para llevar tu contabilidad. Hecho para negocios en Panamá.</p>")
+                "<p>Enlaza Canales para atender, cotizar y cobrar; Enlaza Cuentas para llevar tu contabilidad. Hecho para negocios en Panamá.</p>")
     html = _rep(html, '<div><h4>Producto</h4><ul>', f'<div><h4>Producto</h4><ul><li><a href="/#cuentas">Enlaza Cuentas</a></li>')
     # el menú: Enlaza Cuentas primero en «Producto»
     i = html.index('<div class="mn__p" id="mn-1"><div class="mn__cols">')
@@ -445,7 +445,7 @@ def aplicar(html):
             for j in range(2):
                 lineas += f'<circle r="4" class="hub__punto"><animateMotion dur="2.6s" begin="-{k * .7 + j * 1.3:.1f}s" repeatCount="indefinite" path="{d}"/></circle>'
     mini = lambda ico: ico.replace('class="canal__ico"', 'class="canal__ico hub__mini"')
-    bandeja = f"""<div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza canales">
+    bandeja = f"""<div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza Canales">
           <div class="hub__cab"><b>Bandeja</b><span>4 sin leer</span></div>
           <div class="hub__chat"><span class="hub__av" style="--a:#e0892b">MR{mini(wa)}</span><span class="hub__tx"><b>María Rodríguez</b><small>¿Hacen pedidos para el sábado?</small></span><em class="hub__bot">Bot respondió</em></div>
           <div class="hub__chat"><span class="hub__av" style="--a:#6a3fe0">VW{mini(web)}</span><span class="hub__tx"><b>Visitante de tu página</b><small>¿Tienen envío a Costa del Este?</small></span><em class="hub__bot">Bot respondió</em></div>
@@ -478,7 +478,7 @@ def aplicar(html):
     sec_nueva = f"""<section class="w sec" id="ia">
     <div class="ia bots2">
       <div class="sec__cab">
-        <span class="etiqueta etiqueta--vio">Enlaza canales · dos bots</span>
+        <span class="etiqueta etiqueta--vio">Enlaza Canales · dos bots</span>
         <h2>Dos bots distintos. Usa el que va con tu negocio</h2>
         <p>Uno sigue el menú que tú armas; el otro entiende lo que escribe el cliente y conversa. Puedes empezar con el programable y sumar el de IA cuando lo necesites.</p>
       </div>
@@ -515,12 +515,12 @@ def aplicar(html):
     </div>
   """
     html = html[:i] + sec_nueva + html[f:]
-    # el texto de Enlaza canales y el paquete Inicial nombran el bot programable
+    # el texto de Enlaza Canales y el paquete Inicial nombran el bot programable
     html = html.replace('<li>Un bot con menú o con IA que responde por ti</li>', '<li>Un bot programable o con IA que responde por ti</li>', 1)
     html = html.replace('Bandeja de WhatsApp, bot con menú, cotizaciones y cobros', 'Bandeja de WhatsApp, cotizaciones y cobros</li><li>Bot programable: respuestas sin límite al mes</li><li>Bot con IA: 1,500 respuestas al mes', 1)
 
     # cada sistema tiene su propia página (paginas_sistemas.py): la portada y el menú llevan a ellas
-    html = re.sub(r'href="#producto"([^>]*>Conocer Enlaza canales)', r'href="/enlaza-canales/"\1', html, count=1)
+    html = re.sub(r'href="#producto"([^>]*>Conocer Enlaza Canales)', r'href="/enlaza-canales/"\1', html, count=1)
     html = re.sub(r'href="#precios"([^>]*>)Ver planes', r'href="/enlaza-cuentas/"\1Conocer Enlaza Cuentas', html, count=1)
     html = html.replace('<li>Bot con menú</li>', '<li>Bot programable: respuestas sin límite al mes</li><li>Bot con IA: 1,500 respuestas al mes</li>', 1)
     # el nivel del bot en cada plan de canales: tres barritas que suben de plan en plan
@@ -542,16 +542,16 @@ def aplicar(html):
     m = re.search(r'<a class="mn__i" href="/enlaza-cuentas/">', html)
     if m:
         html = html[:m.start()] + ('<a class="mn__i" href="/enlaza-canales/"><span class="ico-l" aria-hidden="true">' + ICO["correo"] + '</span>'
-                                   '<span><b>Enlaza canales</b><small>WhatsApp, bot, cotizaciones y cobros</small></span></a>') + html[m.start():]
+                                   '<span><b>Enlaza Canales</b><small>WhatsApp, bot, cotizaciones y cobros</small></span></a>') + html[m.start():]
     # «Entrar»: cada sistema con su propia pantalla de entrada
     menu_entrar = ('<details class="entrar-menu"><summary class="barra__entrar">Entrar <span aria-hidden="true">▾</span></summary>'
                    '<div class="entrar-menu__p">'
-                   '<a href="/app/"><i class="entrar-menu__pt"></i><span><b>Enlaza canales</b><small>Chats, bot, cotizaciones y cobros</small></span></a>'
+                   '<a href="/app/"><i class="entrar-menu__pt"></i><span><b>Enlaza Canales</b><small>Chats, bot, cotizaciones y cobros</small></span></a>'
                    '<a href="/cuentas/"><i class="entrar-menu__pt entrar-menu__pt--cuentas"></i><span><b>Enlaza Cuentas</b><small>Tu contabilidad</small></span></a>'
                    '</div></details>')
     html = _rep(html, '<a class="barra__entrar" href="/app/">Entrar</a>', menu_entrar)
     html = html.replace('<a class="btn btn--o" href="/app/">Entrar</a>',
-                        '<a class="btn btn--o" href="/app/">Entrar a Enlaza canales</a><a class="btn btn--o" href="/cuentas/">Entrar a Enlaza Cuentas</a>', 1)
+                        '<a class="btn btn--o" href="/app/">Entrar a Enlaza Canales</a><a class="btn btn--o" href="/cuentas/">Entrar a Enlaza Cuentas</a>', 1)
     # la demostración de canales: captura más de cerca (se lee el texto)
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
                         '<img class="hero__screenshot" src="/img/hero-canales-chats.webp?v=4" ', 1)

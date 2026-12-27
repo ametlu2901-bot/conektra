@@ -5,7 +5,7 @@ import re
 
 TITULO = "Enlaza Studio | Automatización de ventas y contabilidad para negocios en Panamá"
 DESCRIPCION = (
-    "Dos sistemas, una cuenta: Enlaza canales ordena tus chats, respuestas, cotizaciones y cobros; "
+    "Dos sistemas, una cuenta: Enlaza Canales ordena tus chats, respuestas, cotizaciones y cobros; "
     "Enlaza Cuentas lleva tu contabilidad con IA. También creamos páginas web e integraciones en Panamá."
 )
 
@@ -102,18 +102,18 @@ SERVICIOS = f"""
     <div class="home-services__intro">
       <p class="home-services__eyebrow">Enlaza Studio · dos sistemas, una cuenta</p>
       <h2 id="servicios-titulo">Atiende a tus clientes y lleva tus cuentas, en un solo lugar.</h2>
-      <p>Enlaza canales automatiza tus conversaciones, cotizaciones y cobros. Enlaza Cuentas lleva tu contabilidad. Entras a los dos con la misma cuenta y usas uno o los dos, según lo que necesite tu negocio.</p>
+      <p>Enlaza Canales automatiza tus conversaciones, cotizaciones y cobros. Enlaza Cuentas lleva tu contabilidad. Entras a los dos con la misma cuenta y usas uno o los dos, según lo que necesite tu negocio.</p>
     </div>
     <div class="home-sistemas">
       <article class="home-sistema home-sistema--canales" data-revelar>
-        <div class="home-sistema__cab"><span class="home-service__icon">{_icono_chat()}</span><span><p class="home-service__tag">Automatizaciones</p><h3>Enlaza canales</h3></span></div>
+        <div class="home-sistema__cab"><span class="home-service__icon">{_icono_chat()}</span><span><p class="home-service__tag">Automatizaciones</p><h3>Enlaza Canales</h3></span></div>
         <p class="home-sistema__lema">Atiende, cotiza y cobra con orden.</p>
         <ul class="home-sistema__lista">
           <li>WhatsApp, Messenger, chat web y correo en una sola bandeja</li>
           <li>Un bot con menú o con IA que responde por ti</li>
           <li>Cotizaciones, cobros y el seguimiento de cada cliente</li>
         </ul>
-        <div class="home-sistema__acc"><a href="#producto" class="btn home-sistema__btn">Conocer Enlaza canales <span aria-hidden="true">→</span></a><a href="/precios/" class="home-sistema__sec">Ver planes</a></div>
+        <div class="home-sistema__acc"><a href="#producto" class="btn home-sistema__btn">Conocer Enlaza Canales <span aria-hidden="true">→</span></a><a href="/precios/" class="home-sistema__sec">Ver planes</a></div>
       </article>
       <article class="home-sistema home-sistema--cuentas" data-revelar>
         <div class="home-sistema__cab"><span class="home-service__icon home-service__icon--cuentas">{_icono_cuentas()}</span><span><p class="home-service__tag">Contabilidad <b class="home-sistema__nuevo">Nuevo</b></p><h3>Enlaza Cuentas</h3></span></div>
@@ -269,7 +269,7 @@ def aplicar(html):
     html = html.replace("</head>", link + "</head>", 1)
     script = """<script>(function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');if(!m)return;function s(){m.content=h.dataset.tema==="claro"?"#f6f7f4":"#050807"}s();new MutationObserver(s).observe(h,{attributes:true,attributeFilter:["data-tema"]})})()</script>\n"""
     html = html.replace("</body>", script + "</body>", 1)
-    # la última capa: los dos sistemas (Enlaza canales y Enlaza Cuentas) en toda la portada
+    # la última capa: los dos sistemas (Enlaza Canales y Enlaza Cuentas) en toda la portada
     import portada_sistemas
     html = portada_sistemas.aplicar(html)
     import portada_medida  # la sección de software a medida, después de los precios

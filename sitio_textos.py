@@ -514,7 +514,7 @@ RECURSOS = [
 
 # el menú «Precios»: cada opción abre su pestaña en /precios/ (js/portada-sistemas.js lee el #)
 MENU_PRECIOS = [
-    ("Enlaza canales", "Chats, bot con IA y automatizaciones", "/precios/#precios-canales", "chat"),
+    ("Enlaza Canales", "Chats, bot con IA y automatizaciones", "/precios/#precios-canales", "chat"),
     ("Enlaza Cuentas", "Contabilidad con IA: $15, $29 o $59 al mes", "/precios/#precios-cuentas", "grafica"),
     ("Los dos sistemas", "Paquete con los dos juntos, pagas menos", "/precios/#precios-combo", "rayo"),
 ]

@@ -144,7 +144,7 @@ def _ej_panama():
 def _ej_ritmo():
     def lado(clase, nombre, cosas, turno):
         return f'<div class="rz-lado rz-lado--{clase}" style="--t:{turno}"><b>{nombre}</b>' + "".join(f"<span>{c}</span>" for c in cosas) + "</div>"
-    return ('<div class="rz-union">' + lado("canales", "Enlaza canales", ["Chats", "Cotizaciones", "Cobros"], 0)
+    return ('<div class="rz-union">' + lado("canales", "Enlaza Canales", ["Chats", "Cotizaciones", "Cobros"], 0)
             + lado("cuentas", "Enlaza Cuentas", ["Gastos", "Banco", "ITBMS"], 1)
             + '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0v12c0 10 25 6 25 28"/><path d="M75 0v12c0 10-25 6-25 28"/></svg>'
             + '<p class="rz-una">Una sola cuenta</p></div>')

@@ -9,10 +9,10 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "7"
+CSS_V = "8"
 
 SERVICIOS = [
-    ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza canales"),
+    ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),
     ("Llevar cuentas", "Gastos, banco e ITBMS al día para tu contador.", "/enlaza-cuentas/", "Ver Enlaza Cuentas"),
     ("A tu medida", "El sistema que tu empresa necesita, como tú trabajas.", "/software-a-medida-panama/", "Ver software a medida"),
 ]
@@ -32,6 +32,12 @@ def foto(nombre, alt, clase, tamanos, primera=False):
             f'sizes="{tamanos}" width="1920" height="1080" alt="{alt}" {carga} decoding="async">')
 
 
+_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true">{}</svg>')
+ICONO_CHAT = _SVG.format('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/>')
+ICONO_NUMEROS = _SVG.format('<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/>')
+
+
 def cuerpo(wa):
     servicios = "".join(f'<li><h3>{t}</h3><p>{d}</p><a href="{u}">{a} <span aria-hidden="true">→</span></a></li>'
                         for t, d, u, a in SERVICIOS)
@@ -41,7 +47,14 @@ def cuerpo(wa):
   <div class="sn-portada__texto">
     <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
     <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
-    <div class="sn-demos"><p>Mira una demostración</p><a class="sn-boton" href="/app/#demo">Enlaza canales</a><a class="sn-boton sn-boton--linea" href="/cuentas/#demo">Enlaza Cuentas</a></div>
+    <div class="sn-demos"><p>Mira una demostración</p>
+      <a class="sn-demo" href="/app/#demo">{ICONO_CHAT}<span><b>Enlaza Canales</b><small>Demo · Chats y bot con IA</small></span></a>
+      <a class="sn-demo sn-demo--cuentas" href="/cuentas/#demo">{ICONO_NUMEROS}<span><b>Enlaza Cuentas</b><small>Demo · Gastos, cobros y reportes</small></span></a>
+    </div>
+    <div class="sn-mas">
+      <a href="{wa}" target="_blank" rel="noopener">¿Prefieres que te asesoremos? Escríbenos</a>
+      <span><span>¿Ya tienes cuenta?</span> <a href="/app/" data-entrar>Entrar a mis sistemas →</a></span>
+    </div>
   </div>
 </section>
 
@@ -50,7 +63,7 @@ def cuerpo(wa):
   <ul>{servicios}</ul>
 </section>
 
-{funciones("Lo que puedes hacer", "Con Enlaza canales y Enlaza Cuentas, sin programas sueltos.", FUNCIONES)}
+{funciones("Lo que puedes hacer", "Con Enlaza Canales y Enlaza Cuentas, sin programas sueltos.", FUNCIONES)}
 
 <section class="sn-fin" id="medida" aria-labelledby="fin-titulo">
   <h2 id="fin-titulo">¿Tu empresa necesita algo a su medida?</h2>
