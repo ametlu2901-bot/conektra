@@ -1992,6 +1992,27 @@ html[data-tema="oscuro"] .ficha2__sug > p { color: var(--gris); }
 html[data-tema="oscuro"] .sug { border-color: var(--linea); background-color: var(--papel); background-image: none; }
 html[data-tema="oscuro"] .sug p { color: var(--gris); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__enviar--cerrado { background-color: #28372f; background-image: none; color: #8a968f; }
+html[data-tema="oscuro"] .hoja-crear__marco h4 { color: var(--gris); }
+html[data-tema="oscuro"] .hoja-crear__marco section button { color: var(--tinta); background-color: var(--papel); background-image: none; border-color: var(--borde); }
+html[data-tema="oscuro"] .hoja-crear__marco section button span { color: var(--gris); }
+@media (max-width: 860px) {
+  html[data-tema="oscuro"] body .portal .principal .barra { background-color: var(--papel); background-image: none; border-bottom-color: var(--borde); }
+  html[data-tema="oscuro"] .cel-logo svg { background-color: #0f2b21; background-image: none; color: #fff; }
+  html[data-tema="oscuro"] body .portal .principal .barra > .cel-ico { background-color: transparent; background-image: none; color: var(--tinta); }
+  html[data-tema="oscuro"] body .portal .principal .barra > .cel-yo { background-color: #0f2b21; background-image: none; color: #fff; }
+  html[data-tema="oscuro"] body .portal .cel-tabs { background-color: var(--papel); background-image: none; border-top-color: var(--borde); box-shadow: 0 -4px 18px rgba(19, 34, 28, .07); }
+  html[data-tema="oscuro"] body .portal .cel-tabs > * { background-color: transparent; background-image: none; color: var(--gris); }
+  html[data-tema="oscuro"] body .portal .cel-tabs > [aria-current] { color: #62d2a0; }
+  html[data-tema="oscuro"] .cel-tabs em { background-color: #e8590c; background-image: none; color: #fff; }
+  html[data-tema="oscuro"] .cel-crear i { background-color: var(--esmeralda); background-image: none; color: #fff; box-shadow: 0 6px 16px rgba(10, 90, 60, .34), 0 0 0 4px var(--papel); }
+  html[data-tema="oscuro"] body .portal .lado { box-shadow: 0 -18px 50px rgba(3, 15, 11, .35); }
+  html[data-tema="oscuro"] body .portal .lado::before { background: rgba(255, 255, 255, .3); }
+  html[data-tema="oscuro"] body .portal .lado .lado__menu a, html[data-tema="oscuro"] body .portal .lado .lado__pie > a:not(.lado__plan) { background: rgba(255, 255, 255, .06); }
+  html[data-tema="oscuro"] body .portal .lado .lado__menu a.activo, html[data-tema="oscuro"] body .portal .lado .lado__pie > a.activo { background: rgba(80, 220, 155, .2); }
+  html[data-tema="oscuro"] body .portal .cel-velo { background-color: rgba(9, 22, 17, .45); background-image: none; }
+  html[data-tema="oscuro"] body .portal .vista .cab-vista { background-color: transparent; background-image: none; box-shadow: none; }
+  html[data-tema="oscuro"] dialog.dialogo form > footer, html[data-tema="oscuro"] dialog.dialogo .dialogo__cuerpo > footer, html[data-tema="oscuro"] .hoja-crear__marco footer { background-color: var(--papel); background-image: none; border-top-color: var(--borde); }
+}
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

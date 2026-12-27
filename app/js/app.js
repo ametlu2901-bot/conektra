@@ -387,7 +387,7 @@ function marco(ruta, contenido) {
   const cobrosAccion = R.vencidos.length + R.porConfirmar;
   const contador = r => r === 'conversaciones' && sinLeer ? `<b class="lado__num--chat" title="${plural(sinLeer, 'chat sin leer', 'chats sin leer')}">${sinLeer}</b>`
     : r === 'cobros' && cobrosAccion ? `<b class="${R.vencidos.length ? 'num--urge' : 'num--aviso'}" title="${[R.vencidos.length && plural(R.vencidos.length, 'vencido', 'vencidos'), R.porConfirmar && `${R.porConfirmar} por confirmar`].filter(Boolean).join(' · ')}">${cobrosAccion}</b>` : '';
-  const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${ICONO_MENU[r] ?? I[ic]}<span>${t}</span>${contador(r)}</a>`; };
+  const enlaceMenu = r => { const [, t, ic] = RUTAS.find(x => x[0] === r); return `<a href="#/${r}" class="${r === ruta ? 'activo' : ''}"${r === ruta ? ' aria-current="page"' : ''} title="${t}">${ICONO_MENU[r] ?? I[ic]}<span>${t.replace('Conversaciones', 'Chats').replace('Automatizaciones', 'Automati\u00adzaciones')}</span>${contador(r)}</a>`; };
   const dueno = db.soyDueno();
   const menu = MENU.filter(([, rs]) => dueno || !rs.includes('bot')).map(([grupo, rs]) => [grupo, rs.filter(abreConPlan)]).filter(([, rs]) => rs.length).map(([grupo, rs]) => `<span class="lado__grupo" aria-hidden="true">${grupo}</span>${rs.map(enlaceMenu).join('')}`).join('');
   const hora = new Date().getHours();
@@ -410,6 +410,20 @@ function marco(ruta, contenido) {
         <span id="arriba-cuenta"></span>
       </div>
     </header>`;
+  // celular y tableta: barra de arriba (logo, sección, buscar y yo) y barra de abajo con lo que más se usa
+  const permitido = r => abreConPlan(r) && (dueno || r !== 'bot');
+  const titulo = { plan: 'Tu plan', admin: 'Administración', ajustes: dueno ? 'Ajustes' : 'Tu equipo', conversaciones: 'Chats' }[ruta] ?? RUTAS.find(x => x[0] === ruta)?.[1] ?? '';
+  const fijas = ['inicio', 'conversaciones', 'cotizaciones', 'clientes', 'bot', 'cobros', 'ajustes'].filter(permitido).slice(0, 3);
+  const CORTOS = { inicio: 'Inicio', conversaciones: 'Chats', cotizaciones: 'Hoy toca', clientes: 'Clientes', bot: 'Bot', cobros: 'Cobros', ajustes: 'Ajustes' };
+  const cuantos = { conversaciones: sinLeer, cotizaciones: fijas.includes('cotizaciones') ? porHacerHoy() : 0, cobros: cobrosAccion };
+  const pestana = r => `<a href="#/${r}"${r === ruta ? ' aria-current="page"' : ''}>${ICONO_MENU[r]}<span>${CORTOS[r]}</span>${cuantos[r] ? `<em>${cuantos[r] > 99 ? '99+' : cuantos[r]}</em>` : ''}</a>`;
+  const pideAlgo = (cobrosAccion && !fijas.includes('cobros')) || (dueno && planCorto().tono === 'urgente');
+  const tabsCel = `<nav class="cel-tabs" aria-label="Lo más usado">
+      ${fijas.slice(0, 2).map(pestana).join('')}
+      ${permitido('clientes') ? `<button type="button" class="cel-crear" id="cel-crear" aria-label="Crear"><i>${I.mas}</i></button>` : ''}
+      ${fijas.slice(2).map(pestana).join('')}
+      <button type="button" id="cel-mas" aria-controls="lado"${fijas.includes(ruta) ? '' : ' aria-current="page"'}>${ICONO_MAS}<span>Más</span>${pideAlgo ? '<em class="punto"><span class="solo-lector">Hay algo por atender</span></em>' : ''}</button>
+    </nav>`;
   return `<div class="portal">
     ${arriba}
     <aside class="lado" id="lado">
@@ -425,6 +439,10 @@ function marco(ruta, contenido) {
     </aside>
     <div class="principal">
       <header class="barra">
+        <a class="cel-logo" href="#/inicio" aria-label="Inicio">${LOGO}</a>
+        <strong class="cel-titulo">${esc(titulo)}</strong>
+        ${permitido('clientes') ? `<button type="button" class="cel-ico" id="cel-buscar" aria-label="Buscar clientes">${I.lupa}</button>` : ''}
+        <button type="button" class="cel-yo" id="cel-yo" aria-label="Menú y mi cuenta" aria-controls="lado">${iniciales(N.dueno || N.nombre)}</button>
         <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
         <div class="barra__donde"><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
         ${dueno ? `<a class="barra__planes" href="#/plan"${ruta === 'plan' ? ' aria-current="page"' : ''} title="Planes y pagos">${I.pago}<span>Planes</span></a>` : ''}
@@ -448,8 +466,47 @@ function marco(ruta, contenido) {
       ${db.enModoReal() && dueno ? bandaPrueba() : ''}
       <main class="vista" id="vista">${contenido}</main>
     </div>
+    <div class="cel-velo" id="cel-velo"></div>
+    ${tabsCel}
   </div>`;
 }
+
+const ICONO_MAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';
+/** Cuántas tareas de hoy faltan (para el número de «Hoy toca»); solo mira, no anota el avance. */
+function porHacerHoy() {
+  return avanceDelDia(leerDia(), new Date().toDateString(), tareasDeHoy().map(t => t.clave)).pendientes.length;
+}
+/** La hoja del «+»: lo que se puede crear, cada cosa con una línea que la explica. */
+function hojaCrear(grupos, elegir) {
+  const d = document.createElement('dialog'); d.className = 'dialogo hoja-crear'; d.setAttribute('aria-labelledby', 'hoja-crear-t');
+  d.innerHTML = `<div class="hoja-crear__marco"><h3 id="hoja-crear-t">Crear</h3>
+    ${grupos.map(([grupo, cosas]) => `<section><h4>${grupo}</h4>${cosas.map(([id, t, linea]) => `<button type="button" data-crear="${id}"><b>${t}</b><span>${linea}</span></button>`).join('')}</section>`).join('')}
+    <footer><button type="button" class="btn btn--suave" data-cerrar>Cerrar</button></footer></div>`;
+  document.body.append(d); d.showModal();
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cerrar]')) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  $$('[data-crear]', d).forEach(b => b.addEventListener('click', () => { d.close(); elegir(b.dataset.crear); }));
+}
+/** En el celular las pestañas van en una fila que se desliza: la elegida siempre se ve completa. */
+function verPestanaElegida() {
+  for (const fila of $$('.aj-tabs, .agenda__filtros, .periodos, .cob__tabs, .lista2__tabs, .filtros-cli__etapas')) {
+    if (fila.scrollWidth <= fila.clientWidth + 1) continue;
+    const el = fila.querySelector('.activo, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]'); if (!el) continue;
+    const a = el.getBoundingClientRect(), b = fila.getBoundingClientRect();
+    fila.scrollLeft += a.left - b.left - (fila.clientWidth - a.width) / 2;
+  }
+}
+// El teclado del celular tapa la pantalla: el chat abierto mide lo que queda a la vista.
+if (window.visualViewport) {
+  const medir = () => {
+    if (visualViewport.scale > 1.01) return;   // acercando con los dedos no se cambia nada
+    document.documentElement.style.setProperty('--alto', `${Math.round(visualViewport.height)}px`);
+    if (document.body.classList.contains('chat-abierto')) window.scrollTo(0, 0);
+  };
+  visualViewport.addEventListener('resize', medir); medir();
+}
+// la hoja «Más» se cierra con Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu-abierto'); });
 
 // ---------------------------------------------------------------- vistas
 const V = {};
@@ -3398,6 +3455,7 @@ function render({ siCambio = false } = {}) {
   quitarBarraEnChat();
   document.body.classList.toggle('chat-abierto', !!$('.bandeja2--chat'));   // celular: el chat a pantalla completa
   enlazar(vista);
+  verPestanaElegida();
   hashMostrado = location.hash;
   return true;
 }
@@ -3489,6 +3547,14 @@ function enlazar(vista) {
   abrirMenu.setAttribute('aria-expanded', String(document.body.classList.contains('menu-abierto')));
   abrirMenu.addEventListener('click', () => abrirMenu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-abierto'))));
   $$('.lado a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-abierto'); abrirMenu.setAttribute('aria-expanded', 'false'); }));
+  $('#cel-mas')?.addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
+  $('#cel-velo')?.addEventListener('click', () => document.body.classList.remove('menu-abierto'));
+  $$('.cel-tabs a, .cel-logo').forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-abierto')));
+  $('#cel-yo')?.addEventListener('click', e => {
+    e.stopPropagation();   // si no, el clic «fuera de la cuenta» la vuelve a cerrar
+    const abierta = document.body.classList.toggle('menu-abierto'), c = $('#cuenta');
+    if (c) c.open = abierta;
+  });
   // Menú encogido: solo los iconos, para dejar más espacio (se recuerda en este navegador).
   $$('#pedir-ayuda, [data-ayuda]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); abrirAyuda(); }));
   $$('#avisos, #avisos-arriba').forEach(b => b.addEventListener('click', async () => {
@@ -3496,12 +3562,12 @@ function enlazar(vista) {
     aviso({ apagados: 'Avisos apagados', listos: 'Listo: te avisamos cuando llegue un mensaje, con el portal abierto.', 'solo-sonido': 'Sonará cuando llegue un mensaje. Para ver el aviso, permite las notificaciones en el navegador.' }[r]);
     redibujar();
   }));
-  $('#arriba-buscar')?.addEventListener('click', () => {
+  $$('#arriba-buscar, #cel-buscar').forEach(b => b.addEventListener('click', () => {
     const poner = () => $('#filtro-cli')?.focus();
     if ($('#filtro-cli')) return poner();
     window.addEventListener('hashchange', () => setTimeout(poner, 0), { once: true });
     location.hash = '#/clientes';
-  });
+  }));
   // «Herramientas» se cierra al tocar fuera o al elegir
   const mas = $('.arriba__mas');
   if (mas) document.addEventListener('click', e => { if (mas.open && (!mas.contains(e.target) || e.target.closest('a'))) mas.open = false; });
@@ -3559,9 +3625,9 @@ function enlazar(vista) {
     : d.correo?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo.trim()) ? 'Ese correo no está bien escrito.'
     : !(sinTelefono(x) && !d.telefono.trim()) && !db.normalizarTelefono(d.telefono) ? 'Escribe un teléfono válido: celular de Panamá (6000-0000) o, si es de otro país, con + y su código (+1 305 555 0100).' : null;
   const datosCliente = d => ({ ...d, nombre: d.nombre.trim(), nota: String(d.nota || '').trim(), telefono: telTexto(d.telefono) });
-  const nuevoCliente = $('#nuevo-cliente');
-  if (nuevoCliente) nuevoCliente.addEventListener('click', () => dialogo('Nuevo cliente', camposCliente(),
-    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto(datosCliente(d)); if (r.error) return r.error; if (d.correo !== undefined) db.ponerCorreo(r.id, d.correo); aviso('Cliente agregado'); render(); }));
+  const abrirCliente = () => dialogo('Nuevo cliente', camposCliente(),
+    d => { const mal = validoCliente(d); if (mal) return mal; const r = db.crearContacto(datosCliente(d)); if (r.error) return r.error; if (d.correo !== undefined) db.ponerCorreo(r.id, d.correo); aviso('Cliente agregado'); render(); });
+  $('#nuevo-cliente')?.addEventListener('click', abrirCliente);
   $$('[data-editar-cliente]').forEach(b => b.addEventListener('click', () => {
     const x = db.contacto(b.dataset.editarCliente);
     dialogo('Editar cliente', camposCliente(x), d => { const mal = validoCliente(d, x); if (mal) return mal; const r = db.editarContacto(x.id, datosCliente(d)); if (r.error) return r.error; if (d.correo !== undefined) db.ponerCorreo(x.id, d.correo); aviso('Cliente actualizado'); render(); });
@@ -3690,6 +3756,19 @@ function enlazar(vista) {
   };
   const nuevaCot = $('#nueva-cot'); if (nuevaCot) nuevaCot.addEventListener('click', () => abrirCot());
   const nuevoCobro = $('#nuevo-cobro'); if (nuevoCobro) nuevoCobro.addEventListener('click', () => abrirCobro());
+  $('#cel-crear')?.addEventListener('click', () => {
+    const dueno = db.soyDueno();
+    hojaCrear([
+      ['Vender', [['cot', 'Cotización', 'El precio de un servicio para un cliente.'], ['cobro', 'Cobro', 'Lo que te deben, con recordatorio por WhatsApp.']]],
+      ['Agregar', [['cliente', 'Cliente', 'Nombre y teléfono, para escribirle y cobrarle.'],
+        ...(dueno ? [['producto', 'Producto o servicio', 'Tu lista de precios: la usan el bot y las cotizaciones.'],
+          ['pago', 'Forma de pago', 'Yappy, transferencia o efectivo: sale en tus cobros.'],
+          ['persona', 'Alguien a tu equipo', 'Para que atienda los chats contigo.']] : [])]],
+    ], que => ({
+      cot: () => abrirCot(), cobro: () => abrirCobro(), cliente: abrirCliente, producto: dialogoProductos,
+      pago: () => dialogoPago({ db, esc, dialogo, aviso }, {}, render), persona: () => { location.hash = '#/ajustes/equipo'; },
+    })[que]?.());
+  });
   $$('[data-cot-para]').forEach(b => b.addEventListener('click', () => abrirCot(b.dataset.cotPara)));
   $$('[data-cobro-para]').forEach(b => b.addEventListener('click', () => abrirCobro(b.dataset.cobroPara)));
 
