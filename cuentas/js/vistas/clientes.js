@@ -1,15 +1,15 @@
 // Clientes y lo que te deben.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import { I } from '../iconos.js?v=08f49dad';
-import { antiguedad, recordatorio } from '../clientes.js?v=0077ac81';
-import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=5960f2b7';
-import { fechaLarga } from './libros.js?v=d0652e94';
-import { estadoCobro, hoy } from './movimientos.js?v=d0652e94';
-import { venceTxt } from './proveedores.js?v=d0652e94';
+import { antiguedad, recordatorio } from '../clientes.js?v=6d054b7e';
+import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=52ecca18';
+import { fechaLarga } from './libros.js?v=bf8b210b';
+import { estadoCobro, hoy } from './movimientos.js?v=bf8b210b';
+import { venceTxt } from './proveedores.js?v=bf8b210b';
 
 // ------------------------------------------------------------------ clientes y lo que te deben
 const filaCobro = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
-    <span class="cu-fijo__txt">${conNombre ? `<b>${esc(x.venta.cliente)}</b> ` : ''}<em>${dinero(x.saldo)}</em><small>Venta del ${fechaCorta(x.venta.fecha)}${x.venta.concepto ? ` · ${esc(x.venta.concepto)}` : ''} · ${venceTxt(x)}${x.cobrado ? ` · ya abonó ${dinero(x.cobrado)} de ${dinero(x.venta.monto)}` : ''}</small></span>
+    <span class="cu-fijo__txt">${conNombre ? `<b>${esc(x.venta.cliente)}</b> ` : ''}<em>${dinero(x.saldo)}</em><small>Venta del ${fechaCorta(x.venta.fecha)}${x.venta.concepto ? ` · ${esc(x.venta.concepto)}` : ''} · ${venceTxt(x)}${x.cobrado - x.nota > 0.004 ? ` · ya abonó ${dinero(x.cobrado - x.nota)}` : ''}${x.nota ? ` · nota de crédito ${dinero(x.nota)}` : ''}${x.cobrado ? ` · era ${dinero(x.venta.monto)}` : ''}</small></span>
     <span class="cu-acc-min"><button type="button" class="btn btn--mini ${x.estado === 'vencida' ? 'btn--tinta' : 'btn--suave'}" data-cobrar="${esc(x.venta.id)}">${I.pago} Registrar cobro</button></span></li>`;
 export function panelClientes() {
   const L = db.clientes(), D = db.porCobrar(), A = antiguedad(D);
@@ -65,7 +65,7 @@ export function verCliente(clave) {
 }
 export function dialogoCobro(vid) {
   const x = db.porCobrar().find(y => y.venta.id === vid); if (!x) return aviso('Esa venta ya está cobrada.', true);
-  dialogo(`Cobro a ${x.venta.cliente}`, `<p class="tenue">Venta del ${fechaCorta(x.venta.fecha)} por ${dinero(x.venta.monto)}${x.cobrado ? ` · ya abonó ${dinero(x.cobrado)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
+  dialogo(`Cobro a ${x.venta.cliente}`, `<p class="tenue">Venta del ${fechaCorta(x.venta.fecha)} por ${dinero(x.venta.monto)}${x.cobrado - x.nota > 0.004 ? ` · ya abonó ${dinero(x.cobrado - x.nota)}` : ''}${x.nota ? ` · nota de crédito ${dinero(x.nota)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
     ${campo('Fecha del cobro', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cuánto te pagó', `<input name="monto" type="number" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
     <details class="cu-ret"><summary>¿Te retuvo ITBMS? (si el cliente es agente de retención)</summary>${campo('ITBMS que te retuvo', `<input name="itbms_retenido" type="number" step="0.01" min="0" max="${db.itbmsPorRetener(x.venta.id)}" value="0">`)}<small class="tenue">Pide el certificado de retención: cuenta como pago de tu ITBMS. El monto cobrado más lo retenido baja la deuda.</small></details>
     ${campo('Cómo te pagó', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}${campo('Nota (opcional)', '<input name="nota" maxlength="300" placeholder="Ej.: ACH 00231">')}`, d => {

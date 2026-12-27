@@ -1,9 +1,9 @@
 // El despacho: la cartera de clientes del contador, lo que espera en cada uno y los cierres por mes.
 // Es un espacio aparte del negocio abierto: desde aquí se entra a un cliente, directo a lo que falta.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import { I } from '../iconos.js?v=08f49dad';
-import { verPorConciliar } from './banco.js?v=d0652e94';
-import { $, $$, cambiarDeNegocio, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, moverMes, nombreMes, plural, quitarFiltros, render, rutaActual } from './comun.js?v=5960f2b7';
+import { verPorConciliar } from './banco.js?v=bf8b210b';
+import { $, $$, cambiarDeNegocio, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, moverMes, nombreMes, plural, quitarFiltros, render, rutaActual } from './comun.js?v=52ecca18';
 
 let cargado = false, lista = null, falla = false;
 let buscar = '', porEstado = '', porMes = '', tipoTarea = '';

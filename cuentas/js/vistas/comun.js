@@ -1,5 +1,5 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import { I } from '../iconos.js?v=08f49dad';
 
 let numCampo = 0;
@@ -15,7 +15,7 @@ export const hoyMes = () => db.hoyPanama().slice(0, 7);
 export const nombreMes = m => { const t = new Date(m + '-01T00:00').toLocaleDateString('es-PA', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
 export const mesSolo = m => nombreMes(m).split(' ')[0].toLowerCase();   // «noviembre», para usar dentro de una frase
 export const moverMes = (m, d) => { const f = new Date(m + '-01T00:00'); f.setMonth(f.getMonth() + d); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}`; };
-export const FORMA = Object.fromEntries(db.FORMAS);
+export const FORMA = { ...Object.fromEntries(db.FORMAS), credito: 'A crédito' };
 export const SISTEMA = Object.fromEntries(db.SISTEMAS);
 
 

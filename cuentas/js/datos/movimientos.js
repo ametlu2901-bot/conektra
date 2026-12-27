@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { normal } from '../revision.js?v=969d5a54';
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=0077ac81';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=6d054b7e';
 import { tasaDe } from '../impuestos.js?v=3e008fb7';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=ee5be27c';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=1b103bf8';
 import { mismoProveedor } from '../revision.js?v=969d5a54';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=5d875128';
-import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=5d875128';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=5d875128';
-import { cobranzas } from './clientes.js?v=5d875128';
-import { activos } from './impuestos.js?v=5d875128';
-import { categorias } from './inicio.js?v=5d875128';
-import { notas } from './notas.js?v=5d875128';
-import { detalleProveedor, pagos } from './proveedores.js?v=5d875128';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=1ff82016';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=1ff82016';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=1ff82016';
+import { cobranzas } from './clientes.js?v=1ff82016';
+import { activos } from './impuestos.js?v=1ff82016';
+import { categorias } from './inicio.js?v=1ff82016';
+import { notas } from './notas.js?v=1ff82016';
+import { detalleProveedor, pagos } from './proveedores.js?v=1ff82016';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */

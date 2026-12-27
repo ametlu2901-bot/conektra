@@ -27,10 +27,10 @@ export function pagadoPorFactura(pagos, notas = []) {
  * estado: 'vencida' | 'por_vencer' (en 7 días o menos) | 'al_dia'. dias: días que faltan (negativo si ya venció).
  */
 export function porPagar(gastos, pagos, hoy, notas = []) {
-  const pagado = pagadoPorFactura(pagos, notas);
+  const pagado = pagadoPorFactura(pagos, notas), conNota = pagadoPorFactura([], notas);
   return gastos.filter(g => g.forma === 'credito' && !g.anulado_el).map(g => {
     const p = pagado.get(g.id) ?? 0, saldo = c2(g.monto - p), vence = g.vence || venceSugerido(g.fecha), dias = entre(hoy, vence);
-    return { gasto: g, pagado: p, saldo, vence, dias, estado: dias < 0 ? 'vencida' : dias <= 7 ? 'por_vencer' : 'al_dia' };
+    return { gasto: g, pagado: p, nota: conNota.get(g.id) ?? 0, saldo, vence, dias, estado: dias < 0 ? 'vencida' : dias <= 7 ? 'por_vencer' : 'al_dia' };
   }).filter(x => x.saldo > 0).sort((a, b) => a.vence.localeCompare(b.vence));
 }
 

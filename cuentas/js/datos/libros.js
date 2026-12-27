@@ -2,20 +2,20 @@
 import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=4d2ad3a8';
 import { ajustesInventario } from '../inventario.js?v=6fc3b604';
 import { asientoPlanilla } from '../planilla.js?v=23f845ea';
-import { cobraItbms, mes } from './ajustes.js?v=5d875128';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=5d875128';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=5d875128';
-import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=5d875128';
-import { anularApertura, apertura } from './inicio.js?v=5d875128';
-import { ejercicios, recurrentes } from './cierre.js?v=5d875128';
-import { cobranzas } from './clientes.js?v=5d875128';
-import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=5d875128';
-import { activos, compras43, itbms430 } from './impuestos.js?v=5d875128';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=5d875128';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=5d875128';
-import { facturaDe, notas } from './notas.js?v=5d875128';
-import { planillas } from './planilla.js?v=5d875128';
-import { fijos, pagos } from './proveedores.js?v=5d875128';
+import { cobraItbms, mes } from './ajustes.js?v=1ff82016';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=1ff82016';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=1ff82016';
+import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=1ff82016';
+import { anularApertura, apertura } from './inicio.js?v=1ff82016';
+import { ejercicios, recurrentes } from './cierre.js?v=1ff82016';
+import { cobranzas } from './clientes.js?v=1ff82016';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=1ff82016';
+import { activos, compras43, itbms430 } from './impuestos.js?v=1ff82016';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=1ff82016';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=1ff82016';
+import { facturaDe, notas } from './notas.js?v=1ff82016';
+import { planillas } from './planilla.js?v=1ff82016';
+import { fijos, pagos } from './proveedores.js?v=1ff82016';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
@@ -108,7 +108,7 @@ export function listaDeCierre(m) {
     ...(() => { const F = fijos(m).filter(f => f.estado !== 'llego'); return F.length || fijos(m).length ? [{ id: 'fijos', ok: !F.length, texto: 'Llegaron las facturas fijas del mes', ayuda: `Faltan: ${F.map(f => `${f.proveedor} (${dineroTexto(f.monto)})`).join(', ')}.` }] : []; })(),
     ...(planillas().some(p => p.estado === 'borrador' && p.fecha.startsWith(m)) ? [{ id: 'planilla', ok: false, texto: 'Hay una planilla del mes sin aprobar', ayuda: 'Apruébala o bórrala antes de cerrar: después ya no se podrá.' }] : []),
     (() => { const I = itbms430(m); return { id: 'itbms', ok: !I.facturasSinRuc.length, texto: `${I.aPagar ? `ITBMS del mes: ${dineroTexto(I.aPagar)} por pagar` : `ITBMS del mes: ${dineroTexto(I.saldoSiguiente)} a favor`}${I.facturasSinRuc.length ? ` · ${plural2(I.facturasSinRuc.length, 'factura')} con ITBMS sin RUC del proveedor (${dineroTexto(I.creditoSinRuc)} que no cuentan como crédito)` : ''}`, ayuda: 'Formulario 430, en o antes del 15 del mes siguiente. Agrega el RUC de esas facturas en Gastos.' }; })(),
-    (() => { const F = compras43(m).filter(f => f.falta); return { id: 'compras43', ok: !F.length, texto: 'El informe de compras tiene RUC y número de factura', ayuda: `${plural2(F.length, 'compra')} sin RUC o sin número de factura: ${algunos(F.map(f => f.nombre || f.concepto))}.` }; })(),
+    (() => { const F = compras43(m).filter(f => f.falta); return { id: 'compras43', ok: !F.length, texto: 'El informe de compras tiene RUC y número de factura', ayuda: `${plural2(F.length, 'compra')} sin RUC o sin número de factura: ${algunos(F.map(f => f.concepto?.startsWith('Nota de crédito') ? `nota de crédito de ${f.nombre}` : f.nombre || f.concepto))}.` }; })(),
   ];
 }
 export const plural2 = (n, p) => `${n} ${n === 1 ? p : p + 's'}`;

@@ -1,11 +1,11 @@
 // Inventario periódico: productos y conteos.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { leerLista } from '../inventario.js?v=6fc3b604';
-import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, redibujarSinPerderCursor, render } from './comun.js?v=5960f2b7';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=d0652e94';
-import { hoy } from './movimientos.js?v=d0652e94';
+import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, redibujarSinPerderCursor, render } from './comun.js?v=52ecca18';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=bf8b210b';
+import { hoy } from './movimientos.js?v=bf8b210b';
 
 function dialogoProducto(p = null) {
   dialogo(p ? `Editar: ${p.nombre}` : 'Agregar producto', `${campo('Nombre', `<input name="nombre" required maxlength="100" value="${esc(p?.nombre ?? '')}">`)}<div class="cu-dos">${campo('Unidad', `<input name="unidad" maxlength="30" value="${esc(p?.unidad ?? 'unidad')}">`)}${campo('Costo unitario', `<input name="costo" type="number" step="0.0001" min="0" value="${p?.costo ?? ''}">`)}</div>`, x => {

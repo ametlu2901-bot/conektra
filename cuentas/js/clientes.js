@@ -30,10 +30,10 @@ export function cobradoPorVenta(cobranzas, notas = []) {
 }
 /** Ventas a crédito que todavía se deben (la que vence primero, arriba). */
 export function porCobrar(ventas, cobranzas, hoy, notas = []) {
-  const cobrado = cobradoPorVenta(cobranzas, notas);
+  const cobrado = cobradoPorVenta(cobranzas, notas), conNota = cobradoPorVenta([], notas);
   return ventas.filter(v => v.forma === 'credito' && !v.anulado_el).map(v => {
     const c = cobrado.get(v.id) ?? 0, saldo = c2(v.monto - c), vence = v.vence || venceSugerido(v.fecha), dias = entre(hoy, vence);
-    return { venta: v, cobrado: c, saldo, vence, dias, estado: dias < 0 ? 'vencida' : dias <= 7 ? 'por_vencer' : 'al_dia' };
+    return { venta: v, cobrado: c, nota: conNota.get(v.id) ?? 0, saldo, vence, dias, estado: dias < 0 ? 'vencida' : dias <= 7 ? 'por_vencer' : 'al_dia' };
   }).filter(x => x.saldo > 0).sort((a, b) => a.vence.localeCompare(b.vence));
 }
 /** Antigüedad de saldos: cuánto se debe según los días que lleva vencido. */

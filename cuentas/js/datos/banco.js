@@ -1,17 +1,18 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=15a14a7d';
+import { cuenta as cuentaContable } from '../contabilidad.js?v=4d2ad3a8';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, nombraA, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=815eb212';
-import { cobraItbms } from './ajustes.js?v=5d875128';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, escribir, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=5d875128';
-import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=5d875128';
-import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5d875128';
-import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=5d875128';
-import { apertura } from './inicio.js?v=5d875128';
-import { libro } from './libros.js?v=5d875128';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=5d875128';
-import { facturaDe, notas } from './notas.js?v=5d875128';
-import { cobro } from './plan.js?v=5d875128';
-import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=5d875128';
+import { cobraItbms } from './ajustes.js?v=1ff82016';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, escribir, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=1ff82016';
+import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=1ff82016';
+import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=1ff82016';
+import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=1ff82016';
+import { apertura } from './inicio.js?v=1ff82016';
+import { libro } from './libros.js?v=1ff82016';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=1ff82016';
+import { facturaDe, notas } from './notas.js?v=1ff82016';
+import { cobro } from './plan.js?v=1ff82016';
+import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=1ff82016';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {
@@ -155,7 +156,13 @@ export function candidatos(m, ctx = contextoCandidatos()) {
 export function textoCuadre(m) {
   const solo = m.cuadra_tipo === 'varios' && m.partes?.length === 1 && m.partes[0];
   if (solo && EN_LIBROS.includes(solo.tipo)) { const a = libro().find(x => x.id === String(solo.id).split('|')[0]); return !a ? 'Asiento' : solo.tipo === 'activo' ? a.descripcion : `Asiento · ${a.descripcion}`; }
-  if (m.cuadra_tipo === 'otro') return 'Otro';
+  const deCuenta = c => c === 'traspaso' || String(c ?? '').startsWith('1102') ? 'Traspaso entre tus cuentas' : c ? cuentaContable(c).nombre : 'Otro';
+  if (m.cuadra_tipo === 'otro') return deCuenta(m.contra_cuenta);
+  if (m.cuadra_tipo === 'varios' && m.partes?.length) {
+    const veces = new Map();
+    for (const p of m.partes) { const t = p.tipo === 'cuenta' ? deCuenta(p.contra) : { venta: 'Venta', cobro: 'Cobro', gasto: 'Gasto', nota: 'Nota de crédito', pago: 'Pago a proveedor', cobranza: 'Cobro a cliente' }[p.tipo] ?? 'Asiento'; veces.set(t, (veces.get(t) ?? 0) + 1); }
+    return [...veces].map(([t, n]) => n > 1 ? `${t} (${n})` : t).join(' + ');
+  }
   if (m.cuadra_tipo === 'venta') { const v = ventas().find(x => x.id === m.cuadra_id); return v ? `Venta · ${v.sucursal || v.cliente || v.concepto}` : 'Venta'; }
   if (m.cuadra_tipo === 'cobro') { const c = cobrosCanales().find(x => x.id === m.cuadra_id); return c ? `Cobro · ${c.cliente}` : 'Cobro'; }
   if (m.cuadra_tipo === 'gasto') { const g = gastos().find(x => x.id === m.cuadra_id); return g ? `Gasto · ${g.proveedor || g.concepto}` : 'Gasto'; }

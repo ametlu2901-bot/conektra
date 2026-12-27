@@ -1,15 +1,15 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { SHEETJS } from '../archivo.js?v=0fa286e8';
-import { SUGERENCIAS } from './asistente.js?v=1c942d60';
-import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5960f2b7';
+import { SUGERENCIAS } from './asistente.js?v=2a8316e7';
+import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=52ecca18';
 import { itbmsPagado } from '../resumen.js?v=a7387825';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=d0652e94';
-import { hoy, verGastos } from './movimientos.js?v=d0652e94';
-import { verBanco } from './banco.js?v=d0652e94';
-import { filaDeuda } from './proveedores.js?v=d0652e94';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=bf8b210b';
+import { hoy, verGastos } from './movimientos.js?v=bf8b210b';
+import { verBanco } from './banco.js?v=bf8b210b';
+import { filaDeuda } from './proveedores.js?v=bf8b210b';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -150,7 +150,7 @@ function panelItbms() {
 function panelCompras() {
   const F = db.compras43(mes), faltan = F.filter(f => f.falta), tot = k => F.reduce((s, f) => s + f[k], 0);
   const filas = F.map(f => `<tr class="${f.falta ? 'cu-sin' : ''}"><td>${f.tipo || '—'}</td><td class="mono">${esc(f.ruc) || '<span class="ambar">—</span>'}</td><td class="mono">${esc(f.dv)}</td><td>${esc(f.nombre)}</td><td class="mono">${esc(f.factura) || '<span class="ambar">—</span>'}</td><td class="tenue">${fechaCorta(f.fecha)}</td><td>${f.clase}</td><td class="num">${dinero(f.monto)}</td><td class="num">${dinero(f.itbms)}</td></tr>`).join('');
-  return impreso('Informe de compras (base para el formulario 43)') + `<div class="cu-acc"><button type="button" class="btn btn--suave" id="excel-compras">${I.hoja} Excel del informe</button>${botonImprimir}<span class="tenue">${faltan.length ? `<b class="ambar">${plural(faltan.length, 'compra sin RUC o sin número de factura', 'compras sin RUC o sin número de factura')}</b>: complétalas en Gastos.` : F.length ? 'Todas las compras tienen RUC y número de factura.' : ''}</span></div>
+  return impreso('Informe de compras (base para el formulario 43)') + `<div class="cu-acc"><button type="button" class="btn btn--suave" id="excel-compras">${I.hoja} Excel del informe</button>${botonImprimir}<span class="tenue">${faltan.length ? `<b class="ambar">${plural(faltan.length, 'compra sin RUC o sin número de factura', 'compras sin RUC o sin número de factura')}</b>: ${faltan.every(f => f.concepto.startsWith('Nota de crédito')) ? `falta el número de la nota de crédito de ${esc([...new Set(faltan.map(f => f.nombre))].join(', '))}. Anúlala y regístrala de nuevo con su número.` : 'complétalas en Gastos.'}` : F.length ? 'Todas las compras tienen RUC y número de factura.' : ''}</span></div>
     <div class="caja caja--tabla"><table class="tabla cu-tabla"><thead><tr><th>Tipo</th><th>RUC</th><th>DV</th><th>Proveedor</th><th>Factura</th><th>Fecha</th><th>Bien o servicio</th><th class="num">Monto</th><th class="num">ITBMS</th></tr></thead>
       <tbody>${filas || '<tr><td colspan="9" class="vacio">No hay compras este mes.</td></tr>'}</tbody>${F.length ? `<tfoot><tr><td colspan="7">Total · ${plural(F.length, 'compra', 'compras')}</td><td class="num"><b>${dinero(tot('monto'))}</b></td><td class="num"><b>${dinero(tot('itbms'))}</b></td></tr></tfoot>` : ''}</table></div>
     <p class="nota">Tipo: N = persona natural, J = jurídica. Planilla e impuestos no van en este informe.</p>`;

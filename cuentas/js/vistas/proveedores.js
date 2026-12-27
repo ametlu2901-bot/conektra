@@ -1,14 +1,14 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import { I } from '../iconos.js?v=08f49dad';
-import { estadoDeCuenta } from './clientes.js?v=d0652e94';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=5960f2b7';
-import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=d0652e94';
+import { estadoDeCuenta } from './clientes.js?v=bf8b210b';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=52ecca18';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=bf8b210b';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
 export const filaDeuda = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
-    <span class="cu-fijo__txt">${conNombre ? `<b>${esc(x.gasto.proveedor)}</b> ` : ''}<em>${dinero(x.saldo)}</em><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''} · ${venceTxt(x)}${x.pagado ? ` · ya abonaste ${dinero(x.pagado)} de ${dinero(x.gasto.monto)}` : ''}</small></span>
+    <span class="cu-fijo__txt">${conNombre ? `<b>${esc(x.gasto.proveedor)}</b> ` : ''}<em>${dinero(x.saldo)}</em><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''} · ${venceTxt(x)}${x.pagado - x.nota > 0.004 ? ` · ya abonaste ${dinero(x.pagado - x.nota)}` : ''}${x.nota ? ` · nota de crédito ${dinero(x.nota)}` : ''}${x.pagado ? ` · era ${dinero(x.gasto.monto)}` : ''}</small></span>
     <span class="cu-acc-min"><button type="button" class="btn btn--mini ${x.estado === 'vencida' ? 'btn--tinta' : 'btn--suave'}" data-pagar="${esc(x.gasto.id)}">${I.pago} Registrar pago</button></span></li>`;
 let verUrgencia = '';        // '' (todo) | 'vencida' | 'por_vencer'
 let verTodosProv = false;
@@ -23,7 +23,7 @@ const avatar = nombre => {
 };
 const cuando = x => x.estado === 'vencida' ? `Venció hace ${plural(-x.dias, 'día', 'días')}` : x.dias === 0 ? 'Vence hoy' : x.dias === 1 ? 'Vence mañana' : `Vence en ${x.dias} días`;
 const tarjetaDeuda = x => `<li class="cu-deuda cu-deuda--${x.estado}">${avatar(x.gasto.proveedor)}
-    <div class="cu-deuda__quien"><b>${esc(x.gasto.proveedor)}</b><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''}${x.pagado ? ` · abonaste ${dinero(x.pagado)} de ${dinero(x.gasto.monto)}` : ''}</small></div>
+    <div class="cu-deuda__quien"><b>${esc(x.gasto.proveedor)}</b><small>Factura del ${fechaCorta(x.gasto.fecha)}${x.gasto.concepto ? ` · ${esc(x.gasto.concepto)}` : ''}${x.pagado - x.nota > 0.004 ? ` · abonaste ${dinero(x.pagado - x.nota)}` : ''}${x.nota ? ` · nota de crédito ${dinero(x.nota)}` : ''}${x.pagado ? ` · era ${dinero(x.gasto.monto)}` : ''}</small></div>
     <div class="cu-deuda__vence"><span class="pill${x.estado === 'vencida' ? ' pill--vencido' : x.estado === 'por_vencer' ? ' pill--pronto' : ''}">${cuando(x)}</span><small>${fechaCorta(x.vence)}</small></div>
     <b class="cu-deuda__monto">${dinero(x.saldo)}</b>
     <button type="button" class="btn btn--mini ${x.estado === 'vencida' ? 'btn--tinta' : 'btn--suave'}" data-pagar="${esc(x.gasto.id)}">${I.pago} Registrar pago</button></li>`;
@@ -101,7 +101,7 @@ export function dialogoPago(gid) {
   const x = db.porPagar().find(y => y.gasto.id === gid); if (!x) return aviso('Esa factura ya está pagada.', true);
   const g = x.gasto;
   const factura = `<dl class="cu-factura"><div><dt>Factura</dt><dd>${g.numero_factura ? `N.º ${esc(g.numero_factura)} · ` : ''}${fechaCorta(g.fecha)}${g.concepto ? ` · ${esc(g.concepto)}` : ''}</dd></div>
-    <div><dt>Total</dt><dd>${dinero(g.monto)}</dd></div>${x.pagado ? `<div><dt>Ya abonado</dt><dd>${dinero(x.pagado)}</dd></div>` : ''}<div class="cu-factura__falta"><dt>Falta por pagar</dt><dd>${dinero(x.saldo)}</dd></div></dl>`;
+    <div><dt>Total</dt><dd>${dinero(g.monto)}</dd></div>${x.pagado - x.nota > 0.004 ? `<div><dt>Ya abonado</dt><dd>${dinero(x.pagado - x.nota)}</dd></div>` : ''}${x.nota ? `<div><dt>Nota de crédito</dt><dd>${dinero(x.nota)}</dd></div>` : ''}<div class="cu-factura__falta"><dt>Falta por pagar</dt><dd>${dinero(x.saldo)}</dd></div></dl>`;
   dialogo(`Pago a ${g.proveedor}`, `${factura}
     ${campo('Cuánto pagaste (puede ser un abono)', `<input name="monto" type="number" inputmode="decimal" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}
     <div class="cu-dos">${campo('Fecha del pago', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cómo pagaste', `<select name="forma">${db.FORMAS.map(([f, t]) => `<option value="${f}"${f === 'transferencia' ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}</div>

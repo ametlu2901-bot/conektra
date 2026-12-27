@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=bfba0f7a';
+import * as db from '../datos.js?v=1111e5bc';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
 import { resultados } from '../contabilidad.js?v=4d2ad3a8';
-import { esperandoFija, faltanFijas } from './bandeja.js?v=7da36cbd';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5960f2b7';
-import { exportar, hoy } from './movimientos.js?v=d0652e94';
+import { esperandoFija, faltanFijas } from './bandeja.js?v=ac0485bd';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=52ecca18';
+import { exportar, hoy } from './movimientos.js?v=bf8b210b';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -103,6 +103,8 @@ const CORTO = { banco: 'Extracto del banco subido', cuadre: 'Banco conciliado', 
 /** Cómo está la contabilidad del mes: las mismas verificaciones de «Cierre del mes». */
 function estadoDelMes() {
   const cerradoYa = db.mesCerrado(mes), L = db.listaDeCierre(mes), ok = L.filter(x => x.ok).length, pct = L.length ? Math.round(ok / L.length * 100) : 0;
+  const R = db.mes(mes);
+  if (!cerradoYa && !R.ventas.length && !R.gastos.length && !R.banco.length) return `<section class="caja cu-caja cu-estmes"><h3>Estado del mes</h3><p class="tenue">Todavía no hay nada registrado en ${esc(mesSolo(mes))}.</p><a class="btn btn--mini btn--suave" href="#/cierre">Ver el cierre del mes</a></section>`;
   if (cerradoYa) return `<section class="caja cu-caja cu-estmes"><h3>Estado del mes</h3><p class="cu-al-dia">${I.check}<span><b>${esc(nombreMes(mes))} está cerrado.</b> Ya no cambia.</span></p><a class="btn btn--mini btn--suave" href="#/cierre">Ver el cierre</a></section>`;
   return `<section class="caja cu-caja cu-estmes"><h3>Estado del mes <small>${ok} de ${L.length} listo${ok === 1 ? '' : 's'}</small></h3>
     <div class="cu-avance" role="img" aria-label="${pct} % del cierre listo"><i style="width:${pct}%"></i></div>
@@ -143,7 +145,8 @@ V.resumen = () => {
   const tarea = t => `<li class="cu-atn${t.grave ? ' cu-atn--grave' : ''}"><i></i><span><b>${esc(t.texto)}</b><small>${esc(t.ayuda)}</small></span><a class="btn btn--mini btn--suave" href="${t.ir}"${t.mes ? ` data-ir-mes="${t.mes}"` : ''}>${t.boton}</a></li>`;
   const hacer = !enCurso ? '' : `<section class="caja cu-caja cu-hacer"><h3>Requiere tu atención ${P.length ? `<span class="pill pill--aviso">${P.length}</span>` : ''}</h3>${P.length
     ? `<ul class="cu-atns">${P.slice(0, 4).map(tarea).join('')}</ul>${P.length > 4 ? `<details class="cu-mas-atn"><summary>Ver ${plural(P.length - 4, 'tarea más', 'tareas más')}</summary><ul class="cu-atns">${P.slice(4).map(tarea).join('')}</ul></details>` : ''}`
-    : `<p class="cu-al-dia">${I.check}<span><b>Todo al día.</b> No hay documentos por revisar, el banco cuadra y no falta ninguna factura fija.</span></p>`}</section>`;
+    : db.ventas().length || db.gastos().length || db.banco().length ? `<p class="cu-al-dia">${I.check}<span><b>Todo al día.</b> No hay documentos por revisar, el banco cuadra y no falta ninguna factura fija.</span></p>`
+    : '<p class="tenue">Todavía no hay nada registrado. Empieza con tus saldos iniciales (en Libros contables) o registra tu primera venta o gasto.</p>'}</section>`;
 
   // 4. la evolución
   const gastosDia = Object.entries(R.gastos.reduce((o, g) => { o[g.fecha] = (o[g.fecha] || 0) + g.monto; return o; }, {})).map(([fecha, monto]) => ({ fecha, monto })).sort((a, b) => a.fecha.localeCompare(b.fecha));

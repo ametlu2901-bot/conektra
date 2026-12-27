@@ -1,14 +1,14 @@
 // Enlaza Cuentas — datos: parte «sugerencias» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { canalDelMovimiento, sugerirAgrupado, sugerirDeposito, tipoFijo, conciliacionPorForma } from '../banco.js?v=815eb212';
 import { totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { aprendido, banco, hayClave } from './banco.js?v=5d875128';
-import { D, DIA, canal, centavos, dineroTexto, guardar, memo, version, guardarAjustes } from './base.js?v=5d875128';
-import { porCobrar } from './clientes.js?v=5d875128';
-import { clasificar, dividir } from './conciliacion.js?v=5d875128';
-import { catalogo, plural2 } from './libros.js?v=5d875128';
-import { ventas } from './movimientos.js?v=5d875128';
-import { nombrePlanilla, planillas } from './planilla.js?v=5d875128';
-import { porPagar } from './proveedores.js?v=5d875128';
+import { aprendido, banco, hayClave } from './banco.js?v=1ff82016';
+import { D, DIA, canal, centavos, dineroTexto, guardar, memo, version, guardarAjustes } from './base.js?v=1ff82016';
+import { porCobrar } from './clientes.js?v=1ff82016';
+import { clasificar, dividir } from './conciliacion.js?v=1ff82016';
+import { catalogo, plural2 } from './libros.js?v=1ff82016';
+import { ventas } from './movimientos.js?v=1ff82016';
+import { nombrePlanilla, planillas } from './planilla.js?v=1ff82016';
+import { porPagar } from './proveedores.js?v=1ff82016';
 // ------------------------------------------------------------------ sugerencias del banco (tarjetas y pagos agrupados)
 export const comisionMaxima = () => Number(D?.negocio?.comision_tarjeta_max ?? 5);
 /** ¿El banco descuenta la comisión del depósito de tarjetas? (Banco General no: deposita la venta completa y cobra aparte) */
@@ -40,6 +40,7 @@ export function sugerencia(m) {
   if (!cacheSug.M.has(m.id)) cacheSug.M.set(m.id, sugerenciaSinCache(m));
   return cacheSug.M.get(m.id);
 }
+const nombreMesDe = m => new Date(m + '-15T12:00Z').toLocaleDateString('es-PA', { month: 'long', timeZone: 'UTC' });
 function sugerenciaSinCache(m) {
   if (m.cuadra_tipo) return null;
   if (m.monto < 0) {   // ¿es el pago de una planilla (salarios netos) o de la CSS de un mes?
@@ -47,7 +48,10 @@ function sugerenciaSinCache(m) {
     const pl = pls.find(p => igual(totalesPlanilla(p.lineas).neto) || p.lineas.some(l => igual(l.neto)));
     if (pl) return { tipo: 'clasificar', grupo: 'planilla', contra: '2109', texto: `Pago de salarios de la planilla ${nombrePlanilla(pl)}` };
     const meses = [...new Set(pls.map(p => p.fecha.slice(0, 7)))].find(x => igual(totalesPlanilla(pls.filter(p => p.fecha.startsWith(x)).flatMap(p => p.lineas)).seguroSocial));
-    if (meses) return { tipo: 'clasificar', grupo: 'planilla', contra: '2103', texto: `Pago a la CSS de las planillas de ${new Date(meses + '-15T12:00Z').toLocaleDateString('es-PA', { month: 'long', timeZone: 'UTC' })}` };
+    if (meses) return { tipo: 'clasificar', grupo: 'planilla', contra: '2103', texto: `Pago a la CSS de las planillas de ${nombreMesDe(meses)}` };
+    // el mismo pago puede traer el ISR retenido a los empleados (al clasificarlo se reparte entre las dos deudas)
+    const conIsr = [...new Set(pls.map(p => p.fecha.slice(0, 7)))].find(x => { const T = totalesPlanilla(pls.filter(p => p.fecha.startsWith(x)).flatMap(p => p.lineas)); return T.isr > 0 && igual(T.seguroSocial + T.isr); });
+    if (conIsr) return { tipo: 'clasificar', grupo: 'planilla', contra: '2103', texto: `Pago a la CSS, con el ISR retenido, de las planillas de ${nombreMesDe(conIsr)}` };
   }
   const usados = usadosEnBanco(), canal = canalDelMovimiento(m.descripcion), dsc = String(m.descripcion ?? '').toUpperCase();
   // lo que no es una venta: un depósito de efectivo (caja → banco) o una comisión o cargo del banco
