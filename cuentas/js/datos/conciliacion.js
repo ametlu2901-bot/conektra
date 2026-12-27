@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=e51f0b8b';
-import { mayor as mayorDe } from '../contabilidad.js?v=70072292';
-import { mes } from './ajustes.js?v=f3261395';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=f3261395';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=f3261395';
-import { anotar, diferencia } from './catalogo.js?v=f3261395';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=f3261395';
-import { apertura } from './inicio.js?v=f3261395';
-import { libro } from './libros.js?v=f3261395';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=f3261395';
-import { facturaDe, notas } from './notas.js?v=f3261395';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=f3261395';
+import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
+import { mayor as mayorDe } from '../contabilidad.js?v=72c12986';
+import { mes } from './ajustes.js?v=89049138';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=89049138';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=89049138';
+import { anotar, diferencia } from './catalogo.js?v=89049138';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=89049138';
+import { apertura } from './inicio.js?v=89049138';
+import { libro } from './libros.js?v=89049138';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=89049138';
+import { facturaDe, notas } from './notas.js?v=89049138';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=89049138';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -23,6 +23,7 @@ export function guardarCuenta(datos, id = null) {
   const x = { nombre: String(datos.nombre ?? '').trim().slice(0, 80), banco: String(datos.banco ?? '').trim().slice(0, 80), ultimos4: String(datos.ultimos4 ?? '').replace(/\D/g, '').slice(-4), tipo: ['corriente', 'ahorros', 'yappy', 'otra'].includes(datos.tipo) ? datos.tipo : 'corriente' };
   if (!x.nombre) return { error: 'Ponle un nombre a la cuenta.' };
   D.cuentas ??= [];
+  if (D.cuentas.some(y => y.id !== id && y.activa !== false && y.nombre.toLowerCase() === x.nombre.toLowerCase() && (y.ultimos4 || '') === x.ultimos4)) return { error: 'Ya tienes una cuenta con ese nombre.' };
   let c = id ? D.cuentas.find(y => y.id === id) : null;
   if (c) { const dif = diferencia(c, { ...c, ...x }); Object.assign(c, x); if (dif) anotar('cuentas_bancarias', c.id, 'cambiar', dif.antes, dif.despues); enSupabase(escribir('cuentas_bancarias').update(x).eq('id', c.id)); }
   else {
@@ -39,6 +40,7 @@ export function guardarExtracto(codigo, m, { saldo_inicial, saldo_final }) {
   const n = v => v === '' || v === null || v === undefined || !Number.isFinite(+v) ? null : centavos(+v);
   const x = { saldo_inicial: n(saldo_inicial), saldo_final: n(saldo_final) };
   const antes = extracto(codigo, m);
+  if (x.saldo_inicial === null && x.saldo_final === null && (antes.saldo_inicial != null || antes.saldo_final != null)) return { error: 'No escribiste ningún saldo: se quedan los que había.' };
   D.extractos = { ...(D.extractos ?? {}), [`${codigo}|${m}`]: x };
   const dif = diferencia(antes, x); if (dif) anotar('extractos_banco', m, 'cambiar', dif.antes, { ...dif.despues, cuenta: codigo });
   enSupabase(escribir('extractos_banco').upsert({ negocio_id: nid(), cuenta_contable: codigo, mes: m, ...x, actualizado: new Date().toISOString() }));
@@ -49,6 +51,7 @@ export function guardarRegla({ contiene, sentido = 'ambos', contra_cuenta, nombr
   contiene = String(contiene ?? '').trim().slice(0, 80);
   if (contiene.length < 2) return { error: 'Escribe qué palabras tiene que decir el movimiento.' };
   if (!/^[1-5]\d{3}(-\d{2})?$/.test(contra_cuenta ?? '')) return { error: 'Elige la cuenta.' };
+  if (reglas().some(x => x.contiene.toLowerCase() === contiene.toLowerCase() && (x.sentido === sentido || x.sentido === 'ambos' || sentido === 'ambos'))) return { error: `Ya hay una regla para «${contiene}».` };
   const r = { id: uuid(), contiene, sentido: ['entra', 'sale', 'ambos'].includes(sentido) ? sentido : 'ambos', contra_cuenta, nombre: String(nombre).slice(0, 80), activa: true };
   (D.reglas ??= []).push(r); anotar('reglas_banco', r.id, 'crear', null, r);
   enSupabase(escribir('reglas_banco').insert({ ...r, negocio_id: nid() })); guardar(); return { regla: r };

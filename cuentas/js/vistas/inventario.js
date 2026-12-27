@@ -1,11 +1,11 @@
 // Inventario periódico: productos y conteos.
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { leerLista } from '../inventario.js?v=a67c795e';
-import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, render } from './comun.js?v=81a60ed4';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=c6e6b10b';
-import { hoy } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { leerLista } from '../inventario.js?v=6fc3b604';
+import { $, $$, aviso, campo, conteoAbierto, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, plural, redibujarSinPerderCursor, render } from './comun.js?v=5a6adfad';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=53129094';
+import { hoy } from './movimientos.js?v=53129094';
 
 function dialogoProducto(p = null) {
   dialogo(p ? `Editar: ${p.nombre}` : 'Agregar producto', `${campo('Nombre', `<input name="nombre" required maxlength="100" value="${esc(p?.nombre ?? '')}">`)}<div class="cu-dos">${campo('Unidad', `<input name="unidad" maxlength="30" value="${esc(p?.unidad ?? 'unidad')}">`)}${campo('Costo unitario', `<input name="costo" type="number" step="0.0001" min="0" value="${p?.costo ?? ''}">`)}</div>`, x => {
@@ -44,16 +44,16 @@ function panelConteo(cid) {
 export function enlazarInventario(v) {
   if (!v) return;
   $('#nuevo-producto')?.addEventListener('click', () => dialogoProducto());
-  $('#pegar-productos')?.addEventListener('click', () => dialogo('Pegar una lista de productos', `<p class="tenue">Una línea por producto: nombre; unidad; costo. Puedes copiarla de Excel (columnas nombre, unidad y costo).</p>${campo('Lista', '<textarea name="lista" rows="8" placeholder="Harina de trigo; saco 50 lb; 28.50&#10;Azúcar; quintal; 31"></textarea>')}`, x => { const n = db.agregarProductos(leerLista(x.lista)); if (!n) return 'No encontré productos nuevos en la lista.'; render(); aviso(`${plural(n, 'producto agregado', 'productos agregados')}`); }, 'Agregar'));
+  $('#pegar-productos')?.addEventListener('click', () => dialogo('Pegar una lista de productos', `<p class="tenue">Una línea por producto: nombre; unidad; costo. Puedes copiarla de Excel (columnas nombre, unidad y costo).</p>${campo('Lista', '<textarea name="lista" rows="8" placeholder="Harina de trigo; saco 50 lb; 28.50&#10;Azúcar; quintal; 31"></textarea>')}`, x => { const L = leerLista(x.lista), n = db.agregarProductos(L); if (!n) return 'No encontré productos nuevos en la lista.'; render(); const enCero = L.filter(p => !(p.costo > 0)).length, repetidos = L.length - n; aviso(`${plural(n, 'producto agregado', 'productos agregados')}${repetidos ? ` · ${repetidos} ya ${repetidos === 1 ? 'estaba' : 'estaban'}` : ''}${enCero ? ` · ${plural(enCero, 'quedó', 'quedaron')} con costo $0.00: revísalos` : ''}`, !!enCero); }, 'Agregar'));
   $('#nuevo-conteo')?.addEventListener('click', () => dialogo('Nuevo conteo', `${campo('Fecha del conteo', `<input name="fecha" type="date" required value="${finDeMes(hoyMes()) > hoy() ? hoy() : finDeMes(hoyMes())}">`)}<p class="nota">Normalmente el último día del mes. Se arma con todos tus productos y su costo actual.</p>`, x => { const r = db.nuevoConteo(x.fecha); if (r.error) return r.error; fijar.conteoAbierto(r.conteo.id); render(); aviso('Conteo listo: imprime la hoja o escribe las cantidades'); }, 'Crear'));
   $('#volver-conteos')?.addEventListener('click', () => { fijar.conteoAbierto(null); render(); });
-  $$('[data-cnt]').forEach(i => i.addEventListener('change', () => { const r = db.contar(conteoAbierto, i.dataset.cnt, { [i.dataset.k]: i.value }); if (r.error) aviso(r.error, true); render(); }));
+  $$('[data-cnt]').forEach(i => i.addEventListener('change', () => { const r = db.contar(conteoAbierto, i.dataset.cnt, { [i.dataset.k]: i.value }); if (r.error) aviso(r.error, true); redibujarSinPerderCursor(); }));
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.editarProducto) { const p = db.productos().find(x => x.id === d.editarProducto); return p && dialogoProducto(p); }
     if (d.quitarProducto) { db.desactivarProducto(d.quitarProducto); render(); return aviso('Ya no se cuenta ese producto'); }
     if (d.aprobarConteo) { const previa = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: false, soloRevisar: true }); return dialogo('Aprobar el conteo', `${previa?.sinContar?.length ? `<p class="dialogo__error">${esc(previa.error)} Si de verdad no queda nada de eso, aprueba; si faltó contarlo, cancela y escribe la cantidad.</p>` : ''}<p>Se ajusta el inventario y el costo de ventas con este valor. Después no se cambia (se puede anular con un motivo).</p>`, () => { const r = db.aprobarConteo(d.aprobarConteo, { confirmarVacios: true }); if (r.error) return r.error; render(); aviso('Conteo aprobado: costo de ventas ajustado'); }, 'Aprobar'); }
-    if (d.borrarConteo) { const r = db.borrarConteo(d.borrarConteo); fijar.conteoAbierto(null); render(); return aviso(r.error || 'Borrador borrado', !!r.error); }
+    if (d.borrarConteo) return dialogo('Borrar el conteo', '<p>Se borra este conteo en borrador, con las cantidades que escribiste.</p>', () => { const r = db.borrarConteo(d.borrarConteo); if (r.error) return r.error; fijar.conteoAbierto(null); render(); aviso('Borrador borrado'); }, 'Borrar');
     if (d.anularConteo) return dialogo('Anular el conteo', `<p class="tenue">Se quita su ajuste de los libros y queda en el historial.</p>${campo('Por qué se anula', '<input name="motivo" required minlength="3" maxlength="300">')}`, x => { const r = db.anularConteo(d.anularConteo, x.motivo); if (r.error) return r.error; fijar.conteoAbierto(null); render(); aviso('Conteo anulado'); }, 'Anular');
   });
 }

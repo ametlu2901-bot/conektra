@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=e51f0b8b';
-import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=705c53ae';
-import { propuesta } from '../asistente.js?v=db7cbee4';
-import { contextoAsistente, laCharla } from './asistente.js?v=7f205474';
-import { dialogoApertura } from './cierre.js?v=c6e6b10b';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=81a60ed4';
-import { botonImprimir, impreso } from './libros.js?v=c6e6b10b';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=815eb212';
+import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
+import { propuesta } from '../asistente.js?v=b31642bc';
+import { contextoAsistente, laCharla } from './asistente.js?v=94e9590c';
+import { dialogoApertura } from './cierre.js?v=53129094';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=5a6adfad';
+import { botonImprimir, impreso } from './libros.js?v=53129094';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=53129094';
 
 let tipoBanco = '';
 let reglaPropuesta = null;
@@ -567,7 +567,7 @@ export function enlazarBanco(v) {
   $('#todo-banco')?.addEventListener('click', () => { fijar.limiteBanco(Infinity); render(); });
   $('#reglas-ia')?.addEventListener('click', crearReglasIA);
   $('#comision-en-deposito')?.addEventListener('change', e => { db.ponerComisionEnDeposito(e.target.checked); render(); aviso(e.target.checked ? 'Listo: las sugerencias separan la comisión del depósito' : 'Listo: cuadre al centavo, la comisión va aparte'); });
-  $('#form-comision')?.addEventListener('submit', e => { e.preventDefault(); const v = db.ponerComisionMaxima(new FormData(e.target).get('comision')); render(); aviso(`Comisión máxima: ${v} %`); });
+  $('#form-comision')?.addEventListener('submit', e => { e.preventDefault(); if (String(new FormData(e.target).get('comision')).trim() === '') return aviso('Escribe la comisión máxima (%).', true); const v = db.ponerComisionMaxima(new FormData(e.target).get('comision')); render(); aviso(`Comisión máxima: ${v} %`); });
   $('#buscar-banco')?.addEventListener('input', e => { buscarBanco = e.target.value; clearTimeout(tBuscar); tBuscar = setTimeout(() => { render(); const i = $('#buscar-banco'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
   $('#descuadrar-varios')?.addEventListener('click', () => {
     const L = db.banco().filter(m => seleccion.has(m.id) && m.cuadra_tipo && !db.mesCerrado(m.fecha)); if (!L.length) return aviso('Ninguno de los elegidos está cuadrado.', true);
@@ -595,7 +595,7 @@ export function enlazarBanco(v) {
     if (d.tipoBanco !== undefined) { tipoBanco = d.tipoBanco; fijar.limiteBanco(100); return render(); }
     if (d.periodoBanco) { fijar.periodoBanco(d.periodoBanco); fijar.limiteBanco(100); seleccion.clear(); return render(); }
     if (d.saldos !== undefined) return dialogoSaldos();
-    if (d.quitarRegla) { db.quitarRegla(d.quitarRegla); render(); return aviso('Regla quitada'); }
+    if (d.quitarRegla) { const x = db.reglas().find(r => r.id === d.quitarRegla); return x && dialogo('Quitar la regla', `<p>Los movimientos que digan <b>«${esc(x.contiene)}»</b> ya no se clasifican solos. Lo que ya está clasificado no cambia.</p>`, () => { db.quitarRegla(x.id); render(); aviso('Regla quitada'); }, 'Quitar'); }
     if (d.borrarMov) return dialogo('Quitar el movimiento', `<p>Se quita del extracto cargado. No cambia nada en tu banco.${seAnula(d.borrarMov) ? ' <b>También se anula el pago o cobro que se registró desde este movimiento.</b>' : ''}</p>`, () => { db.borrarMovimiento(d.borrarMov); render(); }, 'Quitar');
     if (d.comparar) return dialogoComparar(d.comparar);
     if (d.cuadrarCon) { const [tipo, id] = d.que.split(':'); db.cuadrar(d.cuadrarCon, tipo, id); render(); return aviso(tipo === 'pagar' ? 'Pago registrado y cuadrado' : 'Cobro registrado y cuadrado'); }

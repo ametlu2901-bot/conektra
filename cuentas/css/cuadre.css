@@ -878,7 +878,7 @@ html[data-tema="oscuro"] .cu-dia__valor { color: #9cc3ff; }
 .cu-pagos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .cu-pagos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--borde, #e5e7eb); font-size: .88rem; }
 .cu-pago { font-style: normal; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef1f6; }
-.cu-pago--confirmado { color: #0f7a45; background: rgba(34, 201, 122, .15); } .cu-pago--por_confirmar { color: #9a5b05; background: rgba(245, 166, 35, .18); }
+.cu-pago--confirmado { color: #0f7a45; background: rgba(34, 201, 122, .15); } .cu-pago--por_confirmar, .cu-pago--en_proceso { color: #9a5b05; background: rgba(245, 166, 35, .18); }
 .cu-pago--rechazado, .cu-pago--fallido { color: #b42318; background: rgba(229, 72, 77, .12); }
 @media (max-width: 900px) { .cu-planes { grid-template-columns: 1fr; } .cu-plan__para { min-height: 0; } }
 @media (max-width: 560px) { .cu-uso__g { grid-template-columns: 1fr; } }

@@ -1,15 +1,15 @@
 // Cierre del mes: ITBMS, compras, año, calendario, saldos iniciales, activos y conciliaciones.
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { SHEETJS } from '../archivo.js?v=4a08d418';
-import { SUGERENCIAS } from './asistente.js?v=7f205474';
-import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=81a60ed4';
-import { itbmsPagado } from '../resumen.js?v=820d25e2';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=c6e6b10b';
-import { hoy, verGastos } from './movimientos.js?v=c6e6b10b';
-import { verBanco } from './banco.js?v=c6e6b10b';
-import { filaDeuda } from './proveedores.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { SHEETJS } from '../archivo.js?v=0fa286e8';
+import { SUGERENCIAS } from './asistente.js?v=94e9590c';
+import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5a6adfad';
+import { itbmsPagado } from '../resumen.js?v=a7387825';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=53129094';
+import { hoy, verGastos } from './movimientos.js?v=53129094';
+import { verBanco } from './banco.js?v=53129094';
+import { filaDeuda } from './proveedores.js?v=53129094';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';
@@ -119,16 +119,18 @@ function dialogoActivo() {
   const pagos = [...db.cuentasBancarias().map(c => [c.cuenta_contable, `Desde ${c.nombre}`]), ['1101', 'En efectivo (caja)'], ['2101', 'A crédito con el proveedor'], ['2104', 'Con un préstamo'], ['3101', 'Lo aportó el dueño']];
   const d = dialogo('Agregar activo fijo', `${campo('Qué es', '<input name="nombre" required maxlength="80" placeholder="Ej.: Horno de convección">')}
     ${campo('¿Ya lo registraste como gasto?', `<select name="gasto_id"><option value="">No: lo registro aquí</option>${gastos.map(g => `<option value="${esc(g.id)}" data-fecha="${g.fecha}" data-costo="${Math.round((g.monto - (g.itbms || 0)) * 100) / 100}" data-nombre="${esc(g.concepto || g.proveedor)}">${esc(g.proveedor || g.concepto)} · ${fechaCorta(g.fecha)} · ${dinero(g.monto)}</option>`).join('')}</select>`)}
-    <div data-pago>${campo('¿Cómo se pagó?', `<select name="pagado_con">${pagos.map(([c, t]) => `<option value="${c}">${esc(t)}</option>`).join('')}</select>`)}</div>
+    <div data-pago>${campo('¿Cómo se pagó?', `<select name="pagado_con">${pagos.map(([c, t]) => `<option value="${c}">${esc(t)}</option>`).join('')}</select>`)}
+      <div class="cu-dos">${campo('Proveedor', '<input name="proveedor" maxlength="80" placeholder="Opcional">')}${campo('ITBMS de la factura', '<input name="itbms" type="number" step="0.01" min="0" placeholder="0.00">')}</div>
+      <div class="cu-dos">${campo('RUC del proveedor (con DV)', '<input name="proveedor_ruc" maxlength="40">')}${campo('N.º de factura', '<input name="numero_factura" maxlength="40">')}</div></div>
     <div class="cu-dos">${campo('Fecha de compra', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Costo (sin ITBMS)', '<input name="costo" type="number" step="0.01" min="0.01" required>')}</div>
     <div class="cu-dos">${campo('Vida útil (meses)', `<input name="vida_meses" type="number" min="1" max="600" required value="60" list="vidas">`)}${campo('Valor residual', '<input name="valor_residual" type="number" step="0.01" min="0" value="0">')}</div>
     <datalist id="vidas">${VIDAS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</datalist>
     ${campo('Cuenta del activo', `<select name="cuenta_activo">${cuentasActivo.map(([c, n]) => `<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select>`)}
-    <p class="nota">Si viene de un gasto, ese gasto pasa a la cuenta del activo (deja de ser gasto del mes) y su ITBMS sigue como crédito fiscal.</p>`, x => {
+    <p class="nota">Si viene de un gasto, ese gasto pasa a la cuenta del activo (deja de ser gasto del mes), con su mismo costo y fecha, y su ITBMS sigue como crédito fiscal.</p>`, x => {
     const r = db.guardarActivo(x); if (r.error) return r.error; render(); aviso(`Activo agregado: ${r.activo.nombre}`);
   }, 'Agregar');
   d.classList.add('dialogo--medio');
-  $('[name=gasto_id]', d).addEventListener('change', e => { const o = e.target.selectedOptions[0]; $('[data-pago]', d).hidden = !!e.target.value; if (o?.dataset.fecha) { $('[name=fecha]', d).value = o.dataset.fecha; $('[name=costo]', d).value = o.dataset.costo; if (!$('[name=nombre]', d).value) $('[name=nombre]', d).value = o.dataset.nombre; } });
+  $('[name=gasto_id]', d).addEventListener('change', e => { const o = e.target.selectedOptions[0]; $('[data-pago]', d).hidden = !!e.target.value; $('[name=fecha]', d).readOnly = $('[name=costo]', d).readOnly = !!e.target.value; if (o?.dataset.fecha) { $('[name=fecha]', d).value = o.dataset.fecha; $('[name=costo]', d).value = o.dataset.costo; if (!$('[name=nombre]', d).value) $('[name=nombre]', d).value = o.dataset.nombre; } });
 }
 
 // ------------------------------------------------------------------ cierre: impuestos (ITBMS 430, compras 43) y conciliaciones
@@ -139,7 +141,7 @@ function panelItbms() {
       ${I.porTasa.map(x => fila(`Ventas gravadas al ${x.tasa} % (base)`, `${dinero(x.base)} <small class="tenue">· ITBMS ${dinero(x.itbms)}</small>`)).join('') || fila('Ventas gravadas', dinero(0))}${fila('Ventas exentas o sin ITBMS', dinero(I.ventasExentas))}
       ${I.devolucionesVentas ? fila('− ITBMS de notas de crédito a clientes', dinero(I.devolucionesVentas)) : ''}${fila('ITBMS de tus ventas', `<b>${dinero(I.debito)}</b>`, 'cu-dl__total')}</dl></section>
     <section class="caja cu-caja"><h3>Crédito fiscal (lo que pagaste)</h3><dl class="cu-dl">
-      ${fila('Compras gravadas con RUC (sin ITBMS)', dinero(I.comprasGravadas))}${I.devolucionesCompras ? fila('− ITBMS de notas de crédito de proveedores', dinero(I.devolucionesCompras)) : ''}${fila('ITBMS de tus compras', `<b>${dinero(I.credito)}</b>`, 'cu-dl__total')}</dl>
+      ${fila('Compras gravadas con RUC (sin ITBMS)', dinero(I.comprasGravadas))}${I.devolucionesCompras ? fila('− ITBMS de notas de crédito de proveedores', dinero(I.devolucionesCompras)) : ''}${I.creditoBanco ? fila('ITBMS de comisiones del banco y plataformas', dinero(I.creditoBanco)) : ''}${fila('ITBMS de tus compras', `<b>${dinero(I.credito)}</b>`, 'cu-dl__total')}</dl>
       ${I.facturasSinRuc.length ? `<p class="cu-aviso-mini">${I.alerta || ''}<span>${plural(I.facturasSinRuc.length, 'factura con ITBMS no tiene', 'facturas con ITBMS no tienen')} RUC del proveedor (${dinero(I.creditoSinRuc)} de ITBMS): no cuentan como crédito. <a href="#/gastos">Agrega el RUC</a>.</span></p><p class="nota">En tus libros, el crédito fiscal del mes (cuenta 1104) es ${dinero(I.credito + I.creditoSinRuc)} y en esta declaración ${dinero(I.credito)}: la diferencia, ${dinero(I.creditoSinRuc)}, es el ITBMS de esas facturas sin RUC, que los libros llevan a crédito fiscal hasta que agregues el RUC o tu contador lo pase a gasto.</p>` : ''}</section></div>
     <section class="caja cu-caja cu-itbms-final"><dl class="cu-dl">${fila('ITBMS de ventas', dinero(I.debito))}${fila('− ITBMS de compras', dinero(I.credito))}${fila('− Saldo a favor del mes anterior', dinero(I.saldoAnterior))}${I.retenciones ? fila('− ITBMS que te retuvieron tus clientes', dinero(I.retenciones)) : ''}
       ${I.aPagar ? fila(`Por pagar a la DGI (vence el ${fechaCorta(vence)})`, `<b>${dinero(I.aPagar)}</b>`, 'cu-dl__total') : fila('Saldo a favor para el mes siguiente', `<b class="verde">${dinero(I.saldoSiguiente)}</b>`, 'cu-dl__total')}${(() => { const sig = moverMes(mes, 1), p = I.aPagar ? itbmsPagado(db.libro(), sig) : 0; return p ? fila(`− Pagado a la DGI en ${mesSolo(sig)}`, dinero(p)) + fila('Falta por pagar', `<b>${dinero(Math.max(0, Math.round((I.aPagar - p) * 100) / 100))}</b>`, 'cu-dl__total') : ''; })()}</dl>
@@ -188,13 +190,13 @@ function panelConciliaciones() {
     const K = db.conciliacionDe(c.cuenta_contable, mes);
     filas.push({ nombre: `Banco · ${c.nombre}`, cuenta: c.cuenta_contable, libros: K.saldoLibros, detalle: K.saldoBanco, detalleTxt: 'Extracto del banco ajustado', dif: K.diferencia, ir: `data-ir-banco="${c.cuenta_contable}"`, nota: K.saldoBanco === null ? 'Falta el saldo del extracto' : K.cuadra ? '' : 'Revisa la conciliación del banco', aj: K.bancoAjustado, lib: K.librosAjustado });
   }
-  const cxc = db.porCobrar().reduce((s, x) => s + x.saldo, 0), cxp = db.porPagar().reduce((s, x) => s + x.saldo, 0);
+  const cxc = db.porCobrarAl(fin).reduce((s, x) => s + x.saldo, 0), cxp = db.porPagarAl(fin).reduce((s, x) => s + x.saldo, 0);
   // la depreciación del mes se asienta al cerrar el mes: se compara hasta hoy si el mes no ha terminado
-  const corte = fin < hoy() ? fin : hoy(), act = db.activos().filter(a => a.fecha <= fin), costo = act.reduce((s, a) => s + a.costo, 0), dep = Math.round(act.reduce((s, a) => s + C.valorEnLibros(a, corte).depreciado, 0) * 100) / 100;
+  const corte = fin < hoy() ? fin : hoy(), act = db.activos().filter(a => a.fecha <= fin && !(a.baja_el && a.baja_el <= fin)), costo = act.reduce((s, a) => s + a.costo, 0), dep = Math.round(act.reduce((s, a) => s + C.valorEnLibros(a, corte).depreciado, 0) * 100) / 100;
   filas.push({ nombre: 'Cuentas por cobrar', cuenta: '1103', libros: saldo('1103'), detalle: cxc, detalleTxt: 'Lo que te deben tus clientes', ir: 'data-ir="#/clientes"' });
   filas.push({ nombre: 'Cuentas por pagar', cuenta: '2101', libros: saldo('2101'), detalle: cxp, detalleTxt: 'Lo que les debes a proveedores', ir: 'data-ir="#/proveedores"' });
   if (db.conteos().length || db.inventarioInicial()) { const ult = db.detalleInventario().filter(x => x.conteo.fecha <= fin).pop(); filas.push({ nombre: 'Inventario', cuenta: '1107', libros: saldo('1107'), detalle: ult ? ult.final : db.inventarioInicial(), detalleTxt: ult ? `Último conteo (${fechaCorta(ult.conteo.fecha)})` : 'Saldos iniciales', ir: 'data-ir="#/gastos"' }); }
-  if (db.planillas().length) filas.push({ nombre: 'Prestaciones laborales', cuenta: '2108', libros: saldo('2108'), detalle: Math.round(db.prestacionesActuales().reduce((s, x) => s + x.total, 0) * 100) / 100, detalleTxt: 'Lo que se debe a los empleados (décimo, vacaciones, prima)', ir: 'data-ir="#/planilla"' });
+  if (db.planillas().length) filas.push({ nombre: 'Prestaciones laborales', cuenta: '2108', libros: saldo('2108'), detalle: Math.round(db.prestacionesAl(fin).reduce((s, x) => s + x.total, 0) * 100) / 100, detalleTxt: 'Lo que se debe a los empleados (décimo, vacaciones, prima)', ir: 'data-ir="#/planilla"' });
   filas.push({ nombre: 'Mobiliario y equipo', cuenta: '1201', libros: saldo('1201'), detalle: costo, detalleTxt: 'Costo de tus activos fijos', ir: 'data-ir-libro="activos"' });
   filas.push({ nombre: 'Depreciación acumulada', cuenta: '1202', libros: -saldo('1202'), detalle: dep, detalleTxt: 'Depreciación de tus activos fijos', ir: 'data-ir-libro="activos"' });
   for (const f of filas) if (f.dif === undefined) f.dif = Math.round((f.detalle - f.libros) * 100) / 100;
@@ -218,9 +220,9 @@ async function exportarCompras() {
 /** Los eventos de esta vista (v = el contenedor #vista, o null si no hay vista). */
 export function enlazarCierre(v) {
   $('#cerrar-mes')?.addEventListener('click', () => {
-    const P = db.listaDeCierre(mes).filter(x => !x.ok), R = db.mes(mes), res = C.resultados(db.libro(), `${mes}-01`, `${mes}-31`), imp = db.itbms430(mes);
+    const P = db.listaDeCierre(mes).filter(x => !x.ok), res = C.resultados(db.libro(), `${mes}-01`, `${mes}-31`), imp = db.itbms430(mes);
     dialogo(`Cerrar ${nombreMes(mes)}`, `<p class="tenue">Revisa las cifras antes de cerrar:</p>
-      <dl class="cu-factura"><div><dt>Ventas</dt><dd>${dinero(R.entro)}</dd></div><div><dt>Gastos</dt><dd>${dinero(R.salio)}</dd></div><div><dt>${res.utilidad >= 0 ? 'Ganancia' : 'Pérdida'} según los libros</dt><dd>${dinero(Math.abs(res.utilidad))}</dd></div>${imp.aPagar ? `<div><dt>ITBMS por pagar</dt><dd>${dinero(imp.aPagar)}</dd></div>` : ''}</dl>
+      <dl class="cu-factura"><div><dt>Ingresos (sin ITBMS)</dt><dd>${dinero(res.totalIngresos)}</dd></div><div><dt>Gastos (sin ITBMS)</dt><dd>${dinero(res.totalGastos)}</dd></div><div><dt>${res.utilidad >= 0 ? 'Ganancia' : 'Pérdida'} según los libros</dt><dd>${dinero(Math.abs(res.utilidad))}</dd></div>${imp.aPagar ? `<div><dt>ITBMS por pagar</dt><dd>${dinero(imp.aPagar)}</dd></div>` : ''}</dl>
       ${P.length ? `<p class="cu-cierre-pend">Pendiente en la lista de cierre:</p><ul class="cu-conc__lista">${P.map(x => `<li><span>${esc(x.texto)}</span></li>`).join('')}</ul>` : ''}
       <p>Después de cerrar, nadie puede agregar ni cambiar nada de este mes ni de los anteriores, hasta que se reabra.</p>
       ${P.length ? `<label class="cu-check"><input type="checkbox" name="pendientes"> Cerrar con ${plural(P.length, 'paso pendiente', 'pasos pendientes')}: mi contador ya lo revisó</label>` : ''}`,
@@ -237,7 +239,7 @@ export function enlazarCierre(v) {
     if (d.cerrarAnio) return dialogo(`Cerrar el año ${d.cerrarAnio}`, `<p>Los ingresos y gastos de ${d.cerrarAnio} pasan a «Utilidades retenidas» con un asiento al 31 de diciembre. Diciembre ya no se podrá reabrir hasta que reabras el año.</p>
       ${campo('Impuesto sobre la renta del año (queda por pagar)', `<input name="isr" type="number" step="0.01" min="0" value="${db.isrDelAnio(+d.cerrarAnio, ajustesIsr).isr || ''}" placeholder="0.00">`)}<p class="nota">Viene el estimado de la pantalla: pon el que te confirme tu contador, o 0. Cuando lo pagues, en Banco márcalo como «Pago del impuesto sobre la renta».</p>`, x => { const r = db.cerrarAnio(d.cerrarAnio, { isr: x.isr }); if (r.error) return r.error; render(); aviso(`Año ${d.cerrarAnio} cerrado`); }, 'Cerrar el año');
     if (d.reabrirAnio) return dialogo(`Reabrir ${d.reabrirAnio}`, '<p>Se quita el asiento de cierre del año. Avísale a tu contador.</p>', () => { db.reabrirAnio(d.reabrirAnio); render(); aviso('Año reabierto'); }, 'Reabrir');
-    if (d.quitarRecordatorio) { db.quitarRecordatorio(d.quitarRecordatorio); render(); return aviso('Recordatorio quitado'); }
+    if (d.quitarRecordatorio) { const x = db.recordatorios().find(r => r.id === d.quitarRecordatorio); return x && dialogo('Quitar el recordatorio', `<p>Se quita <b>${esc(x.titulo)}</b> del calendario.</p>`, () => { db.quitarRecordatorio(x.id); render(); aviso('Recordatorio quitado'); }, 'Quitar'); }
     if (d.sugerirRecordatorio) { const f = $('#form-recordatorio'); f.titulo.value = d.sugerirRecordatorio; f.repetir.value = d.repetir; $('[data-mes]', f).hidden = d.repetir !== 'anual'; f.dia.focus(); return; }
     if (d.resolver) return RESOLVER[d.resolver]?.[1]();
     if (d.cierreTab) { cierreTab = d.cierreTab; return render(); }

@@ -1,9 +1,9 @@
 // Proveedores y lo que se les debe.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { estadoDeCuenta } from './clientes.js?v=c6e6b10b';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=81a60ed4';
-import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { estadoDeCuenta } from './clientes.js?v=53129094';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, filtroAutomatico, hoyMes, nombreMes, panelFiltros, plural, render } from './comun.js?v=5a6adfad';
+import { avisoRepetido, camposGasto, estadoCredito, hoy, validar } from './movimientos.js?v=53129094';
 
 // ------------------------------------------------------------------ proveedores y lo que se les debe
 export const venceTxt = x => x.estado === 'vencida' ? `<b class="rojo">Venció hace ${plural(-x.dias, 'día', 'días')}</b> (${fechaCorta(x.vence)})` : x.dias === 0 ? '<b class="ambar">Vence hoy</b>' : `Vence ${x.dias === 1 ? 'mañana' : `en ${x.dias} días`} (${fechaCorta(x.vence)})`;
@@ -75,7 +75,7 @@ export function verProveedor(clave) {
   const deuda = new Map(x.deuda.map(d => [d.gasto.id, d]));
   const compras = x.compras.slice(0, 12).map(g => `<tr><td class="tenue">${fechaCorta(g.fecha)}</td><td>${esc(g.concepto || g.categoria)}</td><td>${g.forma === 'credito' ? estadoCredito(g, deuda) : `<span class="tenue">${esc(FORMA[g.forma] || 'Otro')}</span>`}</td><td class="num"><b>${dinero(g.monto)}</b></td></tr>`).join('');
   const pagos = x.compras.flatMap(g => db.pagosDe(g.id).map(p => ({ ...p, factura: g.fecha }))).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 10)
-    .map(p => `<li><span><b>${dinero(p.monto)}</b> <small>el ${fechaCorta(p.fecha)} · ${esc(FORMA[p.forma] || p.forma)} · factura del ${fechaCorta(p.factura)}${db.banco().some(m => m.cuadra_tipo === 'pago' && m.cuadra_id === p.id) ? ' · cuadrado con el banco' : ''}</small></span><button type="button" class="btn btn--mini btn--suave" data-anular-pago="${esc(p.id)}">Anular</button></li>`).join('');
+    .map(p => `<li><span><b>${dinero(p.monto)}</b> <small>el ${fechaCorta(p.fecha)} · ${esc(FORMA[p.forma] || p.forma)} · factura del ${fechaCorta(p.factura)}${db.banco().some(m => m.cuadra_tipo === 'pago' && m.cuadra_id === p.id) ? ' · cuadrado con el banco' : ''}</small></span>${db.mesCerrado(p.fecha) ? '' : `<button type="button" class="btn btn--mini btn--suave" data-anular-pago="${esc(p.id)}">Anular</button>`}</li>`).join('');
   const d = dialogo(x.nombre, `<div class="cu-prov-num"><div><small>En ${hoy().slice(0, 4)}</small><b>${dinero(x.delAnio)}</b></div><div><small>Promedio por factura</small><b>${dinero(x.promedio)}</b></div><div><small>Facturas</small><b>${x.facturas}</b></div><div><small>Le debes</small><b class="${x.vencido ? 'rojo' : ''}">${dinero(x.porPagar)}</b></div></div>
       <div class="cu-acc-min"><button type="button" class="btn btn--mini btn--suave" data-estado-proveedor="${esc(clave)}">${I.factura} Estado de cuenta</button></div>
       <div><span class="cu-mini-t">Compras de los últimos 6 meses</span>${barras}</div>
@@ -97,7 +97,7 @@ export function verProveedor(clave) {
     if (b.dataset.estadoProveedor) { e.preventDefault(); estadoDeCuenta(b.dataset.estadoProveedor, true); }
   });
 }
-function dialogoPago(gid) {
+export function dialogoPago(gid) {
   const x = db.porPagar().find(y => y.gasto.id === gid); if (!x) return aviso('Esa factura ya está pagada.', true);
   const g = x.gasto;
   const factura = `<dl class="cu-factura"><div><dt>Factura</dt><dd>${g.numero_factura ? `N.º ${esc(g.numero_factura)} · ` : ''}${fechaCorta(g.fecha)}${g.concepto ? ` · ${esc(g.concepto)}` : ''}</dd></div>
@@ -122,7 +122,9 @@ function anularPagoDialogo(pid) {
 export function enlazarProveedores(v) {
   if (!v) return;
   $('#compra-credito')?.addEventListener('click', () => { const repetido = avisoRepetido(); dialogo('Compra a crédito', camposGasto({ forma: 'credito', categoria: 'Compras e insumos' }), d => { const e = validar(d) || repetido(d); if (e) return e; const [g] = db.agregarGastos([d]); render(); aviso(`Compra registrada: vence el ${fechaCorta(g.vence)}`); }, 'Registrar'); });
-  $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q ? !tr.dataset.buscar.includes(q) : tr.dataset.extra !== undefined; }); });
+  $('#buscar-prov')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-buscar]').forEach(tr => { tr.hidden = q ? !tr.dataset.buscar.includes(q) : tr.dataset.extra !== undefined; });
+    const caja = e.target.closest('.caja'); let p = $('[data-sin]', caja); if (!p) { p = document.createElement('p'); p.className = 'vacio'; p.dataset.sin = ''; caja.append(p); }
+    p.textContent = q && !$$('[data-buscar]', caja).some(tr => !tr.hidden) ? `Nada con «${e.target.value.trim()}».` : ''; p.hidden = !p.textContent; });
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.pagar) return dialogoPago(d.pagar);

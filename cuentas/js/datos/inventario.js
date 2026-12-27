@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «inventario» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { ajustesInventario, valorConteo } from '../inventario.js?v=a67c795e';
-import { D, enSupabase, escribir, guardar, nid, sb, uuid } from './base.js?v=f3261395';
-import { FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=f3261395';
-import { apertura } from './inicio.js?v=f3261395';
-import { mesCerrado } from './movimientos.js?v=f3261395';
+import { ajustesInventario, valorConteo } from '../inventario.js?v=6fc3b604';
+import { D, enSupabase, escribir, guardar, nid, sb, uuid } from './base.js?v=89049138';
+import { FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=89049138';
+import { apertura } from './inicio.js?v=89049138';
+import { mesCerrado } from './movimientos.js?v=89049138';
 // ------------------------------------------------------------------ inventario periódico
 export const productos = () => (D?.productos ?? []).filter(p => p.activo !== false);
 export const conteos = () => (D?.conteos ?? []).filter(c => !c.anulado_el);
@@ -14,6 +14,7 @@ export const valorDe = valorConteo;
 export function guardarProducto(datos, id = null) {
   const x = { nombre: String(datos.nombre ?? '').trim().slice(0, 100), unidad: String(datos.unidad ?? '').trim().slice(0, 30) || 'unidad', costo: Math.max(0, Math.round((+datos.costo || 0) * 10000) / 10000) };
   if (!x.nombre) return { error: 'Escribe el nombre del producto.' };
+  if (productos().some(y => y.id !== id && y.nombre.toLowerCase() === x.nombre.toLowerCase())) return { error: `Ya tienes un producto que se llama «${x.nombre}».` };
   D.productos ??= [];
   let p = id ? D.productos.find(y => y.id === id) : null;
   if (p) { Object.assign(p, x); enSupabase(escribir('productos').update(x).eq('id', id)); anotar('productos', id, 'cambiar', null, x); }
@@ -21,7 +22,8 @@ export function guardarProducto(datos, id = null) {
   guardar(); return { producto: p };
 }
 export function agregarProductos(lista) {
-  const ya = new Set(productos().map(p => p.nombre.toLowerCase())), nuevos = lista.filter(x => x.nombre && !ya.has(x.nombre.toLowerCase())).map(x => ({ id: uuid(), ...x, activo: true }));
+  const ya = new Set(productos().map(p => p.nombre.toLowerCase())), nuevos = [];
+  for (const x of lista) { const k = x.nombre?.toLowerCase(); if (k && !ya.has(k)) { ya.add(k); nuevos.push({ id: uuid(), ...x, activo: true }); } }
   if (!nuevos.length) return 0;
   (D.productos ??= []).push(...nuevos); enSupabase(escribir('productos').insert(nuevos.map(p => ({ ...p, negocio_id: nid() }))));
   anotar('productos', '', 'crear', null, { productos: nuevos.length }); guardar(); return nuevos.length;

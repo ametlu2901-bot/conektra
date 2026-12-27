@@ -5,7 +5,7 @@
        fecha, si es bien o servicio, monto e ITBMS.
    Es la base para el contador: él revisa y presenta en la DGI. */
 
-import { TASAS_PANAMA, isrAnual } from './planilla.js?v=0d7d8d8a';
+import { TASAS_PANAMA, isrAnual } from './planilla.js?v=23f845ea';
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const suma = (l, f) => c2(l.reduce((s, x) => s + f(x), 0));
 // lo que no es compra de bienes o servicios a un proveedor
@@ -23,19 +23,20 @@ export function tasaDe(x) {
 /**
  * Declaración de ITBMS de un mes. ventas y gastos: los del mes (sin anulados). saldoAnterior: el crédito a favor que
  * quedó del mes anterior. extra = { notasVenta, notasCompra, retenciones }: las notas de crédito del mes (bajan el
- * débito o el crédito) y el ITBMS que te retuvieron tus clientes (cuenta como pago). El crédito fiscal cuenta solo
+ * débito o el crédito), el ITBMS que te retuvieron tus clientes (cuenta como pago) y el que descontaron el banco o las
+ * plataformas al liquidar (banco). El crédito fiscal de compras cuenta solo
  * facturas con RUC del proveedor (las demás se listan aparte). La base de las ventas se separa por tasa.
  */
-export function itbmsDelMes(ventas, gastos, saldoAnterior = 0, { notasVenta = [], notasCompra = [], retenciones = 0 } = {}) {
+export function itbmsDelMes(ventas, gastos, saldoAnterior = 0, { notasVenta = [], notasCompra = [], retenciones = 0, banco = 0 } = {}) {
   const porTasa = [7, 10, 15].map(t => { const l = ventas.filter(v => v.itbms > 0 && tasaDe(v) === t); return { tasa: t, base: suma(l, v => v.monto - v.itbms), itbms: suma(l, v => v.itbms) }; }).filter(x => x.base || x.itbms);
   const exentas = ventas.filter(v => !(v.itbms > 0));
   const conRuc = gastos.filter(g => g.itbms > 0 && String(g.proveedor_ruc || '').trim()), sinRuc = gastos.filter(g => g.itbms > 0 && !String(g.proveedor_ruc || '').trim());
   const devVentas = suma(notasVenta, n => n.itbms || 0), devCompras = suma(notasCompra, n => n.itbms || 0);
-  const debito = c2(suma(porTasa, x => x.itbms) - devVentas), credito = c2(suma(conRuc, g => g.itbms) - devCompras), anterior = c2(Math.max(0, saldoAnterior)), ret = c2(Math.max(0, retenciones));
+  const debito = c2(suma(porTasa, x => x.itbms) - devVentas), credito = c2(suma(conRuc, g => g.itbms) - devCompras + banco), anterior = c2(Math.max(0, saldoAnterior)), ret = c2(Math.max(0, retenciones));
   const neto = c2(debito - credito - anterior - ret);
   return {
     porTasa, ventasGravadas: suma(porTasa, x => x.base), ventasExentas: suma(exentas, v => v.monto), devolucionesVentas: devVentas, debito,
-    comprasGravadas: suma(conRuc, g => g.monto - g.itbms), devolucionesCompras: devCompras, credito, creditoSinRuc: suma(sinRuc, g => g.itbms), facturasSinRuc: sinRuc,
+    comprasGravadas: suma(conRuc, g => g.monto - g.itbms), devolucionesCompras: devCompras, creditoBanco: c2(banco), credito, creditoSinRuc: suma(sinRuc, g => g.itbms), facturasSinRuc: sinRuc,
     saldoAnterior: anterior, retenciones: ret, aPagar: Math.max(0, neto), saldoSiguiente: Math.max(0, -neto),
   };
 }
@@ -64,7 +65,7 @@ export function informeCompras(gastos, notas = []) {
  * 5 850 + 25 % sobre 50 000). Es una base para conversar con el contador (no incluye el cálculo alterno ni créditos).
  */
 export function impuestoRenta({ utilidad = 0, noDeducibles = 0, exentos = 0, tipo = 'juridica', tramos = TASAS_PANAMA.isrTramos }) {
-  const renta = c2(Math.max(0, utilidad + Math.abs(noDeducibles) - Math.abs(exentos)));
+  const renta = c2(Math.max(0, utilidad + Math.max(0, +noDeducibles || 0) - Math.max(0, +exentos || 0)));
   // persona natural: la misma tabla por tramos que la planilla (la que el contador puede ajustar); jurídica: 25 %
   const isr = tipo === 'natural' ? isrAnual(renta, tramos) : c2(renta * 0.25);
   return { renta, isr, tasaEfectiva: renta ? Math.round(isr / renta * 10000) / 100 : 0 };

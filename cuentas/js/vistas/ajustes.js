@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=02f2e0bd';
-import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=72a64d45';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=2634a07d';
-import { libroEnlaza } from '../excel.js?v=daf58578';
-import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=81a60ed4';
-import { hoy } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
+import { I } from '../iconos.js?v=0392ac11';
+import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
+import { libroEnlaza } from '../excel.js?v=862ae90a';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=5a6adfad';
+import { hoy } from './movimientos.js?v=53129094';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -218,7 +218,7 @@ function panelPlan() {
        ${i.en_linea ? '' : `<div class="cu-yappy"><p><b>Pagar con Yappy:</b> ${i.cobro?.yappy ? `envía $${monto} a <b>${esc(i.cobro.yappy)}</b>${i.cobro.nota ? ` (${esc(i.cobro.nota)})` : ''}` : `pídenos los datos por <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">WhatsApp</a>`} y avísanos aquí:</p>
          <form id="ya-pague" class="cu-ya-pague"><input name="referencia" maxlength="120" placeholder="N.º de operación o a nombre de quién salió" required><button class="btn btn--tinta">Ya pagué</button></form></div>`}`;
   const pagos = (i.pagos || []).length ? `<h4>Tus pagos</h4><ul class="cu-pagos">${i.pagos.map(x => `<li><span>${fechaCorta(x.creado.slice(0, 10))} · ${esc(P[x.plan]?.nombre ?? x.plan)}${x.meses > 1 ? ` · ${x.meses} meses` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b><em class="cu-pago cu-pago--${x.estado}">${{ por_confirmar: 'Por confirmar', confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó' }[x.estado] ?? x.estado}</em>${x.nota_admin ? `<small class="tenue">${esc(x.nota_admin)}</small>` : ''}</li>`).join('')}</ul>` : '';
-  const adm = i.es_admin && i.admin_sin_dos_pasos ? '<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3><p>Para ver y confirmar pagos, activa la verificación en dos pasos en <b>Ajustes › Seguridad</b> y vuelve a entrar.</p></section>' : i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}${x.quedaria && x.estado === 'por_confirmar' ? `<small class="tenue cu-quedaria">${x.quedaria.hasta ? `Al confirmar: ${esc(P[x.quedaria.plan]?.nombre ?? x.quedaria.plan)} hasta el ${fechaPlan(x.quedaria.hasta)}${x.quedaria.convertidos ? ` (incluye ${x.quedaria.convertidos} días convertidos)` : ''}` : 'Su plan no vence: confirmar no le cambia nada.'}</small>` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
+  const adm = i.es_admin && i.admin_sin_dos_pasos ? '<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3><p>Para ver y confirmar pagos, activa la verificación en dos pasos en <b>Ajustes › Seguridad</b> y vuelve a entrar.</p></section>' : i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}${x.quedaria && x.estado === 'por_confirmar' ? `<small class="tenue cu-quedaria">${x.quedaria.hasta ? `Al confirmar: ${esc(P[x.quedaria.plan]?.nombre ?? x.quedaria.plan)} hasta el ${fechaPlan(x.quedaria.hasta)}${x.quedaria.convertidos ? ` (incluye ${x.quedaria.convertidos} días convertidos)` : ''}` : 'Su plan no vence: confirmar no le cambia nada.'}</small>` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${{ confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó', en_proceso: 'En proceso' }[x.estado] ?? esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
   const E = i.es_admin && planEmbudo ? planEmbudo : null;
   const emb = E ? `<section class="caja cu-caja"><h3>Quién está entrando (últimos 90 días)</h3>
     <div class="cu-embudo">${[['Llenaron la bienvenida', E.embudo.bienvenida], ['Registraron algo', E.embudo.registraron], ['Pagaron', E.embudo.pagaron]].map(([t, v], k) => `<div><b>${v}</b><span>${t}</span>${k && E.embudo.bienvenida ? `<small>${Math.round(v / E.embudo.bienvenida * 100)} %</small>` : ''}</div>`).join('')}</div>
@@ -318,7 +318,7 @@ export function enlazarAjustes(v) {
     const r = await db.cobro(rechazar ? 'admin_rechazar' : 'admin_confirmar', { pago_id: b.dataset.id, nota });
     if (r?.ok) { planInfo = null; planAdmin = null; aviso(rechazar ? 'Pago rechazado.' : 'Pago confirmado: el plan quedó activo.'); render(); } else aviso(r?.error || 'No se pudo.', true);
   }));
-  $('#form-categoria')?.addEventListener('submit', e => { e.preventDefault(); const r = db.guardarCategoria(Object.fromEntries(new FormData(e.target))); if (r.error) return aviso(r.error, true); render(); aviso('Categoría agregada'); });
+  $('#form-categoria')?.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if (db.categorias().some(c => c.toLowerCase() === String(d.nombre ?? '').trim().toLowerCase())) return aviso('Ya tienes esa categoría: cambia su cuenta en la lista.', true); const r = db.guardarCategoria(d); if (r.error) return aviso(r.error, true); render(); aviso('Categoría agregada'); });
   v.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.temaOpcion) { window.cuadreTema?.poner(d.temaOpcion); render(); return aviso(d.temaOpcion === 'oscuro' ? 'Modo oscuro activado' : d.temaOpcion === 'claro' ? 'Modo claro activado' : 'Enlaza Cuentas seguirá el tema de tu sistema'); }

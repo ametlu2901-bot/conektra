@@ -1,9 +1,9 @@
 // El asistente con IA (el panel flotante).
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=db7cbee4';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=81a60ed4';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { aHtml, asistenteDeEjemplo, conversacion, herramientas as herramientasAsistente, propuesta } from '../asistente.js?v=b31642bc';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, $, $$, RUTAS, asistenteAbierto, esc, fijar, mes, render, rutaActual } from './comun.js?v=5a6adfad';
 
 let preguntasPedidas = false;
 let preguntasIA = null;
@@ -11,7 +11,8 @@ let pendiente = null;
 let borrador = '';
 let charlaDe = '';
 let charla = null;
-antesDeCambiarDeNegocio(() => !!charla?.ocupado);   // también con una propuesta sin contestar: es de este negocio
+// también con una propuesta sin contestar: es de este negocio
+antesDeCambiarDeNegocio(() => pendiente ? 'El asistente te está esperando: contesta «Sí, hazlo» o «No» antes de cambiar de negocio.' : !!charla?.ocupado);
 alCambiarDeNegocio(() => { pendiente = null; borrador = ''; preguntasPedidas = false; preguntasIA = null; charla = null; charlaDe = ''; });
 // ------------------------------------------------------------------ el asistente con IA
 export const SUGERENCIAS = ['¿Cómo voy este mes?', '¿Qué me falta para cerrar el mes?', '¿Cuánto ITBMS me toca pagar?', '¿Quién me debe?'];
@@ -40,10 +41,10 @@ export function laCharla() {
 }
 /** Lo que el asistente sabe de la pantalla (datos, no instrucciones). */
 export function contextoAsistente() {
-  const R = db.mes(mes);
+  const R = db.mes(mes), L = db.permisos().ver ? C.resultados(db.libro(), `${mes}-01`, `${mes}-31`) : null;
   return [`Pantalla: ${RUTAS.find(x => x[0] === rutaActual())?.[1] ?? rutaActual()}. Mes que está mirando: ${mes}${db.mesCerrado(mes) ? ' (cerrado)' : ''}.`,
     `Rol: ${db.rol()}. Por revisar en la Bandeja: ${db.porRevisar().length}. Categorías de gasto: ${db.categorias().join(', ')}.`,
-    db.permisos().ver ? `Este mes: entró ${R.entro.toFixed(2)}, salió ${R.salio.toFixed(2)}; banco sin cuadrar: ${R.sinCuadrar}.` : '',
+    db.permisos().ver ? `Este mes: ventas ${R.entro.toFixed(2)} y gastos ${R.salio.toFixed(2)} (con ITBMS, sin planilla); según los libros (sin ITBMS y con planilla): ingresos ${L.totalIngresos.toFixed(2)}, gastos ${L.totalGastos.toFixed(2)}, resultado ${L.utilidad.toFixed(2)}; banco sin cuadrar: ${R.sinCuadrar}.` : '',
     db.permisos().dueno && db.guiaDeInicio().some(x => !x.ok) ? `Guía de inicio sin terminar: ${db.guiaDeInicio().filter(x => !x.ok).map(x => x.texto).join('; ')}.` : ''].filter(Boolean).join('\n');
 }
 export function panelAsistente() {

@@ -51,8 +51,9 @@ export function herramientas(db, C, { mesActual, ir } = {}) {
         grupos_elegidos: [...new Set(L.map(({ s }) => db.GRUPOS_SUGERENCIA[s.grupo]?.titulo ?? s.grupo))] }; }
       return { ...x, fecha, monto: c2(x.monto) };
     },
-    resumen_del_mes: ({ mes } = {}) => { const m = mesDe(mes), R = db.mes(m);
-      return { mes: m, entro: c2(R.entro), salio: c2(R.salio), queda: c2(R.queda), ventas: R.ventas.length, gastos: R.gastos.length,
+    resumen_del_mes: ({ mes } = {}) => { const m = mesDe(mes), R = db.mes(m), L = p.ver && db.libro && C?.resultados ? C.resultados(db.libro(), `${m}-01`, `${m}-31`) : null;
+      return { mes: m, nota: 'entro y salio van con ITBMS y sin planilla; segun_los_libros va sin ITBMS y con planilla (es lo que muestran Resumen y Estados)',
+        ...(L ? { segun_los_libros: { ingresos: c2(L.totalIngresos), gastos: c2(L.totalGastos), resultado: c2(L.utilidad) } } : {}), entro: c2(R.entro), salio: c2(R.salio), queda: c2(R.queda), ventas: R.ventas.length, gastos: R.gastos.length,
         gastos_por_categoria: R.porCategoria.slice(0, 8).map(x => ({ categoria: x.nombre, monto: c2(x.monto) })),
         ventas_por_sucursal: R.porSucursal.slice(0, 8).map(x => ({ sucursal: x.nombre, monto: c2(x.monto) })),
         ...(p.ver ? { banco_sin_cuadrar: R.sinCuadrar, itbms_neto_aprox: c2(R.itbmsNeto) } : {}), mes_cerrado: db.mesCerrado(m) }; },
@@ -207,9 +208,10 @@ export function asistenteDeEjemplo(correr) {
       const pedidas = mensajes[mensajes.length - 2].content.filter(b => b.type === 'tool_use');
       const r = JSON.parse(ultimo.content[0].content), t = pedidas[0]?.name;
       const texto = r.error ? `No se hizo: ${r.error}`
-        : t === 'resumen_del_mes' ? `En **${r.mes}** entraron **${usd(r.entro)}** y salieron **${usd(r.salio)}**: te quedan **${usd(r.queda)}**.\n${r.gastos_por_categoria.slice(0, 3).map(x => `- ${x.categoria}: ${usd(x.monto)}`).join('\n')}${r.banco_sin_cuadrar ? `\nTienes ${r.banco_sin_cuadrar} movimientos del banco sin cuadrar. [Ir a Banco](#/banco)` : ''}`
+        : t === 'resumen_del_mes' ? `En **${r.mes}** ${r.segun_los_libros ? `tus libros dan ingresos de **${usd(r.segun_los_libros.ingresos)}** y gastos de **${usd(r.segun_los_libros.gastos)}** (sin ITBMS, con planilla): ${r.segun_los_libros.resultado >= 0 ? 'ganancia' : 'pérdida'} de **${usd(Math.abs(r.segun_los_libros.resultado))}**` : `entraron **${usd(r.entro)}** y salieron **${usd(r.salio)}**: te quedan **${usd(r.queda)}**`}.\n${r.gastos_por_categoria.slice(0, 3).map(x => `- ${x.categoria}: ${usd(x.monto)}`).join('\n')}${r.banco_sin_cuadrar ? `\nTienes ${r.banco_sin_cuadrar} movimientos del banco sin cuadrar. [Ir a Banco](#/banco)` : ''}`
         : t === 'pendientes' ? `Esto es lo que te falta:\n${[r.por_revisar_en_bandeja ? `- ${r.por_revisar_en_bandeja} documentos por revisar en la [Bandeja](#/bandeja)` : '', r.banco_sin_cuadrar ? `- ${r.banco_sin_cuadrar} movimientos sin cuadrar en el [Banco](#/banco)` : '', r.por_cobrar_vencido ? `- ${usd(r.por_cobrar_vencido)} por cobrar vencido` : '', r.por_pagar_vencido ? `- ${usd(r.por_pagar_vencido)} vencido a proveedores` : '', ...(r.falta_para_cerrar_el_mes ?? []).slice(0, 3).map(x => `- Para cerrar el mes: ${x}`)].filter(Boolean).join('\n') || '- Nada: estás al día.'}`
         : t === 'itbms' ? `ITBMS de **${r.mes}**: cobraste **${usd(r.itbms_cobrado)}** y pagaste **${usd(r.credito_fiscal)}** en compras con RUC. ${r.a_pagar ? `Te toca pagar **${usd(r.a_pagar)}**` : `Quedas con **${usd(r.saldo_a_favor_siguiente)}** a favor`}, a más tardar el 15 del mes siguiente. Confírmalo con tu contador antes de declarar.`
+        : t === 'por_cobrar' ? (r.facturas.length ? `Te deben **${usd(r.total)}**:\n${r.facturas.slice(0, 5).map(f => `- ${f.cliente || 'Cliente'}: ${usd(f.saldo)}`).join('\n')}\nEstán en [Ventas](#/ventas).` : 'Nadie te debe: no hay ventas a crédito pendientes.')
         : t === 'por_pagar' ? (r.facturas.length ? `Debes **${usd(r.total)}** a proveedores:\n${r.facturas.slice(0, 5).map(f => `- ${f.proveedor}: ${usd(f.saldo)}`).join('\n')}\nEstán en [Proveedores](#/proveedores).` : 'No le debes nada a ningún proveedor.')
         : t === 'sugerencias_del_banco' ? (r.grupos.length ? `Esto es lo que se parece a tus movimientos pendientes:\n${r.grupos.map(g => `- ${g.que_es}: ${g.cantidad} por ${usd(g.total)}`).join('\n')}\nRevísalos en [Banco](#/banco): nada se concilia sin tu confirmación.` : 'No encontré coincidencias para lo pendiente. En [Banco](#/banco) puedes compararlos uno por uno.')
         : t === 'registrar_gasto' ? `Listo: registré el gasto de **${r.registrado.proveedor}** por **${usd(r.registrado.monto)}** en [Gastos](#/gastos).`
@@ -221,6 +223,7 @@ export function asistenteDeEjemplo(correr) {
     const gasto = /registra(r)?\s+(un\s+)?gasto\s+(de|a)\s+(.+?)\s+(por|de)\s+\$?\s*([\d.,]+)/.exec(q);
     if (gasto) return herramienta('registrar_gasto', { fecha: new Date().toISOString().slice(0, 10), proveedor: gasto[4].replace(/\b\w/g, c => c.toUpperCase()), monto: +gasto[6].replace(',', ''), categoria: 'Otros', forma: 'efectivo' });
     if (/itbms|impuesto/.test(q)) return herramienta('itbms');
+    if (/me deben?|por cobrar|cobrar/.test(q)) return herramienta('por_cobrar');
     if (/pago|debo/.test(q)) return herramienta('por_pagar');
     if (/movimiento|coincidir/.test(q)) return herramienta('sugerencias_del_banco');
     if (/gastando/.test(q)) return herramienta('resumen_del_mes');

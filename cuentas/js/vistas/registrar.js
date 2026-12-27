@@ -1,14 +1,25 @@
 // «+ Registrar»: un solo botón, desde cualquier pantalla, para empezar una operación. Solo salen las que tu rol y tu plan permiten.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { $, $$, render } from './comun.js?v=81a60ed4';
-import { nuevoGasto, nuevaVenta } from './movimientos.js?v=c6e6b10b';
-import { nuevaPlanilla } from './planilla.js?v=0d237490';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { $, $$, aviso, campo, dialogo, dinero, esc, fechaCorta, render } from './comun.js?v=5a6adfad';
+import { nuevoGasto, nuevaVenta } from './movimientos.js?v=53129094';
+import { nuevaPlanilla } from './planilla.js?v=353c20fe';
+import { dialogoPago } from './proveedores.js?v=53129094';
+import { dialogoCobro } from './clientes.js?v=53129094';
 
 export const puedeRegistrar = () => db.permisos().registrar && !(db.listo() && !db.habilitado());
 
 // sin evento «hashchange»: así se puede abrir la ventana de la pantalla nueva dentro del mismo toque
 const irA = ruta => { history.pushState(null, '', `#/${ruta}`); render(); window.scrollTo(0, 0); };
+
+/** Va a la pantalla y abre la ventana del pago o el cobro; si hay varias facturas, primero pregunta cuál. */
+function elegir(ruta, titulo, pregunta, lista, abrir, nada) {
+  irA(ruta);
+  if (!lista.length) return aviso(nada, true);
+  if (lista.length === 1) return abrir(lista[0][0]);
+  dialogo(titulo, campo(pregunta, `<select name="cual">${lista.map(([id, nombre, x]) => `<option value="${esc(id)}">${esc(nombre || 'Sin nombre')} · ${dinero(x.saldo)}${x.vence ? ` · vence ${fechaCorta(x.vence)}` : ''}</option>`).join('')}</select>`),
+    d => { setTimeout(() => abrir(d.cual), 0); }, 'Seguir');
+}
 
 function opciones() {
   const p = db.permisos();
@@ -17,8 +28,8 @@ function opciones() {
     { id: 'gasto', g: 0, ico: 'recibo', t: 'Nuevo gasto', ayuda: 'Lo que pagaste', hacer: () => nuevoGasto() },
     { id: 'subir', g: 0, ico: 'subir', t: 'Subir documento', ayuda: 'Factura, extracto o comprobante: la IA lo lee', hacer: () => { irA('bandeja'); $('#archivo')?.click(); } },
     db.permite('proveedores') && { id: 'credito', g: 1, ico: 'tienda', t: 'Compra a crédito', ayuda: 'Te la fían: queda en Proveedores', hacer: () => nuevoGasto({ forma: 'credito' }) },
-    p.contabilidad && db.permite('proveedores') && { id: 'pagar', g: 1, ico: 'banco', t: 'Pagar a un proveedor', ayuda: 'Abonar o saldar una factura', hacer: () => irA('proveedores') },
-    p.contabilidad && db.permite('credito') && { id: 'cobrar', g: 1, ico: 'check', t: 'Cobrar a un cliente', ayuda: 'Una venta a crédito', hacer: () => irA('clientes') },
+    p.contabilidad && db.permite('proveedores') && { id: 'pagar', g: 1, ico: 'banco', t: 'Pagar a un proveedor', ayuda: 'Abonar o saldar una factura', hacer: () => elegir('proveedores', 'Pagar a un proveedor', '¿Qué factura vas a pagar?', db.porPagar().map(x => [x.gasto.id, x.gasto.proveedor, x]), dialogoPago, 'No tienes facturas por pagar.') },
+    p.contabilidad && db.permite('credito') && { id: 'cobrar', g: 1, ico: 'check', t: 'Cobrar a un cliente', ayuda: 'Una venta a crédito', hacer: () => elegir('clientes', 'Cobrar a un cliente', '¿Qué venta te pagaron?', db.porCobrar().map(x => [x.venta.id, x.venta.cliente, x]), dialogoCobro, 'No tienes ventas por cobrar.') },
     p.contabilidad && db.permite('planilla') && { id: 'planilla', g: 2, ico: 'usuario', t: 'Nueva planilla', ayuda: 'Quincena, mes o décimo', hacer: () => { irA('planilla'); nuevaPlanilla(); } },
   ].filter(Boolean);
 }

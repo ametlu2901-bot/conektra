@@ -1,10 +1,10 @@
 // Estados financieros: resultados, situación, comparativo y flujo.
-import * as C from '../contabilidad.js?v=70072292';
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { libroEnlaza } from '../excel.js?v=daf58578';
-import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=81a60ed4';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=c6e6b10b';
+import * as C from '../contabilidad.js?v=72c12986';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { libroEnlaza } from '../excel.js?v=862ae90a';
+import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=5a6adfad';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=53129094';
 
 let estadosTab = 'resultados';
 let vistaEstados = '';   // 'ejecutiva' | 'contable'; vacío = según quién mira
@@ -12,6 +12,8 @@ alCambiarDeNegocio(() => { estadosTab = 'resultados'; vistaEstados = ''; });
 /** Lo mismo que los estados contables, dicho en sencillo. */
 function panelEjecutivo(R, Ra, B, P, Pa) {
   const fila = (t, v, clase = '') => `<div class="cu-ej__fila ${clase}"><span>${t}</span><b class="${v < 0 ? 'rojo' : ''}">${dinero(v)}</b></div>`;
+  const lista = l => { const L = l.filter(x => x.monto), queda = L.slice(6).reduce((s, x) => s + x.monto, 0);
+    return `<ul class="cu-ej__det">${L.slice(0, 6).map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}${queda ? `<li><span>Lo demás</span><b>${dinero(queda)}</b></li>` : ''}</ul>`; };
   const otros = R.gastos.filter(x => x.codigo !== '5101').sort((a, b) => b.monto - a.monto), arriba = otros.slice(0, 5), resto = otros.slice(5).reduce((s, x) => s + x.monto, 0);
   const totalOtros = R.totalGastos - R.costoVentas, dif = R.utilidad - Ra.utilidad;
   return `<div class="cu-fila"><section class="caja cu-caja cu-ej"><h3>¿Cómo te fue? <span class="tenue">· ${esc(P.texto)}</span></h3>
@@ -20,8 +22,8 @@ function panelEjecutivo(R, Ra, B, P, Pa) {
       ${fila(R.utilidad >= 0 ? 'Ganaste' : 'Perdiste', R.utilidad, 'cu-ej__total')}
       <p class="nota">${Ra.totalIngresos || Ra.totalGastos ? `Son ${dinero(Math.abs(dif))} ${dif >= 0 ? 'más' : 'menos'} de resultado que en ${esc(Pa.corto)}.` : 'No hay un periodo anterior con qué comparar.'} Las cifras van sin ITBMS.</p></section>
     <section class="caja cu-caja cu-ej"><h3>¿Cómo estás? <span class="tenue">· al ${esc(fechaLarga(P.hasta))}</span></h3>
-      ${fila('Lo que tienes', B.totalActivos)}<ul class="cu-ej__det">${B.activos.filter(x => x.monto).slice(0, 6).map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>
-      ${fila('Lo que debes', B.totalPasivos)}<ul class="cu-ej__det">${B.pasivos.filter(x => x.monto).slice(0, 6).map(x => `<li><span>${esc(x.nombre)}</span><b>${dinero(x.monto)}</b></li>`).join('')}</ul>
+      ${fila('Lo que tienes', B.totalActivos)}${lista(B.activos)}
+      ${fila('Lo que debes', B.totalPasivos)}${lista(B.pasivos)}
       ${fila('Lo que de verdad es tuyo', B.totalPatrimonio, 'cu-ej__total')}
       <p class="nota">${B.cuadra ? 'Los libros cuadran: lo que tienes es igual a lo que debes más lo tuyo.' : '<b class="rojo">Los libros no cuadran: avísale a tu contador.</b>'}</p></section></div>`;
 }

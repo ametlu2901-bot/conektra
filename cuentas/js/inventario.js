@@ -3,6 +3,8 @@
    inventario anterior se ajusta: Inventario (1107) contra 5101. Así 5101 queda como costo de ventas:
    inventario inicial + compras − inventario final. */
 
+import { aNumero } from './numeros.js?v=44dca4f3';
+
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 
 /** Valor de un conteo: cantidad × costo de cada producto. */
@@ -27,5 +29,5 @@ export function ajustesInventario(conteos, inicial = 0) {
 /** Lee una lista pegada (una línea por producto: «nombre; unidad; costo»). */
 export function leerLista(texto) {
   return String(texto ?? '').split(/\r?\n/).map(l => l.split(/[;\t]/).map(x => x.trim())).filter(p => p[0])
-    .map(([nombre, unidad = 'unidad', costo = '0']) => ({ nombre: nombre.slice(0, 100), unidad: (unidad || 'unidad').slice(0, 30), costo: Math.max(0, Number(String(costo).replace(/[^\d.,-]/g, '').replace(',', '.')) || 0) }));
+    .map(([nombre, unidad = 'unidad', costo = '0']) => ({ nombre: nombre.slice(0, 100), unidad: (unidad || 'unidad').slice(0, 30), costo: Math.max(0, aNumero(costo) ?? 0) }));
 }

@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «notas» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=f3261395';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=f3261395';
-import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=f3261395';
-import { porCobrar } from './clientes.js?v=f3261395';
-import { mesCerrado } from './movimientos.js?v=f3261395';
-import { porPagar } from './proveedores.js?v=f3261395';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=89049138';
+import { FECHA_HECHA, anotar, formaValida, marcarAnulado } from './catalogo.js?v=89049138';
+import { porCobrar } from './clientes.js?v=89049138';
+import { mesCerrado } from './movimientos.js?v=89049138';
+import { porPagar } from './proveedores.js?v=89049138';
 // ------------------------------------------------------------------ notas de crédito (devoluciones y descuentos)
 export const notas = () => (D?.notas ?? []).filter(n => !n.anulado_el);
 export const notasDe = refId => notas().filter(n => n.ref_id === refId);
@@ -27,7 +27,10 @@ export function registrarNota({ tipo, ref_id, fecha, monto, itbms, forma, numero
     const deuda = (tipo === 'venta' ? porCobrar().find(x => x.venta.id === ref_id) : porPagar().find(x => x.gasto.id === ref_id))?.saldo ?? 0;
     if (monto > deuda + 0.004) return { error: `Pasa lo que falta por ${tipo === 'venta' ? 'cobrar' : 'pagar'} (${dineroTexto(deuda)}). Registra lo demás como devolución de dinero.` };
   }
+  if (tipo === 'compra' && (D?.activos ?? []).some(a => a.gasto_id === ref_id && !a.anulado_el)) return { error: 'Con este gasto se registró un activo fijo: anula primero el activo (Libros → Activos fijos).' };
   const iv = itbms === '' || itbms === undefined || itbms === null ? centavos(f.monto ? monto * (f.itbms || 0) / f.monto : 0) : Math.min(Math.abs(centavos(itbms)), monto);
+  const quedaItbms = centavos((f.itbms || 0) - notasDe(ref_id).reduce((s, n) => s + (n.itbms || 0), 0));
+  if (iv > quedaItbms + 0.01) return { error: `El ITBMS de la nota pasa el de la factura (quedan ${dineroTexto(Math.max(0, quedaItbms))}).` };
   if (fecha === undefined || fecha === null || fecha === '') fecha = hoyPanama() < f.fecha ? f.fecha : hoyPanama();
   if (!FECHA_HECHA.test(fecha)) return { error: 'Pon una fecha válida.' };
   if (fecha < f.fecha) return { error: `La nota no puede ser antes de la factura (${f.fecha}).` };

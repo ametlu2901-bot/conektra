@@ -1,25 +1,25 @@
 // Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente } from '../clientes.js?v=854776f1';
-import { SUPABASE } from '../config.js?v=b4447c3c';
-import { claveFijo } from '../fijos.js?v=49dc0bb2';
-import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=0d7d8d8a';
-import { revisar } from '../revision.js?v=d4b1143b';
-import { integraciones, mes } from './ajustes.js?v=f3261395';
-import { banco } from './banco.js?v=f3261395';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=f3261395';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=f3261395';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=f3261395';
-import { clientes, cobranzas } from './clientes.js?v=f3261395';
-import { extractosDemo, reglas } from './conciliacion.js?v=f3261395';
-import { activos, cuentasContables } from './impuestos.js?v=f3261395';
-import { categorias } from './inicio.js?v=f3261395';
-import { contar, conteos, productos } from './inventario.js?v=f3261395';
-import { equipo } from './libros.js?v=f3261395';
-import { llegadasDemo } from './llego.js?v=f3261395';
-import { cierres, gastos, ventas } from './movimientos.js?v=f3261395';
-import { notas } from './notas.js?v=f3261395';
-import { empleados, planillas } from './planilla.js?v=f3261395';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=f3261395';
+import { claveCliente } from '../clientes.js?v=1871bd85';
+import { SUPABASE } from '../config.js?v=1a6f00d3';
+import { claveFijo } from '../fijos.js?v=8ea75b67';
+import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
+import { revisar } from '../revision.js?v=21894e52';
+import { integraciones, mes } from './ajustes.js?v=89049138';
+import { banco } from './banco.js?v=89049138';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=89049138';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=89049138';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=89049138';
+import { clientes, cobranzas } from './clientes.js?v=89049138';
+import { extractosDemo, reglas } from './conciliacion.js?v=89049138';
+import { activos, cuentasContables } from './impuestos.js?v=89049138';
+import { categorias } from './inicio.js?v=89049138';
+import { contar, conteos, productos } from './inventario.js?v=89049138';
+import { equipo } from './libros.js?v=89049138';
+import { llegadasDemo } from './llego.js?v=89049138';
+import { cierres, gastos, ventas } from './movimientos.js?v=89049138';
+import { notas } from './notas.js?v=89049138';
+import { empleados, planillas } from './planilla.js?v=89049138';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=89049138';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -316,7 +316,7 @@ const MUCHOS = 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelv
 export async function entrarConClave(correo, clave) {
   const s = await cliente();
   const { data, error } = await s.auth.signInWithPassword({ email: correo, password: clave });
-  if (error || !data.session) return { error: error?.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'Correo o contraseña incorrectos.' };
+  if (error || !data.session) return { error: error && !error.status ? 'No hay conexión. Revisa tu internet e inténtalo otra vez.' : error?.status === 429 ? 'Demasiados intentos. Espera un minuto.' : error?.status >= 500 ? 'El servidor no respondió. Inténtalo en un momento.' : 'Correo o contraseña incorrectos.' };
   ponerMarcaDemo(false); usuario = data.session.user;
   const r = await despuesDeEntrar(); if (r === 'codigo') return { estado: 'codigo' };
   return r === 'error' ? { error: 'No se pudo cargar tu negocio. Revisa tu conexión.' } : { estado: r ? 'real' : 'sin-negocio' };
@@ -421,6 +421,8 @@ async function cargarReal(intento = 0) {
   if (!lista.length) return false;
   let elegido = null; try { elegido = localStorage.getItem(ELEGIDO); } catch (_) {}
   const actual = lista.find(x => x.id === elegido) ?? lista.find(x => x.rol !== 'contador') ?? lista[0];
+  // un correo de facturas que se quedó a medio leer se anota en la Bandeja (migración 047; sin ella, se sigue)
+  if (['dueno', 'contador'].includes(actual.rol)) sb.rpc('cuadre_correos_colgados', { p_negocio: actual.id }).then(() => {}, () => {});
   const n = actual.id;
   // migración 041: por función, para que también lo reciban el contador y el equipo (no son «miembros»); sin ella, leyendo la tabla
   const mio = await sb.rpc('cuadre_mi_negocio', { p_negocio: n });
@@ -502,7 +504,7 @@ async function cargarReal(intento = 0) {
     facturas: fac.error ? [] : (fac.data ?? []).map(f => ({ ...f, total: num(f.total), itbms: num(f.itbms) })),
     cobranzas: (cbz.data ?? []).map(c => ({ ...c, monto: num(c.monto), itbms_retenido: num(c.itbms_retenido) })),
     cuentasContables: ccc.error ? [] : ccc.data ?? [],
-    activos: (act.error ? [] : act.data ?? []).map(a => ({ ...a, costo: num(a.costo), valor_residual: num(a.valor_residual), depreciacion_inicial: num(a.depreciacion_inicial) })),
+    activos: (act.error ? [] : act.data ?? []).map(a => ({ ...a, costo: num(a.costo), itbms: num(a.itbms), valor_residual: num(a.valor_residual), depreciacion_inicial: num(a.depreciacion_inicial) })),
     categorias: cat.error ? [] : cat.data ?? [],
     notas: (nts.data ?? []).map(x => ({ ...x, monto: num(x.monto), itbms: num(x.itbms) })),
     ejercicios: eje.error ? [] : (eje.data ?? []).map(e => e.anio),

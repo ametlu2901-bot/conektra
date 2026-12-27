@@ -87,7 +87,7 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
   for (const a of activos) {
     if (a.anulado_el) continue;
     if (!a.gasto_id && !a.apertura) A.push({ id: `af-${a.id}`, fecha: a.fecha, descripcion: `Compra de ${a.nombre}`, origen: 'activo', ref: a.id,
-      lineas: [{ cuenta: a.cuenta_activo || '1201', debe: c2(a.costo), haber: 0 }, { cuenta: a.pagado_con || '1102', debe: 0, haber: c2(a.costo) }] });
+      lineas: [{ cuenta: a.cuenta_activo || '1201', debe: c2(a.costo), haber: 0 }, ...(a.itbms > 0 ? [{ cuenta: '1104', debe: c2(a.itbms), haber: 0 }] : []), { cuenta: a.pagado_con || '1102', debe: 0, haber: c2(a.costo + (a.itbms || 0)) }] });
   }
   if (hasta) A.push(...depreciaciones(activos, hasta));
   for (const a of activos) {
@@ -135,7 +135,7 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
   }
   // otros asientos ya armados (las planillas aprobadas)
   A.push(...otros);
-  if (hasta) A.push(...liquidacionesItbms(A, { gastos, notas, hasta }));
+  if (hasta) A.push(...liquidacionesItbms(A, { gastos, notas, activos, hasta }));
   // impuesto sobre la renta de los años cerrados: queda por pagar (2105) y el pago al banco lo baja
   for (const anio of [...ejercicios].sort()) { const m = c2(isr?.[anio]);
     if (m > 0) A.push({ id: `isr-${anio}`, fecha: `${anio}-12-31`, descripcion: `Impuesto sobre la renta de ${anio}`, origen: 'isr', ref: String(anio), lineas: [{ cuenta: '5116', debe: m, haber: 0 }, { cuenta: '2105', debe: 0, haber: m }] }); }
@@ -157,7 +157,7 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
  * a favor sigue en 1104 y 1105 para el mes siguiente. El ITBMS de facturas sin RUC del proveedor no se resta (no cuenta
  * como crédito): se queda en 1104 hasta que se le ponga el RUC o el contador lo pase a gasto.
  */
-function liquidacionesItbms(A, { gastos, notas, hasta }) {
+function liquidacionesItbms(A, { gastos, notas, activos, hasta }) {
   const meses = new Map(), de = f => { const m = String(f).slice(0, 7); if (!meses.has(m)) meses.set(m, { cobrado: 0, pagado: 0, retenido: 0, sinRuc: 0 }); return meses.get(m); };
   for (const a of A) for (const l of a.lineas) {
     if (l.cuenta === '2102') de(a.fecha).cobrado += l.haber - l.debe;
@@ -165,6 +165,7 @@ function liquidacionesItbms(A, { gastos, notas, hasta }) {
     else if (l.cuenta === '1104') { de(a.fecha).pagado += l.debe - l.haber; if (a.origen === 'manual') de(a.fecha).sinRuc -= l.haber; }
   }
   for (const g of gastos) if (g.itbms && !String(g.proveedor_ruc || '').trim()) de(g.fecha).sinRuc += g.itbms;
+  for (const a of activos) if (a.itbms > 0 && !a.anulado_el && !a.gasto_id && !String(a.proveedor_ruc || '').trim()) de(a.fecha).sinRuc += a.itbms;
   for (const n of notas) if (n.sinRuc && n.itbms) de(n.fecha).sinRuc -= n.itbms;
   const out = [];
   let cobrado = 0, pagado = 0, retenido = 0, sinRuc = 0;
@@ -202,6 +203,8 @@ export function asientoValido(lineas) {
   if (L.length < 2) return { ok: false, error: 'Un asiento lleva al menos dos líneas.', debe, haber };
   if (L.some(l => c2(l.debe) && c2(l.haber))) return { ok: false, error: 'Cada línea va al debe o al haber, no a los dos.', debe, haber };
   if (L.some(l => c2(l.debe) < 0 || c2(l.haber) < 0)) return { ok: false, error: 'Los montos van en positivo.', debe, haber };
+  const alDebe = new Set(L.filter(l => c2(l.debe)).map(l => String(l.cuenta ?? '')));
+  if (L.some(l => c2(l.haber) && l.cuenta && l.cuenta !== '0' && alDebe.has(String(l.cuenta)))) return { ok: false, error: 'La misma cuenta no puede ir en el debe y en el haber.', debe, haber };
   if (debe !== haber) return { ok: false, error: `No cuadra: debe ${debe.toFixed(2)} y haber ${haber.toFixed(2)}.`, debe, haber };
   return { ok: true, debe, haber };
 }
@@ -329,7 +332,7 @@ export function flujoEfectivo(A, desde, hasta) {
     const otras = a.lineas.filter(l => !esCaja(l.cuenta) && (l.debe || l.haber));
     const hayVenta = otras.some(l => VENTAS.includes(l.cuenta)), hayCompra = otras.some(l => l.cuenta === '2101' || l.cuenta === '1107' || (/^5/.test(l.cuenta) && !['5107', '5108', '5116'].includes(l.cuenta)));
     const partes = new Map();
-    for (const l of otras) { const k = cubo(l.cuenta, hayVenta, hayCompra); partes.set(k, c2((partes.get(k) ?? 0) + l.haber - l.debe)); }
+    for (const l of otras) { const k = a.origen === 'activo' && l.cuenta === '1104' ? 'activos' : cubo(l.cuenta, hayVenta, hayCompra); partes.set(k, c2((partes.get(k) ?? 0) + l.haber - l.debe)); }
     for (const [k, monto] of partes) {
       if (!monto) continue;
       const [grupo, entra, sale] = CUBOS[k], nombre = monto > 0 ? entra : sale;

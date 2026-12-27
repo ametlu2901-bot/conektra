@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { normal } from '../revision.js?v=d4b1143b';
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=854776f1';
-import { tasaDe } from '../impuestos.js?v=3396a8fb';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=3bf4e1f6';
-import { mismoProveedor } from '../revision.js?v=d4b1143b';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=f3261395';
-import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=f3261395';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=f3261395';
-import { cobranzas } from './clientes.js?v=f3261395';
-import { activos } from './impuestos.js?v=f3261395';
-import { categorias } from './inicio.js?v=f3261395';
-import { notas } from './notas.js?v=f3261395';
-import { detalleProveedor, pagos } from './proveedores.js?v=f3261395';
+import { normal } from '../revision.js?v=21894e52';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=1871bd85';
+import { tasaDe } from '../impuestos.js?v=3e008fb7';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=199aeabe';
+import { mismoProveedor } from '../revision.js?v=21894e52';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=89049138';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=89049138';
+import { cobranzas } from './clientes.js?v=89049138';
+import { activos } from './impuestos.js?v=89049138';
+import { categorias } from './inicio.js?v=89049138';
+import { notas } from './notas.js?v=89049138';
+import { detalleProveedor, pagos } from './proveedores.js?v=89049138';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -144,6 +144,7 @@ export function editarGasto(gid, cambios) {
   const antes = { ...g }, nuevo = limpiarGasto({ ...g, ...cambios });
   const notasNo = trabaDeNotas(g, nuevo, pagadoPorFactura(pagos(), notas()).get(gid) ?? 0);
   if (notasNo) return { error: notasNo };
+  if (activos().some(a => a.gasto_id === gid) && (nuevo.monto !== g.monto || nuevo.itbms !== g.itbms || nuevo.fecha !== g.fecha)) return { error: 'Con este gasto se registró un activo fijo: para cambiar el monto o la fecha, anula primero el activo (Libros → Activos fijos).' };
   Object.assign(g, nuevo);
   const dif = diferencia(antes, g); if (dif) anotar('gastos', gid, 'cambiar', dif.antes, dif.despues);
   const { id: _i, anulado_el: _a, anulado_por: _ap, motivo_anulacion: _m, ...datos } = g;

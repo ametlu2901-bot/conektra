@@ -1,12 +1,12 @@
 // Libros: diario, mayor, asientos y recurrentes.
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { libroEnlaza } from '../excel.js?v=daf58578';
-import { dentro, tablaCategorias } from './ajustes.js?v=c6e6b10b';
-import { panelActivos } from './cierre.js?v=c6e6b10b';
-import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=81a60ed4';
-import { hoy } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { libroEnlaza } from '../excel.js?v=862ae90a';
+import { dentro, tablaCategorias } from './ajustes.js?v=53129094';
+import { panelActivos } from './cierre.js?v=53129094';
+import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=5a6adfad';
+import { hoy } from './movimientos.js?v=53129094';
 
 let periodoTipo = 'mes';
 alCambiarDeNegocio(() => { periodoTipo = 'mes'; });
@@ -120,7 +120,10 @@ async function exportarLibros() {
   hoja(C.comprobacion(A, desde, hasta).filas.map(f => ({ Cuenta: f.codigo, Nombre: f.nombre, 'Saldo anterior (deudor +, acreedor −)': f.saldoAnterior, Debe: f.debe, Haber: f.haber, 'Saldo deudor': f.deudor, 'Saldo acreedor': f.acreedor })), 'Comprobación');
   const R = C.resultados(A, desde, hasta);
   hoja([...R.ingresos.map(x => ({ Grupo: 'Ingresos', Cuenta: x.codigo, Nombre: x.nombre, Monto: x.monto })), ...R.gastos.map(x => ({ Grupo: 'Gastos', Cuenta: x.codigo, Nombre: x.nombre, Monto: x.monto })), { Grupo: 'Resultado', Nombre: R.utilidad >= 0 ? 'Utilidad' : 'Pérdida', Monto: R.utilidad }], 'Resultados', { total: false });
-  hoja(db.gastos().filter(g => g.fecha >= desde && g.fecha <= hasta).sort((a, b) => a.fecha.localeCompare(b.fecha)).map(g => ({ Fecha: g.fecha, Proveedor: g.proveedor, RUC: g.proveedor_ruc || '', Concepto: g.concepto, ITBMS: g.itbms, Total: g.monto })), 'Compras (RUC)');
+  const enPeriodo = x => x.fecha >= desde && x.fecha <= hasta, todos = db.gastosConApertura();
+  const compras = [...db.gastos().filter(enPeriodo).map(g => ({ Fecha: g.fecha, Proveedor: g.proveedor, RUC: g.proveedor_ruc || '', Concepto: g.concepto, ITBMS: g.itbms, Total: g.monto })),
+    ...db.notas().filter(n => n.tipo === 'compra' && enPeriodo(n)).map(n => { const g = todos.find(x => x.id === n.ref_id) ?? {}; return { Fecha: n.fecha, Proveedor: g.proveedor || '', RUC: g.proveedor_ruc || '', Concepto: `Nota de crédito${n.numero ? ` ${n.numero}` : ''}`, ITBMS: -(n.itbms || 0), Total: -n.monto }; })];
+  hoja(compras.sort((a, b) => a.Fecha.localeCompare(b.Fecha)), 'Compras (RUC)');
   libro.descargar(`enlaza-cuentas-libros-${periodoTipo === 'mes' ? mes : periodoTipo === 'trimestre' ? elPeriodo().corto.replace(' ', '-') : mes.slice(0, 4) + '-acumulado'}.xlsx`);
   aviso(`Excel listo: ${texto}`);
 }

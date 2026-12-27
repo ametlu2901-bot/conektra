@@ -25,3 +25,12 @@ export function comaDecimal(doc = document) {
     if (/^-?\d+\.\d{3}$/.test(c.value)) { sinPunto(c); c.dispatchEvent(new Event('input', { bubbles: true })); }   // «1,250»
   }, true);
 }
+
+/** Un monto escrito a mano o copiado de Excel: «1,234.50», «1.234,50», «12,5» o «$ 1,200». null si no se entiende. */
+export function aNumero(texto) {
+  let t = String(texto ?? '').replace(/[^\d.,-]/g, '');
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');   // coma de miles
+  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t) || /^-?\d+,\d+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');   // coma decimal
+  const n = Number(t);
+  return t && Number.isFinite(n) ? n : null;
+}

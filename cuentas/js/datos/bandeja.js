@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { decidir, textoAviso } from '../destino.js?v=7735a367';
-import { candidatoBanco, revisar } from '../revision.js?v=d4b1143b';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=f3261395';
-import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=f3261395';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=f3261395';
-import { cuentasBancarias } from './conciliacion.js?v=f3261395';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=f3261395';
-import { notas, registrarNota } from './notas.js?v=f3261395';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=f3261395';
+import { decidir, textoAviso } from '../destino.js?v=20a70998';
+import { candidatoBanco, revisar } from '../revision.js?v=21894e52';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=89049138';
+import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=89049138';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=89049138';
+import { cuentasBancarias } from './conciliacion.js?v=89049138';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=89049138';
+import { notas, registrarNota } from './notas.js?v=89049138';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=89049138';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];

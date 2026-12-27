@@ -1,27 +1,27 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=02f2e0bd';
-import { comaDecimal } from './numeros.js?v=ea65b9b5';
-import { alFinal, apilarTablas, mostrarPestanaElegida } from './tablas.js?v=6d405d29';
-import { I, LOGO_CUENTAS } from './iconos.js?v=c0fbf60e';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=c6e6b10b';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=7f205474';
-import { enlazarBanco } from './vistas/banco.js?v=c6e6b10b';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=a80e14ed';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=a80e14ed';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=c6e6b10b';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=c6e6b10b';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=81a60ed4';
-import { enlazarConexiones } from './vistas/conexiones.js?v=597c88e3';
-import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=a547d262';
-import { enlazarEstados } from './vistas/estados.js?v=de5972fa';
-import { enlazarInventario } from './vistas/inventario.js?v=c6e6b10b';
-import { enlazarLibros } from './vistas/libros.js?v=c6e6b10b';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=c6e6b10b';
-import { enlazarPlanilla } from './vistas/planilla.js?v=0d237490';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=c6e6b10b';
-import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=843ed935';
-import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=11203cd8';
+import * as db from './datos.js?v=4be9371a';
+import { comaDecimal } from './numeros.js?v=44dca4f3';
+import { alFinal, apilarTablas, mostrarPestanaElegida } from './tablas.js?v=8b1cd7e3';
+import { I, LOGO_CUENTAS } from './iconos.js?v=0392ac11';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=53129094';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=94e9590c';
+import { enlazarBanco } from './vistas/banco.js?v=53129094';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=3f8bbd7c';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=3f8bbd7c';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=53129094';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=53129094';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=5a6adfad';
+import { enlazarConexiones } from './vistas/conexiones.js?v=4c8df851';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=b5d0dca8';
+import { enlazarEstados } from './vistas/estados.js?v=ede1ce94';
+import { enlazarInventario } from './vistas/inventario.js?v=53129094';
+import { enlazarLibros } from './vistas/libros.js?v=53129094';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=53129094';
+import { enlazarPlanilla } from './vistas/planilla.js?v=353c20fe';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=53129094';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=a1020edf';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=e2459d6d';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).
@@ -218,7 +218,10 @@ setInterval(() => {
   const v = db.ventaDemo(); if (v) { render(); aviso(`Venta nueva en ${v.sucursal}: ${dinero(v.monto)}`); }
 }, 20000);
 comaDecimal();
-window.addEventListener('hashchange', () => { V.historial.listo = false; if (document.querySelector('.portal')) render(); });
+window.addEventListener('hashchange', e => {
+  const d = document.querySelector('dialog[open][data-escrito]');
+  if (d) { history.pushState(null, '', e.oldURL); const p = d.querySelector('.dialogo__error'); if (p) p.textContent = 'Todavía no se ha guardado: guarda o cancela antes de cambiar de pantalla.'; return; }
+  V.historial.listo = false; if (document.querySelector('.portal')) render(); });
 
 // ------------------------------------------------------------------ entrar con la cuenta de Enlaza
 // la página de presentación de Enlaza Cuentas (en local, la publicada)
@@ -288,7 +291,7 @@ function entrar(motivo = '') {
   botonGoogle();
   $('#ver-clave')?.addEventListener('click', () => { const c = $('[name=clave]'); c.type = c.type === 'password' ? 'text' : 'password'; });
   $('#demo').addEventListener('click', async () => { await db.entrarDemo(); location.hash = '#/resumen'; render(); });
-  $('#ir-registro')?.addEventListener('click', e => { e.preventDefault(); registro(); });
+  $('#ir-registro')?.addEventListener('click', e => { e.preventDefault(); history.pushState(null, '', location.pathname + '#registro'); registro(); });
   $('#por-codigo')?.addEventListener('click', () => { const c = String($('[name=correo]').value).trim(); if (!c) return $('#error-entrar').textContent = 'Escribe tu correo primero.';
     enviarEntrada($('#por-codigo'), 'Enviando…', $('#error-entrar'), async () => { const er = await db.enviarCodigo(c); if (er) return er; porCambiarClave = false; pedirCodigo(c, 'email'); }); });
   // se entra con un código al correo y de ahí directo a poner la contraseña nueva
@@ -301,6 +304,7 @@ function entrar(motivo = '') {
 function negocioDeLaPortada() {
   try { return (sessionStorage.getItem('enlaza-negocio') || '').slice(0, 80); } catch { return ''; }
 }
+window.addEventListener('popstate', () => { if (document.querySelector('#form-registro') && location.hash !== '#registro') entrar(); });
 function registro() {
   document.body.innerHTML = pantalla(`<h1>Crea tu <em>cuenta</em></h1><p>Una sola cuenta de Enlaza Studio para Enlaza Cuentas y para tus canales.</p><ul class="ez-fijo"><li>7 días de prueba</li><li>Sin tarjeta</li></ul>${zonaGoogle}
     <form id="form-registro">${campo('Nombre del negocio', `<span class="campo__caja">${I.tienda}<input name="negocio" required maxlength="80" autocomplete="organization" placeholder="Tu negocio" value="${esc(negocioDeLaPortada())}"></span>`)}${campo('Tu nombre', `<span class="campo__caja">${I.usuario}<input name="dueno" maxlength="80" autocomplete="name" placeholder="Cómo te llamas"></span>`)}
@@ -309,7 +313,7 @@ function registro() {
     <p class="nota">¿Ya tienes cuenta? <a href="#" id="ir-entrar"><b>Entrar</b></a></p>`);
   botonGoogle();
   $('#ver-clave')?.addEventListener('click', () => { const c = $('[name=clave]'); c.type = c.type === 'password' ? 'text' : 'password'; });
-  $('#ir-entrar').addEventListener('click', e => { e.preventDefault(); entrar(); });
+  $('#ir-entrar').addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', location.pathname); entrar(); });
   $('#form-registro').addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     enviarEntrada($('button', e.target), 'Creando…', $('#error-registro'), async () => { const r = await db.crearCuenta({ correo: String(d.correo).trim(), clave: String(d.clave), negocio: String(d.negocio).trim(), dueno: String(d.dueno).trim() });
       if (r.error) return r.error; if (r.confirmar) return pedirCodigo(String(d.correo).trim(), 'signup'); seguir(r.estado); }); });

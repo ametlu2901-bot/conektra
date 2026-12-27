@@ -1,11 +1,11 @@
 // Clientes y lo que te deben.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { antiguedad, recordatorio } from '../clientes.js?v=854776f1';
-import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=81a60ed4';
-import { fechaLarga } from './libros.js?v=c6e6b10b';
-import { estadoCobro, hoy } from './movimientos.js?v=c6e6b10b';
-import { venceTxt } from './proveedores.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { antiguedad, recordatorio } from '../clientes.js?v=1871bd85';
+import { $, FORMA, aviso, campo, dialogo, dinero, esc, fechaCorta, nombreMes, plural, render } from './comun.js?v=5a6adfad';
+import { fechaLarga } from './libros.js?v=53129094';
+import { estadoCobro, hoy } from './movimientos.js?v=53129094';
+import { venceTxt } from './proveedores.js?v=53129094';
 
 // ------------------------------------------------------------------ clientes y lo que te deben
 const filaCobro = (x, conNombre = true) => `<li class="cu-fijo cu-fijo--${x.estado === 'vencida' ? 'falta' : x.estado === 'por_vencer' ? 'por_llegar' : 'llego'}"><i class="cu-fijo__ico">${x.estado === 'vencida' ? I.alerta : I.reloj}</i>
@@ -39,7 +39,7 @@ export function verCliente(clave) {
   const deuda = new Map(x.deuda.map(d => [d.venta.id, d]));
   const compras = x.compras.slice(0, 12).map(v => `<tr><td class="tenue">${fechaCorta(v.fecha)}</td><td>${esc(v.concepto || 'Venta')}</td><td>${v.forma === 'credito' ? estadoCobro(v, deuda) : `<span class="tenue">${esc(FORMA[v.forma] || 'Otro')}</span>`}</td><td class="num"><b>${dinero(v.monto)}</b></td></tr>`).join('');
   const cobros = x.compras.flatMap(v => db.cobranzasDe(v.id).map(c => ({ ...c, venta: v.fecha }))).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 10)
-    .map(c => `<li><span><b>${dinero(c.monto)}</b> <small>el ${fechaCorta(c.fecha)} · ${esc(FORMA[c.forma] || c.forma)} · venta del ${fechaCorta(c.venta)}${db.banco().some(m => m.cuadra_tipo === 'cobranza' && m.cuadra_id === c.id) ? ' · cuadrado con el banco' : ''}</small></span><button type="button" class="btn btn--mini btn--suave" data-anular-cobro="${esc(c.id)}">Anular</button></li>`).join('');
+    .map(c => `<li><span><b>${dinero(c.monto)}</b> <small>el ${fechaCorta(c.fecha)} · ${esc(FORMA[c.forma] || c.forma)} · venta del ${fechaCorta(c.venta)}${db.banco().some(m => m.cuadra_tipo === 'cobranza' && m.cuadra_id === c.id) ? ' · cuadrado con el banco' : ''}</small></span>${db.mesCerrado(c.fecha) ? '' : `<button type="button" class="btn btn--mini btn--suave" data-anular-cobro="${esc(c.id)}">Anular</button>`}</li>`).join('');
   const d = dialogo(x.nombre, `<div class="cu-prov-num"><div><small>En ${hoy().slice(0, 4)}</small><b>${dinero(x.delAnio)}</b></div><div><small>Ventas</small><b>${x.ventas}</b></div><div><small>Te debe</small><b class="${x.vencido ? 'rojo' : ''}">${dinero(x.porCobrar)}</b></div><div><small>Límite de crédito</small><b class="${x.sobreLimite ? 'rojo' : ''}">${x.limite_credito === null ? '—' : dinero(x.limite_credito)}</b></div></div>
       <div class="cu-acc-min">${x.deuda.length ? `<button type="button" class="btn btn--mini btn--tinta" data-recordar="${esc(clave)}">${I.chat} Recordarle el pago</button>` : ''}<button type="button" class="btn btn--mini btn--suave" data-estado-cuenta="${esc(clave)}">${I.factura} Estado de cuenta</button></div>
       <div><span class="cu-mini-t">Ventas de los últimos 6 meses</span>${barras}</div>
@@ -63,7 +63,7 @@ export function verCliente(clave) {
     if (b.dataset.estadoCuenta) { e.preventDefault(); estadoDeCuenta(b.dataset.estadoCuenta); }
   });
 }
-function dialogoCobro(vid) {
+export function dialogoCobro(vid) {
   const x = db.porCobrar().find(y => y.venta.id === vid); if (!x) return aviso('Esa venta ya está cobrada.', true);
   dialogo(`Cobro a ${x.venta.cliente}`, `<p class="tenue">Venta del ${fechaCorta(x.venta.fecha)} por ${dinero(x.venta.monto)}${x.cobrado ? ` · ya abonó ${dinero(x.cobrado)}` : ''}. Falta <b>${dinero(x.saldo)}</b>.</p>
     ${campo('Fecha del cobro', `<input name="fecha" type="date" required value="${hoy()}">`)}${campo('Cuánto te pagó', `<input name="monto" type="number" step="0.01" min="0.01" max="${x.saldo}" required value="${x.saldo}">`)}

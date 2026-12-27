@@ -1,7 +1,7 @@
 // Conexiones: sistemas de cobro y factura electrónica.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, render } from './comun.js?v=81a60ed4';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { $, SISTEMA, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, render } from './comun.js?v=5a6adfad';
 
 V.conexiones = () => {
   const estado = { pedida: ['pill--aviso', 'Pedida: te escribimos pronto'], conectada: ['pill--pagado', 'Conectada'], pausada: ['pill--neutro', 'Pausada'] };
@@ -47,6 +47,7 @@ export function dialogoFactura(ventaId) {
     ${campo('Nombre o razón social', `<input name="nombre" maxlength="100" value="${esc(v.cliente || '')}">`)}
     <div class="cu-dos">${campo('RUC (si es contribuyente)', '<input name="ruc" maxlength="30" placeholder="8-123-456">')}${campo('DV', '<input name="dv" maxlength="2" inputmode="numeric">')}</div>
     ${campo('Dirección (opcional)', '<input name="direccion" maxlength="100">')}`, x => {
+      if (x.tipo === 'contribuyente' && (!db.rucValido(x.ruc) || !/^\d{1,2}$/.test(String(x.dv ?? '').trim()))) return 'El RUC o el DV del cliente no tienen el formato de la DGI.';
       db.emitirFactura(ventaId, { tipo: x.tipo, nombre: x.nombre, ruc: x.ruc, dv: x.dv, direccion: x.direccion }).then(r => { render(); aviso(r.error || (r.demo ? 'Factura de demostración guardada (no se mandó a la DGI)' : 'Factura electrónica emitida'), !!r.error); });
     }, 'Emitir factura');
 }

@@ -1,6 +1,6 @@
 // Lo que comparten las vistas de Enlaza Cuentas: el estado de la pantalla, los ayudantes ($, esc, dinero…), avisos, diálogos y campos, las rutas del menú.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
 
 let numCampo = 0;
 let numDialogo = 0;
@@ -45,7 +45,8 @@ let cambiandoNegocio = false;
 /** Cambia de negocio si no hay nada a medias: lo que se está leyendo o preguntando es de este. Devuelve si cambió. */
 export async function cambiarDeNegocio(id) {
   if (cambiandoNegocio) return false;
-  if (leyendo || ordenando || esperas.some(f => f())) { aviso('Espera a que termine lo que está en curso: es de este negocio.', true); return false; }
+  const motivo = leyendo || ordenando ? '' : esperas.map(f => f()).find(Boolean);
+  if (leyendo || ordenando || motivo) { aviso(typeof motivo === 'string' && motivo ? motivo : 'Espera a que termine lo que está en curso: es de este negocio.', true); return false; }
   cambiandoNegocio = true;
   const de = db.negocio().id;
   let ok = false;
@@ -92,11 +93,28 @@ db.cuandoFalle(t => aviso(t, true));
 /** En una ventana que ya trae el ITBMS: si cambia el total, se ajusta en la misma proporción; si cambia la tasa, se calcula.
     Si la persona escribe el ITBMS, se respeta. */
 function ajustarItbms({ monto, tasa_itbms: tasa, itbms }) {
-  if (!monto || !tasa || !itbms || itbms.value === '' || !(+monto.value > 0)) return;
-  const total0 = +monto.value, tasa0 = tasa.value, itbms0 = +itbms.value; let aMano = false;
+  if (!monto || !tasa || !itbms) return;
+  const deFactura = [...tasa.options ?? []].some(o => o.value === '');   // en un gasto, sin tasa elegida no se supone nada
+  const traia = itbms.value !== '' && +monto.value > 0;
+  if (!deFactura && !traia) return;
+  const total0 = +monto.value, tasa0 = tasa.value, itbms0 = +itbms.value; let aMano = false, calcula = traia;
   itbms.addEventListener('input', () => { aMano = true; });
-  const ajustar = () => { if (!aMano && +monto.value > 0) itbms.value = (tasa.value === tasa0 ? itbms0 * +monto.value / total0 : +monto.value * +tasa.value / (100 + +tasa.value)).toFixed(2); };
-  monto.addEventListener('input', ajustar); tasa.addEventListener('change', ajustar);
+  const ajustar = () => {
+    if (aMano || !calcula || tasa.value === '' || !(+monto.value > 0)) return;
+    itbms.value = (traia && tasa.value === tasa0 ? itbms0 * +monto.value / total0 : +monto.value * +tasa.value / (100 + +tasa.value)).toFixed(2);
+  };
+  monto.addEventListener('input', ajustar); tasa.addEventListener('change', () => { calcula = true; ajustar(); });
+}
+/** Redibuja cuando el cursor ya pasó a la casilla siguiente (Tab o un toque) y lo deja donde iba. */
+export function redibujarSinPerderCursor() {
+  setTimeout(() => {
+    const a = document.activeElement, datos = a?.matches?.('input, select') ? Object.entries(a.dataset) : [];
+    // si ya está escribiendo en la casilla siguiente no se redibuja: se perdería lo escrito (se redibuja al salir de ella)
+    if (datos.length && a.tagName === 'INPUT' && a.value !== a.defaultValue) return;
+    const sel = datos.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+    render();
+    if (sel) { const n = $(`input${sel}, select${sel}`); n?.focus(); n?.select?.(); }
+  }, 0);
 }
 export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
   const d = document.createElement('dialog'); d.className = 'dialogo';
@@ -105,7 +123,12 @@ export function dialogo(titulo, campos, enviar, boton = 'Guardar') {
     <div class="dialogo__campos">${campos}</div><p class="dialogo__error" role="alert"></p>
     <footer><button type="button" class="btn btn--suave" data-cerrar>Cancelar</button><button class="btn btn--tinta" value="ok">${esc(boton)}</button></footer></form>`;
   document.body.append(d); d.showModal();
-  $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => d.close()));
+  // con algo escrito, la primera vez que se intenta salir solo se avisa
+  let avisado = false;
+  d.addEventListener('input', () => { d.dataset.escrito = '1'; avisado = false; });
+  const puedeSalir = () => { if (!d.dataset.escrito || avisado) return true; avisado = true; $('.dialogo__error', d).textContent = 'Todavía no se ha guardado. Toca otra vez para salir y perder lo que escribiste.'; return false; };
+  $$('[data-cerrar]', d).forEach(b => b.addEventListener('click', () => { if (puedeSalir()) d.close(); }));
+  d.addEventListener('cancel', e => { if (!puedeSalir()) e.preventDefault(); });
   d.addEventListener('close', () => d.remove());
   $('form', d).addEventListener('submit', e => { const error = enviar(Object.fromEntries(new FormData(e.target))); if (error) { e.preventDefault(); const p = $('.dialogo__error', d); p.textContent = error; p.scrollIntoView({ block: 'center' }); } });
   ajustarItbms($('form', d).elements);

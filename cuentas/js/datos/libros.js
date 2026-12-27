@@ -1,21 +1,21 @@
 // Enlaza Cuentas — datos: parte «libros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=70072292';
-import { ajustesInventario } from '../inventario.js?v=a67c795e';
-import { asientoPlanilla } from '../planilla.js?v=0d7d8d8a';
-import { cobraItbms, mes } from './ajustes.js?v=f3261395';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=f3261395';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=f3261395';
-import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=f3261395';
-import { anularApertura, apertura } from './inicio.js?v=f3261395';
-import { ejercicios, recurrentes } from './cierre.js?v=f3261395';
-import { cobranzas } from './clientes.js?v=f3261395';
-import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=f3261395';
-import { activos, compras43, itbms430 } from './impuestos.js?v=f3261395';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=f3261395';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=f3261395';
-import { facturaDe, notas } from './notas.js?v=f3261395';
-import { planillas } from './planilla.js?v=f3261395';
-import { fijos, pagos } from './proveedores.js?v=f3261395';
+import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=72c12986';
+import { ajustesInventario } from '../inventario.js?v=6fc3b604';
+import { asientoPlanilla } from '../planilla.js?v=23f845ea';
+import { cobraItbms, mes } from './ajustes.js?v=89049138';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=89049138';
+import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=89049138';
+import { anularApertura, apertura } from './inicio.js?v=89049138';
+import { ejercicios, recurrentes } from './cierre.js?v=89049138';
+import { cobranzas } from './clientes.js?v=89049138';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=89049138';
+import { activos, compras43, itbms430 } from './impuestos.js?v=89049138';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=89049138';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=89049138';
+import { facturaDe, notas } from './notas.js?v=89049138';
+import { planillas } from './planilla.js?v=89049138';
+import { fijos, pagos } from './proveedores.js?v=89049138';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */
@@ -147,5 +147,7 @@ export async function quitarInvitacion(id) {
 }
 export async function quitarContador(userId) {
   if (modo === 'real') { const { error } = await sb.from('contadores').delete().eq('negocio_id', nid()).eq('user_id', userId); if (error) return false; }
+  const quitado = equipo().contadores.find(x => x.user_id === userId)?.correo?.toLowerCase();
+  D.equipo.invitaciones = equipo().invitaciones.filter(i => i.correo !== quitado);
   D.equipo.contadores = equipo().contadores.filter(x => x.user_id !== userId); guardar(); return true;
 }

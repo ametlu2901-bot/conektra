@@ -1,10 +1,10 @@
 // Enlaza Cuentas — datos: parte «clientes» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=854776f1';
-import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=f3261395';
-import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=f3261395';
-import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=f3261395';
-import { mesCerrado, ventasConApertura } from './movimientos.js?v=f3261395';
-import { notas } from './notas.js?v=f3261395';
+import { porCobrar as calcularPorCobrar, resumenClientes } from '../clientes.js?v=1871bd85';
+import { cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=89049138';
+import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=89049138';
+import { mesCerrado, ventasConApertura } from './movimientos.js?v=89049138';
+import { notas } from './notas.js?v=89049138';
 // ------------------------------------------------------------------ clientes y ventas a crédito (cuentas por cobrar)
 export const cobranzas = () => (D?.cobranzas ?? []).filter(c => !c.anulado_el);
 export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
@@ -12,6 +12,8 @@ export const cobranzasDe = vid => cobranzas().filter(c => c.venta_id === vid);
 export const porCobrar = () => memo('porCobrar', () => calcularPorCobrar(ventasConApertura(), cobranzas(), hoyPanama(), notas()));
 /** Cada cliente con lo que compra, lo que debe, su límite y sus datos. */
 export const clientes = () => memo('clientes', () => resumenClientes(ventasConApertura(), cobranzas(), hoyPanama(), D?.clientes ?? {}, notas()));
+/** Lo que se debía a una fecha: solo las ventas, cobros y notas hasta ese día. */
+export const porCobrarAl = f => calcularPorCobrar(ventasConApertura().filter(v => v.fecha <= f), cobranzas().filter(c => c.fecha <= f), f, notas().filter(n => n.fecha <= f));
 export function guardarCliente(clave, datos) {
   if (!clave) return { error: 'Cliente sin nombre.' };
   const antes = D.clientes?.[clave] ?? {};

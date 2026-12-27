@@ -1,9 +1,9 @@
 // Planilla: empleados, quincenas, liquidaciones y prestaciones.
-import * as db from '../datos.js?v=02f2e0bd';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, render } from './comun.js?v=81a60ed4';
-import { botonImprimir, impreso } from './libros.js?v=c6e6b10b';
-import { hoy } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import { I } from '../iconos.js?v=0392ac11';
+import { alCambiarDeNegocio, $, $$, V, aviso, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mesSolo, opciones, planillaAbierta, redibujarSinPerderCursor, render } from './comun.js?v=5a6adfad';
+import { botonImprimir, impreso } from './libros.js?v=53129094';
+import { hoy } from './movimientos.js?v=53129094';
 
 let planillaTab = 'planillas';
 alCambiarDeNegocio(() => { planillaTab = 'planillas'; });
@@ -53,15 +53,20 @@ function proximaPlanilla(L) {
   let periodo, fecha, lineas;
   if (borrador) ({ periodo, fecha, lineas } = borrador);
   else {
-    const quincenal = activos.some(e => e.pago === 'quincenal'), hecha = new Set(L.map(p => p.periodo));
-    let [a, m] = hoy().slice(0, 7).split('-').map(Number), q = +hoy().slice(8, 10) <= 15 ? 1 : 2;
-    for (let i = 0; i < 6; i++) {
-      const mm = `${a}-${String(m).padStart(2, '0')}`;
-      periodo = quincenal ? `${mm}-${q}` : mm;
-      fecha = quincenal && q === 1 ? `${mm}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
-      if (!hecha.has(periodo)) break;
-      if (quincenal && q === 1) q = 2; else { q = 1; m++; if (m > 12) { m = 1; a++; } }
-    }
+    const hecha = new Set(L.map(p => p.periodo));
+    const siguiente = quincenal => {
+      let [a, m] = hoy().slice(0, 7).split('-').map(Number), q = +hoy().slice(8, 10) <= 15 ? 1 : 2, per, f;
+      for (let i = 0; i < 6; i++) {
+        const mm = `${a}-${String(m).padStart(2, '0')}`;
+        per = quincenal ? `${mm}-${q}` : mm;
+        f = quincenal && q === 1 ? `${mm}-15` : new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+        if (!hecha.has(per)) break;
+        if (quincenal && q === 1) q = 2; else { q = 1; m++; if (m > 12) { m = 1; a++; } }
+      }
+      return { periodo: per, fecha: f };
+    };
+    // con gente de los dos pagos, toca la que se paga antes (a igual fecha, la quincena)
+    ({ periodo, fecha } = [['quincenal', true], ['mensual', false]].filter(([p]) => activos.some(e => e.pago === p)).map(([, q]) => siguiente(q)).sort((x, y) => x.fecha.localeCompare(y.fecha))[0]);
     lineas = db.previaPlanilla(periodo, fecha);
   }
   const neto = db.totalesDe({ lineas }).neto;
@@ -119,14 +124,21 @@ function dialogoNuevaPlanilla(previo = null) {
   const m = hoyMes(), [a, mm] = m.split('-').map(Number), d = +hoy().slice(8, 10), fin = new Date(Date.UTC(a, mm, 0)).toISOString().slice(0, 10);
   const opciones = [[`${m}-${d <= 15 ? 1 : 2}`, `Quincena (${d <= 15 ? '1.ª' : '2.ª'} de ${mesSolo(m)} de ${a})`], [m, `Mes (${mesSolo(m)} de ${a})`], ...[1, 2, 3].map(n => [`decimo-${a}-${n}`, `Décimo tercer mes: ${['', '15 de abril', '15 de agosto', '15 de diciembre'][n]} ${a}`])];
   if (previo && !opciones.some(([v]) => v === previo.periodo)) opciones.unshift([previo.periodo, db.nombrePlanilla({ periodo: previo.periodo, tipo: 'regular', lineas: [] })]);
-  dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === previo?.periodo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
+  const v = dialogo('Nueva planilla', `${campo('Período', `<select name="periodo">${opciones.map(([v, t]) => `<option value="${v}"${v === previo?.periodo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
     ${campo('Otro período (opcional)', '<input name="otro" placeholder="Ej.: 2026-11-2 (2.ª quincena de noviembre) o 2026-11 (mes)" pattern="\\d{4}-\\d{2}(-[12])?">')}
     ${campo('Fecha de pago', `<input name="fecha" type="date" required value="${previo?.fecha ?? (d <= 15 ? `${m}-15` : fin)}">`)}
-    <p class="nota">Entran los empleados activos del período (${activos.length}: ${esc(activos.slice(0, 6).map(e => e.nombre).join(', '))}${activos.length > 6 ? '…' : ''}). Las horas extra, vacaciones y descuentos se ajustan en el paso siguiente, antes de aprobar.</p>`, x => {
+    <p class="nota" data-entran></p>`, x => {
     const periodo = x.otro?.trim() || x.periodo;
     const r = db.nuevaPlanilla({ tipo: periodo.startsWith('decimo') ? 'decimo' : 'regular', periodo, fecha: x.fecha }); if (r.error) return r.error;
     fijar.planillaAbierta(r.planilla.id); render(); aviso('Planilla calculada: revísala y apruébala');
   }, 'Calcular');
+  const f = v.querySelector('form').elements, decir = () => {
+    const per = f.otro.value.trim() || f.periodo.value, nota = v.querySelector('[data-entran]');
+    if (per.startsWith('decimo')) { nota.textContent = 'Entran los que tengan décimo acumulado en esas fechas.'; return; }
+    const L = /^\d{4}-(0[1-9]|1[0-2])(-[12])?$/.test(per) ? db.previaPlanilla(per, f.fecha.value || hoy()) : [];
+    nota.textContent = `${L.length ? `Entran ${L.length}: ${L.slice(0, 6).map(l => l.nombre).join(', ')}${L.length > 6 ? '…' : ''}.` : 'En ese período no entra nadie.'} Las horas extra, vacaciones y descuentos se ajustan en el paso siguiente, antes de aprobar.`;
+  };
+  v.addEventListener('input', decir); v.addEventListener('change', decir); decir();
 }
 /** Comprobantes de pago (talonarios) de cada empleado, para imprimir. */
 function comprobantes(pid) {
@@ -153,7 +165,7 @@ export function enlazarPlanilla(v) {
   $('#nuevo-empleado')?.addEventListener('click', () => dialogoEmpleado());
   $('#nueva-planilla')?.addEventListener('click', () => dialogoNuevaPlanilla());
   $('#volver-planillas')?.addEventListener('click', () => { fijar.planillaAbierta(null); render(); });
-  $$('.cu-pl-in').forEach(i => i.addEventListener('change', () => { const emp = i.dataset.plEmp, a = Object.fromEntries($$(`.cu-pl-in[data-pl-emp="${emp}"]`).map(x => [x.dataset.plK, x.value])); const r = db.ajustarLinea(planillaAbierta, emp, a); if (r.error) aviso(r.error, true); render(); }));
+  $$('.cu-pl-in').forEach(i => i.addEventListener('change', () => { const emp = i.dataset.plEmp, a = Object.fromEntries($$(`.cu-pl-in[data-pl-emp="${emp}"]`).map(x => [x.dataset.plK, x.value])); const r = db.ajustarLinea(planillaAbierta, emp, a); if (r.error) aviso(r.error, true); redibujarSinPerderCursor(); }));
   $('#form-tasas')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target, T = db.tasasPlanilla(), x = Object.fromEntries(ETQ_TASAS.map(([k]) => [k, k === 'seguroPatrono' && f[k].value === '' ? 'ley' : +f[k].value || 0]));
     x.decimo = f.decimo.checked; x.isrTramos = T.isrTramos.map((_, k) => ({ desde: +f[`tramo-desde-${k}`].value || 0, hasta: f[`tramo-hasta-${k}`].value === '' ? null : +f[`tramo-hasta-${k}`].value, tasa: +f[`tramo-tasa-${k}`].value || 0 }));
     db.guardarTasasPlanilla(x); render(); aviso('Tasas guardadas: se usan en las planillas nuevas'); });
@@ -166,7 +178,7 @@ export function enlazarPlanilla(v) {
     if (d.liquidar) return dialogoLiquidar(d.liquidar);
     if (d.bajaEmpleado) { const e = db.empleados().find(x => x.id === d.bajaEmpleado); return e && dialogo(`Dar de baja: ${e.nombre}`, `<p class="tenue">Deja de entrar en las planillas nuevas. Sus prestaciones quedan para liquidar.</p>${campo('Fecha de salida', `<input name="fecha" type="date" required value="${hoy()}">`)}`, x => { const r = db.darDeBajaEmpleado(e.id, x.fecha); if (r.error) return r.error; render(); aviso('Empleado dado de baja'); }, 'Dar de baja'); }
     if (d.aprobarPlanilla) return dialogo('Aprobar la planilla', '<p>Su asiento va a los libros y ya no se puede cambiar (se puede anular con un motivo).</p>', () => { const r = db.aprobarPlanilla(d.aprobarPlanilla); if (r.error) return r.error; render(); aviso('Planilla aprobada'); }, 'Aprobar');
-    if (d.borrarBorrador) { const r = db.borrarBorrador(d.borrarBorrador); fijar.planillaAbierta(null); render(); return aviso(r.error || 'Borrador borrado', !!r.error); }
+    if (d.borrarBorrador) return dialogo('Borrar el borrador', '<p>Se borra esta planilla en borrador, con las horas, ausencias y descuentos que le pusiste.</p>', () => { const r = db.borrarBorrador(d.borrarBorrador); if (r.error) return r.error; fijar.planillaAbierta(null); render(); aviso('Borrador borrado'); }, 'Borrar');
     if (d.anularPlanilla) return dialogo('Anular la planilla', `<p class="tenue">Sale de los libros y queda en el historial con tu motivo.</p>${campo('Por qué se anula', '<input name="motivo" required minlength="3" maxlength="300">')}`, x => { const r = db.anularPlanilla(d.anularPlanilla, x.motivo); if (r.error) return r.error; fijar.planillaAbierta(null); render(); aviso('Planilla anulada'); }, 'Anular');
     if (d.comprobantes) return comprobantes(d.comprobantes);
   });

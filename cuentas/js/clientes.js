@@ -4,8 +4,8 @@
      • antiguedad: el informe de antigüedad de saldos (al día, 1–30, 31–60, 61–90 y más de 90 días vencido);
      • resumenClientes: cada cliente con lo que compra, lo que debe, su límite de crédito y sus datos;
      • recordatorio: el texto para recordarle a un cliente lo que debe (por WhatsApp o correo). */
-import { normal } from './revision.js?v=d4b1143b';
-import { agrupar, claveConFicha } from './fijos.js?v=49dc0bb2';
+import { normal } from './revision.js?v=21894e52';
+import { agrupar, claveConFicha } from './fijos.js?v=8ea75b67';
 
 const c2 = n => { n = Number(n) || 0; return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
 const masDias = (f, d) => new Date(Date.parse(f + 'T12:00Z') + d * 86400000).toISOString().slice(0, 10);

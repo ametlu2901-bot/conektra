@@ -1,11 +1,11 @@
 // Enlaza Cuentas — datos: parte «proveedores» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveFijo, fijosDelMes } from '../fijos.js?v=49dc0bb2';
-import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=3bf4e1f6';
-import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=f3261395';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=f3261395';
-import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=f3261395';
-import { fichaPorNombre, gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=f3261395';
-import { notas } from './notas.js?v=f3261395';
+import { claveFijo, fijosDelMes } from '../fijos.js?v=8ea75b67';
+import { porPagar as calcularPorPagar, resumenProveedores } from '../proveedores.js?v=199aeabe';
+import { banco, cuadrarSolos, soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, nid, sb, uuid } from './base.js?v=89049138';
+import { FECHA_HECHA, anotar, diferencia, formaValida, marcarAnulado } from './catalogo.js?v=89049138';
+import { fichaPorNombre, gastos, gastosConApertura, mesCerrado } from './movimientos.js?v=89049138';
+import { notas } from './notas.js?v=89049138';
 // ------------------------------------------------------------------ gastos fijos: las facturas que llegan cada mes
 export const fijosOcultos = () => D?.fijosOcultos ?? [];
 /** Las facturas fijas esperadas en el mes m (llegó, por llegar o falta). */
@@ -28,6 +28,8 @@ export const pagos = () => (D?.pagos ?? []).filter(p => !p.anulado_el);
 export const pagosDe = gid => pagos().filter(p => p.gasto_id === gid);
 /** Las facturas a crédito que todavía se deben (vencidas primero). */
 export const porPagar = () => memo('porPagar', () => calcularPorPagar(gastosConApertura(), pagos(), hoyPanama(), notas()));
+/** Lo que se debía a una fecha: solo las facturas, pagos y notas hasta ese día. */
+export const porPagarAl = f => calcularPorPagar(gastosConApertura().filter(g => g.fecha <= f), pagos().filter(p => p.fecha <= f), f, notas().filter(n => n.fecha <= f));
 /** Los datos guardados de un proveedor (teléfono, días de crédito…), por su RUC o su nombre. */
 export const detalleProveedor = g => D?.proveedores?.[claveFijo(g)] ?? fichaPorNombre(D?.proveedores, g?.proveedor);
 /** Cada proveedor con lo que se le compra, lo que se le debe y sus datos. */

@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=02f2e0bd';
-import * as C from '../contabilidad.js?v=70072292';
-import { I } from '../iconos.js?v=c0fbf60e';
-import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=820d25e2';
-import { resultados } from '../contabilidad.js?v=70072292';
-import { faltanFijas } from './bandeja.js?v=a80e14ed';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=81a60ed4';
-import { exportar, hoy } from './movimientos.js?v=c6e6b10b';
+import * as db from '../datos.js?v=4be9371a';
+import * as C from '../contabilidad.js?v=72c12986';
+import { I } from '../iconos.js?v=0392ac11';
+import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
+import { resultados } from '../contabilidad.js?v=72c12986';
+import { faltanFijas } from './bandeja.js?v=3f8bbd7c';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5a6adfad';
+import { exportar, hoy } from './movimientos.js?v=53129094';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -150,11 +150,13 @@ V.resumen = () => {
   const evolucion = `<section class="caja cu-caja cu-dia-caja cu-evol cu-evol--${grafica}"><div class="cu-evol__cab"><h3>Cómo va ${enCurso ? 'el mes' : esc(mesSolo(mes))}</h3><div class="seg cu-tabs" role="tablist">${[['ventas', 'Ventas'], ['gastos', 'Gastos'], ['resultado', 'Resultado']].map(([id, t]) => `<button type="button" role="tab" data-grafica="${id}" aria-selected="${grafica === id}">${t}</button>`).join('')}</div></div>${dibujo}</section>`;
 
   // 5. el reparto
-  const maxS = Math.max(1, ...R.porSucursal.map(x => x.monto)), maxC = Math.max(1, ...R.porCategoria.map(x => x.monto));
+  // los gastos salen de los libros, como la tarjeta de arriba: sin ITBMS y con la planilla
+  const porCuenta = resultados(A, `${mes}-01`, enCurso ? hoy() : `${mes}-31`).gastos.filter(x => x.monto > 0).map(x => ({ nombre: x.nombre, monto: x.monto })).sort((a, b) => b.monto - a.monto);
+  const maxS = Math.max(1, ...R.porSucursal.map(x => x.monto)), maxC = Math.max(1, ...porCuenta.map(x => x.monto));
   const barras = (lista, max) => lista.map(x => `<li><span>${esc(x.nombre)}</span><i><i style="width:${Math.round(x.monto / max * 100)}%"></i></i><b>${dinero(x.monto)}</b></li>`).join('');
   const conSucursal = R.porSucursal.some(x => x.nombre !== 'Sin sucursal');
   const reparto = `<div class="cu-fila">${conSucursal ? `<section class="caja cu-caja"><h3>Ventas por sucursal</h3><ul class="cu-barras">${barras(R.porSucursal, maxS)}</ul></section>` : ''}
-    <section class="caja cu-caja"><h3>Gastos por categoría</h3>${R.porCategoria.length ? `<ul class="cu-barras cu-barras--gasto">${barras(R.porCategoria, maxC)}</ul>` : '<p class="tenue">Sin gastos este mes.</p>'}
+    <section class="caja cu-caja"><h3>Gastos por categoría <span class="tenue">· sin ITBMS</span></h3>${porCuenta.length ? `<ul class="cu-barras cu-barras--gasto">${barras(porCuenta, maxC)}</ul>` : '<p class="tenue">Sin gastos este mes.</p>'}
       ${Cv.subieron.length ? `<div class="cu-subieron"><b>Gastos que subieron</b><ul>${Cv.subieron.map(x => `<li><span>${esc(x.categoria)}</span><span class="num">${dinero(x.antes)} → <b>${dinero(x.monto)}</b> <small class="rojo">+${dinero(x.diferencia)}</small></span></li>`).join('')}</ul></div>` : ''}</section></div>`;
 
   return cabecera('Resumen', enCurso ? 'Así está tu negocio hoy.' : 'Cómo fue el mes, comparado con el anterior.',

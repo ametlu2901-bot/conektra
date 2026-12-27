@@ -539,7 +539,7 @@ html[data-tema="oscuro"] .cu-yappy { background: var(--suave, #1f222b); }
 html[data-tema="oscuro"] .cu-pagos li { border: 1px solid var(--borde, #373c47); }
 html[data-tema="oscuro"] .cu-pago { background: #10151e; }
 html[data-tema="oscuro"] .cu-pago--confirmado { color: #6cebac; }
-html[data-tema="oscuro"] .cu-pago--por_confirmar { color: #f6b55c; }
+html[data-tema="oscuro"] .cu-pago--por_confirmar, html[data-tema="oscuro"] .cu-pago--en_proceso { color: #f6b55c; }
 html[data-tema="oscuro"] .cu-pago--rechazado, html[data-tema="oscuro"] .cu-pago--fallido { color: #e8685e; }
 html[data-tema="oscuro"] .rc__luz { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.70), 0 0 0 3px rgba(139, 92, 246, .9), 0 0 24px 6px rgba(139, 92, 246, .45); }
 html[data-tema="oscuro"] .rc--centro .rc__luz { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.70); }
