@@ -7,6 +7,7 @@ const DESTINO = { canales: '/app/', cuentas: '/cuentas/' };
 const NOMBRE = { canales: 'Enlaza Canales', cuentas: 'Enlaza Cuentas' };
 const ULTIMO = 'enlaza-ultimo-sistema';   // a cuál entró la última vez en este equipo, para marcarlo
 const CORTO = { canales: 'Tus chats y tus ventas', cuentas: 'Tus gastos, banco y reportes' };
+const PRUEBA = { canales: '1 día gratis', cuentas: '7 días gratis' };
 // la marca de «estoy en la demostración» de cada sistema: al entrar de verdad se olvida, o se abriría la demostración
 const DEMOS = ['conektra-portal-sesion', 'enlaza-cuadre-sesion'];
 const SESION = /^sb-.+-auth-token$/;
@@ -49,7 +50,7 @@ const VISTA = {
   },
 };
 
-let caja = null, sistema = 'canales', base = 'canales', codigo = null, correo = '', vistaDe = null;   // base: el que se ve sin apuntar a ninguno
+let caja = null, sistema = 'canales', base = 'canales', codigo = null, correo = '', vistaDe = null, modo = 'entrar';   // base: el que se ve sin apuntar a ninguno
 
 const $ = s => caja.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,12 +95,21 @@ function conSesion() {
       <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}${k === ultimo() ? '<em class="en-ultimo">Último acceso</em>' : ''}</b><small>${CORTO[k]}</small></span>${ICONO.flecha}</button>`).join('')}`;
 }
 
+/** «Crear cuenta»: antes de registrarse se elige con cuál empezar. */
+function paraCrear() {
+  return `<p class="en-nota">¿Con cuál quieres empezar?</p>
+    ${Object.keys(DESTINO).map(k => `<a class="en-destino" href="${DESTINO[k]}#registro" data-crear="${k}" data-color="${k}">
+      <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}<em class="en-ultimo">${PRUEBA[k]}</em></b><small>${CORTO[k]}</small></span>${ICONO.flecha}</a>`).join('')}
+    <p class="en-crear">¿Ya tienes cuenta? <button type="button" class="en-link" data-modo="entrar">Entrar</button></p>`;
+}
+
 function cuerpo() {
   if (codigo) return `<p class="en-nota">Te enviamos un código de ${db.LARGO_CODIGO} números a <b>${esc(codigo)}</b>. Vence en 10 minutos.</p>
     <form id="en-codigo"><label class="en-campo"><span>Código</span><input class="en-cod" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="${'0'.repeat(db.LARGO_CODIGO)}" required autofocus></label>
     <p class="en-error" role="alert"></p><button class="en-btn">Verificar y entrar</button></form>
     <button type="button" class="en-link" data-reenviar>Enviar otro código</button><button type="button" class="en-link" data-volver>Volver</button>`;
   if (haySesion()) return conSesion();
+  if (modo === 'crear') return paraCrear();
   return `<div class="en-google-caja" hidden><button type="button" class="en-google" data-google>${GOOGLE} Continuar con Google</button><p class="en-o"><span>o con tu correo</span></p></div>
     <form id="en-clave">
       <label class="en-campo"><span>Correo</span><span class="en-entrada">${ICONO.correo}<input name="correo" type="email" required autocomplete="email" placeholder="tu@negocio.com" value="${esc(correo)}" autofocus></span></label>
@@ -113,8 +123,8 @@ function cuerpo() {
 function dibujar() {
   caja.dataset.sistema = sistema;
   const dentro = !codigo && haySesion();
-  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? '¡Qué bueno verte!' : 'Entra a tu cuenta'}</h2><p class="en-sub">Una sola cuenta para los dos sistemas.</p>
-    ${dentro ? '' : `<div class="en-sis" role="group" aria-label="¿A cuál quieres entrar?">${Object.keys(DESTINO).map(k =>
+  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? '¡Qué bueno verte!' : modo === 'crear' ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2><p class="en-sub">Una sola cuenta para los dos sistemas.</p>
+    ${dentro || modo === 'crear' ? '' : `<div class="en-sis" role="group" aria-label="¿A cuál quieres entrar?">${Object.keys(DESTINO).map(k =>
       `<button type="button" data-sis="${k}" aria-pressed="${k === sistema}">${LOGO[k]}${NOMBRE[k]}</button>`).join('')}</div>`}
     <div class="en-cuerpo">${cuerpo()}</div>`;
   dibujarVista();
@@ -150,6 +160,14 @@ function enlazar() {
     b.addEventListener('blur', () => elegir(base));
     b.addEventListener('click', () => { sistema = b.dataset.ir; ir(); });
   });
+  caja.querySelectorAll('[data-crear]').forEach(a => {
+    a.addEventListener('pointerenter', () => elegir(a.dataset.crear));
+    a.addEventListener('focus', () => elegir(a.dataset.crear));
+    a.addEventListener('pointerleave', () => elegir(base));
+    a.addEventListener('blur', () => elegir(base));
+    a.addEventListener('click', () => olvidar(DEMOS));   // o el registro abriría la demostración
+  });
+  $('[data-modo]')?.addEventListener('click', () => { modo = 'entrar'; dibujar(); $('[name=correo]')?.focus(); });
   $('[data-otra]')?.addEventListener('click', () => { olvidar(claves().filter(k => SESION.test(k))); dibujar(); $('[name=correo]')?.focus(); });
   const google = $('.en-google-caja');
   if (google) db.googleDisponible().then(si => { if (si && google.isConnected) google.hidden = false; });
@@ -205,7 +223,7 @@ function enlazar() {
 
 function crear() {
   const estilo = document.createElement('link');
-  estilo.rel = 'stylesheet'; estilo.href = '/app/css/entrar.css?v=3';
+  estilo.rel = 'stylesheet'; estilo.href = '/app/css/entrar.css?v=4';
   const listo = new Promise(ok => { estilo.onload = estilo.onerror = ok; });
   document.head.append(estilo);
   caja = document.createElement('dialog');
@@ -223,13 +241,14 @@ function crear() {
 }
 
 let lista = null;
-export async function abrir(cual) {
+export async function abrir(cual, como) {
   lista ??= crear();
   await lista;
   sistema = base = DESTINO[cual] ? cual : 'canales';
   codigo = null;
+  modo = como === 'crear' ? 'crear' : 'entrar';
   vistaDe = null;                       // que la muestra se vuelva a animar al abrir
   dibujar();
   if (!caja.open) caja.showModal();
-  ($('[autofocus]') ?? $(`[data-ir="${sistema}"]`))?.focus();
+  ($('[autofocus]') ?? $(`[data-ir="${sistema}"]`) ?? $(`[data-crear="${sistema}"]`))?.focus();
 }

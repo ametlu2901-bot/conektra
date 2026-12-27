@@ -114,6 +114,8 @@ html:not([data-tema="claro"]) .en-crear a{color:var(--acento2)}
 .en-quien span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--t2,#667)}
 .en-destino{--c:#067647;display:flex;align-items:center;gap:14px;width:100%;margin-bottom:10px;padding:15px 16px;border:1px solid var(--linea,#dfe5e2);border-radius:16px;background:transparent;color:inherit;font-family:inherit;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
 .en-destino[data-color="cuentas"]{--c:#6d28d9}
+a.en-destino{box-sizing:border-box;text-decoration:none}
+.en-crear .en-link{margin:0;padding:0 2px;color:var(--acento2);font-weight:700;font-size:14px}
 /* apuntando a una tarjeta, la otra no se queda marcada por tener el foco */
 .en-cuerpo:has(.en-destino:hover) .en-destino:not(:hover){border-color:var(--linea,#dfe5e2);box-shadow:none;transform:none}
 .en-destino:hover,.en-destino:focus-visible{outline:0;border-color:var(--c);box-shadow:0 14px 28px -18px var(--c);transform:translateY(-2px)}
