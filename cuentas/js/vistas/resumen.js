@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=2f2e70d6';
-import * as C from '../contabilidad.js?v=72c12986';
+import * as db from '../datos.js?v=bfba0f7a';
+import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
-import { resultados } from '../contabilidad.js?v=72c12986';
-import { esperandoFija, faltanFijas } from './bandeja.js?v=f7dbf296';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=a23249e4';
-import { exportar, hoy } from './movimientos.js?v=a340b4d7';
+import { resultados } from '../contabilidad.js?v=4d2ad3a8';
+import { esperandoFija, faltanFijas } from './bandeja.js?v=7da36cbd';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5960f2b7';
+import { exportar, hoy } from './movimientos.js?v=d0652e94';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;

@@ -4,14 +4,14 @@ import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '..
 import { tasaDe } from '../impuestos.js?v=3e008fb7';
 import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=ee5be27c';
 import { mismoProveedor } from '../revision.js?v=969d5a54';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=68f3be75';
-import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=68f3be75';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=68f3be75';
-import { cobranzas } from './clientes.js?v=68f3be75';
-import { activos } from './impuestos.js?v=68f3be75';
-import { categorias } from './inicio.js?v=68f3be75';
-import { notas } from './notas.js?v=68f3be75';
-import { detalleProveedor, pagos } from './proveedores.js?v=68f3be75';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=5d875128';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=5d875128';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=5d875128';
+import { cobranzas } from './clientes.js?v=5d875128';
+import { activos } from './impuestos.js?v=5d875128';
+import { categorias } from './inicio.js?v=5d875128';
+import { notas } from './notas.js?v=5d875128';
+import { detalleProveedor, pagos } from './proveedores.js?v=5d875128';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */
@@ -73,6 +73,11 @@ function trabaDeNotas(antes, nuevo, abonado) {
   return null;
 }
 /** ¿El cambio mueve dinero distinto del que el banco cuadró? (otro total, o ya no pasa por el banco) */
+/** Los cobros, pagos y notas no pueden quedar con fecha anterior a su factura. */
+function trabaDeFecha(nueva, hijos) {
+  const primero = hijos.map(h => h.fecha).filter(Boolean).sort()[0];
+  return primero && nueva > primero ? `Tiene un cobro, pago o nota de crédito del ${primero}: la factura no puede quedar con fecha posterior.` : null;
+}
 const cambiaElDinero = (x, c) => (c?.monto !== undefined && Math.abs(centavos(c.monto)) !== x.monto) || (['credito', 'efectivo'].includes(c?.forma) && c.forma !== x.forma);
 export function editarVenta(vid, cambios) {
   const v = ventas().find(x => x.id === vid); if (!v || !['manual', 'archivo', 'correo'].includes(v.origen) || mesCerrado(v.fecha) || mesCerrado(cambios?.fecha)) return null;
@@ -82,6 +87,8 @@ export function editarVenta(vid, cambios) {
   const suelta = cambiaElDinero(v, cambios), traba = suelta && trabaDeCuadre(vid);
   if (traba) return { error: traba };
   const antes = { ...v }, nueva = limpiarVenta({ ...v, ...cambios });
+  const fechaNo = trabaDeFecha(nueva.fecha, [...cobranzas().filter(c => c.venta_id === vid), ...notas().filter(n => n.ref_id === vid)]);
+  if (fechaNo) return { error: fechaNo };
   const notasNo = trabaDeNotas(v, nueva, cobradoPorVenta(cobranzas(), notas()).get(vid) ?? 0);
   if (notasNo) return { error: notasNo };
   Object.assign(v, nueva);
@@ -142,6 +149,8 @@ export function editarGasto(gid, cambios) {
   const suelta = cambiaElDinero(g, cambios), traba = suelta && trabaDeCuadre(gid);
   if (traba) return { error: traba };
   const antes = { ...g }, nuevo = limpiarGasto({ ...g, ...cambios });
+  const fechaNo = trabaDeFecha(nuevo.fecha, [...pagos().filter(p => p.gasto_id === gid), ...notas().filter(n => n.ref_id === gid)]);
+  if (fechaNo) return { error: fechaNo };
   const notasNo = trabaDeNotas(g, nuevo, pagadoPorFactura(pagos(), notas()).get(gid) ?? 0);
   if (notasNo) return { error: notasNo };
   if (activos().some(a => a.gasto_id === gid) && (nuevo.monto !== g.monto || nuevo.itbms !== g.itbms || nuevo.fecha !== g.fecha)) return { error: 'Con este gasto se registró un activo fijo: para cambiar el monto o la fecha, anula primero el activo (Libros → Activos fijos).' };

@@ -1,21 +1,21 @@
 // Enlaza Cuentas — datos: parte «libros» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=72c12986';
+import { asientoValido, asientos as calcularAsientos, catalogoCompleto, cuentasPropias, numerar } from '../contabilidad.js?v=4d2ad3a8';
 import { ajustesInventario } from '../inventario.js?v=6fc3b604';
 import { asientoPlanilla } from '../planilla.js?v=23f845ea';
-import { cobraItbms, mes } from './ajustes.js?v=68f3be75';
-import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=68f3be75';
-import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=68f3be75';
-import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=68f3be75';
-import { anularApertura, apertura } from './inicio.js?v=68f3be75';
-import { ejercicios, recurrentes } from './cierre.js?v=68f3be75';
-import { cobranzas } from './clientes.js?v=68f3be75';
-import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=68f3be75';
-import { activos, compras43, itbms430 } from './impuestos.js?v=68f3be75';
-import { conteos, inventarioInicial, productos } from './inventario.js?v=68f3be75';
-import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=68f3be75';
-import { facturaDe, notas } from './notas.js?v=68f3be75';
-import { planillas } from './planilla.js?v=68f3be75';
-import { fijos, pagos } from './proveedores.js?v=68f3be75';
+import { cobraItbms, mes } from './ajustes.js?v=5d875128';
+import { banco, cuadrar, soltarCuadres, trabaDeCuadre } from './banco.js?v=5d875128';
+import { D, ROLES, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, memo, modo, nid, rol, sb, usuario, uuid } from './base.js?v=5d875128';
+import { FECHA_HECHA, ITBMS, anotar, marcarAnulado } from './catalogo.js?v=5d875128';
+import { anularApertura, apertura } from './inicio.js?v=5d875128';
+import { ejercicios, recurrentes } from './cierre.js?v=5d875128';
+import { cobranzas } from './clientes.js?v=5d875128';
+import { cobrosEnLibros, cuentaContableDe, cuentasBancarias, cuentasDeLosDocumentos } from './conciliacion.js?v=5d875128';
+import { activos, compras43, itbms430 } from './impuestos.js?v=5d875128';
+import { conteos, inventarioInicial, productos } from './inventario.js?v=5d875128';
+import { cierres, cobrosCanales, fotoDeCierre, gastos, mesCerrado, ventas } from './movimientos.js?v=5d875128';
+import { facturaDe, notas } from './notas.js?v=5d875128';
+import { planillas } from './planilla.js?v=5d875128';
+import { fijos, pagos } from './proveedores.js?v=5d875128';
 // ------------------------------------------------------------------ contabilidad: asientos, cierre y contador
 export const asientosManuales = () => (D?.asientos ?? []).filter(a => !a.anulado_el);
 /** Todos los asientos (los de ventas, cobros, gastos y los de ajuste), para los libros y los estados. */

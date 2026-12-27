@@ -156,11 +156,16 @@ export function asientos({ ventas = [], cobros = [], gastos = [], pagos = [], co
  * clientes (1105) se restan del cobrado (2102). En 2102 queda lo que dice el formulario 430 que hay que pagar; lo que sobre
  * a favor sigue en 1104 y 1105 para el mes siguiente. El ITBMS de facturas sin RUC del proveedor no se resta (no cuenta
  * como crédito): se queda en 1104 hasta que se le ponga el RUC o el contador lo pase a gasto.
+ * Como en el 430, el crédito de un mes no borra lo que quedó sin pagar de meses anteriores: solo se resta de lo cobrado
+ * en ese mes. Los pagos a la DGI y la deuda de los saldos iniciales no cuentan como cobrado. Si las devoluciones de
+ * compras superan el crédito del mes, la diferencia pasa a lo que se debe.
  */
 function liquidacionesItbms(A, { gastos, notas, activos, hasta }) {
   const meses = new Map(), de = f => { const m = String(f).slice(0, 7); if (!meses.has(m)) meses.set(m, { cobrado: 0, pagado: 0, retenido: 0, sinRuc: 0 }); return meses.get(m); };
+  const esCaja = c => c === '1101' || String(c).startsWith('1102');
+  const noEsCobrado = a => String(a.descripcion).startsWith('Saldos iniciales al ') || (['banco', 'manual', 'recurrente'].includes(a.origen) && a.lineas.some(l => esCaja(l.cuenta)));
   for (const a of A) for (const l of a.lineas) {
-    if (l.cuenta === '2102') de(a.fecha).cobrado += l.haber - l.debe;
+    if (l.cuenta === '2102') { if (!noEsCobrado(a)) de(a.fecha).cobrado += l.haber - l.debe; }
     else if (l.cuenta === '1105') de(a.fecha).retenido += l.debe - l.haber;
     else if (l.cuenta === '1104') { de(a.fecha).pagado += l.debe - l.haber; if (a.origen === 'manual') de(a.fecha).sinRuc -= l.haber; }
   }
@@ -173,11 +178,15 @@ function liquidacionesItbms(A, { gastos, notas, activos, hasta }) {
     const x = meses.get(m), fin = finDeMes(m);
     if (fin > hasta) break;
     cobrado = c2(cobrado + x.cobrado); pagado = c2(pagado + x.pagado); retenido = c2(retenido + x.retenido); sinRuc = c2(Math.max(0, sinRuc + x.sinRuc));
-    const credito = Math.max(0, Math.min(cobrado, c2(pagado - sinRuc))), ret = Math.max(0, Math.min(c2(cobrado - credito), retenido)), total = c2(credito + ret);
-    if (!(total > 0)) continue;
-    out.push({ id: `itbms-${m}`, fecha: fin, descripcion: `Liquidación del ITBMS de ${m.slice(5)}/${m.slice(0, 4)}`, origen: 'itbms', ref: m,
-      lineas: [{ cuenta: '2102', debe: total, haber: 0 }, ...(credito ? [{ cuenta: '1104', debe: 0, haber: credito }] : []), ...(ret ? [{ cuenta: '1105', debe: 0, haber: ret }] : [])] });
-    cobrado = c2(cobrado - total); pagado = c2(pagado - credito); retenido = c2(retenido - ret);
+    const disponible = c2(pagado - sinRuc), delMes = Math.max(0, cobrado);
+    const credito = disponible < 0 ? disponible : Math.min(delMes, disponible), ret = Math.max(0, Math.min(c2(delMes - credito), retenido)), total = c2(credito + ret);
+    if (credito || ret) {
+      const linea = (cuenta, debe) => debe > 0 ? { cuenta, debe, haber: 0 } : { cuenta, debe: 0, haber: c2(-debe) };
+      out.push({ id: `itbms-${m}`, fecha: fin, descripcion: `Liquidación del ITBMS de ${m.slice(5)}/${m.slice(0, 4)}`, origen: 'itbms', ref: m,
+        lineas: [...(total ? [linea('2102', total)] : []), ...(credito ? [linea('1104', c2(-credito))] : []), ...(ret ? [linea('1105', -ret)] : [])] });
+    }
+    // lo que queda por pagar del mes se queda en 2102; solo un saldo a favor en ventas (devoluciones) pasa al siguiente
+    cobrado = Math.min(0, c2(cobrado - total)); pagado = c2(pagado - credito); retenido = c2(retenido - ret);
   }
   return out;
 }

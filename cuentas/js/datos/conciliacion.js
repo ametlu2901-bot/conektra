@@ -1,16 +1,16 @@
 // Enlaza Cuentas — datos: parte «conciliacion» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { conciliacion as calcularConciliacion, reglaQueAplica, saldosDelMes } from '../banco.js?v=815eb212';
-import { mayor as mayorDe } from '../contabilidad.js?v=72c12986';
-import { mes } from './ajustes.js?v=68f3be75';
-import { anularHuerfanos, banco, creadosPor } from './banco.js?v=68f3be75';
-import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=68f3be75';
-import { anotar, diferencia } from './catalogo.js?v=68f3be75';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=68f3be75';
-import { apertura } from './inicio.js?v=68f3be75';
-import { libro } from './libros.js?v=68f3be75';
-import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=68f3be75';
-import { facturaDe, notas } from './notas.js?v=68f3be75';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=68f3be75';
+import { mayor as mayorDe } from '../contabilidad.js?v=4d2ad3a8';
+import { mes } from './ajustes.js?v=5d875128';
+import { anularHuerfanos, banco, creadosPor } from './banco.js?v=5d875128';
+import { D, centavos, dineroTexto, enSupabase, escribir, guardar, guardarCuadreBanco, hoyPanama, memo, nid, sb, uuid } from './base.js?v=5d875128';
+import { anotar, diferencia } from './catalogo.js?v=5d875128';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5d875128';
+import { apertura } from './inicio.js?v=5d875128';
+import { libro } from './libros.js?v=5d875128';
+import { cobrosCanales, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=5d875128';
+import { facturaDe, notas } from './notas.js?v=5d875128';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=5d875128';
 // ------------------------------------------------------------------ cuentas bancarias, reglas, clasificar, dividir y conciliar
 /** Las cuentas bancarias; siempre hay una principal (1102), aunque no se haya guardado. */
 export function cuentasBancarias() {
@@ -192,7 +192,9 @@ function conciliacionSinMemo(codigo, m) {
   const movs = movimientosDe(codigo), delMes = movs.filter(x => x.fecha.startsWith(m));
   const S = saldosDelMes(delMes, extracto(codigo, m));
   const A = libro(), saldoLibros = mayorDe(A, codigo, '', fin).saldo;
-  const desde = movs.map(x => x.fecha).sort()[0] ?? `${m}-01`;
+  // el extracto cubre el mes entero: cuenta desde el día 1 del primer mes con movimientos o con saldos del extracto
+  const conSaldos = Object.entries(D.extractos ?? {}).filter(([k, v]) => k.startsWith(`${codigo}|`) && (v.saldo_inicial != null || v.saldo_final != null)).map(([k]) => k.slice(codigo.length + 1));
+  const desde = `${[...movs.map(x => x.fecha.slice(0, 7)), ...conSaldos].sort()[0] ?? m}-01`;
   const sinRegistrar = movs.filter(x => x.fecha <= fin && (!x.cuadra_tipo || (x.cuadra_tipo === 'otro' && !x.contra_cuenta))).map(x => ({ fecha: x.fecha, texto: x.descripcion, monto: x.monto, id: x.id }));
   // al corte solo cuenta lo que el banco ya había movido ese día; lo que cuadró después sigue en tránsito en este mes
   const hechos = cuadradosConBanco(fin), cubierto = cubiertoConBanco(fin), cuentaDe = cuentasDeLosDocumentos().cuentas, enTransito = [];

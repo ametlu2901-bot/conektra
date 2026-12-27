@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «banco» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { cuadreSemana, depositoDePlataforma, ventaDePlataforma } from '../plataformas.js?v=15a14a7d';
 import { canalDelMovimiento, comercioDe, comerciosAprendidos, plataformaDe, tasasAprendidas, nombraA, ventaDelCanal, subcanalVenta, diasHabiles, LAG_CANAL, diaDeVenta, gruposPorDia, efectivoPorDias, combinacionesEfectivo } from '../banco.js?v=815eb212';
-import { cobraItbms } from './ajustes.js?v=68f3be75';
-import { D, DIA, alFallar, centavos, cliente, enSupabase, escribir, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=68f3be75';
-import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=68f3be75';
-import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=68f3be75';
-import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=68f3be75';
-import { apertura } from './inicio.js?v=68f3be75';
-import { libro } from './libros.js?v=68f3be75';
-import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=68f3be75';
-import { facturaDe, notas } from './notas.js?v=68f3be75';
-import { cobro } from './plan.js?v=68f3be75';
-import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=68f3be75';
+import { cobraItbms } from './ajustes.js?v=5d875128';
+import { D, DIA, alFallar, centavos, cliente, enSupabase, escribir, guardar, guardarCuadreBanco, memo, nid, sb, uuid } from './base.js?v=5d875128';
+import { FECHA_HECHA, ITBMS, anotar, diferencia } from './catalogo.js?v=5d875128';
+import { anularCobro, cobranzas, porCobrar, registrarCobro } from './clientes.js?v=5d875128';
+import { aplicarReglas, asentadoEnBanco, cuentaContableDe } from './conciliacion.js?v=5d875128';
+import { apertura } from './inicio.js?v=5d875128';
+import { libro } from './libros.js?v=5d875128';
+import { agregarGastos, agregarVentas, cobrosCanales, gastos, mesCerrado, ventas } from './movimientos.js?v=5d875128';
+import { facturaDe, notas } from './notas.js?v=5d875128';
+import { cobro } from './plan.js?v=5d875128';
+import { anularPago, pagos, porPagar, registrarPago } from './proveedores.js?v=5d875128';
 // ------------------------------------------------------------------ banco
 export const banco = () => D?.banco ?? [];
 export function agregarMovimientos(lista, cuentaId = null) {

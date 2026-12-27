@@ -1,18 +1,18 @@
 // Enlaza Cuentas — datos: parte «inicio» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { cuentaDeGasto } from '../contabilidad.js?v=72c12986';
-import { banco, trabaDeCuadre } from './banco.js?v=68f3be75';
-import { bandeja } from './bandeja.js?v=68f3be75';
-import { D, centavos, enSupabase, escribir, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=68f3be75';
-import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=68f3be75';
-import { clientes, cobranzas } from './clientes.js?v=68f3be75';
-import { extracto, guardarExtracto } from './conciliacion.js?v=68f3be75';
-import { activos, anularActivo } from './impuestos.js?v=68f3be75';
-import { conteos } from './inventario.js?v=68f3be75';
-import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=68f3be75';
-import { planillas } from './planilla.js?v=68f3be75';
-import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=68f3be75';
-import { notas } from './notas.js?v=68f3be75';
-import { pagos, proveedores } from './proveedores.js?v=68f3be75';
+import { cuentaDeGasto } from '../contabilidad.js?v=4d2ad3a8';
+import { banco, trabaDeCuadre } from './banco.js?v=5d875128';
+import { bandeja } from './bandeja.js?v=5d875128';
+import { D, centavos, enSupabase, escribir, guardar, negocio, nid, rol, sb, uuid, version } from './base.js?v=5d875128';
+import { CATEGORIAS, FECHA, FECHA_ANTIGUA, FECHA_HECHA, anotar, historial, marcarAnulado } from './catalogo.js?v=5d875128';
+import { clientes, cobranzas } from './clientes.js?v=5d875128';
+import { extracto, guardarExtracto } from './conciliacion.js?v=5d875128';
+import { activos, anularActivo } from './impuestos.js?v=5d875128';
+import { conteos } from './inventario.js?v=5d875128';
+import { agregarAsiento, asientosManuales, equipo } from './libros.js?v=5d875128';
+import { planillas } from './planilla.js?v=5d875128';
+import { anularGasto, anularVenta, limpiarGasto, limpiarVenta, mesCerrado } from './movimientos.js?v=5d875128';
+import { notas } from './notas.js?v=5d875128';
+import { pagos, proveedores } from './proveedores.js?v=5d875128';
 // ------------------------------------------------------------------ descargar todo (los datos son del negocio)
 /** Copia completa de los datos del negocio (todo lo que Enlaza Cuentas tiene de él), para guardarla o llevarla a otro sistema. */
 export function copiaCompleta() {
