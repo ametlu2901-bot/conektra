@@ -70,8 +70,14 @@ export const configurar = ctx => {
     verMapa: (fid, pid) => { verVista(true); L.elegir(`fl:${fid}:${pid}`); },
   });
 };
-/** El borrador se guarda solo; aquí solo se avisa mientras se escribe (para no redibujar encima). */
-export const haySinGuardar = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
+/** ¿Se está escribiendo en una casilla del editor? (para no redibujar encima) */
+export const escribiendo = () => !!document.activeElement?.closest?.('#flujo-bot input, #flujo-bot textarea');
+/** ¿Se perdería algo al salir? El borrador se guarda solo: solo si el navegador no pudo guardarlo. */
+export function haySinGuardar() {
+  if (!abierto) return false;
+  guardarBorradorYa();
+  return hayCambios() && JSON.stringify(leerBorrador()?.bot) !== JSON.stringify(B);
+}
 export function salir() { abierto = false; clearTimeout(espera); guardarBorradorYa(); document.body.classList.remove('panel4-abierto', 'panel4-grande', 'panel4-oculto'); }
 
 // Qué pasa cuando el cliente toca un botón (en el orden en que más se usan)

@@ -6,7 +6,7 @@ import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=48';
+import * as flujo from './bot-flujo.js?v=49';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad, quedaParaResponder } from './hoy.js?v=4';
@@ -3445,8 +3445,8 @@ function redibujar({ soloSiCambio = false } = {}) {
 setInterval(() => { if ($('.bandeja2') && document.visibilityState === 'visible' && puedeRedibujar() && !document.querySelector('.bandeja2 details[data-flota][open], .bandeja2 details.emojis[open]')) redibujar({ soloSiCambio: true }); }, 60e3);
 /** ¿Se puede redibujar sin estorbar? No con un diálogo abierto. */
 const puedeRedibujar = () => db.sesion.actual() && !document.querySelector('dialog[open]') && !(esperandoYappy && rutaDe(location.hash) === 'plan');
-/** Salir del editor del bot con cambios sin guardar: se pregunta. */
-const dejarElBot = () => !(rutaDe(hashMostrado) === 'bot' && flujo.haySinGuardar()) || confirm('Tienes cambios del bot sin guardar. ¿Salir sin guardarlos?');
+/** Salir del editor del bot: solo se pregunta si de verdad se perdería algo. */
+const dejarElBot = () => !(rutaDe(hashMostrado) === 'bot' && flujo.haySinGuardar()) || confirm('Tu navegador no pudo guardar el borrador del bot. ¿Salir y perder los cambios?');
 
 const abrirElDelChat = () => abrirMensajes({ db, I, esc, aviso, conv: db.conversaciones().find(c => c.id === $('#chat-id')?.value), alEnviar: redibujar });
 /** Quiso escribirle con las 24 h vencidas: se le recomienda tener mensajes aprobados (o usar los que ya tiene). */
@@ -4243,10 +4243,10 @@ async function arrancar() {
   const suelto = /^#\/chat\/([A-Za-z0-9_-]{4,64})$/.exec(location.hash);
   if (suelto) return chatSuelto(suelto[1]);
   // Si algo no se pudo guardar en Supabase, se avisa y se muestra lo que de verdad quedó.
-  // (en el editor del bot con cambios sin guardar no se redibuja: se perderían)
+  // (mientras se escribe en el editor del bot no se redibuja: se perdería lo escrito)
   db.cuandoFalle(texto => {
     aviso(texto, true);
-    if (!puedeRedibujar() || (rutaDe(location.hash) === 'bot' && flujo.haySinGuardar())) return;
+    if (!puedeRedibujar() || (rutaDe(location.hash) === 'bot' && flujo.escribiendo())) return;
     if ($('.tarj.arrastrando')) redibujoPendiente = true; else redibujar();
   });
   // Llegó un mensaje (tiempo real): se vuelve a dibujar sin perder lo que estaba escribiendo.
