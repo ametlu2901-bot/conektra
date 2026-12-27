@@ -1608,7 +1608,7 @@ async function refrescarPrueba() {
 export const PLANES_PAGOS = {
   inicial: { nombre: 'Inicial', precio: 25, nivel: 1, bot: 'Bot básico', lema: 'Con tu menú, y con IA para probar', texto: 'Bandeja, cotizaciones, cobros, bot con menú sin límite y 500 respuestas con IA al mes' },
   negocio: { nombre: 'Negocio', precio: 49, nivel: 2, bot: 'Bot inteligente', lema: 'Entiende lo que escribe tu cliente y le responde', texto: 'Todo lo del Inicial, 3,000 respuestas con IA al mes y recordatorios automáticos' },
-  acompanado: { nombre: 'Acompañado', precio: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes, el correo del negocio y te dejamos todo armado' },
+  acompanado: { nombre: 'Acompañado', precio: 89, nivel: 3, bot: 'Bot a tu medida', lema: 'Lo preparamos con la información de tu negocio', texto: 'Todo lo del Negocio, 10,000 respuestas con IA al mes (las primeras 2,000 con IA avanzada), el correo del negocio y te dejamos todo armado' },
 };
 export const DIAS_GRACIA = 3;
 const NOMBRES_PLAN = { prueba: 'Prueba gratis', activo: 'Plan sin vencimiento', ...Object.fromEntries(Object.entries(PLANES_PAGOS).map(([k, v]) => [k, v.nombre])) };

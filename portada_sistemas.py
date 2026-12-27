@@ -188,7 +188,7 @@ PLANES_COMBO = f"""
         <ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes y recordatorios de pago</li><li>Planilla, inventario y acceso para tu contador</li><li>La IA lee 300 documentos al mes</li><li>Asistente con IA intermedia</li></ul>
         <a class="btn btn--combo" href="{_wa_paquete('Negocio')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
       <div class="plan plan--combo"><h3>Acompañado</h3><p>Enlaza canales Acompañado + Enlaza Cuentas Completo.</p><div class="plan__precio">$145<small>/mes</small></div><p class="plan__itbms"><b class="plan__ahorro">Ahorras $43 al mes</b></p>
-        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes y correo del negocio como chat</li><li>La IA lee 400 documentos al mes</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
+        <ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada) y correo del negocio como chat</li><li>La IA lee 400 documentos al mes</li><li>Asistente con la IA más avanzada en tu contabilidad</li><li>Te dejamos los dos sistemas armados</li></ul>
         <a class="btn btn--o" href="{_wa_paquete('Acompañado')}" target="_blank" rel="noopener">Quiero este paquete</a></div>
     </div>
     <p class="nota">El ahorro es contra pagar los dos sistemas por separado. Los mensajes que WhatsApp cobra aparte se pagan directo a Meta.</p>"""
@@ -501,7 +501,7 @@ def aplicar(html):
             <li>{ok}Solo dice lo que le enseñas: si no sabe algo, no inventa</li>
             <li>{ok}Aprende de tus documentos: menú, catálogo o lista de precios</li>
             <li>{ok}Te pasa el chat cuando el cliente pide una persona o va a comprar</li>
-            <li>{ok}500 respuestas al mes en Inicial, 3,000 en Negocio y 10,000 en Acompañado</li>
+            <li>{ok}500 respuestas al mes en Inicial, 3,000 en Negocio y 10,000 en Acompañado, con IA avanzada en las primeras 2,000</li>
           </ul>
           <p class="bot2__va"><b>Va mejor si</b> cada cliente pregunta distinto y quieres que suene como tú.</p>
         </div>
@@ -520,7 +520,7 @@ def aplicar(html):
     # el nivel del bot en cada plan de canales: tres barritas que suben de plan en plan
     for lista, n, nombre in (('<ul><li>Bandeja de WhatsApp</li>', 1, 'Bot básico'),
                              ('<ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>', 2, 'Bot inteligente'),
-                             ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li>', 3, 'Bot a tu medida')):
+                             ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada)</li>', 3, 'Bot a tu medida')):
         html = _rep(html, lista, f'<p class="plan__nivel plan__nivel--{n}"><span aria-hidden="true"><i></i><i></i><i></i></span><b>{nombre}</b></p>' + lista)
     # pagar desde la web: /pagar/ pide la cuenta y cobra ahí mismo (app/js/comprar.js)
     for n, plan in ((1, 'inicial'), (2, 'negocio'), (3, 'acompanado')):

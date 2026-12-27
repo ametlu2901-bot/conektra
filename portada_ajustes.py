@@ -433,7 +433,7 @@ def precios_y_prueba(html):
                 f'<div class="plan__precio">${precio}<small>/mes</small></div>', 1)
     cambiar("<li>Todo lo de Inicial</li><li>Bot con IA</li>", "<li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>", 1)
     cambiar("<li>Todo lo de Negocio</li><li>Correo del negocio como chat</li>",
-            "<li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes</li><li>Correo del negocio como chat</li>", 1)
+            "<li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada)</li><li>Correo del negocio como chat</li>", 1)
     html = html.replace("</style>", CSS_PRECIOS + "</style>", 1)
     assert "3 días" not in html, "quedó un «3 días»"
     return html

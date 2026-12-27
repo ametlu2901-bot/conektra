@@ -56,7 +56,7 @@ PRODUCTO = {
                  ("No inventa", "Solo contesta con lo que le enseñaste. Si falta un precio, no lo inventa: pasa el chat a una persona."),
                  ("Tu tono", "Le dices si trata de usted o tutea, y escribe como tu negocio."),
                  ("Pruébalo antes", "Le haces preguntas desde el panel antes de ponerlo con tus clientes."),
-                 ("Respuestas incluidas", "500 respuestas con IA al mes en el plan Inicial, 3,000 en Negocio y 10,000 en Acompañado.")],
+                 ("Respuestas incluidas", "500 respuestas con IA al mes en el plan Inicial, 3,000 en Negocio y 10,000 en Acompañado (las primeras 2,000 con IA avanzada).")],
         faq=[("¿La IA puede inventar precios?", "No. Solo usa lo que tú le enseñas. Si un producto no tiene precio cargado, dice que lo confirma una persona y te pasa el chat."),
              ("¿En qué canales contesta?", "En WhatsApp y en el chat de tu página. Cuando lleguen Instagram, Messenger y Telegram, el mismo bot contestará ahí."),
              ("¿Qué pasa si se acaban las respuestas con IA del mes?", "Te avisamos en el panel al 80 % y al llegar al tope. Desde ahí el bot sigue con su menú de botones y tú sigues atendiendo."),
