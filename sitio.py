@@ -398,7 +398,7 @@ def _pagina(clave, cfg, wa_link, css_v):
             _faq(p["faq"]), _rel(p["rel"]), PASOS, I
         )
         return _head(p["titulo"], p["meta"], p["ruta"], css_v, ld), cuerpo
-    nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Desde $25 al mes</span>'
+    nota = ('<p class="hero__nota"><span><i>✓</i>Sin tarjeta para probar</span><span><i>✓</i>Desde $10 al mes</span>'
             '<span><i>✓</i>Hecho en Panamá</span></p>') if estado != "pronto" else ""
     dolor = "".join(f'<div class="pg-tj"><h3>{H.escape(t)}</h3><p>{H.escape(x)}</p></div>' for t, x in p["dolor"])
     incluye = "".join(f'<div class="pg-inc__i"><span>{CHECK}</span><div><b>{H.escape(t)}</b><p>{H.escape(x)}</p></div></div>' for t, x in p["incluye"])
@@ -456,7 +456,7 @@ def _css_pestanas_precios():
     """Las reglas de css/portada.css que dibujan las pestañas y los planes de los dos sistemas, para /precios/
     (portada.css entera cambiaría el resto de la página)."""
     css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "css", "portada.css"), encoding="utf-8").read()
-    clave = re.compile(r"hero-tabs|precios-tabs|precios-panel|#precios-|plan--cuentas|plan--combo|plan__nivel|btn--yappy|btn--combo|solo-pc")
+    clave = re.compile(r"hero-tabs|precios-tabs|precios-panel|#precios-|plan--cuentas|plan--combo|plan__nivel|btn--yappy|btn--combo|solo-pc|planes:has")
     fuera, i = [], 0
     while i < len(css):
         a = css.find("{", i)
@@ -490,7 +490,7 @@ def _precios(portada_html, wa_link, css_v):
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in P["faq"]]},
         {"@type": "Product", "name": "Enlaza Studio", "description": P["meta"], "brand": {"@type": "Brand", "name": "Enlaza Studio"},
-         "offers": [{"@type": "Offer", "name": n, "price": v, "priceCurrency": "USD"} for n, v in (("Inicial", "25"), ("Negocio", "49"), ("Acompañado", "89"))]},
+         "offers": [{"@type": "Offer", "name": n, "price": v, "priceCurrency": "USD"} for n, v in (("Básico", "10"), ("Inicial", "25"), ("Negocio", "49"), ("Acompañado", "89"))]},
     ]}
     cuerpo = f'''<main>
   <section class="w hero" style="padding-bottom:0">
@@ -524,8 +524,8 @@ def _pagar(css_v):
   <div id="comprar"><p class="cp-nota cp-centro">Cargando…</p></div>
   <noscript><p class="cp-nota cp-centro">Para pagar aquí hace falta JavaScript. También puedes <a href="/app/">pagar desde tu cuenta</a>.</p></noscript>
 </main>
-<link rel="stylesheet" href="/app/css/comprar.css?v=1">
-<script type="module" src="/app/js/comprar.js?v=9"></script>"""
+<link rel="stylesheet" href="/app/css/comprar.css?v=2">
+<script type="module" src="/app/js/comprar.js?v=10"></script>"""
     head = _head("Paga tu plan | Enlaza Studio", "Paga tu plan de Enlaza con Yappy: entra con tu cuenta, elige el plan y confirma en tu app.", "pagar/", css_v, ld)
     return head, cuerpo
 

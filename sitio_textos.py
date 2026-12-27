@@ -6,7 +6,7 @@ y sale en el menú de arriba. Regla: no prometer lo que no está listo. Instagra
 Acompañado.
 """
 
-PRECIO_DESDE = "$25 al mes"
+PRECIO_DESDE = "$10 al mes"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Producto
@@ -521,8 +521,8 @@ MENU_PRECIOS = [
 
 PRECIOS = dict(
     ruta="precios/",
-    titulo="Precios de Enlaza: planes desde $25 al mes | Enlaza Studio",
-    meta="Planes de Enlaza en dólares: Inicial $25, Negocio $49 y Acompañado $89 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.",
+    titulo="Precios de Enlaza: planes desde $10 al mes | Enlaza Studio",
+    meta="Planes de Enlaza en dólares: Básico $10, Inicial $25, Negocio $49 y Acompañado $89 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.",
     h1="Precios claros, sin sorpresas",
     sub="Sin contratos ni costos de instalación. Pruébalo un día gratis, sin tarjeta, y elige tu plan cuando estés listo.",
     faq=[("¿Hay contrato?", "No. Pagas mes a mes y cancelas cuando quieras."),

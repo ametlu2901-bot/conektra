@@ -238,6 +238,12 @@ ITEM_MENU = (f'<a class="mn__i" href="/#cuentas"><span class="ico-l" aria-hidden
              '<span><b>Enlaza Cuentas <em class="mn__nuevo">Nuevo</em></b><small>Tu contabilidad con IA, cuadrada y al día</small></span></a>')
 
 
+PLAN_BASICO = ('<div class="plan"><h3>Básico</h3><p>Un menú que contesta solo las preguntas de siempre.</p><div class="plan__precio">$10<small>/mes</small></div>\n'
+               '        <p class="plan__nivel plan__nivel--1"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Bot con menú</b></p>'
+               '<ul><li>Bandeja de WhatsApp</li><li>Bot programable: respuestas sin límite al mes</li><li class="no">Bot con IA</li><li class="no">Cotizaciones y cobros</li><li class="no">Recordatorios de pago</li></ul>\n'
+               '        <a class="btn btn--o" href="/app/#registro">Probar gratis</a><a class="btn btn--yappy" href="/pagar/?plan=basico">Pagar ahora</a></div>\n      ')
+
+
 def aplicar(html):
     html = _hero(html)
     # las secciones de canales: que se note de qué sistema son
@@ -494,7 +500,7 @@ def aplicar(html):
       <article class="bot2 bot2--ia">
         <div class="bot2__tel">{tel_ia}<p class="bot2__nota">Así contesta mensajes escritos como los escribe la gente.</p></div>
         <div class="bot2__txt">
-          <span class="bot2__tag"><b>Bot con IA</b><small>En todos los planes</small></span>
+          <span class="bot2__tag"><b>Bot con IA</b><small>Desde el plan Inicial</small></span>
           <h3>Entiende y conversa como tú</h3>
           <p>Lee lo que escribe el cliente, como lo escriba —abreviado, con faltas o sin tildes— y contesta con la información de tu negocio, a cualquier hora.</p>
           <ul>
@@ -518,17 +524,20 @@ def aplicar(html):
     html = re.sub(r'href="#precios"([^>]*>)Ver planes', r'href="/enlaza-cuentas/"\1Conocer Enlaza Cuentas', html, count=1)
     html = html.replace('<li>Bot con menú</li>', '<li>Bot programable: respuestas sin límite al mes</li><li>Bot con IA: 500 respuestas al mes</li>', 1)
     # el nivel del bot en cada plan de canales: tres barritas que suben de plan en plan
-    for lista, n, nombre in (('<ul><li>Bandeja de WhatsApp</li>', 1, 'Bot básico'),
-                             ('<ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>', 2, 'Bot inteligente'),
-                             ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada)</li>', 3, 'Bot a tu medida')):
-        html = _rep(html, lista, f'<p class="plan__nivel plan__nivel--{n}"><span aria-hidden="true"><i></i><i></i><i></i></span><b>{nombre}</b></p>' + lista)
+    for lista, n, nombre in (('<ul><li>Bandeja de WhatsApp</li>', 2, 'Bot con IA'),
+                             ('<ul><li>Todo lo de Inicial</li><li>Bot con IA: 3,000 respuestas al mes</li>', 3, 'Bot inteligente'),
+                             ('<ul><li>Todo lo de Negocio</li><li>Bot con IA: 10,000 respuestas al mes (2,000 con IA avanzada)</li>', 4, 'Bot a tu medida')):
+        html = _rep(html, lista, f'<p class="plan__nivel plan__nivel--{n}"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>{nombre}</b></p>' + lista)
     # pagar desde la web: /pagar/ pide la cuenta y cobra ahí mismo (app/js/comprar.js)
-    for n, plan in ((1, 'inicial'), (2, 'negocio'), (3, 'acompanado')):
+    for n, plan in ((2, 'inicial'), (3, 'negocio'), (4, 'acompanado')):
         boton = f'<a class="btn btn--yappy" href="/pagar/?plan={plan}">Pagar ahora</a>'
         html, hechos = re.subn(rf'(<p class="plan__nivel plan__nivel--{n}">.*?<a class="btn [^"]*" href="/app/#registro">Probar gratis</a>)',
                                lambda m: m.group(1) + boton, html, count=1, flags=re.S)
         if not hechos:
             raise ValueError("portada_sistemas: no se encontró el botón del plan %s" % plan)
+    # el plan Básico ($10): solo el bot con menú y la bandeja, antes del Inicial
+    j = html.rfind('<div class="plan">', 0, html.index('<p class="plan__nivel plan__nivel--2">'))
+    html = html[:j] + PLAN_BASICO + html[j:]
     html = html.replace('href="/#cuentas"', 'href="/enlaza-cuentas/"')
     m = re.search(r'<a class="mn__i" href="/enlaza-cuentas/">', html)
     if m:

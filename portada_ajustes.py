@@ -427,7 +427,7 @@ def precios_y_prueba(html):
     cambiar("/* prueba de 3 días */", "/* prueba de 1 día */", 1)
 
     # precios
-    cambiar("Empiezas en $19 al mes, sin contratos.", "Desde $25 al mes, sin contratos.", 1)
+    cambiar("Empiezas en $19 al mes, sin contratos.", "Desde $10 al mes, sin contratos.", 1)
     for plan, (viejo, precio) in PRECIOS.items():
         cambiar(f'<div class="plan__precio">${viejo}<small>/mes</small></div>',
                 f'<div class="plan__precio">${precio}<small>/mes</small></div>', 1)

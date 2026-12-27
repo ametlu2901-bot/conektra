@@ -62,7 +62,7 @@ def canales(wa):
                 ("cobro", "Cobros", "Mira quién te debe y mándale un recordatorio."),
                 ("reporte", "Reportes", "Cuánto cobraste, cuánto falta y por dónde te escriben."),
                 ("auto", "Automatizaciones", "Seguimientos y recordatorios que salen solos.")])
-            + _fin("Desde $25 al mes, sin contratos", "Pruébalo un día con tus clientes de verdad, sin tarjeta.", "Ver planes", "/precios/"))
+            + _fin("Desde $10 al mes, sin contratos", "Pruébalo un día con tus clientes de verdad, sin tarjeta.", "Ver planes", "/precios/"))
 
 
 def cuentas(wa):

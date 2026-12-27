@@ -1006,10 +1006,14 @@ html:not([data-tema="claro"]) .bc-chat__sug em { color: #c4b5fd; }
 .plan__nivel i { width: 7px; height: 8px; border-radius: 2px; background: rgba(127, 150, 140, .35); }
 .plan__nivel i:nth-child(2) { height: 13px; }
 .plan__nivel i:nth-child(3) { height: 18px; }
+.plan__nivel i:nth-child(4) { height: 23px; }
 .plan__nivel b { font-size: 15px; line-height: 1.1; color: #138a4e; }
 .plan__nivel--1 i:nth-child(-n+1) { background: #22b573; }
 .plan__nivel--2 i:nth-child(-n+2) { background: #22b573; }
 .plan__nivel--3 i:nth-child(-n+3) { background: #22b573; }
+.plan__nivel--4 i:nth-child(-n+4) { background: #22b573; }
+@media (min-width: 901px) { .planes:has(> .plan:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1160px) { .planes:has(> .plan:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
 html:not([data-tema="claro"]) .plan__nivel b { color: #63e9a1; }
 /* «Pagar ahora»: pagar el plan desde la web */
 .plan a.btn.btn--yappy { display: flex; align-items: center; justify-content: center; margin-top: 8px; background: transparent; color: inherit; border: 1.5px solid #22b573; box-shadow: none; font-weight: 700; }
