@@ -1,17 +1,17 @@
 // Enlaza Cuentas — datos: parte «movimientos» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { normal } from '../revision.js?v=21894e52';
-import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=1871bd85';
+import { normal } from '../revision.js?v=969d5a54';
+import { claveCliente, cobradoPorVenta, venceSugerido as venceCliente } from '../clientes.js?v=0077ac81';
 import { tasaDe } from '../impuestos.js?v=3e008fb7';
-import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=199aeabe';
-import { mismoProveedor } from '../revision.js?v=21894e52';
-import { soltarCuadres, trabaDeCuadre } from './banco.js?v=89049138';
-import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=89049138';
-import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=89049138';
-import { cobranzas } from './clientes.js?v=89049138';
-import { activos } from './impuestos.js?v=89049138';
-import { categorias } from './inicio.js?v=89049138';
-import { notas } from './notas.js?v=89049138';
-import { detalleProveedor, pagos } from './proveedores.js?v=89049138';
+import { pagadoPorFactura, venceSugerido } from '../proveedores.js?v=ee5be27c';
+import { mismoProveedor } from '../revision.js?v=969d5a54';
+import { soltarCuadres, trabaDeCuadre } from './banco.js?v=8e9e1144';
+import { D, centavos, cliente, dineroTexto, enSupabase, escribir, guardar, hoyPanama, nid, sb, uuid } from './base.js?v=8e9e1144';
+import { FECHA, anotar, diferencia, fechaRara, formaGasto, formaValida, marcarAnulado } from './catalogo.js?v=8e9e1144';
+import { cobranzas } from './clientes.js?v=8e9e1144';
+import { activos } from './impuestos.js?v=8e9e1144';
+import { categorias } from './inicio.js?v=8e9e1144';
+import { notas } from './notas.js?v=8e9e1144';
+import { detalleProveedor, pagos } from './proveedores.js?v=8e9e1144';
 // ------------------------------------------------------------------ ventas (lo que entra)
 export const ventas = () => (D?.ventas ?? []).filter(v => !v.anulado_el && !v.apertura);
 /** También las facturas por cobrar de los saldos iniciales (no son ventas del período, pero se cobran). */

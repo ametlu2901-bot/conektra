@@ -1,15 +1,15 @@
 // Banco: movimientos, conciliación, sugerencias, reglas y liquidaciones de plataformas.
-import * as db from '../datos.js?v=4be9371a';
+import * as db from '../datos.js?v=49e0082c';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
 import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v=815eb212';
 import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=15a14a7d';
 import { propuesta } from '../asistente.js?v=b31642bc';
-import { contextoAsistente, laCharla } from './asistente.js?v=94e9590c';
-import { dialogoApertura } from './cierre.js?v=53129094';
-import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=5a6adfad';
-import { botonImprimir, impreso } from './libros.js?v=53129094';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=53129094';
+import { contextoAsistente, laCharla } from './asistente.js?v=3e3716d1';
+import { dialogoApertura } from './cierre.js?v=1f3e9706';
+import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=893f6691';
+import { botonImprimir, impreso } from './libros.js?v=1f3e9706';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=1f3e9706';
 
 let tipoBanco = '';
 let reglaPropuesta = null;

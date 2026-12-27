@@ -1,9 +1,9 @@
 // Enlaza Cuentas — datos: parte «inventario» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
 import { ajustesInventario, valorConteo } from '../inventario.js?v=6fc3b604';
-import { D, enSupabase, escribir, guardar, nid, sb, uuid } from './base.js?v=89049138';
-import { FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=89049138';
-import { apertura } from './inicio.js?v=89049138';
-import { mesCerrado } from './movimientos.js?v=89049138';
+import { D, enSupabase, escribir, guardar, nid, sb, uuid } from './base.js?v=8e9e1144';
+import { FECHA_HECHA, anotar, marcarAnulado } from './catalogo.js?v=8e9e1144';
+import { apertura } from './inicio.js?v=8e9e1144';
+import { mesCerrado } from './movimientos.js?v=8e9e1144';
 // ------------------------------------------------------------------ inventario periódico
 export const productos = () => (D?.productos ?? []).filter(p => p.activo !== false);
 export const conteos = () => (D?.conteos ?? []).filter(c => !c.anulado_el);

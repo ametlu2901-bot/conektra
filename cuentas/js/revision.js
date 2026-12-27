@@ -93,7 +93,7 @@ export function revisar(gasto, { gastos = [], banco = [], cierres = [], hoy } = 
     ?? (g.fecha ? antes.find(x => plata(x.monto) === g.monto && dias(x.fecha, g.fecha) <= 5 && !(numero && numFactura(x.numero_factura))) : null);
   if (repetida) aviso('repetida', `Parece repetida: ya registraste ${usd(repetida.monto)} de ${repetida.proveedor} el ${fechaTexto(repetida.fecha)}${numero && numFactura(repetida.numero_factura) === numero ? ` con el mismo número de factura` : ''}.`);
 
-  if (!ultimo) aviso('nuevo', 'Proveedor nuevo: revisa la categoría. La próxima vez se registra solo.');
+  if (!ultimo) aviso('nuevo', 'Proveedor nuevo: revisa la categoría. La próxima vez ya sale con esa categoría.');
   else if (!repetida) {
     // ¿cambió lo que cobra? solo en gastos que se repiten igual cada mes (servicios, alquiler…) o con montos estables
     const anterior = antes.find(x => x.fecha.slice(0, 7) !== g.fecha?.slice(0, 7)) ?? ultimo;

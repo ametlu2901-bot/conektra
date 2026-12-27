@@ -1,11 +1,11 @@
 // Ajustes: negocio, equipo, apariencia, datos, historial, seguridad, tu plan y el recorrido.
-import * as db from '../datos.js?v=4be9371a';
+import * as db from '../datos.js?v=49e0082c';
 import { PLANES, calcularPlan, sinVencimiento } from '../planes.js?v=e263e3e5';
 import { I } from '../iconos.js?v=0392ac11';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=5a6adfad';
-import { hoy } from './movimientos.js?v=53129094';
+import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=893f6691';
+import { hoy } from './movimientos.js?v=1f3e9706';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -255,7 +255,7 @@ function pasosRecorrido() {
     { ruta: 'resumen', sel: '.cu-hacer', titulo: 'Lo que tienes que hacer', texto: 'Facturas por revisar, pagos que vencen, el banco por cuadrar… Toca cualquiera y te lleva directo al lugar.' },
     ver && { ruta: 'resumen', sel: '.cu-plata', titulo: 'Tu dinero hoy', texto: 'Lo que tienes en caja y banco, menos lo que debes y el ITBMS por pagar: lo que de verdad te queda libre.' },
     { sel: '.lado .cu-registrar', titulo: 'Registrar', texto: 'Desde cualquier pantalla: una venta, un gasto, un documento o un pago.' },
-    { sel: '.lado__nav a[href="#/bandeja"]', titulo: 'La Bandeja', texto: 'Sube o reenvía tus facturas, extractos y comprobantes. La IA los lee y los pone donde van; lo dudoso queda aquí para que lo mires.' },
+    { sel: '.lado__nav a[href="#/bandeja"]', titulo: 'La Bandeja', texto: 'Sube o reenvía tus facturas, extractos y comprobantes. La IA los lee y dice dónde van. Lo del correo espera tu visto bueno; lo que subes y está claro se registra solo.' },
     { sel: '.lado__nav a[href="#/ventas"]', titulo: 'Ventas y gastos', texto: 'Todo lo que entra y sale. Registras a mano, importas un Excel o dejas que la Bandeja lo haga por ti.' },
     ver && { sel: '.lado__nav a[href="#/banco"]', titulo: 'El banco', texto: 'Sube el extracto del mes y cada movimiento se cuadra solo con tus ventas, gastos y pagos.' },
     ver && { sel: '.lado__nav a[href="#/libros"]', titulo: 'Para tu contador', texto: 'Libros, estados financieros y el cierre del mes, listos para revisar con tu contador.' },

@@ -1,12 +1,12 @@
 // Bandeja automática de facturas y el correo de facturas.
-import * as db from '../datos.js?v=4be9371a';
+import * as db from '../datos.js?v=49e0082c';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
-import { NOMBRE_SECCION } from '../destino.js?v=20a70998';
+import { NOMBRE_SECCION } from '../destino.js?v=df613498';
 import { MAX_ARCHIVOS, leerArchivoBot } from '../archivo.js?v=0fa286e8';
-import { rutaDe } from './campana.js?v=3f8bbd7c';
-import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=5a6adfad';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=53129094';
+import { rutaDe } from './campana.js?v=66721335';
+import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=893f6691';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=1f3e9706';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };
@@ -79,17 +79,20 @@ export function faltanFijas() {
   const m = hoyMes(), ant = moverMes(m, -1);
   return [...(db.mesCerrado(ant) ? [] : db.fijos(ant).filter(f => f.estado === 'falta').map(f => ({ ...f, mes: ant }))), ...db.fijos(m).filter(f => f.estado === 'falta').map(f => ({ ...f, mes: m }))];
 }
+/** Lo que ya llegó y espera aprobación no «falta»: se dice, para no registrarlo dos veces. */
+export const esperandoFija = f => f.estado !== 'llego' && db.porRevisar().some(b => b.gasto?.proveedor === f.proveedor && b.gasto?.fecha?.slice(0, 7) === f.mes);
 function seccionFijas() {
   const m = hoyMes(), lista = [...faltanFijas().filter(f => f.mes !== m), ...db.fijos(m).map(f => ({ ...f, mes: m }))], ocultos = db.fijosOcultos();
   if (!lista.length && !ocultos.length) return '';
   const fila = f => {
+    if (esperandoFija(f)) return `<li class="cu-fijo cu-fijo--espera"><i class="cu-fijo__ico">${I.reloj}</i><span class="cu-fijo__txt"><b>${esc(f.proveedor)}</b> <em>${dinero(f.monto)}</em><small>${esc(f.categoria || '')} · Ya llegó: está por revisar${f.mes !== m ? ` (la de ${mesSolo(f.mes)})` : ''}</small></span></li>`;
     const estado = f.estado === 'llego' ? `Llegó el ${fechaCorta(f.llego.fecha)}${f.llego.monto !== f.monto ? ` · ${dinero(f.llego.monto)}` : ''}`
       : f.estado === 'falta' ? `Falta${f.mes !== m ? ` la de ${mesSolo(f.mes)}` : ''}: suele llegar cerca del ${f.dia}` : `Suele llegar cerca del ${f.dia}`;
     const banco = f.banco ? `<span class="cu-fijo__banco">${I.check} En el banco ya salió ${dinero(-f.banco.monto)} el ${fechaCorta(f.banco.fecha)}: falta solo la factura.</span>` : '';
     const acciones = f.estado === 'llego' ? '' : `<span class="cu-acc-min"><button type="button" class="btn btn--mini ${f.estado === 'falta' ? 'btn--tinta' : 'btn--suave'}" data-registrar-fijo="${esc(f.clave)}" data-mes-fijo="${f.mes}">${I.lapiz} Registrar a mano</button><button type="button" class="btn btn--mini btn--suave" data-ocultar-fijo="${esc(f.clave)}" data-mes-fijo="${f.mes}">Ya no la pago</button></span>`;
     return `<li class="cu-fijo cu-fijo--${f.estado}"><i class="cu-fijo__ico">${f.estado === 'llego' ? I.check : f.estado === 'falta' ? I.alerta : I.reloj}</i><span class="cu-fijo__txt"><b>${esc(f.proveedor)}</b> <em>${dinero(f.monto)}</em><small>${esc(f.categoria || '')} · ${estado}</small>${banco}</span>${acciones}</li>`;
   };
-  const faltan = lista.filter(f => f.estado === 'falta').length;
+  const faltan = lista.filter(f => f.estado === 'falta' && !esperandoFija(f)).length;
   const ocu = ocultos.length ? `<p class="tenue cu-fijos-ocultos">Ya no se esperan: ${ocultos.map(c => `${esc(db.nombreOculto(c))} <button type="button" class="enlace-btn" data-mostrar-fijo="${esc(c)}">volver a esperar</button>`).join(' · ')}</p>` : '';
   return `<section class="caja cu-caja"><h3>Facturas fijas de ${esc(mesSolo(m))} ${faltan ? `<span class="pill pill--aviso">${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}</span>` : lista.length && lista.every(f => f.estado === 'llego') ? `<span class="pill pill--pagado">${I.check} Todas llegaron</span>` : ''}</h3>
     <p class="tenue">Enlaza Cuentas aprende qué facturas llegan cada mes (alquiler, luz, internet…) y te avisa si alguna no llegó.</p><ul class="cu-fijos">${lista.map(fila).join('')}</ul>${ocu}</section>`;
@@ -123,7 +126,7 @@ function guiaCorreo(tab = 'gmail') {
   };
   const tabs = [['gmail', 'Gmail'], ['outlook', 'Outlook'], ['otro', 'Otro correo']].map(([id, t]) => `<button type="button" role="tab" data-guia="${id}" aria-selected="${tab === id}">${t}</button>`).join('');
   d.innerHTML = `<header><h3 id="guia-t">Conectar mi correo</h3><button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
-    <div class="dialogo__campos"><p class="tenue">Tu correo sigue igual. Solo agregas una regla que reenvía las facturas a tu dirección de Enlaza Cuentas, y entran solas a la Bandeja. No nos das tu contraseña.</p>
+    <div class="dialogo__campos"><p class="tenue">Tu correo sigue igual. Solo agregas una regla que reenvía las facturas a tu dirección de Enlaza Cuentas, y llegan a la Bandeja para que las apruebes. No nos das tu contraseña.</p>
       <div class="seg cu-tabs" role="tablist">${tabs}</div><div id="guia-cuerpo">${pasos[tab]}</div></div>
     <footer><button type="button" class="btn btn--tinta" data-cerrar>Listo</button></footer>`;
   document.body.append(d); d.showModal();
@@ -148,7 +151,7 @@ alCambiarDeNegocio(() => { bandejaTab = 'revisar'; });
 V.bandeja = () => {
   const B = db.bandeja(), pend = db.porRevisar(), dir = db.direccionFacturas();
   const repetido = b => b.estado === 'descartado' && b.nota === 'Ya estaban cargados';   // lo descartó el sistema, no la persona
-  const solos = B.filter(b => (['registrado', 'archivado'].includes(b.estado) || repetido(b)) && (b.automatico || b.tipo && b.tipo !== 'factura_compra')).slice(0, 30);
+  const solos = B.filter(b => ['registrado', 'archivado'].includes(b.estado) || repetido(b)).slice(0, 30);
   const filasDescartadas = B.filter(b => b.estado === 'descartado' && !repetido(b)).slice(0, 20).map(b => `<li><span><b>${esc(b.gasto?.proveedor || b.archivo || b.asunto || 'Documento')}</b> ${b.gasto?.monto ? dinero(b.gasto.monto) : ''} <small>${haceCuanto(b.recibido)}</small></span><button type="button" class="btn btn--mini btn--suave" data-recuperar="${b.id}">${I.deshacer} Recuperar</button></li>`).join('');
   const fallos = B.filter(b => b.estado === 'error').slice(0, 6);
   const filasSolos = solos.map(b => (b.tipo ?? 'factura_compra') === 'factura_compra'
@@ -157,8 +160,8 @@ V.bandeja = () => {
   const filasFallos = fallos.map(b => `<li><span><b>${esc(b.archivo || b.asunto || 'Documento')}</b> <small>${esc(b.nota)} · ${haceCuanto(b.recibido)}</small></span><span class="cu-acc-min">${b.ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-archivo="${b.id}">Ver</button>` : ''}<button type="button" class="btn btn--mini btn--suave" data-descartar="${b.id}">Quitar</button></span></li>`).join('');
 
   const porRevisar = pend.length ? pend.map(tarjetaRevisar).join('')
-    : `<div class="caja vacio cu-todo-bien">${I.check}<b>Nada por revisar.</b><span>Cuando llegue una factura dudosa (repetida, un servicio que subió, un proveedor nuevo), aparece aquí.</span></div>`;
-  const registrados = `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3>${filasSolos ? `<ul class="cu-solos">${filasSolos}</ul>` : '<p class="tenue">Todavía no se ha registrado nada solo.</p>'}</section>`;
+    : `<div class="caja vacio cu-todo-bien">${I.check}<b>Nada por revisar.</b><span>Lo que llegue por correo aparece aquí para que lo apruebes; de lo que subes, solo lo dudoso.</span></div>`;
+  const registrados = `<section class="caja cu-caja"><h3>Lo que llegó y dónde lo puse</h3>${filasSolos ? `<ul class="cu-solos">${filasSolos}</ul>` : '<p class="tenue">Todavía no se ha registrado nada.</p>'}</section>`;
   const malos = filasFallos ? `<section class="caja cu-caja"><h3>No eran facturas o no se pudieron leer</h3><ul class="cu-solos">${filasFallos}</ul></section>` : '';
   const descartadas = filasDescartadas ? `<section class="caja cu-caja"><h3>Lo que descartaste</h3><ul class="cu-solos">${filasDescartadas}</ul></section>` : '';
   const cuerpo = bandejaTab === 'registrados' ? registrados + descartadas
@@ -167,10 +170,10 @@ V.bandeja = () => {
   const tabs = `<div class="cu-barra-libros"><div class="seg cu-tabs" role="tablist">${[['revisar', `Para revisar${pend.length ? ` (${pend.length})` : ''}`], ['registrados', 'Registrados'], ['todos', 'Todos']].map(([id, t]) => `<button type="button" role="tab" data-bandeja-tab="${id}" aria-selected="${bandejaTab === id}">${t}</button>`).join('')}</div></div>`;
 
   // la primera vez (todavía no ha llegado nada) la explicación sale abierta
-  const como = `<details class="cu-como"${B.length ? '' : ' open'}><summary>¿Cómo funciona?</summary><ol class="cu-pasos"><li><b>Llega</b><span>por correo o la subes aquí (PDF, foto, Word o Excel)</span></li><li><b>La IA ve qué es</b><span>factura de compra o de venta, extracto del banco, pago de un cliente, nota de crédito o planilla, y lo compara con lo que ya tienes</span></li><li><b>Lo pone en su sección</b><span>y te avisa en la campana; aquí queda solo lo que necesita tu ojo</span></li></ol></details>`;
+  const como = `<details class="cu-como"${B.length ? '' : ' open'}><summary>¿Cómo funciona?</summary><ol class="cu-pasos"><li><b>Llega</b><span>por correo o la subes aquí (PDF, foto, Word o Excel)</span></li><li><b>La IA ve qué es</b><span>factura de compra o de venta, extracto del banco, pago de un cliente, nota de crédito o planilla, y lo compara con lo que ya tienes</span></li><li><b>Lo pone en su sección</b><span>lo del correo, cuando tú lo apruebas; lo que subes y está claro, solo</span></li></ol></details>`;
   const correo = dir ? `<div class="cu-entrada"><span>${I.correo} Tu correo de facturas${db.enModoReal() ? '' : ' (ejemplo)'}: <code id="dir-facturas">${esc(dir)}</code></span><button type="button" class="btn btn--mini btn--suave" id="copiar-dir">${I.copiar} Copiar</button></div>${codigoGmail('banda')}` : '';
 
-  return `<div class="cab-vista"><div><h1>Bandeja de documentos</h1><p>Primero lo que necesita tu ojo; lo demás se registra solo.</p></div><div class="cu-cab">${dir ? `<button type="button" class="btn btn--suave" id="conectar-correo">${I.enchufe} Conectar mi correo</button>` : ''}</div></div>`
+  return `<div class="cab-vista"><div><h1>Bandeja de documentos</h1><p>Lo que llega por correo espera tu visto bueno. Lo que subes aquí y está claro se registra solo.</p></div><div class="cu-cab">${dir ? `<button type="button" class="btn btn--suave" id="conectar-correo">${I.enchufe} Conectar mi correo</button>` : ''}</div></div>`
     + `<div class="cu-bandeja">${zona('bandeja')}${correo}${como}</div>` + tabs + cuerpo + (dir && db.enModoReal() ? `<details class="cu-rem-plegado"><summary>Quién te manda facturas (${db.remitentes().length})</summary>${seccionRemitentes()}</details>` : '');
 };
 /** Un Excel o CSV se importa sin IA y no gasta documentos del plan: se pregunta qué trae. Devuelve lo elegido, o null. */
@@ -262,13 +265,13 @@ export function enlazarBandeja(v) {
       ultimaAccion = Date.now();
     }
     if (d.bandejaTab) { bandejaTab = d.bandejaTab; return render(); }
-    if (d.aprobarDoc) { const t = e.target.closest('.cu-doc'), el = {}; $$('[data-doc-k]', t).forEach(s => el[s.dataset.docK] = s.value); const r = db.aprobarDoc(d.aprobarDoc, el); if (r.error) return aviso(r.error, true); render(); return aviso(db.avisoDe(db.bandeja().find(x => x.id === d.aprobarDoc)).replace(/^Te llegó /, 'Listo: ')); }
+    if (d.aprobarDoc) { const t = e.target.closest('.cu-doc'), el = {}; $$('[data-doc-k]', t).forEach(s => el[s.dataset.docK] = s.value); const r = db.aprobarDoc(d.aprobarDoc, el); if (r.error) { render(); return aviso(r.error, true); } render(); return aviso(db.avisoDe(db.bandeja().find(x => x.id === d.aprobarDoc)).replace(/^Te llegó /, 'Listo: ')); }
     if (d.guardarDoc) { db.aprobarDoc(d.guardarDoc, { guardar: true }); render(); return aviso('Guardado'); }
     if (d.copiarCodigo) return navigator.clipboard.writeText(d.copiarCodigo).then(() => aviso('Código copiado'), () => aviso('No se pudo copiar.', true));
     if (d.registrarFijo) { const f = db.fijos(d.mesFijo).find(x => x.clave === d.registrarFijo); return f && dialogo(`Registrar: ${f.proveedor}`, camposGasto({ ...f, fecha: f.banco?.fecha || (f.espera <= hoy() ? f.espera : hoy()), itbms: '' }), x => { const er = validar(x); if (er) return er; const [g] = db.agregarGastos([x]); db.cuadrarSolos(); render(); aviso(`${g.proveedor} registrado${db.banco().some(m => m.cuadra_id === g.id) ? ' y cuadrado con el banco' : ''}.`); }, 'Registrar'); }
     if (d.ocultarFijo) { const f = db.fijos(d.mesFijo).find(x => x.clave === d.ocultarFijo); return f && dialogo(`¿Ya no pagas ${f.proveedor}?`, `<p>Enlaza Cuentas deja de esperar esta factura cada mes. Puedes volver a esperarla desde la Bandeja.</p>`, () => { db.ocultarFijo(f.clave, f.proveedor); render(); aviso(`Ya no se espera ${f.proveedor}.`); }, 'Ya no la pago'); }
     if (d.mostrarFijo) { db.mostrarFijo(d.mostrarFijo); render(); return aviso('Se vuelve a esperar cada mes.'); }
-    if (d.aprobar) { const r = db.aprobar(d.aprobar); if (r.error) return aviso(r.error, true); render(); return aviso(`${r.gasto.proveedor || 'Gasto'} registrado${db.banco().some(m => m.cuadra_id === r.gasto.id) ? ' y cuadrado con el banco' : ''}.`); }
+    if (d.aprobar) { const r = db.aprobar(d.aprobar); if (r.error) { render(); return aviso(r.error, true); } render(); return aviso(`${r.gasto.proveedor || 'Gasto'} registrado${db.banco().some(m => m.cuadra_id === r.gasto.id) ? ' y cuadrado con el banco' : ''}.`); }
     if (d.corregir) { const b = db.bandeja().find(x => x.id === d.corregir); return b && corregirBandeja(b); }
     if (d.descartar) { db.descartar(d.descartar); render(); return aviso('Descartada. Si fue un error, recupérala en «Registrados».'); }
     if (d.recuperar) { if (db.recuperar(d.recuperar)) { render(); aviso('Recuperada'); } return; }

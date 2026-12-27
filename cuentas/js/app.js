@@ -1,27 +1,27 @@
 /* Enlaza Cuentas — interfaz. Sistema aparte del de canales: su propio menú, su propia dirección (/cuentas/),
    la misma cuenta de Enlaza. Rutas: #/resumen, #/ventas, #/gastos, #/banco, #/conexiones. */
-import * as db from './datos.js?v=4be9371a';
+import * as db from './datos.js?v=49e0082c';
 import { comaDecimal } from './numeros.js?v=44dca4f3';
 import { alFinal, apilarTablas, mostrarPestanaElegida } from './tablas.js?v=8b1cd7e3';
 import { I, LOGO_CUENTAS } from './iconos.js?v=0392ac11';
-import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=53129094';
-import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=94e9590c';
-import { enlazarBanco } from './vistas/banco.js?v=53129094';
-import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=3f8bbd7c';
-import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=3f8bbd7c';
-import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=53129094';
-import { enlazarClientes, verCliente } from './vistas/clientes.js?v=53129094';
-import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=5a6adfad';
-import { enlazarConexiones } from './vistas/conexiones.js?v=4c8df851';
-import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=b5d0dca8';
-import { enlazarEstados } from './vistas/estados.js?v=ede1ce94';
-import { enlazarInventario } from './vistas/inventario.js?v=53129094';
-import { enlazarLibros } from './vistas/libros.js?v=53129094';
-import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=53129094';
-import { enlazarPlanilla } from './vistas/planilla.js?v=353c20fe';
-import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=53129094';
-import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=a1020edf';
-import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=e2459d6d';
+import { abrirRecorrido, enlazarAjustes, pantallaSinPlan, recorridoPrimeraVez, volverDePago } from './vistas/ajustes.js?v=1f3e9706';
+import { enlazarAsistente, panelAsistente } from './vistas/asistente.js?v=3e3716d1';
+import { enlazarBanco } from './vistas/banco.js?v=1f3e9706';
+import { codigoGmail, enlazarBandeja, procesarBandeja } from './vistas/bandeja.js?v=66721335';
+import { cajaCampana, campana, enlazarCampana } from './vistas/campana.js?v=66721335';
+import { dialogoApertura, enlazarCierre } from './vistas/cierre.js?v=1f3e9706';
+import { enlazarClientes, verCliente } from './vistas/clientes.js?v=1f3e9706';
+import { $, $$, GRUPOS, PLAN_TXT, ROL_TXT, RUTAS, V, WA_ENLAZA, aviso, bloqueado, campanaAbierta, campo, definirRender, dinero, esc, fijar, hoyMes, leyendo, menuAbierto, mes, moverMes, opciones, ordenando, plural, rutaActual, rutaInicial, puedeDespacho, cambiarDeNegocio, filtros, quitarFiltros } from './vistas/comun.js?v=893f6691';
+import { enlazarConexiones } from './vistas/conexiones.js?v=80e1d022';
+import { enlazarDespacho, menuDespacho } from './vistas/despacho.js?v=42ddc250';
+import { enlazarEstados } from './vistas/estados.js?v=2dd40245';
+import { enlazarInventario } from './vistas/inventario.js?v=1f3e9706';
+import { enlazarLibros } from './vistas/libros.js?v=1f3e9706';
+import { enlazarMovimientos, procesar } from './vistas/movimientos.js?v=1f3e9706';
+import { enlazarPlanilla } from './vistas/planilla.js?v=ba9d4813';
+import { enlazarProveedores, verProveedor } from './vistas/proveedores.js?v=1f3e9706';
+import { dialogoFiscal, enlazarResumen } from './vistas/resumen.js?v=d56a5961';
+import { abrirRegistrar, puedeRegistrar } from './vistas/registrar.js?v=7cc70c3d';
 
 // ------------------------------------------------------------------ errores del navegador
 // Si algo falla en la pantalla, se reporta para que Enlaza lo vea (ruta, mensaje, versión y navegador; nada del negocio).

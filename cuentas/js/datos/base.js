@@ -1,25 +1,25 @@
 // Enlaza Cuentas — datos: parte «base» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { claveCliente } from '../clientes.js?v=1871bd85';
+import { claveCliente } from '../clientes.js?v=0077ac81';
 import { SUPABASE } from '../config.js?v=1a6f00d3';
-import { claveFijo } from '../fijos.js?v=8ea75b67';
+import { claveFijo } from '../fijos.js?v=7f1c5667';
 import { calcularLinea, tasasCon, tasasParaFecha, totales as totalesPlanilla } from '../planilla.js?v=23f845ea';
-import { revisar } from '../revision.js?v=21894e52';
-import { integraciones, mes } from './ajustes.js?v=89049138';
-import { banco } from './banco.js?v=89049138';
-import { bandeja, porRevisar, registrar } from './bandeja.js?v=89049138';
-import { QUIEN_DEMO, historial } from './catalogo.js?v=89049138';
-import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=89049138';
-import { clientes, cobranzas } from './clientes.js?v=89049138';
-import { extractosDemo, reglas } from './conciliacion.js?v=89049138';
-import { activos, cuentasContables } from './impuestos.js?v=89049138';
-import { categorias } from './inicio.js?v=89049138';
-import { contar, conteos, productos } from './inventario.js?v=89049138';
-import { equipo } from './libros.js?v=89049138';
-import { llegadasDemo } from './llego.js?v=89049138';
-import { cierres, gastos, ventas } from './movimientos.js?v=89049138';
-import { notas } from './notas.js?v=89049138';
-import { empleados, planillas } from './planilla.js?v=89049138';
-import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=89049138';
+import { revisar } from '../revision.js?v=969d5a54';
+import { integraciones, mes } from './ajustes.js?v=8e9e1144';
+import { banco } from './banco.js?v=8e9e1144';
+import { bandeja, porRevisar, registrar } from './bandeja.js?v=8e9e1144';
+import { QUIEN_DEMO, historial } from './catalogo.js?v=8e9e1144';
+import { ejercicios, recordatorios, recurrentes } from './cierre.js?v=8e9e1144';
+import { clientes, cobranzas } from './clientes.js?v=8e9e1144';
+import { extractosDemo, reglas } from './conciliacion.js?v=8e9e1144';
+import { activos, cuentasContables } from './impuestos.js?v=8e9e1144';
+import { categorias } from './inicio.js?v=8e9e1144';
+import { contar, conteos, productos } from './inventario.js?v=8e9e1144';
+import { equipo } from './libros.js?v=8e9e1144';
+import { llegadasDemo } from './llego.js?v=8e9e1144';
+import { cierres, gastos, ventas } from './movimientos.js?v=8e9e1144';
+import { notas } from './notas.js?v=8e9e1144';
+import { empleados, planillas } from './planilla.js?v=8e9e1144';
+import { fijosOcultos, pagos, porPagar, proveedores } from './proveedores.js?v=8e9e1144';
 /* Enlaza Cuentas — datos y sesión (base: estado, sesión, carga y demostración).
 
    Mismo proyecto de Supabase y misma cuenta que el resto de Enlaza Studio: quien ya tiene su negocio en Enlaza entra
@@ -770,7 +770,7 @@ function semilla() {
     return { id: uuid(), origen, remitente, asunto, archivo, ruta: archivo === 'FE-00981.pdf' ? 'ejemplo/factura.pdf' : null, estado: 'para_revisar', automatico: false, gasto: r.sugerido, avisos: r.avisos, gasto_id: null, nota: '', recibido: hace(d) }; });
   const solo = { id: uuid(), fecha: dia(1), proveedor: 'Super 99', proveedor_ruc: '', concepto: 'Leche, huevos y mantequilla', categoria: 'Compras e insumos', monto: 96.3, itbms: 2.34, forma: 'tarjeta' };
   gastos.push(solo);
-  bandeja.push({ id: uuid(), origen: 'correo', remitente: 'facturas@ejemplo.com', asunto: 'Comprobante de compra', archivo: 'comprobante.pdf', ruta: null, estado: 'registrado', automatico: true, gasto: solo, avisos: [], gasto_id: solo.id, nota: '', recibido: hace(0.8) },
+  bandeja.push({ id: uuid(), origen: 'correo', remitente: 'facturas@ejemplo.com', asunto: 'Comprobante de compra', archivo: 'comprobante.pdf', ruta: null, estado: 'registrado', automatico: false, gasto: solo, avisos: [], gasto_id: solo.id, nota: '', recibido: hace(0.8) },
     { id: uuid(), origen: 'correo', remitente: 'promociones@ejemplo.com', asunto: 'Ofertas de la semana', archivo: 'volante.png', ruta: null, estado: 'error', automatico: false, gasto: null, avisos: [], gasto_id: null, nota: 'No encontramos una factura en este archivo.', recibido: hace(0.5) });
   // la bitácora de ejemplo: lo último que se hizo y quién
   const asientoAporte = { id: uuid(), fecha: dia(3), descripcion: 'Provisión del décimo tercer mes', lineas: [{ cuenta: '5103', debe: 45, haber: 0 }, { cuenta: '2103', debe: 0, haber: 45 }] };

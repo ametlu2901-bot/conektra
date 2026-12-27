@@ -1,13 +1,13 @@
 // Enlaza Cuentas — datos: parte «bandeja» de js/datos.js (partido en módulos el 2026-12-17; la API pública sigue en js/datos.js).
-import { decidir, textoAviso } from '../destino.js?v=20a70998';
-import { candidatoBanco, revisar } from '../revision.js?v=21894e52';
-import { agregarMovimientos, banco, cuadrar } from './banco.js?v=89049138';
-import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=89049138';
-import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=89049138';
-import { cuentasBancarias } from './conciliacion.js?v=89049138';
-import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=89049138';
-import { notas, registrarNota } from './notas.js?v=89049138';
-import { pagos, porPagar, registrarPago } from './proveedores.js?v=89049138';
+import { decidir, textoAviso } from '../destino.js?v=df613498';
+import { candidatoBanco, revisar } from '../revision.js?v=969d5a54';
+import { agregarMovimientos, banco, cuadrar } from './banco.js?v=8e9e1144';
+import { D, cliente, correoUsuario, enSupabase, escribir, guardar, modo, nid, permisos, sb, uuid } from './base.js?v=8e9e1144';
+import { cobranzas, porCobrar, registrarCobro } from './clientes.js?v=8e9e1144';
+import { cuentasBancarias } from './conciliacion.js?v=8e9e1144';
+import { agregarGastos, agregarVentas, anularGasto, cierres, gastos, gastosConApertura, mesCerrado, ventas, ventasConApertura } from './movimientos.js?v=8e9e1144';
+import { notas, registrarNota } from './notas.js?v=8e9e1144';
+import { pagos, porPagar, registrarPago } from './proveedores.js?v=8e9e1144';
 // ------------------------------------------------------------------ quién manda facturas (migración 034)
 // Solo lo que llega de estos correos (o del dueño y su contador) lo lee la IA; lo demás queda para revisar a mano.
 export const remitentes = () => D?.remitentes ?? [];
@@ -28,7 +28,8 @@ function aprenderRemitente(f, nombre = '') {
   if (f?.origen === 'correo' && f.remitente && (f.avisos ?? []).some(a => a.tipo === 'remitente')) agregarRemitente(f.remitente, nombre);
 }
 // ------------------------------------------------------------------ bandeja automática de facturas
-// Lo que llega (por correo o subido) se revisa contra lo que ya hay: lo claro se registra solo; lo dudoso queda aquí.
+// Lo que llega se revisa contra lo que ya hay. Lo del correo siempre espera a que una persona lo apruebe (un remitente se
+// falsifica); de lo que se sube aquí, lo claro se registra solo y lo dudoso queda por revisar.
 export const bandeja = () => D?.bandeja ?? [];
 export const porRevisar = () => bandeja().filter(b => b.estado === 'para_revisar');
 /** El código que mandó Gmail para confirmar el reenvío (vale unas horas; después ya no se muestra). */
@@ -99,18 +100,30 @@ export function archivarDoc(archivo, doc, { ruta = null, visto = true, origen = 
   for (const a of decidir(doc, ctxDestino())) {
     const f = { id: uuid(), ...base, tipo: a.tipo, destino: a.destino, datos: a.datos ?? {}, avisos: a.avisos ?? [], registro_id: null };
     if (a.yaEstaba) { f.estado = 'descartado'; f.nota = 'Ya estaban cargados'; }
-    else { const r = a.seguro && permisos().contabilidad ? ejecutar(a.tipo, a.datos) : null;
+    else { const r = a.seguro && origen !== 'correo' && permisos().contabilidad ? ejecutar(a.tipo, a.datos) : null;
       if (r?.ok) { f.estado = 'registrado'; f.automatico = true; f.registro_id = r.registro_id; solos++; }
       else { f.estado = 'para_revisar'; if (r?.error) f.avisos = [...f.avisos, { tipo: 'error', texto: r.error, grave: true }]; revisarN++; } }
     guardarFila(f, true); filas.push(f);
   }
   return { solos, revisar: revisarN, filas };
 }
+const REPETIDO = { tipo: 'repetida', texto: 'Parece que ya está registrado. Revísalo antes de volver a registrarlo.', grave: true };
+const yaAvisado = f => (f.avisos ?? []).some(a => a.tipo === 'repetida');
+/** ¿Lo mismo ya entró por otro lado mientras esperaba en la Bandeja? */
+function yaRegistrado(tipo, d) {
+  const igual = (a, b) => Math.abs(a - b) < 0.005;
+  if (tipo === 'factura_venta') return !!d.venta?.numero_factura && ventas().some(v => v.numero_factura === d.venta.numero_factura && igual(v.monto, d.venta.monto));
+  if (tipo === 'pago_cliente') return cobranzas().some(c => c.venta_id === d.venta_id && c.fecha === d.pago.fecha && igual(c.monto, d.pago.monto));
+  if (tipo === 'pago_proveedor') return pagos().some(p => p.gasto_id === d.gasto_id && p.fecha === d.pago.fecha && igual(p.monto, d.pago.monto));
+  if (tipo === 'nota_credito') return !!d.nota?.numero && notas().some(n => n.ref_id === d.ref_id && n.numero === d.nota.numero);
+  return false;
+}
 /** La persona decide lo que la IA no pudo: elige cuenta, factura o forma (elecciones) y se registra; o lo guarda. */
 export function aprobarDoc(id, elecciones = {}) {
   const f = bandeja().find(x => x.id === id); if (!f || f.estado !== 'para_revisar') return { error: 'Ya no está por revisar.' };
   if (elecciones.guardar) { f.estado = 'archivado'; guardarFila(f); aprenderRemitente(f); return { ok: true }; }
   const d = { ...(f.datos ?? {}), ...elecciones };
+  if (!yaAvisado(f) && yaRegistrado(f.tipo, d)) { f.avisos = [...(f.avisos ?? []), REPETIDO]; guardarFila(f); return { error: 'Parece que ya está registrado. Si es otro, vuelve a tocar el botón.' }; }
   const r = ejecutar(f.tipo, d); if (r.error) return r;
   Object.assign(f, { estado: 'registrado', automatico: false, datos: d, registro_id: r.registro_id }); guardarFila(f);
   return { ok: true };
@@ -129,6 +142,7 @@ export function aprobar(id, cambios = {}) {
   const g = { ...(f.gasto ?? {}), ...cambios };
   if (mesCerrado(g.fecha)) return { error: 'Ese mes está cerrado. Reábrelo primero.' };
   if (g.negativo && cambios.monto === undefined) return { error: 'Es un crédito o devolución: regístralo como nota de crédito en su factura y descarta este documento.' };
+  if (!yaAvisado(f) && revisarDeNuevo(g).repetidaDe) { f.avisos = [...(f.avisos ?? []), REPETIDO]; guardarFila(f); return { error: 'Parece que ya la registraste. Si es otra, regístrala otra vez.' }; }
   const nuevo = registrar(g); if (!nuevo) return { error: 'Revisa la fecha y el monto.' };
   Object.assign(f, { estado: 'registrado', automatico: false, gasto: { ...g, ...nuevo }, gasto_id: nuevo.id }); guardarFila(f); aprenderRemitente(f, nuevo.proveedor);
   return { gasto: nuevo };

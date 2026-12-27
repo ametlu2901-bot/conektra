@@ -1,12 +1,12 @@
 // Resumen: pendientes, dinero libre, cómo va el mes y las gráficas; la guía de inicio.
-import * as db from '../datos.js?v=4be9371a';
+import * as db from '../datos.js?v=49e0082c';
 import * as C from '../contabilidad.js?v=72c12986';
 import { I } from '../iconos.js?v=0392ac11';
 import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
 import { resultados } from '../contabilidad.js?v=72c12986';
-import { faltanFijas } from './bandeja.js?v=3f8bbd7c';
-import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=5a6adfad';
-import { exportar, hoy } from './movimientos.js?v=53129094';
+import { esperandoFija, faltanFijas } from './bandeja.js?v=66721335';
+import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=893f6691';
+import { exportar, hoy } from './movimientos.js?v=1f3e9706';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;
@@ -38,7 +38,7 @@ const pctTexto = (n, bueno = 'sube') => n === null ? '' : n === 0 ? '<small clas
 function pendientesHoy() {
   const m = hoyMes(), ant = moverMes(m, -1), lista = [];
   const pend = db.porRevisar().length; if (pend) lista.push({ grave: true, ir: '#/bandeja', boton: 'Revisar bandeja', texto: plural(pend, 'factura por revisar', 'facturas por revisar'), ayuda: 'Lo demás se registró solo.' });
-  for (const f of faltanFijas()) lista.push({ grave: true, ir: '#/bandeja', boton: 'Ver facturas fijas', texto: `No ha llegado la factura de ${f.proveedor}`, ayuda: `${dinero(f.monto)} · suele llegar cerca del ${f.dia}${f.banco ? ' · el pago ya salió en el banco' : ''}` });
+  for (const f of faltanFijas().filter(f => !esperandoFija(f))) lista.push({ grave: true, ir: '#/bandeja', boton: 'Ver facturas fijas', texto: `No ha llegado la factura de ${f.proveedor}`, ayuda: `${dinero(f.monto)} · suele llegar cerca del ${f.dia}${f.banco ? ' · el pago ya salió en el banco' : ''}` });
   const sinCuadrar = db.mes(m).sinCuadrar + (db.mesCerrado(ant) ? 0 : db.mes(ant).sinCuadrar);
   if (sinCuadrar) lista.push({ grave: false, ir: '#/banco', boton: 'Ir al banco', texto: plural(sinCuadrar, 'movimiento del banco sin cuadrar', 'movimientos del banco sin cuadrar'), ayuda: 'Puede ser algo que falta registrar.' });
   const I7 = proximoItbms(hoy()), itbms = db.itbms430(I7.mes).aPagar, pagado = itbmsPagado(db.libro(), moverMes(I7.mes, 1), hoy());
