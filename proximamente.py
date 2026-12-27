@@ -1,11 +1,11 @@
-"""Enlaza canales todavía no abre (decisión del dueño, 2026-12-18).
+"""Enlaza Canales todavía no abre (decisión del dueño, 2026-12-18).
 
 Mientras ABRE_PRONTO sea True, build.py pasa por aquí al final: en todas las páginas generadas (menos la app de canales en
-app/, Enlaza Cuentas en cuentas/ y el chat de los negocios en c/) los botones para probar o crear cuenta en Enlaza canales
+app/, Enlaza Cuentas en cuentas/ y el chat de los negocios en c/) los botones para probar o crear cuenta en Enlaza Canales
 dicen «Próximamente» y los textos de «un día gratis» dicen que abre pronto. Los botones siguen llevando a /app/#registro,
-donde el portal muestra «Enlaza canales abre pronto» con la demostración y «Avísame cuando abra».
+donde el portal muestra «Enlaza Canales abre pronto» con la demostración y «Avísame cuando abra».
 
-Para abrir Enlaza canales: ABRE_PRONTO = False aquí y CANALES_ABIERTO = true en conektra-portal/js/app.js.
+Para abrir Enlaza Canales: ABRE_PRONTO = False aquí y CANALES_ABIERTO = true en conektra-portal/js/app.js.
 """
 import os
 import re
@@ -13,30 +13,30 @@ import re
 ABRE_PRONTO = False   # reabierto (dueño, 2026-12-18): Meta ya aprobó la revisión
 
 # los botones que llevan a crear cuenta en el portal de canales
-_BOTON = re.compile(r'(<a[^>]*href="/app/#registro"[^>]*>(?:<span>)?)(Probar Enlaza canales|Probar 1 día gratis|Probar gratis|Crear mi cuenta|Crear cuenta|Sign up|Create my account)')
-_TEXTO_BOTON = {"Probar Enlaza canales": "Enlaza canales: próximamente", "Sign up": "Coming soon", "Create my account": "Coming soon"}
+_BOTON = re.compile(r'(<a[^>]*href="/app/#registro"[^>]*>(?:<span>)?)(Probar Enlaza Canales|Probar 1 día gratis|Probar gratis|Crear mi cuenta|Crear cuenta|Sign up|Create my account)')
+_TEXTO_BOTON = {"Probar Enlaza Canales": "Enlaza Canales: próximamente", "Sign up": "Coming soon", "Create my account": "Coming soon"}
 
 # frases de la prueba de un día (las más largas primero)
 FRASES = [
     ("Tienes un día gratis. Las 24 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine.",
-     "Enlaza canales abre pronto. Mientras tanto puedes recorrer la demostración con datos de ejemplo."),
+     "Enlaza Canales abre pronto. Mientras tanto puedes recorrer la demostración con datos de ejemplo."),
     ("Sin tarjeta. Conectas tu WhatsApp, armas tu bot y ves el resultado al final del día.",
      "Lo estamos terminando de probar con negocios reales. Mientras tanto, mira la demostración."),
     ("Pruébalo un día gratis, sin tarjeta, y elige tu plan cuando estés listo.", "Abre pronto: mientras tanto, mira la demostración."),
-    ("Prueba Enlaza Cuentas 7 días o Enlaza canales un día, sin tarjeta,", "Prueba Enlaza Cuentas 7 días, sin tarjeta (Enlaza canales abre pronto),"),
+    ("Prueba Enlaza Cuentas 7 días o Enlaza Canales un día, sin tarjeta,", "Prueba Enlaza Cuentas 7 días, sin tarjeta (Enlaza Canales abre pronto),"),
     ("Prueba gratis sin tarjeta: canales 1 día, Cuentas 7", "Enlaza Cuentas: 7 días gratis, sin tarjeta"),
     ("Pruébalo un día. Si no te sirve, no pagas.", "Abre pronto. Mientras tanto, mira la demostración."),
     ("Puedes probarlo un día gratis, sin tarjeta.", "Abre pronto."),
     ("Prueba de 1 día gratis, sin tarjeta.", "Abre pronto."),
-    ("Pruébalo un día con tus clientes de verdad.", "Enlaza canales abre pronto."),
-    ("Pruébalo un día con tus clientes de verdad", "Enlaza canales abre pronto"),
+    ("Pruébalo un día con tus clientes de verdad.", "Enlaza Canales abre pronto."),
+    ("Pruébalo un día con tus clientes de verdad", "Enlaza Canales abre pronto"),
     ("Prueba 1 día gratis.", "Abre pronto."),
-    ("Enlaza canales · prueba gratis", "Enlaza canales · abre pronto"),
-    ("1 día gratis, sin tarjeta", "Enlaza canales abre pronto"),
+    ("Enlaza Canales · prueba gratis", "Enlaza Canales · abre pronto"),
+    ("1 día gratis, sin tarjeta", "Enlaza Canales abre pronto"),
 ]
-# la pestaña de Enlaza canales en la portada lleva su etiqueta, como la de «Nuevo» de Enlaza Cuentas
-_PESTANA = ('data-sistema="canales"><i></i>Enlaza canales</button>',
-            'data-sistema="canales"><i></i>Enlaza canales <b style="background:#f6b73c;color:#3b2500">Pronto</b></button>')
+# la pestaña de Enlaza Canales en la portada lleva su etiqueta, como la de «Nuevo» de Enlaza Cuentas
+_PESTANA = ('data-sistema="canales"><i></i>Enlaza Canales</button>',
+            'data-sistema="canales"><i></i>Enlaza Canales <b style="background:#f6b73c;color:#3b2500">Pronto</b></button>')
 
 
 def cambiar(html):

@@ -79,7 +79,17 @@ html body .nv .nv__hamb span:last-child { top: 22px; }
 html body .nv.nv--menu .nv__hamb span:first-child { top: 19px; transform: rotate(45deg); }
 html body .nv.nv--menu .nv__hamb span:last-child { top: 19px; transform: rotate(-45deg); }
 
+/* «Contáctanos»: un botón con su lista pequeña, a la izquierda de «Iniciar sesión» */
+html body .nv .nv__der .nv__contacto { position: relative; border: 0; }
+html body .nv .nv__der .nv__contacto > .nv__b { justify-content: center; gap: 7px; width: auto; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+html body .nv .nv__der .nv__contacto > .nv__b:hover, html body .nv .nv__der .nv__contacto.abierto > .nv__b { background: var(--nv-suave); }
+html body .nv .nv__globo { display: none; width: 19px; height: 19px; }
+html body .nv .nv__der .nv__contacto > .nv__p { top: calc(100% + 8px); left: auto; right: 0; width: 272px; padding: 8px; overflow: visible; border: 1px solid var(--nv-raya); border-radius: 12px; }
+html body .nv .nv__contacto .nv__a { text-align: left; }
+
 @media (max-width: 1180px) and (min-width: 1001px) {
+  html body .nv .nv__der .nv__contacto > .nv__b { padding: 0 8px; }
+  html body .nv .nv__entrar, html body .nv .nv__crear { padding: 0 11px; }
   html body .nv .nv__in { gap: 0 20px; }
   html body .nv .nv__in--1 { grid-template-columns: 1.2fr 1fr .95fr minmax(210px, 1fr); }
 }
@@ -106,6 +116,19 @@ html body .nv.nv--menu .nv__hamb span:last-child { top: 19px; transform: rotate(
   html body .nv .nv__movil { display: grid; gap: 8px; padding-top: 18px; }
   html body .nv .nv__movil a { min-height: 48px; }
 }
+@media (max-width: 1000px) {
+  html body .nv .nv__der .nv__contacto > .nv__p { position: absolute; display: none; box-shadow: 0 28px 44px -28px rgba(3, 20, 13, .45); }
+  html body .nv .nv__der .nv__contacto.abierto > .nv__p { display: block; }
+  html body .nv .nv__der .nv__contacto > .nv__b .nv__chev { display: none; }
+}
+@media (max-width: 640px) {
+  /* en el celular queda el globo, y la lista se abre de lado a lado */
+  html body .nv .nv__der .nv__contacto { position: static; }
+  html body .nv .nv__der .nv__contacto > .nv__b { width: 38px; min-height: 38px; padding: 0; border-color: var(--nv-raya); }
+  html body .nv .nv__der .nv__contacto > .nv__b span { display: none; }
+  html body .nv .nv__globo { display: block; }
+  html body .nv .nv__der .nv__contacto > .nv__p { top: 100%; left: 12px; right: 12px; width: auto; }
+}
 @media (min-width: 640px) and (max-width: 1000px) {
   html body .nv .nv__in { grid-template-columns: 1fr 1fr; }
 }
@@ -120,6 +143,17 @@ html body .nv.nv--menu .nv__hamb span:last-child { top: 19px; transform: rotate(
   html body .nv .nv__hamb span:first-child { top: 14px; }
   html body .nv .nv__hamb span:last-child { top: 21px; }
   html body .nv.nv--menu .nv__hamb span { top: 18px; }
+}
+@media (max-width: 420px) {
+  /* con «Contáctanos» en la barra, en celulares angostos todo va un poco más junto */
+  html body .nv .nv__barra { gap: 4px; }
+  html body .nv .nv__der { gap: 4px; }
+  html body .nv .nv__marca { gap: 6px; font-size: 14px; }
+  html body .nv .nv__der .tema { width: 28px; }
+  html body .nv .nv__der .nv__contacto > .nv__b { width: 34px; }
+  html body .nv .nv__der .nv__entrar { padding: 0 8px; font-size: 13px; }
+  html body .nv .nv__hamb { width: 36px; }
+  html body .nv .nv__hamb span { left: 9px; right: 9px; }
 }
 @media (max-width: 360px) { html body .nv .nv__marca span { display: none; } }
 @media (prefers-reduced-motion: reduce) { html body .nv *, html body .nv *::before { transition: none !important; } }

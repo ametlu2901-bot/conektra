@@ -1,4 +1,4 @@
-"""Enlaza canales, Enlaza Cuentas y software a medida en el estilo de la portada sencilla (dueño, 2026-12-26).
+"""Enlaza Canales, Enlaza Cuentas y software a medida en el estilo de la portada sencilla (dueño, 2026-12-26).
 
 Cada página queda en: titular con un botón, tres pasos, lo que incluye, precio o forma de trabajo y un cierre.
 La usa portada_sencilla.aplicar(), que cambia el <main> y deja la barra, el pie y el chat como están.
@@ -55,7 +55,7 @@ def canales(wa):
             + _tres("Así de simple", [("Conectas tu canal", "Sigues usando tu WhatsApp en el celular."),
                                       ("El bot contesta", "A cualquier hora, con tus respuestas o con IA."),
                                       ("Cotizas y cobras", "Mandas la cotización con un botón.")])
-            + funciones("Todo en un solo lugar", "Lo que incluye Enlaza canales.", [
+            + funciones("Todo en un solo lugar", "Lo que incluye Enlaza Canales.", [
                 ("bandeja", "Bandeja de equipo", "WhatsApp, chat web y correo en la misma pantalla."),
                 ("bot", "Bot que contesta", "A cualquier hora, con tus respuestas o con IA."),
                 ("cotiza", "Cotizaciones", "Las mandas desde el chat y el cliente las acepta con un botón."),

@@ -41,7 +41,7 @@ def _menu(n, nombre, cuerpo):
 def _productos():
     p = T.PRODUCTO
     productos = _col("Productos", [
-        _a("/enlaza-canales/", "chat", "Enlaza canales", "Atiende conversaciones, cotiza y gestiona cobros."),
+        _a("/enlaza-canales/", "chat", "Enlaza Canales", "Atiende conversaciones, cotiza y gestiona cobros."),
         _a("/enlaza-cuentas/", "grafica", "Enlaza Cuentas", "Organiza la contabilidad de tu negocio."),
     ], " nv__col--grande")
     funciones = _col("Funciones de Canales", [_a("/" + v["ruta"], v["ico"], v["menu"]) for v in p.values()])
@@ -78,6 +78,19 @@ def _recursos(wa):
     return _menu(3, "Recursos", aprende + empresa + tarjeta)
 
 
+CORREO = "hola@enlazastudio.com"
+GLOBO = ('<svg class="nv__globo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5Z"/></svg>')
+
+
+def _contacto(wa):
+    """«Contáctanos», junto a «Iniciar sesión»: al pulsarlo, por WhatsApp o por correo."""
+    vias = (_a(wa, T.CANALES["whatsapp"]["ico"], "Por WhatsApp", "+507 6552-3134", fuera=True)
+            + _a(f"mailto:{CORREO}", T.CANALES["correo"]["ico"], "Por correo", CORREO))
+    return ('<div class="nv__g nv__contacto"><button class="nv__b" type="button" aria-expanded="false" aria-controls="nv-contacto" aria-label="Contáctanos">'
+            f'{GLOBO}<span>Contáctanos</span></button><div class="nv__p" id="nv-contacto"><ul>{vias}</ul></div></div>')
+
+
 def cabecera(wa, logo, tema="", sistema="canales", fija=False):
     base = "/cuentas/" if sistema == "cuentas" else "/app/"
     return (f'<header class="nv{" nv--fija" if fija else ""}" data-sistema="{sistema}">\n'
@@ -88,7 +101,7 @@ def cabecera(wa, logo, tema="", sistema="canales", fija=False):
             '      <li class="nv__g"><a class="nv__b" href="/precios/">Precios</a></li>\n'
             f'      <li class="nv__movil"><a class="nv__crear" href="{base}#registro">Crear cuenta</a><a class="nv__entrar" href="{base}" data-entrar>Iniciar sesión</a></li>\n'
             '    </ul></nav>\n'
-            f'    <div class="nv__der">{tema}<a class="nv__entrar" href="{base}" data-entrar>Iniciar sesión</a><a class="nv__crear" href="{base}#registro">Crear cuenta</a>'
+            f'    <div class="nv__der">{tema}{_contacto(wa)}<a class="nv__entrar" href="{base}" data-entrar>Iniciar sesión</a><a class="nv__crear" href="{base}#registro">Crear cuenta</a>'
             '<button class="nv__hamb" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nv-nav"><span></span><span></span></button></div>\n'
             '  </div>\n'
             '</header>')

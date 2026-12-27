@@ -4,7 +4,8 @@
 import * as db from './datos.js?v=94';
 
 const DESTINO = { canales: '/app/', cuentas: '/cuentas/' };
-const NOMBRE = { canales: 'Enlaza canales', cuentas: 'Enlaza Cuentas' };
+const NOMBRE = { canales: 'Enlaza Canales', cuentas: 'Enlaza Cuentas' };
+const ULTIMO = 'enlaza-ultimo-sistema';   // a cuál entró la última vez en este equipo, para marcarlo
 const CORTO = { canales: 'Tus chats y tus ventas', cuentas: 'Tus gastos, banco y reportes' };
 // la marca de «estoy en la demostración» de cada sistema: al entrar de verdad se olvida, o se abriría la demostración
 const DEMOS = ['conektra-portal-sesion', 'enlaza-cuadre-sesion'];
@@ -12,8 +13,6 @@ const SESION = /^sb-.+-auth-token$/;
 
 const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const ICONO = {
-  canales: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/>'),
-  cuentas: svg('<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/>'),
   correo: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'),
   candado: svg('<rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
   visto: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
@@ -21,6 +20,12 @@ const ICONO = {
 };
 const MARCA = '<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#fff"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></svg>';
 const GOOGLE ='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.2Z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.4 46 24 46Z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7Z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.4 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9Z"/></svg>';
+
+// el logo propio de cada sistema (los mismos anillos, cada uno con sus colores: el de su pestaña)
+const LOGO = {
+  canales: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><g transform="translate(16 16) scale(.9) translate(-16 -16)"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#08271e"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></g></svg>',
+  cuentas: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0C2D57"/><path d="M12 0h24a12 12 0 0 1 12 12v6H0v-6A12 12 0 0 1 12 0z" fill="#123A6C"/><g transform="rotate(-30 24 24)" fill="none"><circle cx="19" cy="24" r="7.6" stroke="#fff" stroke-width="4"/><circle cx="29" cy="24" r="7.6" stroke="#5DCAA5" stroke-width="4"/><path d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#0C2D57" stroke-width="7"/><path d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>',
+};
 
 // la muestra de cada sistema (es un ejemplo, y lo dice)
 const paso = (t, clase, contenido) => `<div class="en-m ${clase}" style="--t:${t}s">${contenido}</div>`;
@@ -35,17 +40,16 @@ const VISTA = {
     puntos: ['WhatsApp, chat web y correo en una sola bandeja', 'Un bot que contesta a cualquier hora', 'Cotizaciones y pedidos desde el chat'],
   },
   cuentas: {
-    lema: 'Tus cuentas, <br>al día.',
-    muestra: paso(.25, 'en-doc', `<i></i><span><b>Factura de proveedor</b>Foto subida desde el celular</span>`)
-      + '<div class="en-escribe" style="--t:1s" aria-hidden="true"><i></i><i></i><i></i></div>'
-      + paso(1.9, 'en-fila', '<span>Leído con IA</span><b>$128.40</b>')
-      + paso(2.7, 'en-fila', '<span>Categoría</span><b>Insumos</b>')
-      + paso(3.7, 'en-hecho', `${ICONO.visto}<span><b>Cuadra con el banco</b>Listo para tu contador</span>`),
-    puntos: ['Lee tus facturas y recibos', 'Compara con los movimientos del banco', 'Reportes que tu contador entiende'],
+    lema: 'Tus números, <br>claros.',
+    muestra: paso(.25, 'en-bal', '<p>Balance de este mes<b>$2,315</b></p>'
+        + '<div><span>Ingresos</span><i style="--w:100%"></i><b>$4,280</b></div>'
+        + '<div class="en-gasto"><span>Gastos</span><i style="--w:46%"></i><b>$1,965</b></div>')
+      + paso(1.4, 'en-hecho', `${ICONO.visto}<span><b>Cuadra con el banco</b>Listo para tu contador</span>`),
+    puntos: ['Control de gastos y banco', 'Cobros y pagos al día', 'Reportes listos en segundos'],
   },
 };
 
-let caja = null, sistema = 'canales', codigo = null, correo = '', vistaDe = null;
+let caja = null, sistema = 'canales', base = 'canales', codigo = null, correo = '', vistaDe = null;   // base: el que se ve sin apuntar a ninguno
 
 const $ = s => caja.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,7 +57,9 @@ const claves = () => { try { return Object.keys(localStorage); } catch { return 
 const claveSesion = () => claves().find(k => SESION.test(k));
 const haySesion = () => !!claveSesion();
 const olvidar = lista => lista.forEach(k => { try { localStorage.removeItem(k); } catch { /* sin almacenamiento */ } });
-const ir = () => { olvidar(DEMOS); location.assign(DESTINO[sistema]); };
+const recordar = () => { try { localStorage.setItem(ULTIMO, sistema); } catch { /* sin almacenamiento */ } };
+const ultimo = () => { try { return DESTINO[localStorage.getItem(ULTIMO)] ? localStorage.getItem(ULTIMO) : 'canales'; } catch { return 'canales'; } };
+const ir = () => { olvidar(DEMOS); recordar(); location.assign(DESTINO[sistema]); };
 
 /** Quién tiene la sesión iniciada en este equipo (para saludar por su nombre). No pregunta al servidor. */
 function quien() {
@@ -66,10 +72,12 @@ function quien() {
   } catch { return { nombre: '', correo: '', negocio: '', iniciales: 'E' }; }
 }
 
-function dibujarVista() {
+/** «ya»: al cambiar apuntando a una tarjeta, sin la animación paso a paso (solo un fundido). */
+function dibujarVista(ya = false) {
   if (vistaDe === sistema) return;
   vistaDe = sistema;
   const v = VISTA[sistema];
+  $('.en-vista').classList.toggle('en-vista--ya', ya);
   $('.en-vista').innerHTML = `<p class="en-marca">${MARCA}Enlaza Studio</p>
     <p class="en-lema">${v.lema}</p>
     <div class="en-muestra" aria-hidden="true">${v.muestra}<span class="en-ejemplo">Ejemplo</span></div>
@@ -79,11 +87,11 @@ function dibujarVista() {
 function conSesion() {
   const q = quien();
   return `<div class="en-yo"><span class="en-avatar" aria-hidden="true">${esc(q.iniciales)}</span>
-      <span class="en-quien"><b>${esc(q.nombre || 'Tu cuenta')}</b><span>${esc(q.negocio ? `${q.negocio} · ${q.correo}` : q.correo)}</span></span></div>
+      <span class="en-quien"><b>${esc(q.nombre || 'Tu cuenta')}</b><span>${esc(q.negocio ? `${q.negocio} · ${q.correo}` : q.correo)}</span></span>
+      <button type="button" class="en-link en-cambiar" data-otra aria-label="Usar otra cuenta">Cambiar</button></div>
     <p class="en-nota">Ya tienes la sesión iniciada. ¿A dónde vamos?</p>
     ${Object.keys(DESTINO).map(k => `<button type="button" class="en-destino" data-ir="${k}" data-color="${k}">
-      <span class="en-ico">${ICONO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}</b><small>${CORTO[k]}</small></span>${ICONO.flecha}</button>`).join('')}
-    <button type="button" class="en-link" data-otra>Usar otra cuenta</button>`;
+      <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}${k === ultimo() ? '<em class="en-ultimo">Último acceso</em>' : ''}</b><small>${CORTO[k]}</small></span>${ICONO.flecha}</button>`).join('')}`;
 }
 
 function cuerpo() {
@@ -105,9 +113,9 @@ function cuerpo() {
 function dibujar() {
   caja.dataset.sistema = sistema;
   const dentro = !codigo && haySesion();
-  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? 'Qué bueno verte' : 'Entra a tu cuenta'}</h2><p class="en-sub">Una sola cuenta para los dos sistemas.</p>
+  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? '¡Qué bueno verte!' : 'Entra a tu cuenta'}</h2><p class="en-sub">Una sola cuenta para los dos sistemas.</p>
     ${dentro ? '' : `<div class="en-sis" role="group" aria-label="¿A cuál quieres entrar?">${Object.keys(DESTINO).map(k =>
-      `<button type="button" data-sis="${k}" aria-pressed="${k === sistema}">${ICONO[k]}${NOMBRE[k]}</button>`).join('')}</div>`}
+      `<button type="button" data-sis="${k}" aria-pressed="${k === sistema}">${LOGO[k]}${NOMBRE[k]}</button>`).join('')}</div>`}
     <div class="en-cuerpo">${cuerpo()}</div>`;
   dibujarVista();
   enlazar();
@@ -128,23 +136,25 @@ function elegir(cual) {
   if (cual === sistema) return;
   sistema = cual;
   caja.dataset.sistema = sistema;
-  dibujarVista();
+  dibujarVista(true);
 }
 
 function enlazar() {
   caja.querySelectorAll('[data-sis]').forEach(b => b.addEventListener('click', () => {
-    correo = $('[name=correo]')?.value ?? correo; sistema = b.dataset.sis; dibujar(); $(`[data-sis="${sistema}"]`).focus();
+    correo = $('[name=correo]')?.value ?? correo; sistema = base = b.dataset.sis; dibujar(); $(`[data-sis="${sistema}"]`).focus();
   }));
   caja.querySelectorAll('[data-ir]').forEach(b => {
     b.addEventListener('pointerenter', () => elegir(b.dataset.ir));
     b.addEventListener('focus', () => elegir(b.dataset.ir));
+    b.addEventListener('pointerleave', () => elegir(base));
+    b.addEventListener('blur', () => elegir(base));
     b.addEventListener('click', () => { sistema = b.dataset.ir; ir(); });
   });
   $('[data-otra]')?.addEventListener('click', () => { olvidar(claves().filter(k => SESION.test(k))); dibujar(); $('[name=correo]')?.focus(); });
   const google = $('.en-google-caja');
   if (google) db.googleDisponible().then(si => { if (si && google.isConnected) google.hidden = false; });
   $('[data-google]')?.addEventListener('click', e => ocupado(e.currentTarget, 'Abriendo Google…', async () => {
-    olvidar(DEMOS);
+    olvidar(DEMOS); recordar();
     const aqui = location.pathname + location.search + location.hash;
     history.replaceState(null, '', DESTINO[sistema]);   // Google devuelve a la dirección de ahora: que sea su cuenta
     const mal = await db.entrarConGoogle();
@@ -195,7 +205,7 @@ function enlazar() {
 
 function crear() {
   const estilo = document.createElement('link');
-  estilo.rel = 'stylesheet'; estilo.href = '/app/css/entrar.css?v=2';
+  estilo.rel = 'stylesheet'; estilo.href = '/app/css/entrar.css?v=3';
   const listo = new Promise(ok => { estilo.onload = estilo.onerror = ok; });
   document.head.append(estilo);
   caja = document.createElement('dialog');
@@ -216,7 +226,7 @@ let lista = null;
 export async function abrir(cual) {
   lista ??= crear();
   await lista;
-  sistema = DESTINO[cual] ? cual : 'canales';
+  sistema = base = DESTINO[cual] ? cual : 'canales';
   codigo = null;
   vistaDe = null;                       // que la muestra se vuelva a animar al abrir
   dibujar();

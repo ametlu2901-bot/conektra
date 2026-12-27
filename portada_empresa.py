@@ -30,7 +30,7 @@ NOTAS = _notas("canales", [(CHAT, "Respondió el bot", "Precios y horario"), (HO
 VISTA = """  <div class="emp-escena">
     <figure class="emp-vista">
       <div class="emp-vista__barra" aria-hidden="true"><i></i><i></i><i></i></div>
-      <picture data-enc-de="canales"><source media="(max-width: 700px)" srcset="/img/portada-bandeja-cel.webp?v=3" width="780" height="1090"><img src="/img/portada-bandeja.webp?v=5" width="2160" height="1290" alt="Bandeja de Enlaza canales: los chats, la conversación con el bot y la ficha del cliente" fetchpriority="high"></picture>
+      <picture data-enc-de="canales"><source media="(max-width: 700px)" srcset="/img/portada-bandeja-cel.webp?v=3" width="780" height="1090"><img src="/img/portada-bandeja.webp?v=5" width="2160" height="1290" alt="Bandeja de Enlaza Canales: los chats, la conversación con el bot y la ficha del cliente" fetchpriority="high"></picture>
       <picture data-enc-de="cuentas" hidden><img src="/img/cuentas-resumen-1440.webp" width="1440" height="883" alt="Resumen de Enlaza Cuentas: dinero libre, ventas y gastos del mes" loading="lazy"></picture>
       <figcaption>El sistema real, con datos de ejemplo.</figcaption>
     </figure>
@@ -116,7 +116,7 @@ def _canales(html):
           <p class="hub__pronto"><span>Próximamente</span>{pronto}</p>
         </div>
         <svg class="hub__lineas" aria-hidden="true"></svg>
-        <div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza canales">
+        <div class="hub__bandeja" aria-label="Ejemplo de la bandeja de Enlaza Canales">
           <div class="hub__cab"><b>Bandeja</b><span class="hub__sin"><b data-sin>2</b> sin leer</span></div>
           <div class="hub__lista">{"".join(fila(k) for k in ("maria", "visita", "hotel", "luis"))}</div>
           <p class="hub__pie">El mismo bot contesta en todos los canales</p>

@@ -98,11 +98,11 @@ def _canales(portada):
     visual = visual.replace('<div class="hero-panel" role="tabpanel" id="panel-canales" aria-labelledby="tab-canales">', '<div class="hero-panel">', 1)
     hero = f"""<section class="w hero hero--portada hero--sistema" aria-labelledby="portada-titulo">
     <div class="hero__copy">
-      <p class="hero__eyebrow">Enlaza canales</p>
+      <p class="hero__eyebrow">Enlaza Canales</p>
       <div class="hero__chips"><span class="sello sello--wa">WhatsApp Business oficial</span><span class="sello">Hecho en Panamá</span></div>
       <h1 class="hero__title hero__title--dos" id="portada-titulo">Atiende, cotiza y cobra <br><em>sin perder ni un chat.</em></h1>
       <p class="hero__sub">Todos tus canales en una sola bandeja: WhatsApp, el chat de tu página y el correo del negocio. Un bot contesta por ti a cualquier hora, mandas cotizaciones con un botón y cobras sin revisar capturas.</p>
-      <div class="hero__btns hero__btns--dos"><a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar Enlaza canales</span> {flecha}</a><a class="btn btn--o" href="#precios">Ver precios</a></div>
+      <div class="hero__btns hero__btns--dos"><a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar Enlaza Canales</span> {flecha}</a><a class="btn btn--o" href="#precios">Ver precios</a></div>
       <p class="hero__nota hero__nota--dos"><span><i>✓</i>Sigues usando tu WhatsApp en el celular</span><span><i>✓</i>Bot programable o con IA</span><span><i>✓</i>1 día gratis, sin tarjeta</span></p>
     </div>
     <div class="hero__visual">
@@ -116,8 +116,8 @@ def _canales(portada):
     secciones = [_seccion_clase(portada, "w con"), _seccion(portada, "producto"), _seccion(portada, "canales"), _seccion(portada, "ia"), _seccion(portada, "prueba"), precios,
                  _faq(portada, ["tarjeta para probar", "WhatsApp en mi celular", "inventar cosas", "saber de tecnología", "Cuánto cobra WhatsApp", "datos son míos"])]
     fin = _fin(portada, "Pruébalo un día con tus clientes de verdad.", "Sin tarjeta. Conectas tu WhatsApp, armas tu bot y ves el resultado al final del día. O escríbenos al +507 6552-3134 y te lo mostramos.",
-               f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza canales</span> {flecha}</a>')
-    return _armar(portada, "enlaza-canales", "Enlaza canales | WhatsApp, bot, cotizaciones y cobros para negocios en Panamá",
+               f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza Canales</span> {flecha}</a>')
+    return _armar(portada, "enlaza-canales", "Enlaza Canales | WhatsApp, bot, cotizaciones y cobros para negocios en Panamá",
                   "Atiende WhatsApp, el chat de tu página y el correo en una sola bandeja, con bot, cotizaciones y cobros. Hecho en Panamá. Prueba 1 día gratis.",
                   hero, secciones, fin)
 
@@ -205,7 +205,7 @@ def _cuentas(portada):
     precios = _seccion(portada, "precios")
     precios = re.sub(r'<div class="hero-tabs precios-tabs".*?</div>', "", precios, count=1, flags=re.S)
     panel = _panel_precios(portada, "cuentas", "combo")
-    precios = precios[:precios.index('<div class="precios-panel"')] + panel + '<p class="precios-otro">¿También atiendes clientes por WhatsApp? <a href="/enlaza-canales/">Conoce Enlaza canales</a> o <a href="/#precios">mira los paquetes con los dos sistemas</a>.</p>\n  </section>'
+    precios = precios[:precios.index('<div class="precios-panel"')] + panel + '<p class="precios-otro">¿También atiendes clientes por WhatsApp? <a href="/enlaza-canales/">Conoce Enlaza Canales</a> o <a href="/#precios">mira los paquetes con los dos sistemas</a>.</p>\n  </section>'
     secciones = [todo, _seccion(portada, "cuentas"), precios,
                  _faq(portada, ["tarjeta para probar", "reemplaza a mi contador", "llegan mis facturas", "saber de tecnología", "datos son míos"])]
     fin = _fin(portada, "Pon tus cuentas al día esta semana.", "Prueba Enlaza Cuentas 7 días, sin tarjeta, o mira la demostración con una panadería de ejemplo. Si quieres, te ayudamos a cargar tus saldos.",
