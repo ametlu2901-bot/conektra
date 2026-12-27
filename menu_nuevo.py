@@ -99,6 +99,7 @@ def cabecera(wa, logo, tema="", sistema="canales", fija=False):
             '    <nav class="nv__nav" id="nv-nav" aria-label="Principal"><ul>\n'
             f'      {_productos()}\n      {_soluciones(wa)}\n      {_recursos(wa)}\n'
             '      <li class="nv__g"><a class="nv__b" href="/precios/">Precios</a></li>\n'
+            '      <li class="nv__g nv__enlace-contacto"><a class="nv__b" href="/contacto/">Contacto</a></li>\n'
             f'      <li class="nv__movil"><a class="nv__crear" href="{base}#registro">Crear cuenta</a><a class="nv__entrar" href="{base}" data-entrar>Iniciar sesión</a></li>\n'
             '    </ul></nav>\n'
             f'    <div class="nv__der">{tema}{_contacto(wa)}<a class="nv__entrar" href="{base}" data-entrar>Iniciar sesión</a><a class="nv__crear" href="{base}#registro">Crear cuenta</a>'

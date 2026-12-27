@@ -157,3 +157,11 @@ html body .nv .nv__contacto .nv__a { text-align: left; }
 }
 @media (max-width: 360px) { html body .nv .nv__marca span { display: none; } }
 @media (prefers-reduced-motion: reduce) { html body .nv *, html body .nv *::before { transition: none !important; } }
+
+/* en pantallas medianas no cabe «Contacto» junto a «Precios»: queda «Contáctanos» a la derecha */
+@media (min-width: 1001px) and (max-width: 1240px) {
+  .nv__nav .nv__enlace-contacto { display: none; }
+  .nv__barra .nv__nav .nv__b { padding-left: 5px; padding-right: 5px; }
+  .nv__barra .nv__der .nv__entrar, .nv__barra .nv__der .nv__crear, .nv__barra .nv__der .nv__contacto > .nv__b { padding-left: 10px; padding-right: 10px; }
+  .nv__barra .nv__marca { margin-right: 0; }
+}
