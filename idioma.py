@@ -29,7 +29,7 @@ SALTAR = {"app", "cuentas", "c", "crm", "en", ".git", "__pycache__", "img", "css
 
 # Páginas en español que ya tenían su versión en inglés en otra dirección (se conserva la dirección).
 RUTAS_FIJAS = {
-    "": "en", "contacto": "en/contact", "preguntas": "en/faq", "como-trabajamos": "en/how-we-work", "privacidad": "en/privacy",
+    "": "en", "contacto": "en/contact", "preguntas": "en/faq", "como-trabajamos": "en/how-we-work", "privacidad": "en/privacy", "terminos": "en/terms",
     "integraciones": "en/services/api-integrations", "crm-whatsapp": "en/services/crm",
     "automatizacion-whatsapp": "en/services/erp-automation", "paginas-web-panama": "en/services/websites",
 }
