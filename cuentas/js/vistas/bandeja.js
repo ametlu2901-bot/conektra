@@ -4,9 +4,9 @@ import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { NOMBRE_SECCION } from '../destino.js?v=df613498';
 import { MAX_ARCHIVOS, desempacar, esTablaArchivo, leerArchivoBot } from '../archivo.js?v=6e23dede';
-import { rutaDe } from './campana.js?v=31920bbc';
+import { rutaDe } from './campana.js?v=83de01f6';
 import { alCambiarDeNegocio, $, $$, FORMA, V, aviso, cabecera, campo, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, plural, render } from './comun.js?v=05028c2e';
-import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=6bd68a3f';
+import { camposGasto, conItbms, hoy, procesar, validar, zona } from './movimientos.js?v=e7ef08ad';
 
 // ------------------------------------------------------------------ bandeja automática de facturas
 export const haceCuanto = f => { const m = Math.round((Date.now() - new Date(f)) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fechaCorta(f); };

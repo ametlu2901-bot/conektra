@@ -4,9 +4,9 @@ import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { comoVa, deudasDeLibros, dineroLibre, itbmsPagado, itbmsSinPagar, proximoItbms } from '../resumen.js?v=a7387825';
 import { resultados } from '../contabilidad.js?v=4d2ad3a8';
-import { esperandoFija, faltanFijas } from './bandeja.js?v=31920bbc';
+import { esperandoFija, faltanFijas } from './bandeja.js?v=83de01f6';
 import { dialogo, campo, aviso, $, V, cabecera, dinero, esc, fechaCorta, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=05028c2e';
-import { exportar, hoy } from './movimientos.js?v=6bd68a3f';
+import { exportar, hoy } from './movimientos.js?v=e7ef08ad';
 
 // Guía de inicio: lo que conviene hacer al empezar (se esconde cuando está todo, o si la persona la oculta).
 const claveGuia = () => `cuadre-guia-oculta-${db.negocio().id}`;

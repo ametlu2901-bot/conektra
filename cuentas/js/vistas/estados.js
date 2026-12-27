@@ -4,7 +4,7 @@ import * as db from '../datos.js?v=a362364d';
 import { I } from '../iconos.js?v=08f49dad';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { alCambiarDeNegocio, $, V, aviso, cabecera, dinero, esc, mes, nombreMes, render } from './comun.js?v=05028c2e';
-import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=6bd68a3f';
+import { anteriorPeriodo, botonImprimir, elPeriodo, fechaLarga, impreso, selectorPeriodo } from './libros.js?v=e7ef08ad';
 
 let estadosTab = 'resultados';
 let vistaEstados = '';   // 'ejecutiva' | 'contable'; vacío = según quién mira

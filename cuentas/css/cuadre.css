@@ -874,6 +874,9 @@ html[data-tema="oscuro"] .cu-dia__valor { color: #9cc3ff; }
 .cu-uso__c--lleno small { color: #c0392b; font-weight: 700; }
 .cu-pagar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 8px 0; }
 .cu-yappy { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--suave, #f1f5ff); }
+.cu-yappy__fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 8px 0; }
+.cu-yappy__fila label.campo { display: grid; gap: 4px; margin: 0; } .cu-yappy__fila .campo input { width: 190px; max-width: 100%; }
+.cu-yappy__boton { min-height: 44px; min-width: 180px; }
 .cu-ya-pague { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .cu-ya-pague input { flex: 1; min-width: 220px; }
 .cu-pagos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .cu-pagos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--borde, #e5e7eb); font-size: .88rem; }

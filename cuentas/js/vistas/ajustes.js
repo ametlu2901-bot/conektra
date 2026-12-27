@@ -5,7 +5,7 @@ import { I } from '../iconos.js?v=08f49dad';
 import { iniciarRecorrido, recorridoAbierto } from '../recorrido.js?v=cf337759';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { alCambiarDeNegocio, $, $$, FORMA, V, WA_ENLAZA, ajustesTab, aviso, bloqueado, campo, dialogo, dinero, esc, fechaCorta, fijar, libroTab, nombreMes, opciones, plural, render, rutaActual } from './comun.js?v=05028c2e';
-import { hoy } from './movimientos.js?v=6bd68a3f';
+import { hoy } from './movimientos.js?v=e7ef08ad';
 
 let planEmbudo = null;
 let planAdmin = null;
@@ -14,10 +14,11 @@ let planMeses = 1;
 let planElegido = '';
 let planCargando = false;
 let planInfo = null;
+let celularYappy = '', ordenYappy = null, esperandoYappy = null;   // Botón de Yappy (se confirma solo)
 let estadoDosPasos = null;
 let filtroHist = '';
 let cargoEquipo = false;
-alCambiarDeNegocio(() => { planInfo = null; usoPlan = null; planElegido = ''; planMeses = 1; planCargando = false; cargoEquipo = false; filtroHist = ''; V.historial.listo = false; V.historial.cargando = false; });
+alCambiarDeNegocio(() => { planInfo = null; usoPlan = null; planElegido = ''; planMeses = 1; planCargando = false; celularYappy = ''; ordenYappy = esperandoYappy = null; cargoEquipo = false; filtroHist = ''; V.historial.listo = false; V.historial.cargando = false; });
 export function tablaCategorias() {
   const cuentas = db.catalogo().filter(([c, , t]) => t === 'gasto' || /^12/.test(c));
   const opciones = actual => cuentas.map(([c, n]) => `<option value="${c}"${c === actual ? ' selected' : ''}>${c} · ${esc(n)}</option>`).join('');
@@ -213,9 +214,13 @@ function panelPlan() {
     : !planElegido ? '<p class="tenue">Toca un plan para pagarlo.</p>'
     : `${queda}<div class="cu-pagar"><label>Meses <select id="plan-meses">${[1, 3, 6, 12].map(m => `<option value="${m}"${planMeses === m ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
        <span>Total <b>$${monto}</b></span>
-       ${i.en_linea ? `<button type="button" class="btn btn--tinta" data-pagar-con="tarjeta">Pagar con tarjeta</button><button type="button" class="btn btn--suave" data-pagar-con="yappy">Pagar con Yappy</button>`
-         : `<button type="button" class="btn btn--suave" disabled title="Muy pronto">Pagar con tarjeta · muy pronto</button>`}</div>
-       ${i.en_linea ? '' : `<div class="cu-yappy"><p><b>Pagar con Yappy:</b> ${i.cobro?.yappy ? `envía $${monto} a <b>${esc(i.cobro.yappy)}</b>${i.cobro.nota ? ` (${esc(i.cobro.nota)})` : ''}` : `pídenos los datos por <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">WhatsApp</a>`} y avísanos aquí:</p>
+       ${i.en_linea ? `<button type="button" class="btn btn--tinta" data-pagar-con="tarjeta">Pagar con tarjeta</button>` : `<button type="button" class="btn btn--suave" disabled title="Muy pronto">Pagar con tarjeta · muy pronto</button>`}
+       ${i.en_linea && !i.yappy_boton ? `<button type="button" class="btn btn--suave" data-pagar-con="yappy">Pagar con Yappy</button>` : ''}</div>
+       ${i.yappy_boton ? `<div class="cu-yappy" id="yappy-directo"><p><b>Pagar con Yappy:</b> escribe tu número y toca el botón. Te llega la solicitud al celular por <b>$${monto}</b>.</p>
+         <div class="cu-yappy__fila"><label class="campo">Tu número de Yappy <input id="yappy-cel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="6000-0000" value="${esc(celularYappy)}"></label>
+         <div class="cu-yappy__boton"><btn-yappy theme="blue" rounded="true"></btn-yappy></div></div>
+         <p class="tenue">Confírmala en tu app de Yappy (tienes 5 minutos) y tu plan se activa solo.</p></div>`
+       : i.en_linea ? '' : `<div class="cu-yappy"><p><b>Pagar con Yappy:</b> ${i.cobro?.yappy ? `envía $${monto} a <b>${esc(i.cobro.yappy)}</b>${i.cobro.nota ? ` (${esc(i.cobro.nota)})` : ''}` : `pídenos los datos por <a href="https://wa.me/${WA_ENLAZA}" target="_blank" rel="noopener">WhatsApp</a>`} y avísanos aquí:</p>
          <form id="ya-pague" class="cu-ya-pague"><input name="referencia" maxlength="120" placeholder="N.º de operación o a nombre de quién salió" required><button class="btn btn--tinta">Ya pagué</button></form></div>`}`;
   const pagos = (i.pagos || []).length ? `<h4>Tus pagos</h4><ul class="cu-pagos">${i.pagos.map(x => `<li><span>${fechaCorta(x.creado.slice(0, 10))} · ${esc(P[x.plan]?.nombre ?? x.plan)}${x.meses > 1 ? ` · ${x.meses} meses` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b><em class="cu-pago cu-pago--${x.estado}">${{ por_confirmar: 'Por confirmar', confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó' }[x.estado] ?? x.estado}</em>${x.nota_admin ? `<small class="tenue">${esc(x.nota_admin)}</small>` : ''}</li>`).join('')}</ul>` : '';
   const adm = i.es_admin && i.admin_sin_dos_pasos ? '<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3><p>Para ver y confirmar pagos, activa la verificación en dos pasos en <b>Ajustes › Seguridad</b> y vuelve a entrar.</p></section>' : i.es_admin && planAdmin ? `<section class="caja cu-caja"><h3>Pagos de Cuentas (administración)</h3>${planAdmin.length ? `<ul class="cu-pagos">${planAdmin.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? '')}</b> · ${esc(x.plan)}${x.meses > 1 ? ` · ${x.meses} m` : ''} · ${esc(x.metodo)}${x.referencia ? ` · ${esc(x.referencia)}` : ''}${x.quedaria && x.estado === 'por_confirmar' ? `<small class="tenue cu-quedaria">${x.quedaria.hasta ? `Al confirmar: ${esc(P[x.quedaria.plan]?.nombre ?? x.quedaria.plan)} hasta el ${fechaPlan(x.quedaria.hasta)}${x.quedaria.convertidos ? ` (incluye ${x.quedaria.convertidos} días convertidos)` : ''}` : 'Su plan no vence: confirmar no le cambia nada.'}</small>` : ''}</span><b>$${Number(x.monto).toFixed(2)}</b>${x.estado === 'por_confirmar' ? `<span><button type="button" class="btn btn--tinta btn--mini" data-admin-pago="confirmar" data-id="${esc(x.id)}">Confirmar</button> <button type="button" class="btn btn--suave btn--mini" data-admin-pago="rechazar" data-id="${esc(x.id)}">Rechazar</button></span>` : `<em class="cu-pago cu-pago--${x.estado}">${{ confirmado: 'Confirmado', rechazado: 'Rechazado', fallido: 'No se completó', en_proceso: 'En proceso' }[x.estado] ?? esc(x.estado)}</em>`}</li>`).join('')}</ul>` : '<p class="tenue">No hay pagos.</p>'}</section>` : '';
@@ -226,6 +231,48 @@ function panelPlan() {
   // errores del navegador que reportó la app (migración 037): para saber qué le falló a quién, sin pedírselo
   const err = i.es_admin && planErrores ? `<section class="caja cu-caja"><h3>Errores en la app (últimos ${planErrores.length})</h3>${planErrores.length ? `<ul class="cu-pagos">${planErrores.map(x => `<li><span><b>${esc(x.negocios?.nombre ?? 'sin negocio')}</b> · ${esc(x.ruta)} · ${esc(x.mensaje)}</span><small class="tenue" title="${esc(x.navegador)}">${fechaCorta(x.creado.slice(0, 10))} · v${esc(x.version || '?')}</small></li>`).join('')}</ul>` : '<p class="tenue">Ninguno reportado. Qué bueno.</p>'}</section>` : '';
   return `<section class="caja cu-caja"><h3>Tu plan</h3>${estado}${consumoPlan(i.plan, usoPlan)}${tarjetasPlanes(i)}${pagar}${pagos}</section>${adm}${emb}${err}`;
+}
+/** El botón oficial de Yappy (su script solo se carga en esta pantalla). Él avisa del clic y aquí se crea la orden. */
+function montarYappy(boton, script) {
+  if (!document.querySelector('script[data-yappy]')) {
+    const s = document.createElement('script'); s.type = 'module'; s.src = script; s.dataset.yappy = '1';
+    s.onerror = () => { s.remove(); aviso('No se pudo cargar el botón de Yappy. Revisa tu conexión y vuelve a abrir esta pantalla.', true); };
+    document.head.append(s);
+  }
+  boton.addEventListener('eventClick', async () => {
+    // el botón oficial se desactiva DESPUÉS de avisar del clic: se le deja terminar antes de responder
+    await new Promise(ok => setTimeout(ok));
+    // y no se vuelve a activar solo: si el cobro no arranca, se pinta uno nuevo
+    const noArranco = texto => { render(); aviso(texto, true); };
+    const celular = celularYappy.replace(/\D/g, '').replace(/^507(?=\d{8}$)/, '');
+    if (!/^6\d{7}$/.test(celular)) { noArranco('Escribe tu número de Yappy: 8 dígitos y empieza con 6.'); return $('#yappy-cel')?.focus(); }
+    const r = await db.cobro('yappy_crear', { plan: planElegido, meses: planMeses, celular });
+    if (r?.error || !r?.pago) return noArranco(r?.error || 'No se pudo empezar el pago con Yappy.');
+    ordenYappy = r.orden;
+    boton.eventPayment(r.pago);
+    esperarYappy(r.orden);
+  });
+  boton.addEventListener('eventSuccess', () => esperarYappy(ordenYappy));
+  // puede venir de un fallo al escuchar la respuesta: no se puede asegurar que no se cobró
+  boton.addEventListener('eventError', () => { render(); aviso('Yappy no terminó la solicitud. Si la aprobaste en tu app, tu plan se activa solo; si no, puedes intentarlo otra vez.', true); });
+}
+/** Se le pregunta al servidor hasta que llegue el aviso de Yappy (la solicitud vive 5 minutos). */
+async function esperarYappy(orden) {
+  if (!orden || esperandoYappy === orden) return;
+  esperandoYappy = orden;
+  const negocio = db.idNegocio(), limite = Date.now() + 6 * 60e3;
+  let r = null;
+  while (Date.now() < limite && esperandoYappy === orden) {
+    await new Promise(ok => setTimeout(ok, 4000));
+    r = await db.cobro('yappy_estado', { orden });
+    if (r?.estado === 'confirmado' || r?.estado === 'fallido') break;
+  }
+  if (esperandoYappy !== orden || negocio !== db.idNegocio()) return;   // empezó otro intento o cambió de negocio
+  esperandoYappy = null;
+  if (r?.estado === 'confirmado') { await db.recargarNegocio(); planElegido = ''; aviso('¡Pago recibido! Tu plan quedó activo.'); }
+  else if (r?.estado === 'fallido') aviso('El pago por Yappy no se completó. No se te cobró; puedes intentarlo otra vez.', true);
+  else aviso('Yappy todavía no confirma tu pago. Si lo aprobaste, tu plan se activa solo en unos minutos y te llega un correo.', true);
+  planInfo = null; render();
 }
 /** Sin plan activo: en vez de la app, la pantalla para elegir y pagar el plan. */
 export function pantallaSinPlan() {
@@ -307,6 +354,9 @@ export function enlazarAjustes(v) {
     if (r?.url) { location.href = r.url; return; }
     b.disabled = false; aviso(r?.error || 'No se pudo abrir la página de pago.', true);
   }));
+  $('#yappy-cel')?.addEventListener('input', e => { celularYappy = e.target.value; });
+  const botonYappy = $('#yappy-directo btn-yappy');
+  if (botonYappy && planInfo?.yappy_boton) montarYappy(botonYappy, planInfo.yappy_boton);
   $('#ya-pague')?.addEventListener('submit', async e => {
     e.preventDefault(); const ref = new FormData(e.target).get('referencia');
     const r = await db.cobro('avisar', { plan: planElegido, meses: planMeses, referencia: ref });

@@ -2,10 +2,10 @@
 import * as db from '../datos.js?v=a362364d';
 import { I } from '../iconos.js?v=08f49dad';
 import { $, $$, aviso, campo, dialogo, dinero, esc, fechaCorta, render } from './comun.js?v=05028c2e';
-import { nuevoGasto, nuevaVenta } from './movimientos.js?v=6bd68a3f';
-import { nuevaPlanilla } from './planilla.js?v=d5de60fa';
-import { dialogoPago } from './proveedores.js?v=6bd68a3f';
-import { dialogoCobro } from './clientes.js?v=6bd68a3f';
+import { nuevoGasto, nuevaVenta } from './movimientos.js?v=e7ef08ad';
+import { nuevaPlanilla } from './planilla.js?v=8214749c';
+import { dialogoPago } from './proveedores.js?v=e7ef08ad';
+import { dialogoCobro } from './clientes.js?v=e7ef08ad';
 
 export const puedeRegistrar = () => db.permisos().registrar && !(db.listo() && !db.habilitado());
 

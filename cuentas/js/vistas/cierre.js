@@ -6,10 +6,10 @@ import { SHEETJS } from '../archivo.js?v=6e23dede';
 import { SUGERENCIAS } from './asistente.js?v=1617b455';
 import { alCambiarDeNegocio, $, $$, V, aviso, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, mes, mesSolo, moverMes, nombreMes, plural, render } from './comun.js?v=05028c2e';
 import { itbmsPagado } from '../resumen.js?v=a7387825';
-import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=6bd68a3f';
-import { hoy, verGastos } from './movimientos.js?v=6bd68a3f';
-import { verBanco } from './banco.js?v=6bd68a3f';
-import { filaDeuda } from './proveedores.js?v=6bd68a3f';
+import { botonImprimir, fechaLarga, finDeMes, impreso } from './libros.js?v=e7ef08ad';
+import { hoy, verGastos } from './movimientos.js?v=e7ef08ad';
+import { verBanco } from './banco.js?v=e7ef08ad';
+import { filaDeuda } from './proveedores.js?v=e7ef08ad';
 
 let ajustesIsr = { noDeducibles: '', exentos: '' };
 let cierreTab = 'cierre';

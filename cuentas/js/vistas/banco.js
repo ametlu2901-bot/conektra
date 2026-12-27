@@ -6,10 +6,10 @@ import { CLASES, palabrasClave, saldoCorrido, saldosDelMes } from '../banco.js?v
 import { PLATAFORMAS_CON_LECTOR, leerEstados } from '../plataformas.js?v=7795321c';
 import { propuesta } from '../asistente.js?v=dcdc6a3f';
 import { contextoAsistente, laCharla } from './asistente.js?v=1617b455';
-import { dialogoApertura } from './cierre.js?v=6bd68a3f';
+import { dialogoApertura } from './cierre.js?v=e7ef08ad';
 import { antesDeCambiarDeNegocio, alCambiarDeNegocio, cifras, leyendo, $, $$, V, aBase64, aviso, bancoTab, cabecera, campo, cerrado, cuentaSel, dialogo, dinero, esc, fechaCorta, fijar, irAlMesConDatos, limiteBanco, mes, mesSolo, nombreMes, opciones, ordenando, periodoBanco, plural, render } from './comun.js?v=05028c2e';
-import { botonImprimir, impreso } from './libros.js?v=6bd68a3f';
-import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=6bd68a3f';
+import { botonImprimir, impreso } from './libros.js?v=e7ef08ad';
+import { avisoRepetido, camposGasto, validar, zona } from './movimientos.js?v=e7ef08ad';
 
 let tipoBanco = '';
 let reglaPropuesta = null;

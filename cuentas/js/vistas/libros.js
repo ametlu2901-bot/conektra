@@ -3,10 +3,10 @@ import * as db from '../datos.js?v=a362364d';
 import * as C from '../contabilidad.js?v=4d2ad3a8';
 import { I } from '../iconos.js?v=08f49dad';
 import { libroEnlaza } from '../excel.js?v=862ae90a';
-import { dentro, tablaCategorias } from './ajustes.js?v=6bd68a3f';
-import { panelActivos } from './cierre.js?v=6bd68a3f';
+import { dentro, tablaCategorias } from './ajustes.js?v=e7ef08ad';
+import { panelActivos } from './cierre.js?v=e7ef08ad';
 import { alCambiarDeNegocio, $, $$, V, anular, aviso, cabecera, campo, cuentaMayor, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, libroTab, mes, moverMes, nombreMes, opciones, plural, render, filtroAutomatico, panelFiltros } from './comun.js?v=05028c2e';
-import { hoy } from './movimientos.js?v=6bd68a3f';
+import { hoy } from './movimientos.js?v=e7ef08ad';
 
 let periodoTipo = 'mes';
 alCambiarDeNegocio(() => { periodoTipo = 'mes'; });

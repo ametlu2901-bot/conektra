@@ -6,11 +6,11 @@ import { libroEnlaza } from '../excel.js?v=862ae90a';
 import { ACEPTA, ACEPTA_TABLAS, MAX_ARCHIVOS, desempacar, esTablaArchivo, leerArchivoBot } from '../archivo.js?v=6e23dede';
 import { abrirImportador } from '../importador.js?v=1eb7c06b';
 import { fechaRara } from '../revision.js?v=969d5a54';
-import { cuentaActual } from './banco.js?v=6bd68a3f';
-import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=6bd68a3f';
+import { cuentaActual } from './banco.js?v=e7ef08ad';
+import { dialogoNota, notaTxt, panelClientes } from './clientes.js?v=e7ef08ad';
 import { alCambiarDeNegocio, $, FORMA, SISTEMA, V, anular, aviso, bloqueado, cabecera, campo, cerrado, dialogo, dinero, esc, fechaCorta, fijar, hoyMes, irAlMesConDatos, leyendo, mes, mesSolo, nombreMes, plural, render, ventasTab, filtroAutomatico, filtroCompacto, cifras, panelFiltros, quitarFiltros } from './comun.js?v=05028c2e';
 import { dialogoFactura } from './conexiones.js?v=702a2809';
-import { panelInventario } from './inventario.js?v=6bd68a3f';
+import { panelInventario } from './inventario.js?v=e7ef08ad';
 
 let gastosTab = 'gastos', buscarGasto = '', tBuscarGasto = 0;
 export const verGastos = tab => { gastosTab = tab; buscarGasto = ''; quitarFiltros('gastos.'); fijar.conteoAbierto(null); };
