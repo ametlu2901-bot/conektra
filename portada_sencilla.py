@@ -1,0 +1,122 @@
+"""Portada sencilla (dueño, 2026-12-26): poco texto, mucho aire y un solo botón por parte, como referencia tiempoexacto.com.
+
+build.py llama a aplicar(RAIZ, CONFIG, wa_link) después de armar la barra y antes de idioma.py. Conserva la barra,
+el pie, la ventana de «Iniciar sesión» y el chat; cambia solo el contenido de la portada. Los precios, las preguntas y
+los detalles de cada producto viven en sus propias páginas.
+"""
+import os
+import re
+
+from iconos_sencillos import funciones
+
+CSS_V = "4"
+
+SERVICIOS = [
+    ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza canales"),
+    ("Llevar cuentas", "Gastos, banco e ITBMS al día para tu contador.", "/enlaza-cuentas/", "Ver Enlaza Cuentas"),
+    ("A tu medida", "El sistema que tu empresa necesita, como tú trabajas.", "/software-a-medida-panama/", "Ver software a medida"),
+]
+FUNCIONES = [
+    ("bandeja", "Bandeja de equipo", "Todos contestan desde un solo lugar y se ve quién atiende cada chat."),
+    ("bot", "Bot que contesta", "Responde a tus clientes a cualquier hora, con tus respuestas o con IA."),
+    ("cotiza", "Cotizaciones", "Las mandas desde el chat y el cliente las acepta con un botón."),
+    ("cobro", "Cobros", "Mira quién te debe y mándale un recordatorio."),
+    ("reporte", "Reportes", "Cuánto cobraste, cuánto falta y por dónde te escriben."),
+    ("factura", "Facturas y gastos", "La IA lee tus facturas y anota cada gasto por ti."),
+]
+
+
+def foto(nombre, alt, clase, tamanos, primera=False):
+    carga = 'fetchpriority="high"' if primera else 'loading="lazy"'
+    return (f'<img class="{clase}" src="/img/{nombre}-1920.webp" srcset="/img/{nombre}-960.webp 960w, /img/{nombre}-1920.webp 1920w" '
+            f'sizes="{tamanos}" width="1920" height="1080" alt="{alt}" {carga} decoding="async">')
+
+
+def cuerpo(wa):
+    servicios = "".join(f'<li><h3>{t}</h3><p>{d}</p><a href="{u}">{a} <span aria-hidden="true">→</span></a></li>'
+                        for t, d, u, a in SERVICIOS)
+    return f"""<main>
+<section class="sn-portada" aria-labelledby="portada-titulo">
+  {foto("foto-portada", "Encargada de operaciones revisando su tableta junto a la bodega", "sn-portada__foto", "100vw", True)}
+  <div class="sn-portada__texto">
+    <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
+    <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
+    <a class="sn-boton" href="/app/#demo">Ver demostración</a>
+  </div>
+</section>
+
+<section class="sn-ayuda" id="servicios" aria-labelledby="servicios-titulo">
+  <h2 id="servicios-titulo">¿Cómo ayudamos a tu empresa?</h2>
+  <ul>{servicios}</ul>
+</section>
+
+{funciones("Lo que puedes hacer", "Con Enlaza canales y Enlaza Cuentas, sin programas sueltos.", FUNCIONES)}
+
+<section class="sn-fin" id="medida" aria-labelledby="fin-titulo">
+  <h2 id="fin-titulo">¿Tu empresa necesita algo a su medida?</h2>
+  <p>Cuéntanos cómo trabajan y te mostramos cómo quedaría.</p>
+  <a class="sn-boton" href="{wa}" target="_blank" rel="noopener">Escríbenos</a>
+</section>
+</main>"""
+
+
+# guiones que solo movían las partes que se quitaron
+_SOBRAN = re.compile(r'<script src="/js/(?:portada-sistemas|encanto|canales-vivo|inicio)\.js[^"]*"[^>]*></script>\s*')
+
+
+def _sin_guiones_huerfanos(html):
+    def queda(m):
+        s = m.group(1)
+        muerto = ("pestañas Atiende" in s) or ("getElementById('demo-vivo')" in s) or ('getElementById("medida")' in s) or (".sm-linea" in s)
+        return "" if muerto else m.group(0)
+    return re.sub(r'<script>(.*?)</script>\s*', queda, html, flags=re.S)
+
+
+def _cambiar(ruta, contenido):
+    """Pone el contenido nuevo en <main> y quita lo que solo servía al anterior."""
+    with open(ruta, encoding="utf-8") as f:
+        html = f.read()
+    html, n = re.subn(r"<main\b[^>]*>.*?</main>", lambda m: contenido, html, count=1, flags=re.S)
+    assert n == 1, ruta
+    html = re.sub(r'<section class="w fin">.*?</section>\s*', "", html, count=1, flags=re.S)
+    html = _sin_guiones_huerfanos(_SOBRAN.sub("", html))
+    # las preguntas que se quitaron no deben seguir declaradas para Google
+    html = re.sub(r'<script type="application/ld\+json">(?:(?!</script>).)*?"FAQPage"(?:(?!</script>).)*</script>\s*',
+                  lambda m: "" if '"ProfessionalService"' not in m.group(0) else m.group(0), html, flags=re.S)
+    html = html.replace("</head>", f'<link rel="stylesheet" href="/css/sencilla.css?v={CSS_V}">\n</head>', 1)
+    with open(ruta, "w", encoding="utf-8", newline="\n") as f:
+        f.write(html)
+
+
+REDES = """<span class="pie__redes"><style>.pie__redes{display:inline-flex;gap:10px}.pie__redes a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid currentColor;color:inherit;opacity:.75}.pie__redes a:hover{opacity:1}.pie__redes svg{width:20px;height:20px}</style><a href="https://www.facebook.com/profile.php?id=61597005269786" target="_blank" rel="noopener" aria-label="Enlaza Studio en Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.6h2.6l.4-3h-3V8.500c0-.87.24-1.46 1.490-1.46h1.600V4.360c-.28-.04-1.23-.12-2.34-.12-2.310 0-3.9 1.41-3.9 4v2.16H7.700v3h2.650V21z"/></svg></a><a href="https://www.instagram.com/enlazastudio29/" target="_blank" rel="noopener" aria-label="Enlaza Studio en Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.2" fill="currentColor" stroke="none"/></svg></a></span>"""
+
+
+def aplicar(raiz, config, wa_link):
+    import paginas_sencillas
+    wa = wa_link("Hola Enlaza Studio, quiero saber más del sistema para mi empresa.")
+    _cambiar(os.path.join(raiz, "index.html"), cuerpo(wa))
+    for carpeta, pagina in paginas_sencillas.PAGINAS.items():
+        _cambiar(os.path.join(raiz, carpeta, "index.html"), f"<main>\n{pagina(wa)}\n</main>")
+    # enlaces del menú y del pie que apuntaban a partes de la portada: ahora van a su página
+    cambios = {'href="/#empezar"': 'href="/como-trabajamos/"', 'href="/#precios"': 'href="/precios/"'}
+    n = 0
+    for base, carpetas, archivos in os.walk(raiz):
+        if os.path.relpath(base, raiz).replace("\\", "/").split("/")[0] in ("app", "cuentas", "c", ".git", "en"):
+            carpetas[:] = []
+            continue
+        for nombre in archivos:
+            if not nombre.endswith(".html"):
+                continue
+            p = os.path.join(base, nombre)
+            with open(p, encoding="utf-8") as f:
+                t = f.read()
+            nuevo = t
+            for de, a_ in cambios.items():
+                nuevo = nuevo.replace(de, a_)
+            if "pie__redes" not in nuevo:
+                nuevo = nuevo.replace('<div class="pie__abajo">', '<div class="pie__abajo">' + REDES, 1)
+            if nuevo != t:
+                with open(p, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(nuevo)
+                n += 1
+    return n

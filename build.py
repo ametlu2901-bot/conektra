@@ -531,6 +531,8 @@ if __name__ == "__main__":
     print("ok canales próximamente en", proximamente.aplicar(RAIZ), "páginas")
     import menu_nuevo  # la barra de arriba ordenada en Productos, Soluciones, Recursos y Precios (dic 2026)
     print("ok barra con mega menú en", menu_nuevo.aplicar(RAIZ), "páginas")
+    import portada_sencilla  # la portada y las páginas principales, cortas y con aire (dueño, 2026-12-26)
+    print("ok portada sencilla; enlaces ajustados en", portada_sencilla.aplicar(RAIZ, CONFIG, wa_link), "páginas")
     import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español
     paginas_en, sin_traducir = idioma.aplicar(RAIZ)
     print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
