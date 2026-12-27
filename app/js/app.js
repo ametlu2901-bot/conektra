@@ -1,12 +1,12 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=94';
+import * as db from './datos.js?v=95';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=47';
+import * as flujo from './bot-flujo.js?v=48';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad, quedaParaResponder } from './hoy.js?v=4';

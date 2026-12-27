@@ -1310,7 +1310,7 @@ async function preguntarIA(texto, ubicacion = false) {
   // la ubicación le llega a la IA con el mismo sello que pone el servidor (bot.ts)
   const historial = paso.hist.filter(m => m.lado && !m.escribiendo).map(m => ({ rol: m.lado === 'out' ? 'cliente' : 'negocio',
     texto: m.ubicacion ? '[El cliente compartió su ubicación en el mapa]' : m.opciones?.length ? `${m.texto} [[OPCIONES: ${m.opciones.join(' | ')}]]` : m.texto }));
-  const r = await db.probarIA(historial, { info_ia: B.info_ia, saludo: db.saludoBot(B), conocimiento: B.conocimiento });
+  const r = await db.probarIA(historial, { info_ia: B.info_ia, saludo: db.saludoBot(B), conocimiento: B.conocimiento, flujo: B.flujo });
   paso.hist = paso.hist.filter(m => !m.escribiendo);
   if (r.error) paso.hist.push({ nota: r.error });
   else {

@@ -15,7 +15,7 @@
     var sistema = b.getAttribute('href') === '/cuentas/' ? 'cuentas' : sistemaElegido(b);
     var menu = document.querySelector('.nv__hamb[aria-expanded="true"], .mn-boton[aria-expanded="true"]');
     if (menu) menu.click();
-    pide = pide || import('/app/js/entrar.js?v=13');
+    pide = pide || import('/app/js/entrar.js?v=14');
     pide.then(function (m) { return m.abrir(sistema, crear ? 'crear' : 'entrar'); })
       .catch(function (err) { console.error('[entrar]', err); location.href = (sistema === 'cuentas' ? '/cuentas/' : '/app/') + (crear ? '#registro' : ''); });
   });

@@ -1049,10 +1049,10 @@ export async function leerArchivoIA({ nombre, texto, pdf, imagen, media_type }, 
   const material = pdf ? { nombre, pdf } : imagen ? { nombre, imagen, media_type } : { nombre, texto };
   return llamar('bot-leer', { ...material, seccion, ya, pregunta });
 }
-export async function probarIA(historial, { info_ia, saludo, conocimiento }) {
+export async function probarIA(historial, { info_ia, saludo, conocimiento, flujo }) {
   if (modo !== 'real') return cotizacionDemo(historial, conocimiento)
     ?? demoIA(historial[historial.length - 1]?.texto ?? '', textoConocimiento(conocimiento, info_ia));
-  const r = await llamar('bot-probar', { historial, info_ia, saludo, conocimiento: normalizarConocimiento(conocimiento) });
+  const r = await llamar('bot-probar', { historial, info_ia, saludo, flujo, conocimiento: normalizarConocimiento(conocimiento) });
   return r.error ? { error: r.error } : { texto: r.texto ?? '', persona: !!r.persona, opciones: r.opciones ?? [], pedirUbicacion: !!r.pedirUbicacion, nota: r.nota ?? '' };
 }
 /** La demostración también marca cuándo el chat pasa a una persona, como la IA de verdad. */
