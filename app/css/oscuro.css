@@ -1976,6 +1976,19 @@ html[data-tema="oscuro"] .cob__buscar:focus-within { border-color: var(--esmeral
 html[data-tema="oscuro"] .cob__tabs .cob__tab--activos svg, html[data-tema="oscuro"] .cob__tabs .cob__tab--activos b { color: #edc682; }
 html[data-tema="oscuro"] .cob__tabs .cob__tab[aria-selected="true"].cob__tab--activos b { background-color: #3c311b; background-image: none; }
 html[data-tema="oscuro"] .cob__aviso { color: var(--gris-2); }
+html[data-tema="oscuro"] .msj { border-color: var(--linea); }
+html[data-tema="oscuro"] .msj__txt p { color: var(--gris); }
+html[data-tema="oscuro"] .msj__seguro { color: #e1938e; }
+html[data-tema="oscuro"] .msj__asi { background-color: var(--fondo); background-image: none; }
+html[data-tema="oscuro"] .msj__asi small { color: var(--gris); }
+html[data-tema="oscuro"] .tar__queda { color: #98d7b4; }
+html[data-tema="oscuro"] .tar__queda--pronto { color: #edc682; }
+html[data-tema="oscuro"] .tar__queda--urgente { color: #e89787; }
+html[data-tema="oscuro"] .tar__queda--cerrada { color: var(--gris); }
+html[data-tema="oscuro"] .ficha2__sug > p { color: var(--gris); }
+html[data-tema="oscuro"] .sug { border-color: var(--linea); background-color: var(--papel); background-image: none; }
+html[data-tema="oscuro"] .sug p { color: var(--gris); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__enviar--cerrado { background-color: #28372f; background-image: none; color: #8a968f; }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

@@ -5267,3 +5267,46 @@ body .portal .vista .kpis--cob > .kpi > span { margin: 0; justify-self: end; tex
 .tabla--cobros tr[hidden], .tabla--cobros ~ .hoy__mas[hidden] { display: none !important; }
 @media (max-width: 720px) { .cob__barra { flex-direction: column; align-items: stretch; } .cob__buscar { width: 100%; }
   body .portal .vista .kpis--cob > .kpi { grid-template-columns: minmax(0, 1fr); } body .portal .vista .kpis--cob > .kpi > span { justify-self: start; text-align: left; } }
+
+/* ---------- mensajes aprobados (fuera de las 24 h) ---------- */
+.chat2__retomar.chat2__retomar { flex-wrap: wrap; }
+.chat2__retomar.chat2__retomar > span { display: grid; flex: 1 1 260px; }
+.chat2__retomar.chat2__retomar b, .chat2__retomar.chat2__retomar small { white-space: normal; }
+.retomar__acc { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (max-width: 640px) { .retomar__acc { width: 100%; } .retomar__acc .btn { flex: 1 1 100%; justify-content: center; } }
+.dialogo--mensajes { width: min(560px, calc(100% - 32px)); }
+@media (max-width: 720px) { .tar__cel span { display: none; } .tar__acc .tar__cel { margin-right: 6px; } }
+.msj__intro { margin: 0; font-size: .84rem; }
+.msj__ver, .msj__nuevo { display: grid; gap: var(--e-4); }
+.msj__ver[hidden], .msj__nuevo[hidden], .msj__asi[hidden] { display: none; }
+.dialogo--mensajes .msj__nuevo { padding: 0; }
+.msj__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(52vh, 420px); overflow: auto; }
+.msj { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; }
+.msj__txt { flex: 1; min-width: 0; font-size: .86rem; }
+.msj__txt p { margin: 4px 0 0; color: var(--gris); white-space: pre-line; overflow-wrap: anywhere; }
+.msj__acc { display: flex; align-items: center; gap: 4px; flex: none; }
+.msj__seguro { width: auto; padding: 0 10px; font-size: .78rem; font-weight: 700; color: #a5332b; }
+.msj__poner { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px; }
+.msj__asi { margin: 0; display: grid; gap: 4px; background: var(--fondo); border-radius: 12px; padding: 10px 12px; font-size: .86rem; white-space: pre-line; }
+.msj__asi small { color: var(--gris); }
+.msj__promo { display: flex; align-items: center; gap: 8px; font-size: .84rem; }
+@media (max-width: 640px) { .msj { flex-direction: column; } .msj__acc { align-self: flex-end; } }
+
+/* cuánto queda de las 24 h */
+.tar__queda { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 600; color: #2f7a50; }
+.tar__queda svg { width: 12px; height: 12px; }
+.tar__queda--pronto { color: #8a5800; }
+.tar__queda--urgente { color: #b23a22; font-weight: 700; }
+.tar__queda--cerrada { color: var(--gris); }
+
+/* mensajes sugeridos al lado del chat (24 h vencidas) */
+.ficha2__sug { display: grid; gap: 8px; }
+.ficha2__sug[hidden] { display: none; }
+.ficha2__sug > p { margin: 0; font-size: .78rem; color: var(--gris); }
+.ficha2__sug > div { display: grid; gap: 8px; }
+.sug { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); font-size: .82rem; }
+.sug p { margin: 0; color: var(--gris); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.sug .btn { justify-self: end; }
+
+/* cerrado por las 24 h: se ve apagado, pero al tocarlo explica qué hacer */
+body .portal .vista .bandeja2 .chat2__enviar--cerrado { background: #dde5df; color: #8a968f; }

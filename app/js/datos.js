@@ -535,7 +535,8 @@ const guardar = () => { if (modo !== 'demo' || INCRUSTADA) return; try { localSt
 function cargarDemo() {
   modo = 'demo';
   try { D = INCRUSTADA ? null : JSON.parse(localStorage.getItem(CLAVE)); } catch (_) { D = null; }
-  if (!D) { D = semilla(); guardar(); }
+  // los chats de ejemplo envejecen: pasadas 12 h se siembran de nuevo (si no, todos saldrían con las 24 h vencidas)
+  if (!D || !(Date.now() - D.sembrado < 12 * 36e5)) { D = { ...semilla(), sembrado: Date.now() }; guardar(); }
   // datos guardados antes de que existieran el bot y las formas de pago
   if (!D.bot || !D.pagos) { D.bot ??= botDemo(); D.pagos ??= pagosDemo(); guardar(); }
   // datos guardados antes del bot con flujo: la demostración trae el suyo
@@ -557,9 +558,11 @@ function cargarDemo() {
   // los archivos grandes de la demostración no sobreviven a recargar la página
   D.conversaciones.forEach(c => c.mensajes.forEach(m => { if (m.archivo?.ruta.startsWith('blob:') && !INCRUSTADA) delete m.archivo; }));
   revisarSinRespuesta();
+  // (como el servidor: la hora de su último mensaje, para las 24 h)
+  D.conversaciones.forEach(c => { const m = c.mensajes.findLast(m => m.dir === 'in'); if (m && !(c.ultimo_entrante >= m.fecha)) c.ultimo_entrante = m.fecha; });
   return D;
 }
-export function reiniciar() { if (modo === 'demo') { D = semilla(); guardar(); } return D; }
+export function reiniciar() { if (modo === 'demo') { D = { ...semilla(), sembrado: Date.now() }; guardar(); } return D; }
 
 async function cliente() {
   if (sb) return sb;
@@ -884,7 +887,7 @@ async function cargarReal() {
   D = {
     rol: m.rol ?? 'dueno', yo: usuario.id, equipo: equ.error ? null : (equ.data ?? []), respuestas: res.error ? null : (res.data ?? []),
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
-      whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '',
+      whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '', whatsapp_coexistencia: !!conexion?.coexistencia,
       plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null, pagado_hasta: neg.data.pagado_hasta ?? null },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
     cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
@@ -1114,6 +1117,58 @@ export async function conectarWhatsApp({ code, waba_id, phone_number_id, coexist
   return { numero: r.numero };
 }
 
+/** ¿Puede escribirle desde la app de su celular y que la respuesta llegue aquí? Solo si el número sigue en la app (coexistencia). */
+export const desdeCelular = () => modo !== 'real' || !!D?.negocio?.whatsapp_coexistencia;
+
+// ---------- mensajes aprobados que escribe el negocio (para cuando pasaron más de 24 h) ----------
+export const rellenarMensaje = (cuerpo, contacto_id) => String(cuerpo)
+  .replace(/\{nombre\}/g, contacto_id ? pila(contacto(contacto_id).nombre) : 'María').replace(/\{negocio\}/g, D.negocio.nombre);
+const MENSAJES_EJEMPLO = [
+  { nombre: 'propio_ejemplo', titulo: 'Ya tenemos tu respuesta', estado: 'aprobada', cuerpo: 'Hola {nombre}, te escribe {negocio}. Ya tenemos la respuesta a tu consulta: contéstanos y te la pasamos por aquí.' },
+  { nombre: 'propio_cotizacion', titulo: 'Tu cotización sigue en pie', estado: 'aprobada', cuerpo: 'Hola {nombre}, te escribe {negocio}. Tu cotización sigue en pie: contéstanos y la coordinamos.' },
+];
+let propios = null;   // los de la cuenta real, guardados un momento: el chat se redibuja muy seguido
+export async function mensajesPropios({ fresco = false } = {}) {
+  if (modo !== 'real') return { mensajes: [...(D.mensajes_propios ??= [...MENSAJES_EJEMPLO])] };
+  if (!fresco && propios?.negocio === nid() && Date.now() - propios.cuando < 60e3) return propios.r;
+  const r = await llamar('whatsapp-enviar', { accion: 'mensajes', negocio_id: nid() });
+  const res = r.ok ? { mensajes: r.mensajes } : { error: errorDeEnvio(r, 'No se pudieron cargar tus mensajes. Inténtalo otra vez.') };
+  propios = { negocio: nid(), cuando: Date.now(), r: res };
+  return res;
+}
+export async function crearMensajePropio({ titulo, texto, promocion }) {
+  if (modo !== 'real') {   // demostración: queda aprobado al momento
+    if (!titulo.trim() || texto.trim().length < 15) return { error: 'Ponle un nombre y escribe el mensaje completo.' };
+    const mensaje = { nombre: `propio_${Date.now()}`, titulo: titulo.trim(), cuerpo: texto.trim(), estado: 'aprobada' };
+    (D.mensajes_propios ??= [...MENSAJES_EJEMPLO]).push(mensaje); guardar();
+    return { mensaje };
+  }
+  const r = await llamar('whatsapp-enviar', { accion: 'crear_mensaje', negocio_id: nid(), titulo, texto, promocion });
+  propios = null;
+  return r.ok ? { mensaje: r.mensaje } : { error: errorDeEnvio(r, 'No se pudo guardar el mensaje. Inténtalo otra vez.') };
+}
+export async function borrarMensajePropio(nombre) {
+  if (modo !== 'real') { D.mensajes_propios = (D.mensajes_propios ?? []).filter(m => m.nombre !== nombre); guardar(); return { ok: true }; }
+  const r = await llamar('whatsapp-enviar', { accion: 'borrar_mensaje', negocio_id: nid(), nombre });
+  propios = null;
+  return r.ok ? { ok: true } : { error: errorDeEnvio(r, 'No se pudo borrar. Inténtalo otra vez.') };
+}
+export async function enviarMensajePropio(conversacion_id, m) {
+  const conv = D.conversaciones.find(c => c.id === conversacion_id);
+  if (modo !== 'real') return simularAprobado(conv, rellenarMensaje(m.cuerpo, conv.contacto_id));
+  const r = await llamar('whatsapp-enviar', { conversacion_id, propia: m.nombre });
+  if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar el mensaje. Inténtalo otra vez.') };
+  conv?.mensajes.push({ dir: 'out', origen: 'portal', estado: 'enviado', tipo: 'template', texto: r.texto, fecha: new Date().toISOString(), local: true });
+  return { ok: true };
+}
+
+/** Demostración: queda en el chat como un mensaje aprobado. */
+function simularAprobado(conv, texto) {
+  simularEnvio(conv.contacto_id, 'texto', null, texto);
+  conv.mensajes.at(-1).tipo = 'template'; guardar();
+  return { ok: true, plantilla: true };
+}
+
 /** Ventana de 24 h de Meta: dentro de ella se responde con texto libre; fuera, solo con plantilla aprobada. */
 export const dentroDe24h = conv => !!conv.ultimo_entrante && Date.now() - new Date(conv.ultimo_entrante) < 24 * 36e5;
 
@@ -1233,6 +1288,10 @@ async function enviarPorCanal(conv, contacto_id, tipo, ref) {
 /** Responder desde la bandeja (sale por el WhatsApp del negocio, o por el canal del chat). Con retomar: fuera de las 24 h manda el mensaje
  *  aprobado para retomar la conversación (texto puede ir vacío). */
 export async function enviarMensaje(conversacion_id, texto, { retomar = false } = {}) {
+  if (modo !== 'real') {
+    const conv = D.conversaciones.find(c => c.id === conversacion_id);
+    return simularAprobado(conv, retomar ? mensajeParaCliente('retomar', conv.contacto_id).texto : texto);
+  }
   const porCanal = canalDe(D.conversaciones.find(c => c.id === conversacion_id)) !== 'whatsapp';
   const r = porCanal ? await llamar('canal-enviar', { conversacion_id, texto })
     : await llamar('whatsapp-enviar', { conversacion_id, ...(texto ? { texto } : {}), ...(retomar ? { retomar: true } : {}) });
@@ -1280,7 +1339,7 @@ async function entregar(m) {
   if (!r.ok) {
     const error = r.requiere_plantilla ? FUERA_24H : errorDeEnvio(r, 'No se pudo enviar el mensaje. Inténtalo otra vez.');
     Object.assign(m, { estado: r.codigo === 'sin_confirmar' ? 'sin_confirmar' : 'sin_enviar', fallo: error });
-    return { error };
+    return { error, fuera24h: !!r.requiere_plantilla };
   }
   m.estado = 'enviado';
   porSalir.delete(m.client_key);

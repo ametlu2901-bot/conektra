@@ -75,3 +75,12 @@ export function prioridad(t, ahora = Date.now()) {
   if (t.orden === 2) return t.vencido ? 'urgente' : 'programado';
   return 'atender';
 }
+
+/** Cuánto queda de las 24 h para responderle desde aquí. null si el canal no tiene ese límite o no ha escrito. */
+export function quedaParaResponder(canal, ultimoEntrante, ahora = Date.now()) {
+  if (!['whatsapp', 'messenger', 'instagram'].includes(canal) || !ultimoEntrante) return null;
+  const ms = new Date(ultimoEntrante).getTime() + 24 * 36e5 - ahora, horas = ms / 36e5;
+  if (ms <= 0) return { tono: 'cerrada', texto: canal === 'whatsapp' ? 'Se cerró: solo mensaje aprobado' : 'Se cerró: espera que te escriba' };
+  const cuanto = horas < 1 ? `${Math.ceil(ms / 6e4)} min` : `${Math.ceil(horas)} h`;
+  return { tono: horas <= 3 ? 'urgente' : horas <= 8 ? 'pronto' : 'bien', texto: `Te ${cuanto === '1 h' ? 'queda' : 'quedan'} ${cuanto} para responder` };
+}
