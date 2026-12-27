@@ -777,9 +777,9 @@ html[data-tema="oscuro"] .cu-bloqueo__ico { color: #c7cbff; background: #2a2d55;
 html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { background: linear-gradient(120deg, #cfe0ff, #7fb0ff); -webkit-background-clip: text; background-clip: text; }
 /* el logotipo grande en el menú */
 .cu-logo--lado { gap: 11px; padding: 2px 0; }
-.cu-logo--lado .cu-logo__svg { width: 60px; height: 60px; margin: -4px -2px -6px -4px; filter: drop-shadow(0 8px 16px rgba(26, 79, 163, .35)); }
-.cu-logo--lado .cu-logo__txt small { font-size: 10px; }
-.lado a.cu-logo--lado .cu-logo__txt b { font-size: 19px; }
+.cu-logo--lado .cu-logo__svg { width: 52px; height: 52px; margin: 0; filter: drop-shadow(0 8px 16px rgba(12, 45, 87, .3)); }
+.cu-logo--lado .cu-logo__txt small { font-size: 10.5px; }
+.lado a.cu-logo--lado .cu-logo__txt b { font-size: 22px; }
 .cu-marca-fila { align-items: center; }
 .cu-logo__txt { flex: none; min-width: max-content; }
 .cu-logo__txt b { width: max-content; padding-right: 3px !important; }
@@ -918,13 +918,18 @@ html[data-tema="oscuro"] .rc__texto { color: #c3cbd8; }
 .cu-prueba > span { flex: 1; }
 @media (max-width: 860px) { .cu-prueba { margin: 12px 16px 0; flex-wrap: wrap; } }
 
-/* logotipo A2: colores fijos (otras reglas pintan los trazos con currentColor) y la palabra en azul noche */
+/* logotipo «anillos»: colores fijos (otras reglas pintan los trazos con currentColor), ENLAZA en verde y la palabra en azul noche con su punto */
 .cu-logo__svg .cu-l-b, .cu-arte__logo .cu-l-b { stroke: #fff !important; }
 .cu-logo__svg .cu-l-v, .cu-arte__logo .cu-l-v { stroke: #5DCAA5 !important; }
 .cu-logo__svg .cu-l-t, .cu-arte__logo .cu-l-t { stroke: #0C2D57 !important; }
+.cu-logo__svg .cu-l-m { stroke: #2B5690 !important; }
 .cu-logo__svg { filter: drop-shadow(0 6px 12px rgba(12, 45, 87, .28)); }
-.cu-logo__txt b, .lado a.cu-logo .cu-logo__txt b { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: #0C447C !important; }
-html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #B5D4F4 !important; }
+.cu-logo__txt small, .lado a.cu-logo .cu-logo__txt small { font-weight: 800; letter-spacing: .32em; color: #0F6E56 !important; }
+.cu-logo__txt b, .lado a.cu-logo .cu-logo__txt b { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: #0C2D57 !important; letter-spacing: -.04em; }
+.cu-logo__txt b::after { content: '.'; color: #1D9E75; }
+html[data-tema="oscuro"] .cu-logo__txt small, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt small { color: #6FE0B8 !important; }
+html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #E6F1FB !important; }
+html[data-tema="oscuro"] .cu-logo__txt b::after { color: #5DCAA5; }
 .cu-arte__logo svg { filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .35)); }
 
 /* embudo de Cuentas (administración) */

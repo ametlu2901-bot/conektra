@@ -61,8 +61,8 @@ export const LOGO = "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><g transfor
 /* logotipo de Enlaza Cuentas (A2, elegido por el dueño el 16-dic): cuadro azul noche con los dos anillos de Enlaza
    entrelazados, blanco y verde (el verde pasa por encima arriba y por debajo abajo). `id` queda por compatibilidad. */
 export const LOGO_CUENTAS = (id = 'cu') => `<svg class="cu-logo__svg" viewBox="0 0 48 48" aria-hidden="true" data-logo="${id}">
-<rect width="48" height="48" rx="14" fill="#0C2D57"/><path d="M14 0h20a14 14 0 0 1 14 14v4H0v-4A14 14 0 0 1 14 0z" fill="#123A6C"/>
-<g transform="rotate(-30 24 24)" fill="none"><circle class="cu-l-b" cx="19" cy="24" r="7.6" stroke="#fff" stroke-width="4"/>
-<circle class="cu-l-v" cx="29" cy="24" r="7.6" stroke="#5DCAA5" stroke-width="4"/>
-<path class="cu-l-t" d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#0C2D57" stroke-width="7"/>
-<path class="cu-l-b" d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+<rect width="48" height="48" rx="15" fill="#0C2D57"/><rect class="cu-l-m" x="2" y="2" width="44" height="44" rx="13" fill="none" stroke="#2B5690" stroke-width="1.2"/>
+<g transform="rotate(-35 24 24)" fill="none"><circle class="cu-l-b" cx="19" cy="24" r="8.5" stroke="#fff" stroke-width="4.4"/>
+<circle class="cu-l-v" cx="29" cy="24" r="8.5" stroke="#5DCAA5" stroke-width="4.4"/>
+<path class="cu-l-t" d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#0C2D57" stroke-width="7.6"/>
+<path class="cu-l-b" d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></g></svg>`;

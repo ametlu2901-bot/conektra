@@ -552,8 +552,13 @@ html[data-tema="oscuro"] .cu-bien__neg { background: var(--suave, #1f222b); }
 html[data-tema="oscuro"] .cu-logo__svg .cu-l-b, html[data-tema="oscuro"] .cu-arte__logo .cu-l-b { stroke: #ffffff; }
 html[data-tema="oscuro"] .cu-logo__svg .cu-l-v, html[data-tema="oscuro"] .cu-arte__logo .cu-l-v { stroke: #61cfa9; }
 html[data-tema="oscuro"] .cu-logo__svg .cu-l-t, html[data-tema="oscuro"] .cu-arte__logo .cu-l-t { stroke: #76a9eb; }
-html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #69acee; }
-html[data-tema="oscuro"][data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"][data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #b5d4f4; }
+html[data-tema="oscuro"] .cu-logo__svg .cu-l-m { stroke: #739ed7; }
+html[data-tema="oscuro"] .cu-logo__txt small, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt small { color: #70eacb; }
+html[data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #76a9eb; }
+html[data-tema="oscuro"] .cu-logo__txt b::after { color: #68e3bc; }
+html[data-tema="oscuro"][data-tema="oscuro"] .cu-logo__txt small, html[data-tema="oscuro"][data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt small { color: #6fe0b8; }
+html[data-tema="oscuro"][data-tema="oscuro"] .cu-logo__txt b, html[data-tema="oscuro"][data-tema="oscuro"] .lado a.cu-logo .cu-logo__txt b { color: #e6f1fb; }
+html[data-tema="oscuro"][data-tema="oscuro"] .cu-logo__txt b::after { color: #61cfa9; }
 html[data-tema="oscuro"] .cu-embudo > div { border: 1px solid var(--borde, #373c47); }
 html[data-tema="oscuro"] .cu-embudo b { color: var(--tinta, #76a9eb); }
 html[data-tema="oscuro"] .cu-embudo small { color: var(--tenue, #9ba6b7); }
