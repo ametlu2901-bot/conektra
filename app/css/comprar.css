@@ -61,3 +61,8 @@
 .cp-listo .cp-btn { margin-top: 14px; }
 @media (max-width: 1020px) { .cp-planes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .cp-planes { grid-template-columns: 1fr; } .cp-pasos { gap: 8px 14px; font-size: 13px; } }
+
+/* lo que gana con el plan, justo antes de pagar */
+.cp-gana { display: grid; gap: 7px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
+.cp-gana li { display: flex; gap: 9px; }
+.cp-gana li::before { content: "✓"; color: #16a36b; font-weight: 700; }

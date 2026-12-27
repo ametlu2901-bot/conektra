@@ -52,7 +52,14 @@ const vistaNegocio = () => `<div class="cp-caja cp-caja--una"><h2>¿Cómo se lla
 
 const quien = () => `<p class="cp-quien">Pagas el plan de <b>${esc(db.negocio().nombre)}</b> · ${esc(db.correoUsuario())} <button type="button" class="cp-link" data-salir>Usar otra cuenta</button></p>`;
 
-const AVISO_META = '<p class="cp-ojo"><b>WhatsApp se paga aparte.</b> Meta (Facebook) te cobra los mensajes a la tarjeta de tu cuenta. Responder es gratis hasta 1.000 al mes.</p>';
+const AVISO_META = '<p class="cp-nota cp-centro">Contestar a tus clientes es gratis hasta 1.000 mensajes de WhatsApp al mes; si pasas de ahí o escribes primero, Meta lo cobra aparte.</p>';
+// lo que gana con cada plan, a la vista justo antes de pagar
+const GANAS = {
+  basico: ['Tu menú contesta a cualquier hora', 'Todos tus chats en una sola bandeja', 'Tú respondes cuando piden una persona'],
+  inicial: ['Tu bot contesta a cualquier hora, con menú y con IA', 'Cotizas y cobras desde el mismo chat', '1,500 respuestas con IA al mes'],
+  negocio: ['El bot entiende lo que escribe tu cliente y le responde', 'Recordatorios automáticos para no perder ventas', '3,000 respuestas con IA al mes'],
+  acompanado: ['Te lo dejamos armado con la información de tu negocio', '10,000 respuestas con IA al mes', 'El correo de tu negocio en la misma bandeja'],
+};
 
 function vistaPlanes() {
   const tarjetas = Object.entries(db.PLANES_PAGOS).map(([k, p]) => `<button type="button" class="cp-plan" aria-pressed="${k === plan}" data-plan="${k}">
@@ -67,15 +74,15 @@ function vistaPlanes() {
 function vistaPago() {
   const S = db.suscripcion(), P = db.PLANES_PAGOS[plan], total = Math.round(P.precio * meses * 100) / 100;
   if (resultado === 'confirmado') return `<div class="cp-caja cp-caja--una cp-listo"><i>✓</i><h2>¡Pago recibido!</h2><p>Tu plan ${P.nombre} está activo${S?.negocio?.pagado_hasta ? ` hasta el <b>${fecha(S.negocio.pagado_hasta)}</b>` : ''}.</p><a class="cp-btn" href="/app/">Entrar a mi cuenta</a></div>`;
-  const noVence = S?.negocio?.plan === 'activo';
   return `<div class="cp-caja cp-caja--una">
     <div class="cp-resumen"><span>Plan ${P.nombre} · ${meses === 1 ? '1 mes' : `${meses} meses`}<br><button type="button" class="cp-link" data-cambiar>Cambiar</button></span><b>${dolares(total)}</b></div>
-    ${AVISO_META}
-    ${noVence ? '<p class="cp-ojo">Tu cuenta hoy <b>no vence</b>. Si pagas, pasa a un plan con fecha de vencimiento.</p>' : ''}
+    <ul class="cp-gana">${(GANAS[plan] ?? []).map(t => `<li>${t}</li>`).join('')}</ul>
     ${S?.yappy_boton ? `${campo('Tu número de Yappy', `<input id="cp-cel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="6000-0000" value="${esc(celular)}">`)}
       ${pieError()}<div class="cp-yappy"><btn-yappy theme="blue" rounded="true"></btn-yappy></div>
       <p class="cp-nota cp-centro">${orden ? 'Esperando que confirmes en tu app de Yappy…' : `Te llega la solicitud al celular por <b>${dolares(total)}</b>. Confírmala en tu app de Yappy (tienes 5 minutos) y tu plan se activa solo.`}</p>`
       : `<p class="cp-nota">El pago desde la web no está disponible en este momento.</p><a class="cp-btn" href="/app/#/plan/${plan}">Pagar desde mi cuenta</a>`}
+    ${AVISO_META}
+    <p class="cp-nota cp-centro">Pagas solo el tiempo que elijas, sin cobros automáticos.</p>
     </div>${quien()}`;
 }
 
