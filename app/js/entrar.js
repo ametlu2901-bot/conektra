@@ -5,6 +5,9 @@ import * as db from './datos.js?v=95';
 
 const DESTINO = { canales: '/app/', cuentas: '/cuentas/' };
 const NOMBRE = { canales: 'Enlaza Canales', cuentas: 'Enlaza Cuentas' };
+// Enlaza Cuentas en pausa (dueño, 2026-12-27): la ventana no lo ofrece. Para mostrarlo otra vez, deja OCULTOS vacío.
+const OCULTOS = ['cuentas'];
+const VISIBLES = Object.keys(DESTINO).filter(k => !OCULTOS.includes(k));
 const ULTIMO = 'enlaza-ultimo-sistema';   // a cuál entró la última vez en este equipo, para marcarlo
 const CORTO = { canales: 'Tus chats y tus ventas', cuentas: 'Tus gastos, banco y reportes' };
 const PRUEBA = { canales: '1 día gratis', cuentas: '7 días gratis' };
@@ -59,7 +62,7 @@ const claveSesion = () => claves().find(k => SESION.test(k));
 const haySesion = () => !!claveSesion();
 const olvidar = lista => lista.forEach(k => { try { localStorage.removeItem(k); } catch { /* sin almacenamiento */ } });
 const recordar = () => { try { localStorage.setItem(ULTIMO, sistema); } catch { /* sin almacenamiento */ } };
-const ultimo = () => { try { return DESTINO[localStorage.getItem(ULTIMO)] ? localStorage.getItem(ULTIMO) : 'canales'; } catch { return 'canales'; } };
+const ultimo = () => { try { return VISIBLES.includes(localStorage.getItem(ULTIMO)) ? localStorage.getItem(ULTIMO) : 'canales'; } catch { return 'canales'; } };
 const ir = () => { olvidar(DEMOS); recordar(); location.assign(DESTINO[sistema]); };
 
 /** Quién tiene la sesión iniciada en este equipo (para saludar por su nombre). No pregunta al servidor. */
@@ -91,14 +94,14 @@ function conSesion() {
       <span class="en-quien"><b>${esc(q.nombre || 'Tu cuenta')}</b><span>${esc(q.negocio ? `${q.negocio} · ${q.correo}` : q.correo)}</span></span>
       <button type="button" class="en-link en-cambiar" data-otra aria-label="Usar otra cuenta">Cambiar</button></div>
     <p class="en-nota">Ya tienes la sesión iniciada. ¿A dónde vamos?</p>
-    ${Object.keys(DESTINO).map(k => `<button type="button" class="en-destino" data-ir="${k}" data-color="${k}">
-      <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}${k === ultimo() ? '<em class="en-ultimo">Último acceso</em>' : ''}</b><small>${CORTO[k]}</small></span>${ICONO.flecha}</button>`).join('')}`;
+    ${VISIBLES.map(k => `<button type="button" class="en-destino" data-ir="${k}" data-color="${k}">
+      <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}${k === ultimo() && VISIBLES.length > 1 ? '<em class="en-ultimo">Último acceso</em>' : ''}</b><small>${CORTO[k]}</small></span>${ICONO.flecha}</button>`).join('')}`;
 }
 
 /** «Crear cuenta»: antes de registrarse se elige con cuál empezar. */
 function paraCrear() {
-  return `<p class="en-nota">¿Con cuál quieres empezar?</p>
-    ${Object.keys(DESTINO).map(k => `<a class="en-destino" href="${DESTINO[k]}#registro" data-crear="${k}" data-color="${k}">
+  return `<p class="en-nota">${VISIBLES.length > 1 ? '¿Con cuál quieres empezar?' : 'Empieza con tu prueba gratis, sin tarjeta.'}</p>
+    ${VISIBLES.map(k => `<a class="en-destino" href="${DESTINO[k]}#registro" data-crear="${k}" data-color="${k}">
       <span class="en-ico">${LOGO[k]}</span><span class="en-txt"><b>${NOMBRE[k]}<em class="en-ultimo">${PRUEBA[k]}</em></b><small>${CORTO[k]}</small></span>${ICONO.flecha}</a>`).join('')}
     <p class="en-crear">¿Ya tienes cuenta? <button type="button" class="en-link" data-modo="entrar">Entrar</button></p>`;
 }
@@ -123,8 +126,8 @@ function cuerpo() {
 function dibujar() {
   caja.dataset.sistema = sistema;
   const dentro = !codigo && haySesion();
-  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? '¡Qué bueno verte!' : modo === 'crear' ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2><p class="en-sub">Una sola cuenta para los dos sistemas.</p>
-    ${dentro || modo === 'crear' ? '' : `<div class="en-sis" role="group" aria-label="¿A cuál quieres entrar?">${Object.keys(DESTINO).map(k =>
+  $('.en-lado').innerHTML = `<h2 id="en-titulo">${dentro ? '¡Qué bueno verte!' : modo === 'crear' ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2>${VISIBLES.length > 1 ? '<p class="en-sub">Una sola cuenta para los dos sistemas.</p>' : ''}
+    ${dentro || modo === 'crear' || VISIBLES.length < 2 ? '' : `<div class="en-sis" role="group" aria-label="¿A cuál quieres entrar?">${VISIBLES.map(k =>
       `<button type="button" data-sis="${k}" aria-pressed="${k === sistema}">${LOGO[k]}${NOMBRE[k]}</button>`).join('')}</div>`}
     <div class="en-cuerpo">${cuerpo()}</div>`;
   dibujarVista();
@@ -143,7 +146,7 @@ async function ocupado(boton, texto, tarea) {
 
 /** Cambia de sistema sin perder lo escrito. */
 function elegir(cual) {
-  if (cual === sistema) return;
+  if (cual === sistema || !VISIBLES.includes(cual)) return;
   sistema = cual;
   caja.dataset.sistema = sistema;
   dibujarVista(true);
@@ -244,7 +247,7 @@ let lista = null;
 export async function abrir(cual, como) {
   lista ??= crear();
   await lista;
-  sistema = base = DESTINO[cual] ? cual : 'canales';
+  sistema = base = VISIBLES.includes(cual) ? cual : 'canales';
   codigo = null;
   modo = como === 'crear' ? 'crear' : 'entrar';
   vistaDe = null;                       // que la muestra se vuelva a animar al abrir

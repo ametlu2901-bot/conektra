@@ -9,7 +9,7 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "8"
+CSS_V = "9"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),

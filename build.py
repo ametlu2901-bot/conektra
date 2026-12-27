@@ -538,6 +538,8 @@ if __name__ == "__main__":
     print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
     for t in sorted(sin_traducir)[:40]:
         print("   sin traducir:", t[:100].replace("\n", " "))
+    import sin_cuentas  # Enlaza Cuentas en pausa (dueño, 2026-12-27): el sitio no lo anuncia
+    print("ok sin Cuentas en", sin_cuentas.aplicar(RAIZ), "páginas")
     if copiar_portal():
         print("ok portal -> app/")
     print("ok medidor de visitas (Cloudflare) en", medir_visitas(), "páginas")
