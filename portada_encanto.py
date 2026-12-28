@@ -33,7 +33,7 @@ def _registro(idn, etiqueta):
           <input id="{idn}" class="enc-form__campo" data-enc-nombre maxlength="60" autocomplete="organization" placeholder="Ej.: Panadería Rosa">
           <a class="btn btn--v btn--real enc-form__btn" href="/app/#registro" data-real data-enc-ir><span>Probar gratis</span> {FLECHA}</a>
         </div>
-        <p class="enc-form__nota" data-enc-de="canales"><span>Sin tarjeta</span><span>1 día de prueba, desde que conectas WhatsApp</span></p>
+        <p class="enc-form__nota" data-enc-de="canales"><span>Sin tarjeta</span><span>2 días de prueba, desde que conectas WhatsApp</span></p>
         <p class="enc-form__nota" data-enc-de="cuentas" hidden><span>Sin tarjeta</span><span>7 días de prueba</span></p>
       </form>"""
 
@@ -108,7 +108,7 @@ PASOS = f"""
         <i class="enc-nudo">2</i><h3>Súbele tu menú o tus precios</h3><p>PDF, Excel o una foto. La IA aprende tu negocio y tú eliges qué guardar.</p></li>
       <li data-revelar>
         <div class="enc-muestra" aria-hidden="true"><span class="enc-muestra__wa"><i></i><span><b>Tu número de siempre</b><small>Conectado</small></span></span></div>
-        <i class="enc-nudo">3</i><h3>Conecta tu WhatsApp</h3><p>Puedes seguir usando la app WhatsApp Business. Ahí empieza tu día de prueba.</p></li>
+        <i class="enc-nudo">3</i><h3>Conecta tu WhatsApp</h3><p>Puedes seguir usando la app WhatsApp Business. Ahí empiezan tus 2 días de prueba.</p></li>
     </ol>
     <a class="btn btn--v btn--real" href="/app/#registro" data-real data-enc-ir="canales"><span>Crear mi cuenta</span> {FLECHA}</a>
   </section>

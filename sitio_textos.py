@@ -322,7 +322,7 @@ NEGOCIOS = {
         faq=[("¿Reemplaza a las apps de delivery?", "No necesariamente: ordena los pedidos que te llegan directo por WhatsApp y tu página, que son los que no pagan comisión."),
              ("¿El bot puede cambiar el menú del día?", "Sí. Cambias el texto o la lista de productos en el panel y el bot contesta con lo nuevo."),
              ("¿Sirve para cafeterías y panaderías?", "Sí. Sirve para cualquier negocio de comida que reciba pedidos por chat."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["bot", "whatsapp", "cobros", "tiendas"]),
     "tiendas": dict(
         ruta="pedidos-por-whatsapp/", menu="Tiendas y pedidos", ico="tienda",
@@ -347,7 +347,7 @@ NEGOCIOS = {
         faq=[("¿Puedo cargar todo mi catálogo?", "Sí, hasta 300 productos con su precio. Los pegas como lista, sin llenarlos uno por uno."),
              ("¿Sirve si vendo por Instagram?", "Sí. Pon el enlace de tu chat de Enlaza en tu bio y los mensajes llegan a la bandeja. La conexión directa con Instagram viene pronto."),
              ("¿Es una tienda en línea?", "No. Es para vender por chat: contestar, tomar el pedido y cobrar."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["bot", "web", "cobros", "restaurantes"]),
     "clinicas": dict(
         ruta="sistema-para-clinicas/", menu="Clínicas y consultorios", ico="reloj",
@@ -372,7 +372,7 @@ NEGOCIOS = {
         faq=[("¿El bot da diagnósticos?", "No. Solo contesta la información administrativa que le enseñas: precios, horarios, ubicación. Lo médico lo atiende una persona."),
              ("¿Se conecta con mi agenda?", "Hoy recepción agenda en tu sistema de siempre; Enlaza ordena los mensajes y la información para agendar."),
              ("¿La información de los pacientes es privada?", "Sí. Cada negocio ve solo lo suyo, y puedes borrar datos cuando lo necesites."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["bot", "bandeja", "automatizaciones", "salones"]),
     "salones": dict(
         ruta="sistema-para-salones-de-belleza/", menu="Salones y barberías", ico="estrella",
@@ -397,7 +397,7 @@ NEGOCIOS = {
         faq=[("¿Puedo cobrar un abono para apartar?", "Sí. Creas un cobro con el monto del abono y le sale al cliente con tus formas de pago."),
              ("¿Sirve si trabajo solo o sola?", "Sí. Es justamente para que el bot conteste mientras atiendes."),
              ("¿Funciona con Instagram?", "Pon el enlace de tu chat en tu bio de Instagram y los mensajes llegan a la bandeja. La conexión directa con Instagram viene pronto."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["bot", "cobros", "instagram", "clinicas"]),
     "talleres": dict(
         ruta="sistema-para-talleres/", menu="Talleres mecánicos", ico="soporte",
@@ -422,7 +422,7 @@ NEGOCIOS = {
         faq=[("¿El cliente puede aprobar desde WhatsApp?", "Sí. La cotización le llega con un botón para aceptar o para decir que tiene dudas."),
              ("¿Puedo usar mi celular también?", "Sí. Sigues con WhatsApp Business en tu teléfono y los chats también llegan al panel."),
              ("¿Sirve para talleres de chapistería o llantas?", "Sí, para cualquier taller que cotice y cobre por chat."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["cobros", "automatizaciones", "whatsapp", "contratistas"]),
     "inmobiliarias": dict(
         ruta="sistema-para-inmobiliarias/", menu="Inmobiliarias", ico="hoja",
@@ -447,7 +447,7 @@ NEGOCIOS = {
         faq=[("¿Puedo cargar muchas propiedades?", "Sí, hasta 300 con su precio y detalles, pegadas como lista."),
              ("¿Cada agente tiene su usuario?", "Sí. Cada uno entra con su correo y atiende desde el panel."),
              ("¿Sirve para alquileres y ventas?", "Sí, para las dos."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["bandeja", "reportes", "correo", "bot"]),
     "mudanzas": dict(
         ruta="sistema-para-mudanzas/", menu="Mudanzas y transporte", ico="plano",
@@ -472,7 +472,7 @@ NEGOCIOS = {
         faq=[("¿El bot puede dar el precio final?", "Puede dar precios base si se los enseñas. El precio final lo mandas tú en la cotización."),
              ("¿Sirve para acarreos pequeños?", "Sí. Sirve para mudanzas, acarreos y fletes."),
              ("¿Puedo cobrar un adelanto?", "Sí. Creas el cobro con el monto que quieras."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["cobros", "bot", "automatizaciones", "contratistas"]),
     "contratistas": dict(
         ruta="sistema-para-contratistas/", menu="Contratistas y servicios técnicos", ico="erp",
@@ -497,7 +497,7 @@ NEGOCIOS = {
         faq=[("¿Sirve si trabajo solo?", "Sí. Es para que no pierdas clientes mientras trabajas."),
              ("¿Puedo usar mi celular también?", "Sí. Sigues con WhatsApp Business en tu teléfono y los chats también llegan al panel."),
              ("¿Los recordatorios molestan al cliente?", "Salen una sola vez, de 8:00 a. m. a 7:00 p. m., y con un tono amable."),
-             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo un día gratis, sin tarjeta.")],
+             ("¿Cuánto cuesta?", f"Desde {PRECIO_DESDE}. Puedes probarlo 2 días gratis, sin tarjeta.")],
         rel=["cobros", "automatizaciones", "talleres", "whatsapp"]),
 }
 
@@ -522,11 +522,11 @@ MENU_PRECIOS = [
 PRECIOS = dict(
     ruta="precios/",
     titulo="Precios de Enlaza: planes desde $10 al mes | Enlaza Studio",
-    meta="Planes de Enlaza en dólares: Básico $10, Inicial $25, Negocio $49 y Acompañado $89 al mes. Sin contratos. Prueba de 1 día gratis, sin tarjeta.",
+    meta="Planes de Enlaza en dólares: Básico $10, Inicial $25, Negocio $49 y Acompañado $89 al mes. Sin contratos. Prueba de 2 días gratis, sin tarjeta.",
     h1="Precios claros, sin sorpresas",
-    sub="Sin contratos ni costos de instalación. Pruébalo un día gratis, sin tarjeta, y elige tu plan cuando estés listo.",
+    sub="Sin contratos ni costos de instalación. Pruébalo 2 días gratis, sin tarjeta, y elige tu plan cuando estés listo.",
     faq=[("¿Hay contrato?", "No. Pagas mes a mes y cancelas cuando quieras."),
-         ("¿Cómo funciona la prueba?", "Tienes un día gratis. Las 24 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine."),
+         ("¿Cómo funciona la prueba?", "Tienes 2 días gratis. Las 48 horas empiezan a contar cuando conectas tu primer canal, y te avisamos por correo antes de que termine."),
          ("¿WhatsApp cobra aparte?", "Meta cobra aparte y directo a tu negocio: no es una mensualidad, se paga por mensaje. Responder a quien te escribió en las últimas 24 horas es gratis hasta 1.000 mensajes al mes por número; pasados esos, y en los que tú inicias, se paga la tarifa de Meta. Deja una tarjeta en tu cuenta de Meta: sin ella, después de los 1.000 las respuestas no se entregan."),
          ("¿Qué pasa si se acaban las respuestas con IA?", "Te avisamos al 80 % y al llegar al tope. El bot sigue con su menú de botones hasta el mes siguiente."),
          ("¿Cómo pago?", "Por Yappy o transferencia. Escríbenos y te mandamos los datos.")],

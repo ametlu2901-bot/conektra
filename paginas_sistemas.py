@@ -103,7 +103,7 @@ def _canales(portada):
       <h1 class="hero__title hero__title--dos" id="portada-titulo">Atiende, cotiza y cobra <br><em>sin perder ni un chat.</em></h1>
       <p class="hero__sub">Todos tus canales en una sola bandeja: WhatsApp, el chat de tu página y el correo del negocio. Un bot contesta por ti a cualquier hora, mandas cotizaciones con un botón y cobras sin revisar capturas.</p>
       <div class="hero__btns hero__btns--dos"><a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar Enlaza Canales</span> {flecha}</a><a class="btn btn--o" href="#precios">Ver precios</a></div>
-      <p class="hero__nota hero__nota--dos"><span><i>✓</i>Sigues usando tu WhatsApp en el celular</span><span><i>✓</i>Bot programable o con IA</span><span><i>✓</i>1 día gratis, sin tarjeta</span></p>
+      <p class="hero__nota hero__nota--dos"><span><i>✓</i>Sigues usando tu WhatsApp en el celular</span><span><i>✓</i>Bot programable o con IA</span><span><i>✓</i>2 días gratis, sin tarjeta</span></p>
     </div>
     <div class="hero__visual">
       {visual}
@@ -115,10 +115,10 @@ def _canales(portada):
     precios = precios[:precios.index('<div class="precios-panel"')] + panel + '<p class="precios-otro">¿También quieres llevar tu contabilidad? <a href="/enlaza-cuentas/">Conoce Enlaza Cuentas</a> o <a href="/#precios">mira los paquetes con los dos sistemas</a>.</p>\n  </section>'
     secciones = [_seccion_clase(portada, "w con"), _seccion(portada, "producto"), _seccion(portada, "canales"), _seccion(portada, "ia"), _seccion(portada, "prueba"), precios,
                  _faq(portada, ["tarjeta para probar", "WhatsApp en mi celular", "inventar cosas", "saber de tecnología", "Cuánto cobra WhatsApp", "datos son míos"])]
-    fin = _fin(portada, "Pruébalo un día con tus clientes de verdad.", "Sin tarjeta. Conectas tu WhatsApp, armas tu bot y ves el resultado al final del día. O escríbenos al +507 6552-3134 y te lo mostramos.",
+    fin = _fin(portada, "Pruébalo 2 días con tus clientes de verdad.", "Sin tarjeta. Conectas tu WhatsApp, armas tu bot y ves el resultado al terminar la prueba. O escríbenos al +507 6552-3134 y te lo mostramos.",
                f'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Probar Enlaza Canales</span> {flecha}</a>')
     return _armar(portada, "enlaza-canales", "Enlaza Canales | WhatsApp, bot, cotizaciones y cobros para negocios en Panamá",
-                  "Atiende WhatsApp, el chat de tu página y el correo en una sola bandeja, con bot, cotizaciones y cobros. Hecho en Panamá. Prueba 1 día gratis.",
+                  "Atiende WhatsApp, el chat de tu página y el correo en una sola bandeja, con bot, cotizaciones y cobros. Hecho en Panamá. Prueba 2 días gratis.",
                   hero, secciones, fin)
 
 

@@ -90,7 +90,7 @@
         titulo: 'Conectas tu canal y activas tu bot',
         desc: 'Conectas tu WhatsApp Business o el chat de tu página, cargas tus precios y respuestas frecuentes, y el bot empieza a responder al instante.',
         chip: 'Bot activado en WhatsApp',
-        pie: 'Sin tarjeta · 24 h reales',
+        pie: 'Sin tarjeta · 48 h reales',
         pct: '8%'
       },
       {
@@ -112,11 +112,11 @@
         pct: '72%'
       },
       {
-        hora: '24:00 h · Al terminar el día',
-        reloj: '24:00 h',
+        hora: '48:00 h · Al terminar la prueba',
+        reloj: '48:00 h',
         titulo: 'Miras el resultado y tú decides sin riesgo',
         desc: 'Te avisamos por correo antes de que termine. Si te sirve, eliges plan y sigues igual; si no, tu cuenta se pausa y tus datos quedan guardados.',
-        chip: 'Día completado · Sin cargo automático',
+        chip: 'Prueba completada · Sin cargo automático',
         pie: 'Total cobrado al finalizar: $0.00',
         pct: '100%'
       }
@@ -156,7 +156,7 @@
         var sp = elChip.querySelector('span'); if (sp) sp.textContent = d.chip;
       }
       if (elReloj) elReloj.textContent = d.reloj;
-      if (elRcab) elRcab.textContent = modoAntes ? 'Un día sin Enlaza' : 'Resumen de tu primer día';
+      if (elRcab) elRcab.textContent = modoAntes ? 'Un día sin Enlaza' : 'Resumen de tu prueba';
       if (elPieLbl) elPieLbl.textContent = modoAntes ? 'Resultado del día' : 'Estado de la prueba';
       if (elPieVal) elPieVal.textContent = d.pie;
       if (recibo) recibo.classList.toggle('is-antes', modoAntes);

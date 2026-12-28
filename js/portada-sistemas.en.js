@@ -90,7 +90,7 @@
         titulo: 'You connect your channel and turn on your bot',
         desc: 'You connect your WhatsApp Business or your website chat, load your prices and frequent answers, and the bot starts replying instantly.',
         chip: 'Bot activated on WhatsApp',
-        pie: 'No card · 24 real hours',
+        pie: 'No card · 48 real hours',
         pct: '8%'
       },
       {
@@ -112,11 +112,11 @@
         pct: '72%'
       },
       {
-        hora: '12:00 a.m. · At the end of the day',
-        reloj: '24:00 h',
+        hora: '48:00 h · At the end of the trial',
+        reloj: '48:00 h',
         titulo: 'You look at the result and decide without risk',
         desc: 'We email you before it ends. If it works for you, you choose a plan and carry on; if not, your account is paused and your data is kept.',
-        chip: 'Day completed · No automatic charge',
+        chip: 'Trial completed · No automatic charge',
         pie: 'Total cobrado al finalizar: $0.00',
         pct: '100%'
       }
@@ -156,7 +156,7 @@
         var sp = elChip.querySelector('span'); if (sp) sp.textContent = d.chip;
       }
       if (elReloj) elReloj.textContent = d.reloj;
-      if (elRcab) elRcab.textContent = modoAntes ? 'A day without Enlaza' : 'Summary of your first day';
+      if (elRcab) elRcab.textContent = modoAntes ? 'A day without Enlaza' : 'Summary of your trial';
       if (elPieLbl) elPieLbl.textContent = modoAntes ? 'Result of the day' : 'Trial status';
       if (elPieVal) elPieVal.textContent = d.pie;
       if (recibo) recibo.classList.toggle('is-antes', modoAntes);

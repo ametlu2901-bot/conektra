@@ -184,7 +184,7 @@ def _razones():
 
 # (id de la sección, nombre de su pestaña)
 DETALLES = [("demo-mira", "Míralo por dentro"), ("producto", "Del chat al pago"), ("canales", "Canales"),
-            ("ia", "Los bots"), ("cuentas", "Contabilidad"), ("prueba", "Día de prueba")]
+            ("ia", "Los bots"), ("cuentas", "Contabilidad"), ("prueba", "2 días de prueba")]
 
 
 def _cambiar(html, viejo, nuevo):

@@ -274,7 +274,7 @@ def portada(html):
     # mensaje: de «tus clientes están en WhatsApp» a todos los canales
     titulo = "CRM para WhatsApp, chat web y redes sociales en Panamá | Enlaza Studio"
     desc = ("Todos los chats de tu negocio en una sola bandeja: WhatsApp, el chat de tu página y tu correo, y pronto Instagram, "
-            "Messenger y Telegram. Con bot con IA, cotizaciones y cobros. Prueba 1 día gratis.")
+            "Messenger y Telegram. Con bot con IA, cotizaciones y cobros. Prueba 2 días gratis.")
     html = re.sub(r"<title>.*?</title>", f"<title>{titulo}</title>", html, count=1)
     html = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + desc, html, count=1)
     html = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + titulo, html, count=1)
@@ -331,7 +331,7 @@ def _btns(wa, estado=None):
     if estado == "pronto":
         return (f'<div class="hero__btns"><a class="btn btn--v" href="{wa}" target="_blank" rel="noopener">Avísenme cuando esté listo {FLECHA}</a>'
                 f'<a class="btn btn--o" href="/canales/chat-web/">Ver el chat de tu página</a></div>')
-    return (f'<div class="hero__btns"><a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 1 día gratis</span> {FLECHA}</a>'
+    return (f'<div class="hero__btns"><a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 2 días gratis</span> {FLECHA}</a>'
             f'<a class="btn btn--o" href="{wa}" target="_blank" rel="noopener">{I["wa"]} Hablar con nosotros</a></div>')
 
 
@@ -369,7 +369,7 @@ def _faq(faq):
 
 
 PASOS = [("Creas tu cuenta", "Con tu correo, en un minuto y sin tarjeta."),
-         ("Conectas tus canales", "WhatsApp, el chat de tu página o tu correo. Las 24 horas de prueba empiezan aquí."),
+         ("Conectas tus canales", "WhatsApp, el chat de tu página o tu correo. Las 48 horas de prueba empiezan aquí."),
          ("Le enseñas a tu bot", "Pegas tus productos y precios, sucursales y delivery, y lo pruebas antes de soltarlo.")]
 
 
@@ -444,7 +444,7 @@ def _pagina(clave, cfg, wa_link, css_v):
 </main>
 
 <section class="w fin">
-  <h2>Pruébalo un día. Si no te sirve, no pagas.</h2>
+  <h2>Pruébalo 2 días. Si no te sirve, no pagas.</h2>
   <p>O escríbenos al +507 6552-3134 y con gusto te lo mostramos.</p>
   {_btns(wa)}
 </section>
@@ -500,7 +500,7 @@ def _precios(portada_html, wa_link, css_v):
   </section>
   {re.sub(r'<div class="sec__cab">.*?</div>', '', planes.replace('id="precios"', 'id="planes"', 1), count=1, flags=re.S)}
   {_css_pestanas_precios()}
-  <script src="/js/portada-sistemas.js?v=9" defer></script>
+  <script src="/js/portada-sistemas.js?v=10" defer></script>
   <section class="w sec">
     <div class="sec__cab"><h2>Preguntas sobre los planes</h2></div>
     {_faq(P["faq"])}
@@ -508,7 +508,7 @@ def _precios(portada_html, wa_link, css_v):
 </main>
 
 <section class="w fin">
-  <h2>Pruébalo un día. Si no te sirve, no pagas.</h2>
+  <h2>Pruébalo 2 días. Si no te sirve, no pagas.</h2>
   <p>O escríbenos al +507 6552-3134 y con gusto te lo explicamos.</p>
   {_btns(wa)}
 </section>
@@ -525,7 +525,7 @@ def _pagar(css_v):
   <noscript><p class="cp-nota cp-centro">Para pagar aquí hace falta JavaScript. También puedes <a href="/app/">pagar desde tu cuenta</a>.</p></noscript>
 </main>
 <link rel="stylesheet" href="/app/css/comprar.css?v=3">
-<script type="module" src="/app/js/comprar.js?v=14"></script>"""
+<script type="module" src="/app/js/comprar.js?v=15"></script>"""
     head = _head("Paga tu plan | Enlaza Studio", "Paga tu plan de Enlaza con Yappy: entra con tu cuenta, elige el plan y confirma en tu app.", "pagar/", css_v, ld)
     return head, cuerpo
 
