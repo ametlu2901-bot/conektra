@@ -225,3 +225,24 @@ no funciona desde un servidor.
 ```
 
 ¿Dudas? Escríbenos a Enlaza Studio.
+
+## 3. Con credenciales (desde tu servidor)
+
+En Ajustes → Chat de tu página → **Con credenciales**, toca **Generar token**. El token se muestra una sola vez; puedes
+tener hasta 5 y borrar cualquiera. Guárdalo como una contraseña, en el servidor (variable de entorno), **nunca en el
+código de la página**: los navegadores no pueden usarlo.
+
+Las llamadas van a la misma dirección, con `Authorization: Bearer TU_TOKEN` y sin `clave`:
+
+```js
+const r = await fetch('https://PROYECTO.supabase.co/functions/v1/chat-web', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + process.env.ENLAZA_TOKEN, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accion: 'enviar', visitante: 'id-unico-de-cada-visitante', texto: 'Hola', cliente: { nombre: 'Ana' } }),
+});
+```
+
+- `visitante`: de 16 a 64 letras, números, `-` o `_`. Uno distinto por cada persona, y siempre el mismo para ella.
+- `accion: 'leer'` con `visitante` (y `desde`, una fecha) trae las respuestas nuevas.
+- Con token no aplican los dominios permitidos. El límite por visitante es el mismo; el de chats nuevos por hora es mayor.
+- Un token borrado o mal escrito responde `401` con `codigo: "llave"`.

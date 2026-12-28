@@ -1802,6 +1802,20 @@ body { background: var(--fondo); }
 .canal-aj__plataformas { display: flex; flex-wrap: wrap; gap: 6px; }
 .canal-aj__plataformas button { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--fondo-2); color: var(--tinta-2); font-size: .8rem; font-weight: 500; cursor: pointer; box-shadow: 0 0 0 1px var(--linea) inset; }
 .canal-aj__plataformas button[aria-pressed="true"] { background: var(--tinta); color: #fff; box-shadow: none; }
+.canal-aj__modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.canal-aj__modos button { text-align: left; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--fondo-2); color: var(--tinta); font: inherit; cursor: pointer; box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.canal-aj__modos b { display: block; font-size: .9rem; }
+.canal-aj__modos span { display: block; font-size: .76rem; color: var(--gris); }
+.canal-aj__modos button[aria-pressed="true"] { background: var(--papel); box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+.ventana-canal .canal-aj__llave { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 10px 0 6px; }
+.canal-aj__llave .btn { flex: none; width: auto; margin: 0; }
+.canal-aj__llave input { flex: 1; min-width: 0; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--fondo); color: var(--tinta); font: inherit; font-size: .86rem; box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.canal-aj__tokens { list-style: none; padding: 0; margin: 8px 0; }
+.canal-aj__tokens li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linea); }
+.canal-aj__tokens small { display: block; color: var(--gris); font-size: .76rem; }
+.canal-aj__token-nuevo { margin: 8px 0 12px; }
+.canal-aj__reenvio { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.canal-aj__reenvio .canal-aj__pasos .btn { margin-top: 6px; }
 .canal-aj__pasos { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--fondo); font-size: .86rem; }
 .canal-aj__pasos .pasos-conectar { margin: 0; }
 .canal-aj__pasos .pasos-conectar li { align-items: flex-start; }

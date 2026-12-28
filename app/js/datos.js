@@ -1641,6 +1641,18 @@ export const pagos = () => D.pagos;
 export const canales = () => D.canales ?? [];
 export const canalNegocio = c => canales().find(x => x.canal === c) ?? null;
 /** Vuelve a leer el estado de los canales (p. ej. para ver si el chat ya apareció en la página del negocio). */
+/** Ajustes → Chat de tu página → «Con credenciales»: 'chat_llaves' | 'chat_llave_crear' | 'chat_llave_borrar'.
+ *  Devuelve { llaves, llave? } (la llave completa solo al crearla) o { error }. */
+export async function tokensChatWeb(accion, datos = {}) {
+  if (modo !== 'real') return { error: 'En la demostración no se crean tokens.' };
+  const r = await llamar('canales', { accion, ...datos });
+  return r.ok ? { llaves: r.llaves ?? [], llave: r.llave } : { error: r.error || 'No se pudo. Inténtalo otra vez.' };
+}
+/** Buscar mensajes nuevos ya, sin esperar la revisión de cada 30 s. */
+export async function revisarAhora() {
+  if (modo === 'real') await revisarNuevos();
+}
+
 export async function recargarCanales() {
   if (modo !== 'real') return;
   const { data, error } = await sb.rpc('canales_estado');

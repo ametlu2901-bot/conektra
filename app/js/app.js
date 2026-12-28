@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=97';
+import * as db from './datos.js?v=98';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
@@ -2671,14 +2671,72 @@ const ejemploJsChat = clave => `<script>
 
 <!-- Abrir el chat desde un botón tuyo -->
 <button onclick="Enlaza.abrir()">Escríbenos</button>`;
-const ejemploApiChat = ({ url, clave }) => `// Mandar lo que escribió el visitante: la respuesta trae lo que contestó el bot
-fetch('${url}/functions/v1/chat-web', {
+const ejemploApiChat = ({ url }) => `// En tu SERVIDOR (Node). El token nunca va en la página que ve el visitante.
+const r = await fetch('${url}/functions/v1/chat-web', {
   method: 'POST',
-  body: JSON.stringify({ accion: 'enviar', clave: '${clave}', visitante: 'id-al-azar-del-visitante', texto: 'Hola' })
-}).then(r => r.json()).then(d => console.log(d.mensajes));`;
+  headers: { Authorization: 'Bearer ' + process.env.ENLAZA_TOKEN, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accion: 'enviar', visitante: 'id-unico-de-cada-visitante', texto: 'Hola' })
+});
+console.log((await r.json()).mensajes);   // lo que escribió y lo que contestó el bot`;
+
+/** Los tokens del chat de la página («Con credenciales»): null = todavía no se han pedido. */
+let modoChat = 'linea', tokensChat = null, tokenNuevo = '';
+function listaTokens() {
+  if (!db.enModoReal()) return '<p class="nota">En la demostración no se crean tokens. Con tu cuenta, aquí aparecen.</p>';
+  const nuevo = tokenNuevo ? `<div class="canal-aj__token-nuevo"><p><b>Tu token. Cópialo ahora: no se vuelve a mostrar.</b></p>
+      <div class="canal-aj__copiar"><code class="mono">${esc(tokenNuevo)}</code><button type="button" class="btn btn--verde" data-copiar-token="${esc(tokenNuevo)}">Copiar</button></div></div>` : '';
+  if (tokensChat === null) return `${nuevo}<p class="nota">Cargando…</p>`;
+  if (!tokensChat.length) return `${nuevo}<p class="nota">Todavía no tienes tokens.</p>`;
+  const fecha = f => new Date(f).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${nuevo}<ul class="canal-aj__tokens">${tokensChat.map(t => `<li><div><b>${esc(t.nombre)}</b><small>Termina en <code>${esc(t.fin)}</code> · creado el ${fecha(t.creada)} · ${t.usada ? `usado ${haceCuanto(t.usada)}` : 'sin usar todavía'}</small></div>
+      <button type="button" class="enlace-btn" data-borrar-token="${esc(t.id)}">Borrar</button></li>`).join('')}</ul>`;
+}
+
+/** El código de Gmail para activar un reenvío, si ya llegó a Conversaciones. */
+function codigoDeGmail() {
+  for (const c of db.conversaciones()) {
+    if (c.canal !== 'correo') continue;
+    for (const m of [...(c.mensajes ?? [])].reverse()) {
+      const x = /^Código para activar el reenvío de Gmail: (\d{6,12})/.exec(m.texto ?? '');
+      if (x) return x[1];
+    }
+  }
+  return '';
+}
+let proveedorCorreo = '';
+/** «Usa el correo que ya tienes»: los pasos para reenviarlo a la dirección de Enlaza, según quién lo da. */
+function reenvioCorreo(direccion) {
+  const copiar = `<button type="button" class="btn btn--suave btn--mini" data-copiar="${esc(direccion)}">Copiar mi dirección de Enlaza</button>`;
+  const codigo = codigoDeGmail();
+  const guias = [
+    ['gmail', 'Gmail', [
+      'En la computadora, abre Gmail: ⚙️ → <b>Ver toda la configuración</b> → <b>Reenvío y correo POP/IMAP</b>.',
+      `Toca <b>Agregar una dirección de reenvío</b> y pega tu dirección de Enlaza. ${copiar}`,
+      'Gmail manda un código: <b>aparece aquí arriba</b>. Cópialo en Gmail y toca Verificar. <button type="button" class="enlace-btn" id="revisar-codigo">Buscar el código</button>',
+      'Marca <b>Reenviar una copia del correo entrante</b>, deja que Gmail conserve su copia y toca <b>Guardar cambios</b>.'], ''],
+    ['outlook', 'Outlook o Hotmail', [
+      'Abre Outlook en la web: ⚙️ → <b>Correo</b> → <b>Reenvío</b>.',
+      `Activa <b>Habilitar reenvío</b> y pega tu dirección de Enlaza. ${copiar}`,
+      'Marca <b>Conservar una copia</b> y toca <b>Guardar</b>.'], 'En correos de empresa (Microsoft 365), el administrador puede tener bloqueado el reenvío.'],
+    ['otro', 'Con dominio propio', [
+      'En el panel de tu hosting (cPanel u otro), abre <b>Reenviadores</b>.',
+      `Agrega un reenviador de tu correo hacia tu dirección de Enlaza. ${copiar}`,
+      'Guarda y mándate una prueba.'], '¿No lo encuentras? Pásale tu dirección de Enlaza a quien administra tu correo.'],
+  ];
+  return `<div class="canal-aj__reenvio">
+    <p class="canal-aj__paso"><b>¿Ya usas un correo del negocio?</b> Haz que lo que llegue ahí aparezca aquí. Tu correo sigue igual.</p>
+    ${codigo ? `<div class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Tu código de Gmail: <b>${esc(codigo)}</b></span><button type="button" class="enlace-btn" data-copiar="${esc(codigo)}">Copiar</button></div>` : ''}
+    <div class="canal-aj__plataformas" role="group" aria-label="Quién te da el correo">
+      ${guias.map(([id, nombre]) => `<button type="button" data-proveedor="${id}" aria-pressed="${proveedorCorreo === id}">${nombre}</button>`).join('')}</div>
+    ${guias.map(([id, , pasos, nota]) => `<div class="canal-aj__pasos" data-guia="${id}"${proveedorCorreo === id ? '' : ' hidden'}>
+      <ol class="pasos-conectar">${pasos.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}</div>`).join('')}
+    <p class="nota">Respondes desde Enlaza y tu cliente recibe la respuesta desde ${esc(direccion)}. La publicidad y las listas de correo no entran.</p>
+  </div>`;
+}
+
 /** La guía para programadores con los datos del negocio. */
 async function guiaApiChat(clave) {
-  const r = await fetch('js/guia-api-chat.md?v=2');
+  const r = await fetch('js/guia-api-chat.md?v=3');
   if (!r.ok) throw new Error('No se pudo cargar la guía. Revisa tu conexión.');
   const { url, clave: k } = datosApiChat(clave);
   return (await r.text()).replaceAll(API_EJEMPLO.url, url).replaceAll(API_EJEMPLO.clave, k);
@@ -2817,7 +2875,11 @@ function contenidoWeb() {
         : '<p>Mándale la línea a quien te hizo la página con los botones de arriba (WhatsApp o correo). Solo tiene que pegarla antes de <code>&lt;/body&gt;</code>.</p>'}
     </div>`).join('');
   const msj = mensajeProgramador(codigo);
-  return `${instalado}
+  const api = datosApiChat(web.clave_publica);
+  return `<div class="canal-aj__modos" role="group" aria-label="Cómo conectarlo">
+      <button type="button" data-modo-chat="linea" aria-pressed="${modoChat === 'linea'}"><b>Pegar una línea</b><span>La burbuja lista, sin programador</span></button>
+      <button type="button" data-modo-chat="llave" aria-pressed="${modoChat === 'llave'}"><b>Con credenciales</b><span>Para tu programador, con token secreto</span></button></div>
+    <div data-modo="linea"${modoChat === 'linea' ? '' : ' hidden'}>${instalado}
     <div class="canal-aj__linea">
       <p class="canal-aj__paso"><b>1.</b> Copia esta línea${real ? '' : ' (en la demostración es un ejemplo)'}:</p>
       <div class="canal-aj__copiar"><code class="mono" id="codigo-chat">${esc(codigo)}</code>
@@ -2842,20 +2904,24 @@ function contenidoWeb() {
       ${campo('Solo en estas páginas (opcional)', `<input name="dominios" value="${esc((aj.dominios || []).join(', '))}" placeholder="minegocio.com">`)}
       <p class="nota">Con tu dominio puesto, el chat solo funciona en tu página (nadie lo puede copiar en otra). Tu enlace directo sigue funcionando.</p>
       <div class="canal-aj__botones"><button class="btn btn--tinta btn--mini">Guardar</button><button type="button" class="btn btn--suave btn--mini" id="apagar-chat">Apagar el chat</button></div></form></details>` : ''}
-    ${(() => { const api = datosApiChat(web.clave_publica); return `<details class="canal-aj__mas" id="api-chat"><summary>¿Tienes programador? Conéctalo tú mismo</summary>
-      <p class="tenue">Tu programador puede cambiar cómo se ve la burbuja o hacer su propio chat. Los mensajes llegan igual a Conversaciones y el bot contesta igual.${real ? '' : ' (En la demostración los datos son de ejemplo).'}</p>
-      <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div>
-        <div><dt>Clave del chat</dt><dd><code class="mono">${esc(api.clave)}</code></dd></div></dl>
-      <p class="canal-aj__paso"><b>Opciones de la burbuja (JavaScript):</b> color, posición, saludo, idioma, abrirla desde un botón propio (<code>Enlaza.abrir()</code>) y pasar los datos del cliente (<code>Enlaza.cliente()</code>).</p>
+    <details class="canal-aj__mas" id="api-chat"><summary>Cambiar cómo se ve la burbuja (para programadores)</summary>
+      <p class="tenue">Color, posición, saludo, idioma, abrirla desde un botón propio (<code>Enlaza.abrir()</code>) y pasar los datos del cliente (<code>Enlaza.cliente()</code>).</p>
       <textarea class="canal-aj__codigo mono" id="ejemplo-js" readonly rows="8" aria-label="Ejemplo de las opciones de la burbuja">${esc(ejemploJsChat(claveVisible(web.clave_publica)))}</textarea>
-      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="copiar-js">Copiar el ejemplo</button></div>
-      <p class="canal-aj__paso"><b>Tu propio chat (API):</b> si tu página tiene su propio diseño, mandas y lees los mensajes con esta dirección.</p>
-      <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="6" aria-label="Ejemplo de la API del chat">${esc(ejemploApiChat(api))}</textarea>
+      <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="copiar-js">Copiar el ejemplo</button></div></details>
+    </div>
+    <div data-modo="llave"${modoChat === 'llave' ? '' : ' hidden'}>
+      <p>Tu programador arma el chat con el diseño de tu página y <b>su servidor</b> habla con Enlaza. Los mensajes llegan a Conversaciones y el bot contesta igual.</p>
+      <dl class="canal-aj__datos"><div><dt>Dirección</dt><dd><code class="mono">${esc(api.url)}/functions/v1/chat-web</code></dd></div></dl>
+      <div id="tokens-chat">${listaTokens()}</div>
+      <form id="form-token" class="canal-aj__llave"><input name="nombre" maxlength="40" autocomplete="off" aria-label="Nombre del token" placeholder="Nombre, por ejemplo: Mi tienda"${real ? '' : ' disabled'}>
+        <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>Generar token</button></form>
+      <p class="nota" id="nota-token" role="status">El token es como una contraseña: se guarda en el servidor, nunca en el código de la página. Si se filtra, bórralo y genera otro.</p>
+      <textarea class="canal-aj__codigo mono" id="ejemplo-api" readonly rows="8" aria-label="Ejemplo de la conexión con token">${esc(ejemploApiChat(api))}</textarea>
       <div class="canal-aj__botones">
-        <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa con tus datos, para mandársela a tu programador">Copiar la guía para tu programador</button>
+        <button type="button" class="btn btn--tinta btn--mini" id="copiar-guia" title="La guía completa, para mandársela a tu programador">Copiar la guía para tu programador</button>
         <button type="button" class="btn btn--suave btn--mini" id="descargar-guia">Descargar la guía</button>
         <button type="button" class="btn btn--suave btn--mini" id="copiar-ejemplo">Copiar el ejemplo</button>
-      </div></details>`; })()}`;
+      </div></div>`;
 }
 
 /** Lo que va en la ventana de Telegram: los pasos para crear el bot, o el bot conectado con su enlace. */
@@ -2907,11 +2973,7 @@ function contenidoCorreo() {
       <div class="canal-aj__enlace"><p><b>Tu dirección.</b> Ponla en tu página, tus tarjetas o tu firma.</p>
         <code class="mono">${esc(c.nombre)}</code>
         <div class="canal-aj__botones">${botonCopiar(c.nombre, 'Copiar la dirección')}<a class="btn btn--suave btn--mini" href="mailto:${esc(c.nombre)}?subject=${encodeURIComponent('Prueba de Enlaza')}">Escribirme una prueba</a></div></div>
-      <details class="canal-aj__mas"><summary>¿Ya tienes un correo del negocio (Gmail, Outlook…)?</summary>
-        <p>Puedes seguir usándolo: reenvía sus correos a tu dirección de Enlaza y te llegan aquí también.</p>
-        <ol class="pasos-conectar"><li><span><b>Gmail:</b> Configuración → Ver toda la configuración → Reenvío y correo POP/IMAP → Agregar una dirección de reenvío → pega tu dirección de Enlaza.</span></li>
-          <li><span>Gmail manda un código de confirmación a esa dirección: <b>te llega aquí, en Conversaciones</b>. Cópialo y confírmalo en Gmail.</span></li>
-          <li><span><b>Outlook:</b> Configuración → Correo → Reenvío → Habilitar reenvío → pega tu dirección de Enlaza.</span></li></ol></details>
+      ${reenvioCorreo(c.nombre)}
       ${real ? `<details class="canal-aj__mas"><summary>Cambiar la dirección</summary>${formulario('Guardar', 'Ojo: la dirección de antes deja de recibir correos.')}</details>
         <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="apagar-correo">Apagar el correo</button></div>` : ''}${nota}`;
   }
@@ -2948,6 +3010,7 @@ function contenidoMeta(id) {
 /** Abre la ventana de un canal con sus pasos. */
 function abrirCanal(id) {
   document.querySelector('dialog.ventana-canal')?.remove();
+  tokenNuevo = ''; tokensChat = null;
   const k = { id, ...db.CANALES[id] };
   const titulo = { whatsapp: 'Conectar WhatsApp', web: 'Chat de tu página web', telegram: 'Conectar Telegram', instagram: 'Conectar Instagram', messenger: 'Conectar Messenger', correo: 'Correo del negocio' }[id] || k.nombre;
   const contenido = id === 'whatsapp' ? cajaWhatsApp(db.negocio()) : id === 'web' ? contenidoWeb() : id === 'correo' ? contenidoCorreo() : k.meta ? contenidoMeta(id) : contenidoTelegram();
@@ -3005,6 +3068,50 @@ function enlazarCanales(raiz) {
   q('#copiar-ejemplo')?.addEventListener('click', () => copiarTexto(q('#ejemplo-api').value, 'Ejemplo copiado'));
   qq('[data-copiar]').forEach(b => b.addEventListener('click', () => copiarTexto(b.dataset.copiar, 'Copiado')));
   // ¿Con qué está hecha tu página? → los pasos de esa plataforma (sin volver a dibujar)
+  // chat web: «Pegar una línea» o «Con credenciales»
+  const pintarTokens = () => { const caja = q('#tokens-chat'); if (caja) caja.innerHTML = listaTokens(); };
+  const pedirTokens = async (accion, datos) => {
+    const r = await db.tokensChatWeb(accion, datos);
+    if (r.error) { const n = q('#nota-token'); if (n) n.textContent = r.error; if (tokensChat === null) tokensChat = []; }
+    else { tokensChat = r.llaves; if (r.llave) tokenNuevo = r.llave; }
+    pintarTokens();
+    return r;
+  };
+  if (modoChat === 'llave' && q('#tokens-chat') && db.enModoReal()) pedirTokens('chat_llaves');
+  qq('[data-modo-chat]').forEach(b => b.addEventListener('click', () => {
+    modoChat = b.dataset.modoChat;
+    qq('[data-modo-chat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    qq('[data-modo]').forEach(x => { x.hidden = x.dataset.modo !== modoChat; });
+    if (modoChat === 'llave' && tokensChat === null && db.enModoReal()) pedirTokens('chat_llaves');
+  }));
+  q('#form-token')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget, boton = f.querySelector('button');
+    boton.disabled = true;
+    const r = await pedirTokens('chat_llave_crear', { nombre: f.nombre.value });
+    if (boton.isConnected) boton.disabled = false;
+    if (!r.error) f.reset();
+  });
+  q('#tokens-chat')?.addEventListener('click', e => {
+    const copiar = e.target.closest('[data-copiar-token]');
+    if (copiar) return copiarTexto(copiar.dataset.copiarToken, 'Token copiado');
+    const borrar = e.target.closest('[data-borrar-token]');
+    if (!borrar) return;
+    if (borrar.dataset.seguro !== '1') { borrar.dataset.seguro = '1'; borrar.textContent = 'Toca otra vez: dejará de funcionar'; return; }
+    tokenNuevo = '';
+    pedirTokens('chat_llave_borrar', { id: borrar.dataset.borrarToken });
+  });
+  // correo: los pasos según quién lo da, y el código de Gmail
+  qq('[data-proveedor]').forEach(b => b.addEventListener('click', () => {
+    proveedorCorreo = proveedorCorreo === b.dataset.proveedor ? '' : b.dataset.proveedor;
+    qq('[data-proveedor]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.proveedor === proveedorCorreo)));
+    qq('[data-guia]').forEach(x => { x.hidden = x.dataset.guia !== proveedorCorreo; });
+  }));
+  q('#revisar-codigo')?.addEventListener('click', async () => {
+    await db.revisarAhora();
+    if (!codigoDeGmail()) return aviso('Todavía no llega. Espera un minuto y vuelve a tocar.', true);
+    render(); abrirCanal('correo');
+  });
   qq('[data-plataforma]').forEach(b => b.addEventListener('click', () => {
     plataformaChat = plataformaChat === b.dataset.plataforma ? '' : b.dataset.plataforma;
     qq('[data-plataforma]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.plataforma === plataformaChat)));

@@ -657,6 +657,13 @@ html[data-tema="oscuro"] .canal-aj__estado { background-color: rgba(232, 163, 58
 html[data-tema="oscuro"] .canal-aj__estado--ok { background-color: #193828; background-image: none; color: #62d2a0; }
 html[data-tema="oscuro"] .canal-aj__plataformas button { background-color: var(--fondo-2); background-image: none; color: var(--tinta-2); box-shadow: 0 0 0 1px var(--linea) inset; }
 html[data-tema="oscuro"] .canal-aj__plataformas button[aria-pressed="true"] { background-color: #2d4b3d; background-image: none; color: #fff; box-shadow: none; }
+html[data-tema="oscuro"] .canal-aj__modos button { background-color: var(--fondo-2); background-image: none; color: var(--tinta); box-shadow: 0 0 0 1px var(--linea-2) inset; }
+html[data-tema="oscuro"] .canal-aj__modos span { color: var(--gris); }
+html[data-tema="oscuro"] .canal-aj__modos button[aria-pressed="true"] { background-color: var(--papel); background-image: none; box-shadow: 0 0 0 1.5px var(--esmeralda) inset; }
+html[data-tema="oscuro"] .canal-aj__llave input { background-color: var(--fondo); background-image: none; color: var(--tinta); box-shadow: 0 0 0 1px var(--linea-2) inset; }
+html[data-tema="oscuro"] .canal-aj__tokens li { border-top-color: var(--linea); }
+html[data-tema="oscuro"] .canal-aj__tokens small { color: var(--gris); }
+html[data-tema="oscuro"] .canal-aj__reenvio { border-top-color: var(--linea); }
 html[data-tema="oscuro"] .canal-aj__pasos { background-color: var(--fondo); background-image: none; }
 html[data-tema="oscuro"] .canal-aj__enlace { background-color: var(--fondo); background-image: none; }
 html[data-tema="oscuro"] .canal-aj__enlace code { background-color: #19221d; background-image: none; box-shadow: 0 0 0 1px var(--linea-2) inset; }
