@@ -8,6 +8,7 @@ Todavía no hay cuentas en línea: aquí no se ofrece «crear cuenta» ni pagar,
 """
 import io
 import os
+import re
 import shutil
 
 from iconos_sencillos import funciones
@@ -19,6 +20,7 @@ PLANES = [
 ]
 INCLUYE = ["Inventario completo", "Código QR por producto", "Modo bodega para el teléfono"]
 DEMO = "/inventario/?demo"
+CUENTA = "/inventario/#registro"
 CSS_PLANES = ('<style>.planes--inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}'
               '@media (max-width:900px){.planes--inv{grid-template-columns:minmax(0,1fr);max-width:420px;margin-inline:auto}}</style>')
 
@@ -27,12 +29,11 @@ def planes(wa_link):
     tarjetas = ""
     for nombre, para, precio, limites, destacado in PLANES:
         li = "".join(f"<li>{x}</li>" for x in limites + INCLUYE)
-        url = wa_link(f"Hola Enlaza Studio, me interesa Enlaza Inventario, plan {nombre} (${precio} al mes).")
         marca = '<span class="plan__tag">Recomendado</span>' if destacado else ""
         clase = " plan--dest" if destacado else ""
         boton = "btn--v" if destacado else "btn--o"
         tarjetas += (f'<div class="plan{clase}">{marca}<h3>{nombre}</h3><p>{para}</p><div class="plan__precio">${precio}<small>/mes</small></div>'
-                     f'<ul>{li}</ul><a class="btn {boton}" href="{url}" target="_blank" rel="noopener">Lo quiero</a></div>')
+                     f'<ul>{li}</ul><a class="btn {boton}" href="{CUENTA}">Probar gratis</a></div>')
     medida = wa_link("Hola Enlaza Studio, quiero cotizar Enlaza Inventario a la medida de mi empresa.")
     return (f'{CSS_PLANES}<div class="planes planes--inv">{tarjetas}</div>'
             f'<p class="nota">¿Más bodegas o algo especial? Lo cotizamos a tu medida. <a href="{medida}" target="_blank" rel="noopener">Escríbenos</a></p>')
@@ -45,7 +46,7 @@ def pagina(wa, wa_link):
               '<img class="sn-inv__cel" src="/img/inventario-celular.webp" width="390" height="844" '
               'alt="Enlaza Inventario en el teléfono, con datos de ejemplo" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure>')
     return (_hero("Tu inventario claro, <em>bodega por bodega</em>", "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.",
-                  "Ver demostración", DEMO, ("Ver planes", "#planes"), visual)
+                  "Probar gratis", CUENTA, ("Ver demostración", DEMO), visual)
             + _tres("Así de simple", [("Cargas tus productos", "Desde tu Excel o uno por uno, y cada uno queda con su código QR."),
                                       ("Tu equipo anota", "Escanea y marca lo que llegó, salió o se vendió."),
                                       ("Tú ves todo", "Existencias, ventas y lo que falta atender, en una pantalla.")])
@@ -57,7 +58,7 @@ def pagina(wa, wa_link):
                 ("reporte", "Tablero y metas", "Las ventas del día y del mes contra tu meta."),
                 ("personas", "Tu equipo", "Cada quien ve y hace solo lo suyo.")])
             + f'<section class="w sec" id="planes" aria-labelledby="planes-titulo"><h2 id="planes-titulo" class="sn-planes-titulo">Planes de Enlaza Inventario</h2>{planes(wa_link)}</section>'
-            + _fin("¿Lo vemos con tus productos?", "Estamos abriendo las primeras cuentas: escríbenos y la armamos contigo.", "Escríbenos", wa, True))
+            + _fin("¿Lo pruebas con tus productos?", "Crea tu cuenta y empieza. Si prefieres, la armamos contigo: escríbenos.", "Crear mi cuenta", CUENTA))
 
 
 def _leer(ruta):
@@ -113,7 +114,7 @@ def aplicar(raiz, config, wa_link):
 
 
 def copiar_demo(raiz):
-    """La app en modo demostración, en /inventario/."""
+    """La app en /inventario/: con la cuenta de Enlaza (la de Canales) y, con ?demo, la demostración."""
     origen = os.environ.get("INVENTARIO") or os.path.join(os.path.dirname(raiz), "enlaza-inventario")
     if not os.path.isfile(os.path.join(origen, "index.html")):
         return False
@@ -122,23 +123,18 @@ def copiar_demo(raiz):
     os.makedirs(destino)
     for carpeta in ("css", "js", "img", "vendor"):
         shutil.copytree(os.path.join(origen, carpeta), os.path.join(destino, carpeta))
+    portal = _leer(os.path.join(os.path.dirname(raiz), "conektra-portal", "js", "config.js"))
+    bloque = portal[portal.index("export const SUPABASE"):]
+    url = re.search(r"url: '(https://[a-z]+\.supabase\.co)'", bloque).group(1)
+    anon = re.search(r"anonKey: '([\w.-]+)'", bloque).group(1)
+    config = os.path.join(destino, "js", "config.js")
+    t = _leer(config)
+    assert "export const NUBE = null;" in t
+    _escribir(config, t.replace("export const NUBE = null;", f"export const NUBE = {{ url: '{url}', anonKey: '{anon}' }};"))
     html = _leer(os.path.join(origen, "index.html"))
-    marca = '<button type="button" id="salir">'
-    assert marca in html, "cambió el menú de la cuenta de la app"
-    html = html.replace(marca, '<a href="/enlaza-inventario/">← Volver a enlazastudio.com</a>\n        ' + marca, 1)
-    _escribir(os.path.join(destino, "index.html"), html)
-    # en la web no hay cuentas todavía: nadie debe cargar sus datos en una demostración que solo vive en su navegador
-    pagina_demo = os.path.join(destino, "index.html")
-    t = _leer(pagina_demo)
-    assert "</head>" in t
-    _escribir(pagina_demo, t.replace("</head>", '<style>#empezar,[data-cuenta-de="empezar"]{display:none}.volver{display:block;padding:8px 10px;color:inherit;text-decoration:none}.btn-linea.volver{text-align:center;padding:11px}</style>\n</head>', 1)
-              .replace('<a href="/enlaza-inventario/">← Volver', '<a class="volver" href="/enlaza-inventario/">← Volver'))
-    # en el teléfono el menú de la cuenta se arma aparte: que también se pueda volver a la web
-    menu = os.path.join(destino, "js", "menu.js")
-    t = _leer(menu)
-    viejo = "boton('empezar') + boton('reiniciar')}"
-    assert viejo in t, "no encontré el menú de la cuenta del teléfono"
-    _escribir(menu, t.replace(viejo, "boton('empezar') + boton('reiniciar') + '<a class=\"btn-linea volver\" href=\"/enlaza-inventario/\">Volver a enlazastudio.com</a>'}"))
+    assert "script-src 'self';" in html, "cambió la política de la app"
+    _escribir(os.path.join(destino, "index.html"),
+              html.replace("script-src 'self';", f"script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' {url};"))
     ficha = os.path.join(destino, "img", "app.webmanifest")
-    _escribir(ficha, _leer(ficha).replace('"start_url": "/"', '"start_url": "/inventario/?demo"').replace('"scope": "/"', '"scope": "/inventario/"'))
+    _escribir(ficha, _leer(ficha).replace('"start_url": "/"', '"start_url": "/inventario/"').replace('"scope": "/"', '"scope": "/inventario/"'))
     return True
