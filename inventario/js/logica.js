@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=107';
-export * from './lotes.js?v=107';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=108';
+export * from './lotes.js?v=108';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -688,6 +688,46 @@ export function pulso(E, hoy, hora) {
   const suma = (desde, hasta) => redondo(E.ventas.filter(v => !v.anulada && v.fecha >= desde && (v.fecha < hasta || (v.fecha === hasta && minutos(v.hora) <= corte))).reduce((s, v) => s + v.cantidad * v.precio, 0));
   const ayer = masDias(hoy, -1);
   return { hoy: suma(hoy, hoy), ayer: suma(ayer, ayer), semana: suma(masDias(hoy, -6), hoy), antes: suma(masDias(hoy, -13), masDias(hoy, -7)) };
+}
+
+// ---------- para cuánto alcanza ----------
+/**
+ * Con lo que ha salido en los últimos 60 días (ventas y salidas), para cuántos días queda lo que hay.
+ * Devuelve una función (producto, bodegas) → { dias } · { quieto: true } si no se mueve · null si aún no hay con qué calcular.
+ */
+export function medidorDeAlcance(E, hoy) {
+  const desde = masDias(hoy, -59), mapa = new Map();
+  const anota = (id, bodega, n, fecha) => {
+    if (!id || !fecha || fecha > hoy) return;
+    const r = mapa.get(id) ?? mapa.set(id, { primero: hoy, salio: {}, veces: {} }).get(id);
+    if (fecha < r.primero) r.primero = fecha;
+    if (n > 0 && fecha >= desde) { r.salio[bodega] = (r.salio[bodega] ?? 0) + n; r.veces[bodega] = (r.veces[bodega] ?? 0) + 1; }
+  };
+  for (const v of E.ventas) if (!v.anulada) anota(v.productoId, v.bodega, v.cantidad, v.fecha);
+  for (const m of E.movimientos) anota(m.productoId, m.bodega, m.tipo === 'salida' ? -m.delta : 0, m.fecha);
+  return (p, bodegas) => {
+    const hay = bodegas.reduce((s, b) => s + vendible(E, p, b, hoy), 0), r = mapa.get(p.id);
+    const salio = bodegas.reduce((s, b) => s + (r?.salio[b] ?? 0), 0), veces = bodegas.reduce((s, b) => s + (r?.veces[b] ?? 0), 0);
+    const historia = r ? Math.min(60, dias(r.primero, hoy) + 1) : 0;
+    if (salio && veces >= 3 && historia >= 14) return hay > 0 ? { dias: Math.floor(hay * historia / salio) } : { dias: 0, nada: true };
+    if (!salio && (historia >= 45 || ['lento', 'parado'].includes(rotacion(p, hoy)))) return { quieto: true };
+    return null;
+  };
+}
+/** 'r' si se acaba antes de que llegue un pedido hecho hoy; 'a' si queda poco margen. */
+export function apuro(E, p, a) {
+  if (a?.dias === undefined) return '';
+  const tarda = E.proveedores.find(v => v.id === p.proveedorId)?.dias || 7;
+  return a.dias <= tarda ? 'r' : a.dias <= tarda + 10 ? 'a' : '';
+}
+export const textoAlcance = a => !a ? '' : a.quieto ? 'No se mueve' : a.dias < 1 ? (a.nada ? 'Se acabó' : 'Menos de 1 día') : a.dias < 60 ? `${a.dias} ${a.dias === 1 ? 'día' : 'días'}`
+  : a.dias < 365 ? `${Math.round(a.dias / 30)} meses` : 'Más de 1 año';
+
+export function ponerFotoProducto(E, id, foto) {
+  const p = buscar(E, id);
+  if (!p) return 'Ese producto ya no existe.';
+  p.foto = foto;
+  return null;
 }
 
 // ---------- pedidos ----------

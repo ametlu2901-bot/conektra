@@ -1,12 +1,14 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=107';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=107';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=107';
-import { anularConMotivo } from './historial.js?v=107';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=107';
-import { svgQr } from './qr.js?v=107';
-import { escribirAlEncargado } from './bodega.js?v=107';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=107';
+import * as L from './logica.js?v=108';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=108';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=108';
+import { anularConMotivo } from './historial.js?v=108';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=108';
+import { svgQr } from './qr.js?v=108';
+import { escribirAlEncargado } from './bodega.js?v=108';
+import { reducir, CAMARA } from './camara.js?v=108';
+import { ponerFotos } from './incidentes.js?v=108';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=108';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -20,26 +22,66 @@ const num = n => Number(n || 0).toLocaleString('en-US');
 const TOPE = 300;
 const ancho = () => matchMedia('(min-width: 1240px)').matches;    // cabe la ficha al lado de la tabla
 
-/** La ficha del producto elegido, con su QR y lo que más se hace con él. */
-function detalle(p, filtro) {
+// ---------- foto y alcance ----------
+const iniciales = nombre => { const v = nombre.split(/\s+/).filter(x => /^\p{L}/u.test(x) && x.length > 2); return (v.length > 1 ? v[0][0] + v[1][0] : (v[0] ?? nombre).slice(0, 2)).toUpperCase(); };
+export const miniatura = p => p.foto ? `<img class="pr-mini" data-foto="${esc(p.foto)}" alt="">` : `<span class="pr-mini" aria-hidden="true">${esc(iniciales(p.nombre))}</span>`;
+const puedeFoto = () => puede('productos') || puede('mover');
+/** La foto del producto; quien puede, la pone o la cambia tocando. */
+export function bloqueFoto(p) {
+  const elegir = texto => `<label class="pr-foto-pon">${CAMARA}<span>${texto}</span><input type="file" accept="image/*" data-poner-foto hidden></label>`;
+  if (p.foto) return `<div class="pr-foto"><img data-foto="${esc(p.foto)}" alt="Foto de ${esc(p.nombre)}">${puedeFoto() ? elegir('Cambiar') : ''}</div>`;
+  return puedeFoto() ? `<div class="pr-foto sin">${elegir('Poner foto')}</div>` : '';
+}
+export function conectarFoto(en, id, despues) {
+  ponerFotos(en);
+  al('[data-poner-foto]', 'change', async ev => {
+    const archivo = ev.target.files[0];
+    ev.target.value = '';
+    if (!archivo) return;
+    let src;
+    try { src = await reducir(archivo, 600); } catch (_) { return avisar('No pude abrir esa foto.'); }
+    const foto = 'f' + Date.now().toString(36) + 'p';
+    if (!await guardarFoto(foto, src)) return;
+    const r = await hacer('ponerFoto', { id, foto });
+    if (r.error) return avisar(r.error);
+    repintar(); despues?.();
+  }, en);
+}
+/** «Alcanza para 5 días», con el color de lo que urge. */
+export function fraseAlcance(p, bodegas, medir = L.medidorDeAlcance(mia(), hoy())) {
+  const a = medir(p, bodegas);
+  const texto = !a ? 'Aún faltan ventas para saber cuánto dura' : a.quieto ? 'No se está moviendo' : a.nada ? 'Se acabó' : `Alcanza para ${L.textoAlcance(a).toLowerCase()}`;
+  return `<p class="pr-alcanza ${a ? L.apuro(S.E, p, a) : 'sin'}">${texto}</p>`;
+}
+
+/** La ficha del producto elegido: cuánto hay, cuánto dura y qué se hace con él. */
+function detalle(p, filtro, medir = L.medidorDeAlcance(mia(), hoy())) {
   if (!p) return '<p class="gris">Elige un producto para ver su ficha.</p>';
   const V = mia(), plata = puede('plata');
   const bajoEn = V.bodegas.find(b => L.estaBajo(p, b, S.E)), en = filtro || bajoEn || V.bodegas.find(b => p.stock[b] > 0) || V.bodegas[0];
   const apartado = V.bodegas.reduce((s, b) => s + L.apartado(S.E, p.id, b), 0);
+  const libre = V.bodegas.reduce((s, b) => s + L.vendible(S.E, p, b, hoy()), 0);
   const prov = plata || puede('pedir') || puede('enviar') ? S.E.proveedores.find(v => v.id === p.proveedorId)?.nombre : '';
   const irProv = prov && ['pedir', 'enviar', 'mover'].some(puede);
   const gana = plata && p.precio && p.costo ? p.precio - p.costo : null;
   const dato = (t, d) => d === '' || d === undefined || d === null ? '' : `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`;
-  return `<div>${p.codigo ? `<span class="cod">${esc(p.codigo)}</span>` : ''}<h2>${esc(p.nombre)}</h2></div>
-    <div class="pr-qr"><a href="#p/${esc(p.qr)}" title="Ver su ficha">${svgQr(direccionQr(p))}</a>
-      <p><a class="enlace" href="#p/${esc(p.qr)}">Ver su ficha →</a><button type="button" class="enlace" data-d="imprimir">Imprimir QR</button><button type="button" class="enlace" data-d="descargar">Descargar</button></p></div>
-    <dl>${dato('Categoría', L.categoriaDe(p))}${dato('Total', `${num(L.total(p))} ${p.unidad && p.unidad !== 'unidad' ? p.unidad : ''}`.trim())}${apartado ? dato('Apartado', num(apartado)) : ''}${dato('Disponible para venta', `${num(V.bodegas.reduce((s, b) => s + L.vendible(S.E, p, b, hoy()), 0))} disponibles`)}${dato('Mínimo por bodega', p.minimo ? num(p.minimo) : '')}
+  const enBodega = b => {
+    if (p.stock[b] === undefined) return '';
+    const a = medir(p, [b]), bajo = L.estaBajo(p, b, S.E) || !p.stock[b], cuanto = a && !a.quieto ? L.textoAlcance(a).toLowerCase() : bajo ? 'queda poco' : '';
+    return `<li><span>${esc(b)}</span>${cuanto ? `<small class="${bajo ? 'a' : L.apuro(S.E, p, a)}">${cuanto}</small>` : ''}<b class="${bajo ? 'a' : ''}">${num(p.stock[b])}</b></li>`;
+  };
+  return `${bloqueFoto(p)}<div>${p.codigo ? `<span class="cod">${esc(p.codigo)}</span>` : ''}<h2>${esc(p.nombre)}</h2></div>
+    <div><p class="pr-total"><b>${num(libre)}</b> <span>disponibles${apartado ? ` · ${num(apartado)} apartados` : ''}</span></p>${fraseAlcance(p, V.bodegas, medir)}</div>
+    <ul class="pr-bodegas">${V.bodegas.map(enBodega).join('')}</ul>
+    <div class="pr-botones">${puede('pedir') ? `<button type="button" class="btn" data-d="pedir" data-en="${esc(en)}">${L.pedidoAbierto(S.E, p.id, en) ? 'Ver pedido' : 'Pedir al proveedor'}</button>` : !puede('enviar') && puede('mover') ? `<button type="button" class="btn" data-d="avisar" data-en="${esc(en)}">Avisar al encargado</button>` : ''}
+      ${puede('vender') ? `<button type="button" class="btn-linea" data-d="venta" data-en="${esc(en)}">Vender</button>` : ''}${puede('mover') ? `<button type="button" class="btn-linea" data-d="traslado" data-en="${esc(en)}">Mover</button>` : ''}
+      <button type="button" class="btn-linea" data-d="editar">${puede('productos') ? 'Editar' : 'Ver datos'}</button></div>
+    <dl>${dato('Categoría', L.categoriaDe(p))}${dato('Se cuenta por', p.unidad && p.unidad !== 'unidad' ? p.unidad : '')}${dato('Mínimo por bodega', p.minimo ? num(p.minimo) : '')}
       ${plata ? dato('Costo', p.costo ? dinero(p.costo) : '—') : ''}${verPrecio() ? dato('Precio', p.precio ? dinero(p.precio) : '—') : ''}${gana === null ? '' : `<dt>Ganancia</dt><dd class="${gana < 0 ? 'malo' : ''}">${gana < 0 ? '−' : ''}${dinero(Math.abs(gana))} c/u<small>${(gana / p.precio * 100).toFixed(1)}% margen</small></dd>`}${irProv ? `<dt>Proveedor</dt><dd><button type="button" class="enlace" data-d="proveedor" data-prov="${esc(prov)}" title="Ver su ficha y sus pedidos">${esc(prov)} →</button></dd>` : dato('Proveedor', prov)}
       ${S.E.campos.filter(c => !/^categor[ií]a$/i.test(c)).map(c => dato(c, p.campos[c])).join('')}${dato('Viene en', L.trae(p) ? `${p.empaque.nombre} de ${num(L.trae(p))}` : '')}${dato('Dónde está', V.bodegas.filter(b => L.lugarDe(p, b)).map(b => `${b}: ${L.lugarDe(p, b)}`).join(' · '))}</dl>
     ${bloqueLotes(p, 2)}
-    <div class="pr-botones">${puede('vender') ? `<button type="button" class="btn-linea" data-d="venta" data-en="${esc(en)}">Vender</button>` : ''}${puede('mover') ? `<button type="button" class="btn-linea" data-d="traslado" data-en="${esc(en)}">Mover</button>` : ''}
-      <button type="button" class="btn-linea" data-d="editar">${puede('productos') ? 'Editar' : 'Ver datos'}</button>
-      ${puede('pedir') ? `<button type="button" class="btn" data-d="pedir" data-en="${esc(en)}">${L.pedidoAbierto(S.E, p.id, en) ? 'Ver pedido' : 'Pedir al proveedor'}</button>` : !puede('enviar') && puede('mover') ? `<button type="button" class="btn" data-d="avisar" data-en="${esc(en)}">Avisar al encargado</button>` : ''}</div>`;
+    <div class="pr-qr"><a href="#p/${esc(p.qr)}" title="Ver su ficha">${svgQr(direccionQr(p))}</a>
+      <p><a class="enlace" href="#p/${esc(p.qr)}">Ver su ficha →</a><button type="button" class="enlace" data-d="imprimir">Imprimir QR</button><button type="button" class="enlace" data-d="descargar">Descargar</button></p></div>`;
 }
 
 export function vistaProductos() {
@@ -59,10 +101,14 @@ export function vistaProductos() {
   // Cada grupo cuenta lo que quedaría contando los demás filtros, pero no el suyo.
   const pasa = { bodega: p => !filtro || filtro in p.stock, marca: p => !marca || cumple[marca](p), rota: p => !rota || L.rotacion(p, dia) === rota, cat: p => !cat || L.categoriaDe(p) === cat };
   const sin = grupo => buscados.filter(p => Object.entries(pasa).every(([g, f]) => g === grupo || f(p)));
-  const lista = L.ordenarProductos(sin(''), S.ver.oCol, S.ver.oDir);
-  const paraBodega = sin('bodega'), paraMarca = sin('marca'), paraRota = sin('rota'), paraCat = sin('cat');
-  const boton = (grupo, valor, texto, cuantos, activo) => `<button type="button" data-f="${grupo}" data-v="${esc(valor)}" aria-pressed="${activo}"${cuantos || activo ? '' : ' class="cero"'}>${esc(texto)} <b>${num(cuantos)}</b></button>`;
-  const activos = [filtro, marca, rota, cat].filter(Boolean).length;
+  const medir = L.medidorDeAlcance(V, dia), alcance = new Map(sin('').map(p => [p.id, medir(p, bodegas)]));
+  const falta = p => alcance.get(p.id)?.dias ?? Infinity;    // lo que no se puede calcular va al final
+  const lista = S.ver.oCol === 'alcanza' ? L.ordenarProductos(sin(''), '', 1).sort((a, b) => (falta(a) - falta(b) || 0) * S.ver.oDir) : L.ordenarProductos(sin(''), S.ver.oCol, S.ver.oDir);
+  const paraMarca = sin('marca'), paraRota = sin('rota');
+  const chip = (grupo, valor, texto, cuantos, activo) => `<button type="button" data-f="${grupo}" data-v="${esc(valor)}" aria-pressed="${activo}" class="c-${valor}">${esc(texto)} <b>${num(cuantos)}</b></button>`;
+  const elegir = (grupo, rotulo, todas, valores, actual) => `<select data-sel="${grupo}" aria-label="${rotulo}"${actual ? ' class="puesto"' : ''}>${opcion('', todas, actual)}${valores.map(v => opcion(v, v, actual)).join('')}</select>`;
+  const conCuantos = (grupo, pares, cuenta, puesto) => pares.map(([v, t]) => [v, t, cuenta(v)]).filter(([v, , n]) => n || v === puesto).map(([v, t, n]) => chip(grupo, v, t, n, puesto === v)).join('');
+  const columnas = bodegas.length + 3 + (verPrecio() ? 1 : 0);
   const sel = lista.find(p => p.id === S.ver.sel) ?? lista[0];
   S.ver.sel = sel?.id ?? '';
   const celda = (p, b, tope) => {
@@ -79,8 +125,6 @@ export function vistaProductos() {
     const n = L.dias(dia, p.vence);
     return ` <span class="est vence ${n < 0 ? 'r' : L.porVencer(p, dia) ? 'a' : ''}">${n < 0 ? 'venció' : 'vence'} ${esc(L.fechaLegible(p.vence))}</span>`;
   };
-  const grupo = (nombre, elegido, botones) => `<details class="pr-grupo" data-grupo="${nombre}"${S.ver.plegados.includes(nombre) ? '' : ' open'}><summary><span>${nombre}</span>${elegido ? `<em>${esc(elegido)}</em>` : ''}</summary>${botones}</details>`;
-  const filtroAbierto = S.ver.fAbierto || matchMedia('(min-width: 1000px)').matches;   // en la tableta parada, la tabla necesita todo el ancho
   return `<div class="pantalla">
     <div class="saludo"><div><h1>Productos</h1><p class="frase">${lista.length === visibles.length ? `${num(visibles.length)} ${L.plural(visibles.length, 'producto')}` : `${num(lista.length)} de ${num(visibles.length)}`}${lista.length > TOPE ? ` · se muestran ${TOPE}, usa el buscador` : ''}</p></div><div class="filtros">
       ${pestanas()}
@@ -93,21 +137,22 @@ export function vistaProductos() {
         ${puede('productos') && !yo().bodegas ? '<button type="button" id="nueva-bodega">Bodegas</button>' : ''}
         <button type="button" id="historial">Ver historial</button></div></details>
       ${puede('productos') ? '<button type="button" class="btn" id="nuevo-producto">Registrar producto</button>' : ''}</div></div>
+    <div class="pr-chips" role="group" aria-label="Filtros">
+      <button type="button" data-todos aria-pressed="${!marca && !rota}">Todos <b>${num(buscados.filter(p => pasa.bodega(p) && pasa.cat(p)).length)}</b></button>
+      ${conCuantos('marca', marcas, v => paraMarca.filter(cumple[v]).length, marca)}
+      ${plata ? conCuantos('rota', [['lento', 'Va lento'], ['parado', 'Sin moverse'], ...(['bien', 'sin'].includes(rota) ? [[rota, ROTACION[rota]]] : [])], v => paraRota.filter(p => L.rotacion(p, dia) === v).length, rota) : ''}
+      <span class="pr-donde">${V.bodegas.length > 1 ? elegir('filtroBodega', 'Bodega', 'Todas las bodegas', V.bodegas, filtro) : ''}${categorias.length > 1 ? elegir('cat', 'Categoría', 'Todas las categorías', categorias, cat) : ''}</span>
+    </div>
     <div class="pr-cuerpo">
-      <details class="caja pr-filtro"${filtroAbierto ? ' open' : ''}><summary>Filtros${activos ? ` (${activos})` : ''}</summary>
-        ${grupo('Bodega', filtro, boton('filtroBodega', '', 'Todas', paraBodega.length, !filtro) + V.bodegas.map(b => boton('filtroBodega', b, b, paraBodega.filter(p => b in p.stock).length, filtro === b)).join(''))}
-        ${grupo('Estado', marcas.find(([v]) => v === marca)?.[1], marcas.map(([v, t]) => boton('marca', v, t, paraMarca.filter(cumple[v]).length, marca === v)).join(''))}
-        ${plata ? grupo('Movimiento', ROTACION[rota], Object.entries(ROTACION).map(([v, t]) => boton('rota', v, v === 'parado' ? 'Parado' : t, paraRota.filter(p => L.rotacion(p, dia) === v).length, rota === v)).join('')) : ''}
-        ${categorias.length > 1 ? grupo('Categoría', cat, categorias.slice(0, 40).map(c => boton('cat', c, c, paraCat.filter(p => L.categoriaDe(p) === c).length, cat === c)).join('')) : ''}
-      </details>
-      <div class="ancho lleno"><table class="productos"><thead><tr><th class="extra">Código</th>${titulo('nombre', 'Producto')}${bodegas.map(b => titulo(`b:${b}`, b, 'n')).join('')}${titulo('total', 'Total', 'n')}${verPrecio() ? titulo('precio', 'Precio', 'n') : ''}</tr></thead>
-        <tbody>${lista.slice(0, TOPE).map(p => { const tope = Math.max(...V.bodegas.map(b => p.stock[b] || 0)); return `<tr data-fila="${esc(p.id)}" aria-selected="${p.id === sel.id}"><td class="extra">${p.codigo ? `<span class="cod">${esc(p.codigo)}</span>` : ''}</td><td class="p-nom"><button type="button" data-ficha-producto="${esc(p.id)}">${esc(p.nombre)}</button>${vence(p)}${filtro && L.lugarDe(p, filtro) ? ` <small class="gris">${esc(L.lugarDe(p, filtro))}</small>` : ''}</td>${bodegas.map(b => celda(p, b, tope)).join('')}<td class="n" data-t="Total"><b>${num(L.total(p))}</b></td>${verPrecio() ? `<td class="n" data-t="Precio">${p.precio ? dinero(p.precio) : '—'}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${bodegas.length + 4}" class="gris">Nada con ese filtro.</td></tr>`}</tbody></table></div>
-      <aside class="caja pr-detalle">${detalle(sel, filtro)}</aside>
+      <div class="ancho lleno"><table class="productos"><thead><tr>${titulo('nombre', 'Producto')}${bodegas.map(b => titulo(`b:${b}`, b, 'n')).join('')}${titulo('total', 'Total', 'n')}${titulo('alcanza', 'Te alcanza', 'n')}${verPrecio() ? titulo('precio', 'Precio', 'n') : ''}</tr></thead>
+        <tbody>${lista.slice(0, TOPE).map(p => { const tope = Math.max(...V.bodegas.map(b => p.stock[b] || 0)), a = alcance.get(p.id), sub = [p.codigo, filtro && L.lugarDe(p, filtro)].filter(Boolean).join(' · '); return `<tr data-fila="${esc(p.id)}" aria-selected="${p.id === sel.id}"><td class="p-nom"><div class="pr-fila">${miniatura(p)}<span class="pr-nom"><button type="button" data-ficha-producto="${esc(p.id)}">${esc(p.nombre)}</button>${vence(p)}${sub ? `<span class="pr-sub">${esc(sub)}</span>` : ''}</span></div></td>${bodegas.map(b => celda(p, b, tope)).join('')}<td class="n" data-t="Total"><b>${num(L.total(p))}</b></td><td class="n pr-al" data-t="Te alcanza">${a ? `<span class="pr-dura ${a.quieto ? 'sin' : L.apuro(S.E, p, a)}">${L.textoAlcance(a)}</span>` : '<span class="pr-dura sin" title="Aún faltan ventas para calcularlo">—</span>'}</td>${verPrecio() ? `<td class="n" data-t="Precio">${p.precio ? dinero(p.precio) : '—'}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${columnas}" class="gris">Nada con ese filtro.</td></tr>`}</tbody></table></div>
+      <aside class="caja pr-detalle">${detalle(sel, filtro, medir)}</aside>
     </div></div>`;
 }
 
 function conectarDetalle(en) {
   conectarLotes(en);
+  conectarFoto(en, S.ver.sel);
   al('[data-d]', 'click', ev => {
     const id = S.ver.sel, { d, en: bodega } = ev.currentTarget.dataset;
     if (d === 'editar') return fichaDatos(id);
@@ -190,6 +235,7 @@ export function movimiento(productoId = '', bodega = '', tipo = 'entrada') {
 function registrarProducto(seguir = false) {
   const V = mia(), plata = puede('plata');
   const campo = (nombre, rotulo, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" autocomplete="off" ${extra}></label>`;
+  let foto = '';
   const d = dialogo(`<h2>Registrar producto</h2><p class="gris">Con el nombre basta. Al guardar sale su QR.</p>
     ${campo('nombre', 'Nombre del producto', 'maxlength="120" autofocus placeholder="Salsa picante 250 ml"')}
     <div class="dos-campos">${puede('mover') ? `${campo('inicial', '¿Cuántos tienes?', 'inputmode="decimal" placeholder="0"')}<label class="campo">¿Dónde?<select name="inicialBodega">${V.bodegas.map(b => opcion(b, b)).join('')}</select></label>${campo('lugar', 'Estante o pasillo', 'maxlength="40" placeholder="A-3"')}` : ''}
@@ -198,6 +244,7 @@ function registrarProducto(seguir = false) {
       ${campo('codigo', 'Código propio')}${campo('unidad', 'Se cuenta por', 'value="unidad"')}${campo('empaque', 'Viene en', 'value="caja" maxlength="20"')}${campo('trae', '¿Cuántas trae?', 'inputmode="decimal" placeholder="12"')}${plata ? campo('costo', 'Costo', 'inputmode="decimal"') : ''}${campo('minimo', 'Avísame cuando queden', 'inputmode="decimal"')}
       ${campo('vence', 'Vence', 'type="date"')}${campo('lote', 'Lote')}${S.E.campos.map((c, i) => campo('c' + i, esc(c))).join('')}
       ${campo('campoNombre', 'Otro dato (nombre)', 'maxlength="40" placeholder="Ingredientes, medida, talla…"')}${campo('campoValor', 'Otro dato (valor)', 'maxlength="120"')}</div></details>
+    <label class="pr-foto-pon suelta">${CAMARA}<span>Foto (opcional)</span><input type="file" accept="image/*" data-foto-alta hidden></label>
     <label class="op-linea"><input type="checkbox" name="otro"${seguir ? ' checked' : ''}> Registrar otro después</label>`, 'Guardar', async f => {
     const inicial = f.inicial?.value.trim() ?? '';
     if (inicial && !(L.numero(inicial) >= 0)) return 'La cantidad no es un número.';
@@ -209,11 +256,20 @@ function registrarProducto(seguir = false) {
       proveedorId: f.proveedorId.value, campos, inicial, inicialBodega: f.inicialBodega?.value, ...conFecha, empaque: f.empaque.value, trae: f.trae.value,
       lugares: f.lugar?.value.trim() ? { [f.inicialBodega.value]: f.lugar.value } : {} });
     if (r.error) return r.error;
+    if (foto) {
+      const nombre = 'f' + Date.now().toString(36) + 'p';
+      if (await guardarFoto(nombre, foto)) await hacer('ponerFoto', { id: r.id, foto: nombre });
+    }
     const otro = f.otro.checked;
     avisar(otro ? `Guardado: ${producto(r.id).nombre}. Ya tiene su QR.` : 'Guardado. Este es su QR.');
     setTimeout(() => { if (otro) registrarProducto(true); else location.hash = 'p/' + producto(r.id).qr; }, 60);
     return null;
   }, 'ancha');
+  al('[data-foto-alta]', 'change', async ev => {
+    const archivo = ev.target.files[0], rotulo = ev.target.previousElementSibling;
+    if (!archivo) return;
+    try { foto = await reducir(archivo, 600); rotulo.textContent = 'Foto lista · tocar para cambiar'; } catch (_) { $('.error', d).textContent = 'No pude abrir esa foto.'; }
+  }, d);
   $('[name=nombre]', d).focus();
 }
 
@@ -241,7 +297,7 @@ export function fichaDatos(id) {
     ${edita ? '<div class="dos-campos"><label class="campo">Campo propio nuevo<input name="campoNombre" placeholder="Talla, color, serie…" maxlength="40"></label><label class="campo">Valor<input name="campoValor" maxlength="120"></label></div>' : ''}
     ${p && puede('productos') && !yo().bodegas ? '<p><button type="button" class="enlace peligro" data-borrar-producto>Borrar este producto</button></p>' : ''}
     ${!p && puede('mover') ? `<div class="dos-campos"><label class="campo">Cantidad inicial (opcional)<input name="inicial" inputmode="decimal" autocomplete="off"></label><label class="campo">En la bodega<select name="inicialBodega">${V.bodegas.map(b => opcion(b, b)).join('')}</select></label></div>` : ''}`;
-  const d = dialogo(`<h2>${p ? esc(p.nombre) : 'Nuevo producto'}</h2>${p ? `<p><a class="enlace" href="#p/${esc(p.qr)}" data-ir-ficha>Ver su ficha y su QR →</a></p>` : ''}${existencias}${p ? bloqueLotes(p, 8) : ''}${p ? '<h2>Datos</h2>' : ''}${datos}`, edita ? 'Guardar' : null, async f => {
+  const d = dialogo(`<h2>${p ? esc(p.nombre) : 'Nuevo producto'}</h2>${p ? `${bloqueFoto(p)}${fraseAlcance(p, V.bodegas)}<p><a class="enlace" href="#p/${esc(p.qr)}" data-ir-ficha>Ver su ficha y su QR →</a></p>` : ''}${existencias}${p ? bloqueLotes(p, 8) : ''}${p ? '<h2>Datos</h2>' : ''}${datos}`, edita ? 'Guardar' : null, async f => {
     const inicial = f.inicial?.value.trim() ?? '';
     if (inicial && !(L.numero(inicial) >= 0)) return 'La cantidad inicial no es un número.';
     const campos = Object.fromEntries(S.E.campos.map((c, i) => [c, f['c' + i].value]));
@@ -254,6 +310,7 @@ export function fichaDatos(id) {
     return null;
   }, 'ancha');
   al('[data-ir-ficha]', 'click', () => d.close(), d);
+  if (p) conectarFoto(d, id, () => fichaDatos(id));
   al('[data-borrar-producto]', 'click', () => borrarProducto(id), d);
   conectarLotes(d, () => fichaDatos(id));
   al('[data-mover]', 'click', () => movimiento(id, V.bodegas[0]), d);
@@ -331,15 +388,13 @@ export function conectarProductos() {
   al('[data-f]', 'click', ev => { const { f, v } = ev.currentTarget.dataset; S.ver[f] = S.ver[f] === v ? '' : v; S.pintar(); });
   al('[data-orden]', 'click', ev => {
     const col = ev.currentTarget.dataset.orden;
-    // Primer toque: nombres de la A a la Z y cantidades de mayor a menor; el segundo, al revés.
-    S.ver.oDir = S.ver.oCol === col ? -S.ver.oDir : col === 'nombre' ? 1 : -1;
+    // Primer toque: nombres de la A a la Z, cantidades de mayor a menor y lo que antes se acaba; el segundo, al revés.
+    S.ver.oDir = S.ver.oCol === col ? -S.ver.oDir : col === 'nombre' || col === 'alcanza' ? 1 : -1;
     S.ver.oCol = col; S.pintar();
   });
-  al('.pr-grupo > summary', 'click', ev => {
-    const d = ev.currentTarget.parentElement, g = d.dataset.grupo;
-    S.ver.plegados = S.ver.plegados.filter(x => x !== g).concat(d.open ? [g] : []);
-  });
-  al('.pr-filtro > summary', 'click', ev => { S.ver.fAbierto = !ev.currentTarget.parentElement.open; });
+  al('[data-todos]', 'click', () => { S.ver.marca = ''; S.ver.rota = ''; S.pintar(); });
+  al('[data-sel]', 'change', ev => { S.ver[ev.currentTarget.dataset.sel] = ev.currentTarget.value; S.pintar(); });
+  ponerFotos($('.productos'));
   al('.productos [data-fila]', 'click', ev => {
     const id = ev.currentTarget.dataset.fila;
     if (!ancho()) return fichaDatos(id);

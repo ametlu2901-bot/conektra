@@ -1,9 +1,9 @@
 // Modo bodega: la pantalla del teléfono o la tableta. Se escanea, se ve el producto y se anota en dos toques.
-import * as L from './logica.js?v=107';
-import { abrirCamara } from './camara.js?v=107';
-import { reportar, estado, ponerFotos } from './incidentes.js?v=107';
-import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=107';
-import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=107';
+import * as L from './logica.js?v=108';
+import { abrirCamara } from './camara.js?v=108';
+import { reportar, estado, ponerFotos } from './incidentes.js?v=108';
+import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=108';
+import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=108';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const MOTIVOS = ['Se dañó', 'Se venció', 'Uso interno', 'Devolución al proveedor', 'Otro'];

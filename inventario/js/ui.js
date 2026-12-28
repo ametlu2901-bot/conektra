@@ -1,8 +1,8 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=107';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=107';
-import { ejecutar } from './acciones.js?v=107';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=107';
+import * as L from './logica.js?v=108';
+import { ejemplo, vacio, completar } from './ejemplo.js?v=108';
+import { ejecutar } from './acciones.js?v=108';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=108';
 
 const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);
@@ -20,7 +20,7 @@ export const cuando = () => ({ fecha: hoy(), hora: hora() });
 
 export const S = { E: null, como: '', pintar: () => {}, ver: {}, servidor: false, version: 0 };
 const limpiarVer = () => Object.assign(S.ver, { bodega: null, movil: 'atender', busca: '', filtroBodega: '', marca: '', rota: '', pVer: false, aEstado: '', aBusca: '', leyendo: null, pedido: null, pTab: null, archivo: null, importa: null, deshacer: null, conteo: null, periodo: '30', tBodega: '', rQuien: '', rTipo: '', rBusca: '', anteriores: false,
-  pModo: 'inventario', lFiltro: '', oCol: '', oDir: 1, plegados: [], cliTab: 'cobrar', cliBusca: '', cliSel: '', cat: '', sel: '', fAbierto: false, vProv: '', hEstado: '', hProv: '', hBusca: '', cq: null, cqa: null, cVista: 'producto', cGraf: 'producto', cFiltro: '', cBusca: '', cOrden: null, cAbierto: false,
+  pModo: 'inventario', lFiltro: '', oCol: '', oDir: 1, cliTab: 'cobrar', cliBusca: '', cliSel: '', cat: '', sel: '', vProv: '', hEstado: '', hProv: '', hBusca: '', cq: null, cqa: null, cVista: 'producto', cGraf: 'producto', cFiltro: '', cBusca: '', cOrden: null, cAbierto: false,
   tModo: 'dia', tDia: '', tPer: 'dia', tDesde: '', tHasta: '', metaVer: 'dia', bTab: '', bCuenta: '', bCuadre: '', bMes: '', vBusca: '', vBodega: '', vQuien: '', vOrden: 'monto', vPagina: 0, animado: '' });
 export { limpiarVer };
 
@@ -38,12 +38,19 @@ const enBase = (modo, accion) => (base ??= abrir()).then(db => new Promise((ok, 
   t.onerror = t.onabort = () => no(t.error);
 }));
 // Las fotos van aparte: si fueran dentro de los datos, cada guardado las escribiría todas otra vez.
-export const guardarFoto = (id, datos) => S.servidor
-  ? pedirServidor('foto', { id, datos }).then(r => { if (r.error) avisar(r.error); }).catch(() => avisar('No se pudo guardar la foto.'))
-  : enBase('readwrite', t => t.put(datos, 'foto:' + id)).catch(() => avisar('No se pudo guardar la foto.'));
-export const leerFoto = id => S.servidor ? pedirServidor('foto?id=' + encodeURIComponent(id)).then(r => r.datos ?? null).catch(() => null)
-  : enBase('readonly', t => t.get('foto:' + id)).catch(() => null);
-const borrarFotos = () => enBase('readwrite', t => t.delete(IDBKeyRange.bound('foto:', 'foto:\uffff'))).catch(() => {});
+const vistas = new Map();                  // la tabla se repinta con cada letra: la foto no se vuelve a pedir
+const noGuardo = m => { avisar(m); return false; };
+/** Devuelve si quedó guardada. */
+export const guardarFoto = (id, datos) => (S.servidor
+  ? pedirServidor('foto', { id, datos }).then(r => r.error ? noGuardo(r.error) : true)
+  : enBase('readwrite', t => t.put(datos, 'foto:' + id)).then(() => true))
+  .then(ok => { if (ok) vistas.set(id, Promise.resolve(datos)); return ok; }, () => noGuardo('No se pudo guardar la foto.'));
+export const leerFoto = id => {
+  if (!vistas.has(id)) vistas.set(id, (S.servidor ? pedirServidor('foto?id=' + encodeURIComponent(id)).then(r => r.datos) : enBase('readonly', t => t.get('foto:' + id)))
+    .then(d => d ?? (vistas.delete(id), null), () => (vistas.delete(id), null)));
+  return vistas.get(id);
+};
+const borrarFotos = () => { vistas.clear(); return enBase('readwrite', t => t.delete(IDBKeyRange.bound('foto:', 'foto:\uffff'))).catch(() => {}); };
 /** Deja la app lista. Devuelve 'afuera' si hay servidor y falta entrar. */
 export async function cargar() {
   const s = await preguntarEstado();

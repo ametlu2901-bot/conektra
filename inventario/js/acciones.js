@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=107';
-import * as C from './cobros.js?v=107';
-import * as D from './dinero.js?v=107';
-import * as Q from './cotizar.js?v=107';
+import * as L from './logica.js?v=108';
+import * as C from './cobros.js?v=108';
+import * as D from './dinero.js?v=108';
+import * as Q from './cotizar.js?v=108';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -72,6 +72,7 @@ const ACCIONES = {
   anularVenta: [['ajustar'], (E, d, c) => E.ventas.some(v => v.id === d.ventaId && c.mias.includes(v.bodega))
     ? L.anularVenta(E, d.ventaId, txt(d.motivo, 80), c.quien, c.cuando) : NO_ESTA],
 
+  ponerFoto: [['mover', 'productos'], (E, d) => L.ponerFotoProducto(E, d.id, fotosDe([d.foto])[0] ?? '')],
   guardarProducto: [['productos'], (E, d, c) => {
     const ve = L.puede(E, c.yo, 'plata'), vePrecio = ve || L.puede(E, c.yo, 'vender');
     const inicial = txt(d.inicial, 30).trim(), bodega = c.mias.includes(d.inicialBodega) ? d.inicialBodega : c.mias[0];

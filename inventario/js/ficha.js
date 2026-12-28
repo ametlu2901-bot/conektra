@@ -1,12 +1,12 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=107';
-import { svgQr, matrizQr } from './qr.js?v=107';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=107';
-import { movimiento, fichaDatos } from './productos.js?v=107';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=107';
-import { nuevoEnvio } from './pedidos.js?v=107';
-import { reportar } from './incidentes.js?v=107';
-import { escribirAlEncargado } from './bodega.js?v=107';
+import * as L from './logica.js?v=108';
+import { svgQr, matrizQr } from './qr.js?v=108';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=108';
+import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=108';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=108';
+import { nuevoEnvio } from './pedidos.js?v=108';
+import { reportar } from './incidentes.js?v=108';
+import { escribirAlEncargado } from './bodega.js?v=108';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */
@@ -43,6 +43,8 @@ export function vistaFicha(codigo) {
   const vendido = b => hoyVentas.filter(x => x.bodega === b).reduce((s, x) => s + x.cantidad, 0);
   const bodegas = V.bodegas.map(b => ({ b, hay: p.stock[b] ?? 0, apartado: L.apartado(S.E, p.id, b), libre: L.vendible(S.E, p, b, hoy()), hoy: vendido(b), bajo: L.estaBajo(p, b, S.E), malas: L.vencidas(p, b, hoy()) }));
   const total = bodegas.reduce((s, x) => s + x.libre, 0);
+  const medir = L.medidorDeAlcance(V, hoy());
+  for (const x of bodegas) { const a = medir(p, [x.b]); x.dura = a?.dias > 0 ? L.textoAlcance(a) : ''; }
   const rapidos = [...(puede('vender') ? [['venta', 'Vendí']] : []), ...(puede('mover') ? [['entrada', 'Llegó'], ['apartar', 'Apartar'], ['traslado', 'Trasladar']] : [])];
   const dato = (t, d) => d === '' || d === undefined || d === null ? '' : `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`;
   const datos = [...S.E.campos.map(c => dato(c, p.campos[c])), puede('plata') || puede('vender') ? dato('Precio', p.precio ? dinero(p.precio) : '') : '',
@@ -56,8 +58,8 @@ export function vistaFicha(codigo) {
     <a class="enlace volver" href="#productos">← Productos</a>
     <header class="f-cab"><h1>${esc(p.nombre)}</h1><p class="frase">${esc([L.categoriaDe(p), p.codigo].filter(Boolean).join(' · '))}</p></header>
     <div class="f-cuerpo"><div class="f-col">
-      <section class="hoja"><p class="f-total"><b>${cifra(total)}</b> <span>disponibles</span></p>
-        <ul class="f-bodegas">${bodegas.map(x => `<li class="${x.bajo ? 'bajo' : ''}"><b>${esc(x.b)}${L.lugarDe(p, x.b) ? ` <em class="f-lugar">${esc(L.lugarDe(p, x.b))}</em>` : ''}</b><strong>${cifra(x.libre)}</strong><small>${x.malas ? `${cifra(x.hay)} en existencia · ${cifra(x.malas)} vencidas` : x.apartado ? `${cifra(x.hay)} en existencia · ${cifra(x.apartado)} apartadas` : x.bajo ? 'por agotarse' : 'en existencia'}${x.hoy ? ` · hoy se vendió ${cifra(x.hoy)}` : ''}</small></li>`).join('')}</ul>
+      <section class="hoja">${bloqueFoto(p)}<p class="f-total"><b>${cifra(total)}</b> <span>disponibles</span></p>${fraseAlcance(p, V.bodegas)}
+        <ul class="f-bodegas">${bodegas.map(x => `<li class="${x.bajo ? 'bajo' : ''}"><b>${esc(x.b)}${L.lugarDe(p, x.b) ? ` <em class="f-lugar">${esc(L.lugarDe(p, x.b))}</em>` : ''}</b><strong>${cifra(x.libre)}</strong><small>${x.malas ? `${cifra(x.hay)} en existencia · ${cifra(x.malas)} vencidas` : x.apartado ? `${cifra(x.hay)} en existencia · ${cifra(x.apartado)} apartadas` : x.dura ? `alcanza ${x.dura}` : x.bajo ? 'por agotarse' : 'en existencia'}${x.hoy ? ` · hoy se vendió ${cifra(x.hoy)}` : ''}</small></li>`).join('')}</ul>
         <div class="f-rapidos">${rapidos.map(([t, n]) => `<button type="button" class="btn-linea" data-rapido-mov="${t}">${n}</button>`).join('')}<button type="button" class="btn-linea" id="f-problema">Reportar problema</button></div></section>
       <section class="hoja"><h2 class="p-sub">Datos</h2><dl class="datos">${datos}</dl>${bloqueLotes(p, 6)}${puede('productos') ? '<button type="button" class="enlace" id="f-editar">Editar datos</button>' : ''}</section>
     </div><div class="f-col">
@@ -105,6 +107,7 @@ export function conectarFicha(codigo) {
   const bodega = () => mia().bodegas.find(b => (p.stock[b] ?? 0) > 0) ?? mia().bodegas[0];
   al('[data-rapido-mov]', 'click', ev => movimiento(p.id, bodega(), ev.currentTarget.dataset.rapidoMov));
   conectarLotes($('#vista'));
+  conectarFoto($('#vista'), p.id);
   al('#f-editar', 'click', () => fichaDatos(p.id));
   al('#f-pedir', 'click', () => nuevoEnvio(p.proveedorId, { productoId: p.id }));
   al('#f-escribir', 'click', () => nuevoEnvio(p.proveedorId, { tipo: 'consulta', pregunta: `Sobre ${p.nombre}${p.codigo ? ` (${p.codigo})` : ''}: ` }));
