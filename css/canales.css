@@ -1,0 +1,50 @@
+/* Página de Enlaza Canales: el producto a la vista (dic 2026) */
+.sn-inv__cel { border-color: #101a16; }
+.sc-dentro, .sc-tel, .sc-mapa, .sc-ademas { border-top: 1px solid var(--linea); padding: 72px max(24px, calc((100% - 1180px) / 2)); }
+.sc-dentro h2, .sc-tel h2, .sc-mapa h2, .sc-ademas h2 { font-size: clamp(26px, 2.8vw, 34px); line-height: 1.2; letter-spacing: -.015em; font-weight: 600; color: var(--t); text-wrap: balance; }
+
+.sc-dentro { padding-block: 48px 56px; }
+.sc-dentro h2 { margin-bottom: 28px; }
+.sc-dentro__caja { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 48px; align-items: center; position: relative; }
+.sc-dentro__caja > input { position: absolute; opacity: 0; pointer-events: none; }
+.sc-dentro__lista label { display: block; cursor: pointer; padding: 18px 0 18px 20px; border-left: 3px solid var(--linea); transition: border-color .2s; }
+.sc-dentro__lista b { display: block; font-size: 20px; font-weight: 600; color: var(--t2); transition: color .2s; }
+.sc-dentro__lista span { display: block; margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--t3); }
+.sc-dentro__lista label:hover b { color: var(--t); }
+.sc-dentro__fotos { display: grid; margin: 0; max-width: 820px; }
+.sc-dentro__fotos img { grid-area: 1 / 1; width: 100%; height: auto; border: 1px solid var(--linea2); border-radius: 12px; box-shadow: 0 30px 60px -36px rgba(12, 26, 20, .45); opacity: 0; transition: opacity .35s; }
+.sc-dentro__fotos figcaption { grid-row: 2; text-align: center; margin-top: 12px; font-size: 12px; color: var(--t3); }
+#sc-ver1:checked ~ .sc-dentro__lista label[for="sc-ver1"], #sc-ver2:checked ~ .sc-dentro__lista label[for="sc-ver2"], #sc-ver3:checked ~ .sc-dentro__lista label[for="sc-ver3"], #sc-ver4:checked ~ .sc-dentro__lista label[for="sc-ver4"] { border-left-color: var(--sn-v); }
+#sc-ver1:checked ~ .sc-dentro__lista label[for="sc-ver1"] b, #sc-ver2:checked ~ .sc-dentro__lista label[for="sc-ver2"] b, #sc-ver3:checked ~ .sc-dentro__lista label[for="sc-ver3"] b, #sc-ver4:checked ~ .sc-dentro__lista label[for="sc-ver4"] b { color: var(--t); }
+#sc-ver1:focus-visible ~ .sc-dentro__lista label[for="sc-ver1"], #sc-ver2:focus-visible ~ .sc-dentro__lista label[for="sc-ver2"], #sc-ver3:focus-visible ~ .sc-dentro__lista label[for="sc-ver3"], #sc-ver4:focus-visible ~ .sc-dentro__lista label[for="sc-ver4"] { outline: 2px solid var(--sn-v); outline-offset: 3px; }
+#sc-ver1:checked ~ .sc-dentro__fotos img:nth-of-type(1), #sc-ver2:checked ~ .sc-dentro__fotos img:nth-of-type(2), #sc-ver3:checked ~ .sc-dentro__fotos img:nth-of-type(3), #sc-ver4:checked ~ .sc-dentro__fotos img:nth-of-type(4) { opacity: 1; }
+
+.sc-tel { display: grid; grid-template-columns: minmax(0, 520px) auto; gap: 96px; align-items: center; justify-content: center; background: var(--sup); }
+.sc-tel > img { width: 270px; height: auto; border: 8px solid #101a16; border-radius: 36px; box-shadow: 0 34px 60px -34px rgba(12, 26, 20, .55); }
+.sc-tel ul { list-style: none; margin: 28px 0 0; padding: 0; }
+.sc-tel li { padding: 18px 0; border-top: 1px solid var(--linea); }
+.sc-tel h3 { font-size: 19px; font-weight: 600; color: var(--t); }
+.sc-tel li p { margin-top: 4px; color: var(--t2); line-height: 1.5; }
+
+.sc-mapa { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 400px); gap: 72px; align-items: center; justify-content: center; }
+.sc-mapa__dibujo { width: 100%; height: auto; }
+.sc-mapa__dibujo text { fill: var(--t); font: 600 14px/1 inherit; }
+.sc-mapa__dibujo .sc-mapa__blanco { fill: #fff; font-size: 15px; }
+.sc-mapa__cinta { fill: none; stroke-width: 10; stroke-linecap: round; opacity: .55; }
+.sc-mapa__ficha { fill: var(--sup); stroke: var(--linea2); }
+.sc-mapa p { margin-top: 16px; color: var(--t2); font-size: 17px; line-height: 1.55; }
+.sc-mapa .sc-mapa__pronto { font-size: 14px; color: var(--t3); }
+
+.sc-ademas ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; }
+.sc-ademas li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px solid var(--linea); align-items: baseline; }
+.sc-ademas b { font-weight: 600; color: var(--t); }
+.sc-ademas span { color: var(--t2); font-size: 15px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .sc-dentro, .sc-tel, .sc-mapa, .sc-ademas { padding-block: 56px; }
+  .sc-dentro__caja, .sc-tel, .sc-mapa, .sc-ademas ul { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .sc-dentro__fotos { order: -1; }
+  .sc-ademas ul { gap: 0; }
+  .sc-ademas li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sc-tel > img { justify-self: center; width: min(250px, 70vw); }
+}

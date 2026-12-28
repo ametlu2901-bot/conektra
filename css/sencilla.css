@@ -180,6 +180,20 @@ html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea
 @media (min-width: 901px) { .sn-hero:has(.sn-inv) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 48px; padding-inline: max(24px, calc((100% - 1200px) / 2)); } }
 @media (max-width: 900px) { .sn-inv { max-width: 520px; justify-self: center; } }
 
+/* Portada en papel recortado y franja que une los dos sistemas (dic 2026) */
+.sn-portada--papel { background: linear-gradient(90deg, #fdfaf0 0%, #fef8ea 45%, #fef5e2 75%, #fef3dd 100%); --t: #0c1a14; --t2: #4a5751; --sup: #fdfaf0; --sn-v: #0b7a4b; }
+.sn-portada--papel::after { content: none; }
+.sn-franja { height: 120px; margin: 8px 0; background: url(/img/franja-enlaza.webp) repeat-x center / auto 120px; }
+html:not([data-tema="claro"]) .sn-portada--papel { --t: #0c1a14 !important; --t2: #4a5751 !important; --sn-v: #0b7a4b !important; }
+html:not([data-tema="claro"]) .sn-portada--papel h1 em { color: #0f6b47 !important; }
+html:not([data-tema="claro"]) .sn-franja { margin: 0; background: #feeed2 url(/img/franja-enlaza-fondo.webp) repeat-x center / auto 120px; }
+@media (min-width: 901px) {
+  .sn-portada--papel .sn-portada__foto { inset: auto; top: 50%; right: max(8px, calc((100% - 1180px) / 2 - 40px)); width: min(780px, calc(100% - max(24px, (100% - 1180px) / 2) - 510px)); height: auto; max-height: 100%; transform: translateY(-50%); object-fit: contain; object-position: right center; }
+}
+@media (max-width: 900px) {
+  .sn-portada--papel .sn-portada__foto { aspect-ratio: auto; width: 100%; height: auto; object-fit: contain; }
+}
+
 /* Conexiones: el tiquete de la caja, el hilo y la existencia que baja */
 .sn-ayuda ul:has(> li:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
 @media (max-width: 1000px) { .sn-ayuda ul:has(> li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

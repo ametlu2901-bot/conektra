@@ -47,22 +47,8 @@ def _tarjeta(rotulo, grande, filas, pie):
 
 
 def canales(wa):
-    visual = _tarima("canales", "recorte-atencion", 1830, 981, "Equipo atendiendo y entregando un pedido en el mostrador",
-                     '<p class="sn-chip sn-chip--chat sn-chip--a">¿Me cotizas una entrega?</p>'
-                     + _dato("b", "Cotización para Ana", "$85.00", "✓ Pagada por Yappy · ejemplo"))
-    return (_hero("Atiende, cotiza y cobra <em>sin perder</em> ni un chat", "WhatsApp, el chat de tu página y el correo en una sola bandeja.",
-                  "Ver demostración", "/app/#demo", ("Probar 2 días gratis", "/app/#registro"), visual)
-            + _tres("Así de simple", [("Conectas tu canal", "Sigues usando tu WhatsApp en el celular."),
-                                      ("El bot contesta", "A cualquier hora, con tus respuestas o con IA."),
-                                      ("Cotizas y cobras", "Mandas la cotización con un botón.")])
-            + funciones("Todo en un solo lugar", "Lo que incluye Enlaza Canales.", [
-                ("bandeja", "Bandeja de equipo", "WhatsApp, chat web y correo en la misma pantalla."),
-                ("bot", "Bot que contesta", "A cualquier hora, con tus respuestas o con IA."),
-                ("cotiza", "Cotizaciones", "Las mandas desde el chat y el cliente las acepta con un botón."),
-                ("cobro", "Cobros", "Mira quién te debe y mándale un recordatorio."),
-                ("reporte", "Reportes", "Cuánto cobraste, cuánto falta y por dónde te escriben."),
-                ("auto", "Automatizaciones", "Seguimientos y recordatorios que salen solos.")])
-            + _fin("Desde $10 al mes, sin contratos", "Pruébalo 2 días con tus clientes de verdad, sin tarjeta.", "Ver planes", "/precios/"))
+    import pagina_canales
+    return pagina_canales.pagina(wa)
 
 
 def cuentas(wa):
