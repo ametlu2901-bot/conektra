@@ -1,9 +1,9 @@
 // Modo bodega: la pantalla del teléfono o la tableta. Se escanea, se ve el producto y se anota en dos toques.
-import * as L from './logica.js?v=112';
-import { abrirCamara } from './camara.js?v=112';
-import { reportar, estado, ponerFotos } from './incidentes.js?v=112';
-import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=112';
-import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=112';
+import * as L from './logica.js?v=113';
+import { abrirCamara } from './camara.js?v=113';
+import { reportar, estado, ponerFotos } from './incidentes.js?v=113';
+import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=113';
+import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=113';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const MOTIVOS = ['Se dañó', 'Se venció', 'Uso interno', 'Devolución al proveedor', 'Otro'];
@@ -65,7 +65,7 @@ const selector = () => mia().bodegas.length > 1 ? `<select id="b-bodega" aria-la
 function inicio() {
   const V = mia(), bodega = aqui();
   const hechos = L.registro(S.E, hoy(), hoy()).filter(x => x.quien === quien()).slice(0, 6);
-  const reportes = (V.incidentes ?? []).filter(i => i.quien === quien() && i.estado !== 'resuelto').reverse().slice(0, 4);
+  const reportes = (V.incidentes ?? []).filter(i => i.quien === quien() && !L.cerrado(i)).reverse().slice(0, 4);
   const avisos = (V.avisos ?? []).filter(a => a.quien === quien()).reverse().slice(0, 4);
   const sinNombre = t => t.replace(new RegExp(`^${quien()}:? `), '');
   const porRecibir = puede('mover') ? L.porRecibir(S.E, [bodega]).map(x => `<li class="b-entrega"><span><button type="button" class="ent-abrir" data-detalle="${x.clase}:${esc(x.id)}">${esc(deDonde(x))} <i aria-hidden="true">›</i>${x.vistos.includes(yo().correo) ? '' : ' <em class="b-nuevo">Nuevo</em>'}</button>

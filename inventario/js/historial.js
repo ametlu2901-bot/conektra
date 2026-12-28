@@ -1,8 +1,8 @@
 // Historial: quién hizo qué (ventas, movimientos y pedidos) y anular ventas.
-import * as L from './logica.js?v=112';
-import { abonosDe } from './cobros.js?v=112';
-import { PERIODOS, opcion } from './tablero.js?v=112';
-import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, avisar, hacer } from './ui.js?v=112';
+import * as L from './logica.js?v=113';
+import { abonosDe } from './cobros.js?v=113';
+import { PERIODOS, opcion } from './tablero.js?v=113';
+import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, avisar, hacer } from './ui.js?v=113';
 
 const TIPOS = [['', 'Todo'], ['venta', 'Ventas'], ['movimiento', 'Movimientos de mercancía'], ['pedido', 'Pedidos'], ['cobro', 'Cobros'], ['banco', 'Dinero'], ['cotizacion', 'Cotizaciones'], ['incidente', 'Incidentes'], ['anulado', 'Cancelado o anulado']];
 const NOMBRES = { venta: 'Venta', movimiento: 'Mercancía', pedido: 'Pedido', cobro: 'Cobro', banco: 'Dinero', cotizacion: 'Cotización', incidente: 'Incidente', anulado: 'Anulado' };

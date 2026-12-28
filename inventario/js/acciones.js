@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=112';
-import * as C from './cobros.js?v=112';
-import * as D from './dinero.js?v=112';
-import * as Q from './cotizar.js?v=112';
+import * as L from './logica.js?v=113';
+import * as C from './cobros.js?v=113';
+import * as D from './dinero.js?v=113';
+import * as Q from './cotizar.js?v=113';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -332,8 +332,10 @@ const ACCIONES = {
       urgente: d.urgente === true, fotos: fotosDe(d.fotos) }, c.quien, c.cuando)],
   cambiarIncidente: [[], (E, d, c) => {
     if (!L.puedeResolver(E, c.yo)) return 'No tienes permiso para eso.';
-    if (!['nuevo', 'revisando', 'resuelto'].includes(d.estado) || !(E.incidentes ?? []).some(i => i.id === d.id && c.mias.includes(i.bodega))) return NO_ESTA;
-    return L.cambiarIncidente(E, d.id, { estado: d.estado, nota: txt(d.nota, 200) }, c.quien, c.cuando);
+    if (!['nuevo', 'revisando', 'resuelto', 'anulado'].includes(d.estado) || !(E.incidentes ?? []).some(i => i.id === d.id && c.mias.includes(i.bodega))) return NO_ESTA;
+    const devolver = d.devolver === true;
+    if (devolver && !L.puede(E, c.yo, 'mover')) return 'No tienes permiso para mover el inventario.';
+    return L.cambiarIncidente(E, d.id, { estado: d.estado, nota: txt(d.nota, 200), motivo: txt(d.motivo, 10), devolver }, c.quien, c.cuando);
   }],
   descontarIncidente: [['mover'], (E, d, c) => {
     if (!L.puedeResolver(E, c.yo)) return 'No tienes permiso para eso.';

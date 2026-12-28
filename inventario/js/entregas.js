@@ -1,8 +1,8 @@
 // Entregas: el gerente avisa lo que va para cada bodega y la gente de esa bodega lo recibe.
 // También salen aquí los pedidos a proveedores ya enviados y los traslados: todo lo que va en camino.
-import * as L from './logica.js?v=112';
-import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=112';
-import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=112';
+import * as L from './logica.js?v=113';
+import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=113';
+import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=113';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;

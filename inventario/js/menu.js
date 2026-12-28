@@ -1,5 +1,5 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=112';
+import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=113';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 /** «avisa»: quien no pide al proveedor, y por eso le escribe al encargado. */

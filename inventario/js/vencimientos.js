@@ -1,6 +1,6 @@
 // Vencimientos: qué sale primero, qué ya venció y lo que se hace con cada lote.
-import * as L from './logica.js?v=112';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, hacer } from './ui.js?v=112';
+import * as L from './logica.js?v=113';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, hacer } from './ui.js?v=113';
 
 const num = n => Number(n || 0).toLocaleString('en-US');
 const FILTROS = [['', 'Todo'], ['vencido', 'Vencido'], ['30', 'Vence en 30 días'], ['90', 'En 90 días']];

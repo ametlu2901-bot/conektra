@@ -1,10 +1,10 @@
 // Clientes: a quién cobrar primero, los pedidos por despachar y el aviso de que alguien debe.
-import * as L from './logica.js?v=112';
-import * as C from './cobros.js?v=112';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=112';
-import { CHARLA } from './pedidos.js?v=112';
-import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=112';
-import * as Q from './cotizar.js?v=112';
+import * as L from './logica.js?v=113';
+import * as C from './cobros.js?v=113';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=113';
+import { CHARLA } from './pedidos.js?v=113';
+import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=113';
+import * as Q from './cotizar.js?v=113';
 
 const PLAZOS = [8, 15, 30, 60];
 const hace = n => n === 1 ? 'hace 1 día' : `hace ${n} días`;

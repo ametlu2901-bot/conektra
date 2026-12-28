@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=112';
-export * from './lotes.js?v=112';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=113';
+export * from './lotes.js?v=113';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -475,7 +475,7 @@ export function porAtender(E, hoy, bodega = null) {
   }
   for (const a of E.entregas ?? []) if (a.estado === 'pendiente' && (!bodega || a.bodega === bodega))
     lista.push({ tipo: 'entrega', cifra: a.lineas.length, titulo: `Por recibir: ${a.numero} de ${a.de}`, detalle: `${a.bodega} · avisó ${a.quien}`, accion: 'Ver entrega', bodega: a.bodega });
-  for (const i of E.incidentes ?? []) if (i.estado !== 'resuelto' && (!bodega || i.bodega === bodega)) {
+  for (const i of E.incidentes ?? []) if (!cerrado(i) && (!bodega || i.bodega === bodega)) {
     const p = buscar(E, i.productoId);
     lista.push({ tipo: 'incidente', cifra: i.cantidad ?? 1, titulo: `${i.urgente ? 'Urgente · ' : ''}${i.tipo}${p ? ': ' + p.nombre : ''}`, detalle: `${i.bodega} · reportó ${i.quien} · ${i.numero}`, accion: 'Ver incidente', bodega: i.bodega, incidenteId: i.id });
   }
@@ -1453,7 +1453,9 @@ export const TIPOS_INCIDENTE = ['Mercancía dañada', 'Llegó incompleto', 'Lleg
   'Accidente de una persona', 'Daño en la bodega o equipo', 'Otro'];
 // Solo en estos la mercancía está en el inventario y ya no sirve: se puede sacar.
 const SE_DESCUENTA = ['Mercancía dañada', 'Producto vencido', 'Se perdió o falta'];
-export const sePuedeDescontar = i => SE_DESCUENTA.includes(i.tipo) && Boolean(i.productoId && i.cantidad) && !i.descontado;
+export const sePuedeDescontar = i => i.estado !== 'anulado' && SE_DESCUENTA.includes(i.tipo) && Boolean(i.productoId && i.cantidad) && !i.descontado;
+/** Ya no hay nada que atender: se resolvió, o se anuló (falsa alarma o ya no aplica). */
+export const cerrado = i => i.estado === 'resuelto' || i.estado === 'anulado';
 export const puedeResolver = (E, persona) => ['ajustar', 'plata', 'equipo'].some(p => puede(E, persona, p));
 
 export function reportarIncidente(E, { tipo, bodega, productoId = null, cantidad = '', detalle = '', urgente = false, fotos = [] }, quien = '', cuando = {}) {
@@ -1478,23 +1480,44 @@ export function reportarIncidente(E, { tipo, bodega, productoId = null, cantidad
   return { incidente };
 }
 
-export function cambiarIncidente(E, id, { estado, nota = '' }, quien = '', cuando = {}) {
+export function cambiarIncidente(E, id, { estado, nota = '', motivo = '', devolver = false }, quien = '', cuando = {}) {
   const i = (E.incidentes ?? []).find(i => i.id === id), que = limpio(nota).slice(0, 200);
   if (!i) return 'Ese reporte ya no está.';
-  if (!['nuevo', 'revisando', 'resuelto'].includes(estado)) return 'Ese estado no existe.';
+  if (!['nuevo', 'revisando', 'resuelto', 'anulado'].includes(estado)) return 'Ese estado no existe.';
+  if (i.estado === 'anulado' && estado !== 'nuevo') return 'Ese reporte está anulado. Vuélvelo a abrir primero.';
   if (estado === 'resuelto' && !que) return 'Escribe qué se hizo.';
+  if (estado === 'anulado' && !['falsa', 'otro'].includes(motivo)) return 'Elige por qué se anula.';
+  if (estado === 'anulado' && devolver && i.descontado) regresar(E, i, quien, cuando);
+  if (estado === 'anulado') registrar(E, { tipo: 'incidente', productoId: i.productoId, bodega: i.bodega, frase: `anuló ${i.numero}${motivo === 'falsa' ? ': falsa alarma' : ''}` }, quien, cuando);
   i.estado = estado;
-  const paso = { nuevo: 'Lo volvió a abrir', revisando: 'Lo está revisando', resuelto: 'Lo resolvió' }[estado];
+  if (estado === 'anulado') i.motivo = motivo; else delete i.motivo;
+  const paso = { nuevo: 'Lo volvió a abrir', revisando: 'Lo está revisando', resuelto: 'Lo resolvió', anulado: motivo === 'falsa' ? 'Lo marcó como falsa alarma' : 'Lo anuló' }[estado];
   i.historia.push({ fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, nota: que ? `${paso}: ${que}` : paso });
   return null;
+}
+
+/** Lo que un reporte anulado había sacado vuelve a su bodega y a sus lotes. */
+function regresar(E, i, quien, cuando) {
+  const p = buscar(E, i.productoId);
+  i.descontado = false;
+  if (!p) return;
+  cambiar(E, p, i.bodega, i.cantidad, 'entrada', `volvieron ${i.cantidad} ${p.nombre} a ${i.bodega} (${i.numero} anulado)`, quien, cuando, i.sacado ?? []);
+  if (i.sacadoEl && p.ultimaSalida === i.sacadoEl)          // esa salida no fue: queda la de antes, o una venta posterior
+    p.ultimaSalida = [i.salidaAntes, ...E.ventas.filter(v => v.productoId === p.id && !v.anulada).map(v => v.fecha)].sort().at(-1);
+  i.historia.push({ fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, nota: `Devolvió ${i.cantidad} al inventario` });
 }
 
 /** Saca del inventario lo que el reporte dice que ya no sirve. Una sola vez. */
 export function descontarIncidente(E, id, quien = '', cuando = {}) {
   const i = (E.incidentes ?? []).find(i => i.id === id);
   if (!i || !sePuedeDescontar(i)) return 'Este reporte no tiene nada que sacar.';
+  const p = buscar(E, i.productoId), suyos = () => (p?.lotes ?? []).filter(x => x.bodega === i.bodega).map(x => ({ ...x }));
+  const antes = suyos(), salidaAntes = p?.ultimaSalida || '';
   const error = mover(E, { tipo: 'salida', productoId: i.productoId, bodega: i.bodega, cantidad: i.cantidad, nota: `${i.numero}: ${i.tipo.toLowerCase()}` }, quien, cuando);
   if (error) return error;
+  const quedan = suyos();           // de qué lotes salió, por si el reporte se anula y hay que devolverlo
+  i.sacado = antes.map(({ bodega: _, ...x }) => ({ ...x, cantidad: fino(x.cantidad - (quedan.find(q => q.lote === x.lote && q.vence === x.vence)?.cantidad ?? 0)) })).filter(x => x.cantidad > 0);
+  Object.assign(i, { salidaAntes, sacadoEl: cuando.fecha ?? '' });
   i.descontado = true;
   i.historia.push({ fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, nota: `Sacó ${i.cantidad} del inventario` });
   return null;

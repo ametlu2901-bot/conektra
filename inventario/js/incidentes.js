@@ -1,11 +1,11 @@
 // Incidentes: el reporte con fotos (sale del teléfono) y la lista donde el encargado los atiende.
-import * as L from './logica.js?v=112';
-import { reducir, CAMARA } from './camara.js?v=112';
-import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=112';
+import * as L from './logica.js?v=113';
+import { reducir, CAMARA } from './camara.js?v=113';
+import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=113';
 
-export const ESTADOS = { nuevo: ['Nuevo', 'r'], revisando: ['En revisión', 'a'], resuelto: ['Resuelto', ''] };
+export const ESTADOS = { nuevo: ['Nuevo', 'r'], revisando: ['En revisión', 'a'], resuelto: ['Resuelto', ''], anulado: ['Anulado', ''] };
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
-export const estado = i => `<span class="est ${ESTADOS[i.estado][1]}">${ESTADOS[i.estado][0]}</span>`;
+export const estado = i => `<span class="est ${ESTADOS[i.estado][1]}">${i.motivo === 'falsa' ? 'Falsa alarma' : ESTADOS[i.estado][0]}</span>`;
 const fecha = x => `${L.fechaLegible(x.fecha, hoy())}${x.hora ? ' · ' + x.hora : ''}`;
 
 const GALERIA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1zM8.500 11a1.500 1.500 0 100-3 1.500 1.500 0 000 3zM4 18l5-5 4 4 3-3 5 5"/></svg>';
@@ -75,8 +75,9 @@ const afectado = i => [producto(i.productoId)?.nombre, i.cantidad ? `${i.cantida
 
 function lista() {
   const cual = S.ver.iEstado || 'abiertos', bodega = S.ver.iBodega || '';
-  return mios().filter(i => (cual === 'todos' || (cual === 'resueltos') === (i.estado === 'resuelto')) && (!bodega || i.bodega === bodega))
-    .sort((a, b) => (b.urgente && b.estado !== 'resuelto') - (a.urgente && a.estado !== 'resuelto'));
+  const entra = { abiertos: i => !L.cerrado(i), resueltos: i => i.estado === 'resuelto', anulados: i => i.estado === 'anulado', todos: () => true }[cual];
+  return mios().filter(i => entra(i) && (!bodega || i.bodega === bodega))
+    .sort((a, b) => (b.urgente && !L.cerrado(b)) - (a.urgente && !L.cerrado(a)));
 }
 
 function detalle(i) {
@@ -88,24 +89,26 @@ function detalle(i) {
     <p class="inc-texto">${esc(i.detalle || 'Sin descripción.')}</p>
     ${i.fotos.length ? `<ul class="fotos grandes">${i.fotos.map((id, k) => `<li><button type="button" data-ver-foto="${esc(id)}" aria-label="Ver la foto ${k + 1}"><img data-foto="${esc(id)}" alt="Foto ${k + 1}"></button></li>`).join('')}</ul>` : '<p class="gris">Sin fotos.</p>'}
     <ol class="inc-historia">${i.historia.map(h => `<li><time>${esc(fecha(h))}</time> <b>${esc(h.quien)}</b> ${esc(h.nota)}</li>`).join('')}</ol>
-    ${manda ? `<div class="p-botones">
+    ${manda && i.estado === 'anulado' ? '<div class="p-botones"><button type="button" class="btn-linea" data-paso="nuevo">Volver a abrir</button></div>' : ''}
+    ${manda && i.estado !== 'anulado' ? `<div class="p-botones">
       ${i.estado === 'nuevo' ? '<button type="button" class="btn-linea" data-paso="revisando">Lo estoy revisando</button>' : ''}
       ${i.estado !== 'resuelto' ? '<button type="button" class="btn" data-paso="resuelto">Resolver</button>' : '<button type="button" class="btn-linea" data-paso="nuevo">Volver a abrir</button>'}
-      ${L.sePuedeDescontar(i) && puede('mover') ? `<button type="button" class="btn-linea" id="inc-sacar">Sacar ${i.cantidad} del inventario</button>` : ''}</div>` : ''}`;
+      ${L.sePuedeDescontar(i) && puede('mover') ? `<button type="button" class="btn-linea" id="inc-sacar">Sacar ${i.cantidad} del inventario</button>` : ''}
+      <button type="button" class="btn-linea" id="inc-anular">Anular</button></div>` : ''}`;
 }
 
 export function vistaIncidentes() {
-  const V = mia(), todos = mios(), abiertos = todos.filter(i => i.estado !== 'resuelto'), ver = lista();
+  const V = mia(), todos = mios(), abiertos = todos.filter(i => !L.cerrado(i)), ver = lista();
   const sel = ver.find(i => i.id === S.ver.iSel) ?? ver[0];
   const mes = hoy().slice(0, 7), cual = S.ver.iEstado || 'abiertos';
   const cifra = (t, n, nota) => `<div class="cifra-t"><span>${t}</span><b>${n}</b><small class="gris">${nota}</small></div>`;
   return `<div class="pantalla incidentes">
     <div class="saludo"><div><h1>Incidentes</h1><p class="frase">Lo que el equipo reporta desde la bodega.</p></div><div class="filtros">
-      <span class="seg">${[['abiertos', 'Abiertos'], ['resueltos', 'Resueltos'], ['todos', 'Todos']].map(([v, t]) => `<button type="button" data-ver-estado="${v}" aria-pressed="${cual === v}">${t}</button>`).join('')}</span>
+      <span class="seg">${[['abiertos', 'Abiertos'], ['resueltos', 'Resueltos'], ['anulados', 'Anulados'], ['todos', 'Todos']].map(([v, t]) => `<button type="button" data-ver-estado="${v}" aria-pressed="${cual === v}">${t}</button>`).join('')}</span>
       <select id="i-bodega" aria-label="Bodega">${opcion('', yo().bodegas ? 'Mis bodegas' : 'Todas las bodegas', S.ver.iBodega)}${V.bodegas.map(b => opcion(b, b, S.ver.iBodega)).join('')}</select>
       <button type="button" class="btn" id="reportar">Reportar incidente</button></div></div>
     <div class="cifras">${cifra('Abiertos', abiertos.length, `${abiertos.filter(i => i.estado === 'nuevo').length} sin revisar`)}${cifra('Urgentes', abiertos.filter(i => i.urgente).length, 'abiertos')}
-      ${cifra('Este mes', todos.filter(i => i.fecha.startsWith(mes)).length, 'reportados')}${cifra('Resueltos', todos.length - abiertos.length, 'en total')}</div>
+      ${cifra('Este mes', todos.filter(i => i.fecha.startsWith(mes) && i.estado !== 'anulado').length, 'reportados')}${cifra('Resueltos', todos.filter(i => i.estado === 'resuelto').length, 'en total')}</div>
     <div class="inc-dos">
       <ul class="inc-lista">${ver.map(i => `<li><button type="button" data-inc="${esc(i.id)}" aria-pressed="${i === sel}">
         ${i.fotos.length ? `<img data-foto="${esc(i.fotos[0])}" alt="">` : '<i aria-hidden="true">!</i>'}
@@ -127,6 +130,15 @@ export function conectarIncidentes() {
     if (paso === 'resuelto') return dialogo(`<h2>Resolver ${esc(i.numero)}</h2><label class="campo">¿Qué se hizo?<input name="nota" maxlength="200" autocomplete="off" placeholder="Se devolvió al proveedor, se reparó…"></label>`,
       'Resolver', async f => (await hacer('cambiarIncidente', { id: i.id, estado: paso, nota: f.nota.value })).error);
     hacer('cambiarIncidente', { id: i.id, estado: paso }).then(r => { if (r.error) avisar(r.error); S.ver.iSel = i.id; repintar(); });
+  });
+  al('#inc-anular', 'click', () => {
+    const i = sel(), vuelve = i.descontado && puede('mover');
+    dialogo(`<h2>Anular ${esc(i.numero)}</h2><p class="gris">Deja de salir como pendiente. Queda guardado, con tu nombre.</p>
+      <div class="elegir dos anula" role="radiogroup" aria-label="Por qué se anula"><label><input type="radio" name="motivo" value="falsa" checked><span>Falsa alarma<b>No pasó nada</b></span></label>
+        <label><input type="radio" name="motivo" value="otro"><span>Anulado<b>Repetido o ya no aplica</b></span></label></div>
+      <label class="campo">Nota (opcional)<input name="nota" maxlength="200" autocomplete="off" placeholder="Apareció en otro estante…"></label>
+      ${vuelve ? `<label class="op-linea"><input type="checkbox" name="devolver" checked> Devolver las ${i.cantidad} al inventario de ${esc(i.bodega)}</label>` : ''}`,
+      'Anular', async f => (await hacer('cambiarIncidente', { id: i.id, estado: 'anulado', motivo: f.motivo.value, nota: f.nota.value, devolver: vuelve && f.devolver.checked })).error);
   });
   al('#inc-sacar', 'click', () => {
     const i = sel();

@@ -1097,15 +1097,16 @@ img[data-foto]:not([src]) { visibility: hidden; }
 .cli-pedidos small { display: block; }
 .cli-pedidos .der { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; font-variant-numeric: tabular-nums; }
 dialog.pago { width: min(430px, 94vw); }
-.pago .elegir { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 500px) { .pago .elegir { grid-template-columns: 1fr 1fr; } }
-.pago .elegir.dos { grid-template-columns: 1fr 1fr; margin-top: 10px; }
-.pago .elegir label { display: block; cursor: pointer; position: relative; }
-.pago .elegir input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.pago .elegir span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; padding: 8px 2px; border: 1px solid var(--linea); border-radius: 6px; font-size: 12.5px; text-align: center; }
-.pago .elegir b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pago .elegir input:checked + span { border-color: var(--fuerte); background: var(--sel); color: var(--sel-t); font-weight: 600; }
-.pago .elegir input:focus-visible + span { outline: 2px solid var(--fuerte); outline-offset: 2px; }
+:is(.pago, dialog) .elegir { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 500px) { :is(.pago, dialog) .elegir { grid-template-columns: 1fr 1fr; } }
+:is(.pago, dialog) .elegir.dos { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+:is(.pago, dialog) .elegir label { display: block; cursor: pointer; position: relative; }
+:is(.pago, dialog) .elegir input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+:is(.pago, dialog) .elegir span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; padding: 8px 2px; border: 1px solid var(--linea); border-radius: 6px; font-size: 12.5px; text-align: center; }
+:is(.pago, dialog) .elegir b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.pago, dialog) .elegir input:checked + span { border-color: var(--fuerte); background: var(--sel); color: var(--sel-t); font-weight: 600; }
+:is(.pago, dialog) .elegir input:focus-visible + span { outline: 2px solid var(--fuerte); outline-offset: 2px; }
+.anula b { font-size: 12px !important; font-weight: 500 !important; color: var(--gris); }
 .pago .campo[hidden] { display: none; }
 .pago .rotulo { font-size: 13px; margin: 12px 0 6px; }
 .pago .queda { font-weight: 600; color: var(--ambar-t); }
