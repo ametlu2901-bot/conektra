@@ -996,7 +996,7 @@ async function llamar(funcion, cuerpo) {
 }
 
 /**
- * Prueba gratis de 1 día, 24 horas (migración 006). Estados:
+ * Prueba gratis de 2 días, 48 horas (migración 006). Estados:
  *  - 'sin-limite': plan pagado, negocio de antes o demostración.  - 'por-empezar': en prueba, todavía sin WhatsApp.
  *  - 'activa': quedan `dias` (y `horas`).  - 'terminada': la prueba terminó sin plan (el servidor no envía nada).
  */
@@ -1008,7 +1008,7 @@ export function prueba() {
   if (falta <= 0) return { estado: 'terminada' };
   return { estado: 'activa', dias: Math.ceil(falta / DIA), horas: Math.ceil(falta / 36e5), hasta: N.prueba_hasta };
 }
-export const DIAS_PRUEBA = 1; // empieza con el primer canal conectado
+export const DIAS_PRUEBA = 2; // empieza con el primer canal conectado
 /** ¿Puede usar el bot con IA? (todos los planes; cambia el tope del mes) */
 export const permiteIA = () => topeIA() > 0;
 /** El plan Básico trae solo el bot con menú y la bandeja: lo demás no se muestra. */
@@ -1673,7 +1673,7 @@ export async function conectarMeta(canal, datos) {
   await refrescarPrueba();
   return { ok: true, conectado: r.conectado };
 }
-/** El primer canal conectado empieza el día de prueba (en el servidor): se lee la hora de fin para el aviso de arriba. */
+/** El primer canal conectado empiezan los días de prueba (en el servidor): se lee la hora de fin para el aviso de arriba. */
 async function refrescarPrueba() {
   const N = D?.negocio;
   if (!sb || !N || N.plan !== 'prueba' || N.prueba_hasta) return;

@@ -1,7 +1,7 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=96';
+import * as db from './datos.js?v=97';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
@@ -298,7 +298,7 @@ const dolares = n => `$${Number(n).toFixed(2)}`;
 /** Aviso arriba del panel: la prueba (por empezar o corriendo) o el plan que vence o ya venció (con días de gracia). */
 function bandaPrueba() {
   const p = db.prueba();
-  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes un día gratis (24 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Telegram…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
+  if (p.estado === 'por-empezar') return `<div class="prueba-banda">${I.reloj}<span><b>Tienes 2 días gratis (48 horas).</b> Las horas empiezan a contar cuando conectas tu primer canal (WhatsApp, el chat de tu página, Telegram…), para que las uses con clientes de verdad.</span><a class="btn btn--mini btn--tinta" href="#/ajustes">Conectar un canal</a></div>`;
   if (p.estado === 'activa') {
     const queda = p.horas <= 24 ? `te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `te quedan ${p.dias} días`;
     return `<div class="prueba-banda${p.horas <= 24 ? ' prueba-banda--ultimo' : ''}">${I.reloj}<span><b>Prueba gratis: ${queda}.</b> Si te sirve, elige tu plan y sigues igual, sin perder nada.</span><a class="btn btn--mini btn--tinta" href="#/plan">Elegir plan</a></div>`;
@@ -327,7 +327,7 @@ function vistaPausa() {
 function planCorto() {
   if (!db.enModoReal()) return { texto: `Desde ${dolares(db.PLANES_PAGOS.basico.precio)} al mes`, boton: 'Ver planes', tono: 'fuerte' };
   const N = db.negocio(), p = db.prueba(), e = db.estadoPlan();
-  if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 24 horas', boton: 'Ver planes', tono: 'fuerte' };
+  if (p.estado === 'por-empezar') return { texto: 'Prueba gratis de 2 días', boton: 'Ver planes', tono: 'fuerte' };
   if (p.estado === 'activa') return { texto: p.horas <= 24 ? `Prueba: ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Prueba: quedan ${p.dias} días`, boton: 'Elegir plan', tono: p.horas <= 24 ? 'urgente' : 'fuerte' };
   if (p.estado === 'terminada') return { texto: 'Tu prueba terminó', boton: 'Elegir plan', tono: 'urgente' };
   if (e.estado === 'vence-pronto') return { texto: e.dias === 1 ? 'Vence mañana' : `Vence en ${e.dias} días`, boton: 'Renovar', tono: 'urgente' };
@@ -357,7 +357,7 @@ function planArriba(ruta) {
 function textoPlan() {
   const N = db.negocio(), p = db.prueba(), e = db.estadoPlan(), nombre = db.nombrePlan(N.plan);
   if (!db.enModoReal()) return 'Estás en la demostración: aquí verías tu plan y avisarías tus pagos. Nada se cobra.';
-  if (p.estado === 'por-empezar') return '<b>Prueba gratis.</b> Las 24 horas empiezan cuando conectas tu primer canal.';
+  if (p.estado === 'por-empezar') return '<b>Prueba gratis.</b> Las 48 horas empiezan cuando conectas tu primer canal.';
   if (p.estado === 'activa') return `<b>Prueba gratis.</b> ${p.horas <= 24 ? `Te ${p.horas === 1 ? 'queda 1 hora' : `quedan ${p.horas} horas`}` : `Te quedan ${p.dias} días`}.`;
   if (p.estado === 'terminada') return '<b>Tu prueba gratis terminó.</b> Elige un plan y avísanos tu pago para seguir.';
   if (e.estado === 'al-dia') return `<b>Plan ${nombre}.</b> Pagado hasta el ${fechaLarga(e.hasta)}.`;
@@ -528,7 +528,7 @@ function primerosPasos(N) {
   if (!db.enModoReal()) return '';
   try { if (localStorage.getItem(CLAVE_PASOS) === '1') return ''; } catch { /* sin almacenamiento */ }
   const pasos = [
-    [N.whatsapp_conectado || db.canales().some(c => c.activo), 'Conecta un canal', 'WhatsApp, el chat de tu página, Telegram o correo: los mensajes llegan a Conversaciones. Tu día de prueba empieza aquí.', '#/ajustes', I.chat],
+    [N.whatsapp_conectado || db.canales().some(c => c.activo), 'Conecta un canal', 'WhatsApp, el chat de tu página, Telegram o correo: los mensajes llegan a Conversaciones. Tus 2 días de prueba empiezan aquí.', '#/ajustes', I.chat],
     [db.pagos().length > 0, 'Agrega tus formas de pago', 'Yappy, transferencia o efectivo: salen en los cobros.', '#/ajustes/pagos', I.pago],
     [db.bot().activo, 'Arma y enciende tu bot', 'Elige lo que responde cuando un cliente te escribe.', '#/bot', I.bot],
     [db.contactos().length > 0, 'Agrega tu primer cliente', 'O espera: quien te escriba por un canal conectado llega solo.', '#/clientes', I.crm],
@@ -3378,7 +3378,7 @@ function registro() {
   if (!CANALES_ABIERTO) return proximamente();
   document.body.innerHTML = pantallaEntrada(`
       <h1>Crea tu <em>cuenta</em></h1><p>Para ver tus clientes, cotizaciones y cobros en un solo lugar.</p>
-      ${avisoDePago('Crea tu cuenta') || '<ul class="ez-fijo"><li>Sin tarjeta</li><li>Tu día de prueba empieza al conectar WhatsApp</li></ul>'}
+      ${avisoDePago('Crea tu cuenta') || '<ul class="ez-fijo"><li>Sin tarjeta</li><li>Tus 2 días de prueba empiezan al conectar WhatsApp</li></ul>'}
       ${botonGoogle('Continuar con Google')}
       <form id="form-registro">
         ${campo('Nombre del negocio', `<input name="negocio" required maxlength="80" placeholder="Ej.: Acarreos Makena" autocomplete="organization" value="${esc(negocioDeLaPortada())}">`)}

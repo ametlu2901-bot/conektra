@@ -1,7 +1,7 @@
 /* Entrar desde la portada (enlazastudio.com): correo y contraseña, Google o un código, sin salir de la página,
    y de ahí directo a la cuenta. Es la misma sesión del portal y de Cuentas (mismo dominio y mismo Supabase).
    A un lado, una muestra del sistema elegido; al otro, la entrada (o, con la sesión iniciada, a dónde ir). */
-import * as db from './datos.js?v=96';
+import * as db from './datos.js?v=97';
 
 const DESTINO = { canales: '/app/', inventario: '/inventario/', cuentas: '/cuentas/' };
 const NOMBRE = { canales: 'Enlaza Canales', inventario: 'Enlaza Inventario', cuentas: 'Enlaza Cuentas' };
@@ -10,7 +10,7 @@ const OCULTOS = ['cuentas'];
 const VISIBLES = Object.keys(DESTINO).filter(k => !OCULTOS.includes(k));
 const ULTIMO = 'enlaza-ultimo-sistema';   // a cuál entró la última vez en este equipo, para marcarlo
 const CORTO = { canales: 'Tus chats y tus ventas', inventario: 'Tus bodegas y existencias', cuentas: 'Tus gastos, banco y reportes' };
-const PRUEBA = { canales: '1 día gratis', inventario: 'Prueba gratis', cuentas: '7 días gratis' };
+const PRUEBA = { canales: '2 días gratis', inventario: 'Prueba gratis', cuentas: '7 días gratis' };
 // la marca de «estoy en la demostración» de cada sistema: al entrar de verdad se olvida, o se abriría la demostración
 const DEMOS = ['conektra-portal-sesion', 'enlaza-cuadre-sesion'];
 const SESION = /^sb-.+-auth-token$/;

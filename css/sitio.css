@@ -554,7 +554,7 @@ html[data-tema="claro"] .tema .sol,html:not([data-tema="claro"]) .tema .luna{opa
 html.tema-circulo::view-transition-new(root){animation:temaCirculo .6s cubic-bezier(.4,0,.2,1)}
 @keyframes temaCirculo{from{clip-path:circle(0 at var(--tx) var(--ty))}to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}}
 
-/* «Probar 1 día gratis»: brillo que pasa, flecha que avanza, y al tocarlo «Abriendo la app…» */
+/* «Probar 2 días gratis»: brillo que pasa, flecha que avanza, y al tocarlo «Abriendo la app…» */
 .btn--real{position:relative;overflow:hidden;isolation:isolate}
 .btn--real::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:brillo 3.6s ease-in-out infinite 1.2s}
 @keyframes brillo{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
