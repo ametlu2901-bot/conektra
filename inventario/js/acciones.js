@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=106';
-import * as C from './cobros.js?v=106';
-import * as D from './dinero.js?v=106';
-import * as Q from './cotizar.js?v=106';
+import * as L from './logica.js?v=107';
+import * as C from './cobros.js?v=107';
+import * as D from './dinero.js?v=107';
+import * as Q from './cotizar.js?v=107';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -56,6 +56,7 @@ const ACCIONES = {
     if (!L.puede(E, c.yo, d.tipo === 'venta' ? 'vender' : 'mover')) return 'No tienes permiso para eso.';
     if (!c.mias.includes(d.bodega)) return AJENA;
     if (d.tipo === 'traslado' && !E.bodegas.includes(d.destino)) return 'Elige a qué bodega va.';
+    if (!d.productoId) return 'Elige el producto.';
     if (!E.productos.some(p => p.id === d.productoId)) return 'Ese producto ya no existe.';
     return L.mover(E, { tipo: d.tipo, productoId: d.productoId, bodega: d.bodega, destino: d.destino, cantidad: txt(d.cantidad, 30), precio: txt(d.precio, 30),
       nota: txt(d.nota, 120), lote: txt(d.lote, 40), vence: fechaOk(d.vence) }, c.quien, c.cuando);
@@ -382,6 +383,6 @@ export function ejecutar(E, persona, nombre, datos, cuando) {
   if (!Object.hasOwn(ACCIONES, nombre)) return { error: 'Eso no se puede hacer.' };
   const [permisos, hacer] = ACCIONES[nombre];
   if (permisos.length && !permisos.some(p => L.puede(E, persona, p))) return { error: 'No tienes permiso para eso.' };
-  const r = hacer(E, datos ?? {}, { yo: persona, quien: persona.nombre.split(' ')[0], cuando, mias: L.bodegasDe(E, persona) });
+  const r = hacer(E, datos ?? {}, { yo: persona, quien: L.firma(E, persona), cuando, mias: L.bodegasDe(E, persona) });
   return typeof r === 'string' ? { error: r } : r?.error ? { error: r.error } : { ...r };
 }

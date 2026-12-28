@@ -1,12 +1,12 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=106';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=106';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=106';
-import { anularConMotivo } from './historial.js?v=106';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=106';
-import { svgQr } from './qr.js?v=106';
-import { escribirAlEncargado } from './bodega.js?v=106';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=106';
+import * as L from './logica.js?v=107';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=107';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=107';
+import { anularConMotivo } from './historial.js?v=107';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=107';
+import { svgQr } from './qr.js?v=107';
+import { escribirAlEncargado } from './bodega.js?v=107';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=107';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -80,7 +80,7 @@ export function vistaProductos() {
     return ` <span class="est vence ${n < 0 ? 'r' : L.porVencer(p, dia) ? 'a' : ''}">${n < 0 ? 'venció' : 'vence'} ${esc(L.fechaLegible(p.vence))}</span>`;
   };
   const grupo = (nombre, elegido, botones) => `<details class="pr-grupo" data-grupo="${nombre}"${S.ver.plegados.includes(nombre) ? '' : ' open'}><summary><span>${nombre}</span>${elegido ? `<em>${esc(elegido)}</em>` : ''}</summary>${botones}</details>`;
-  const filtroAbierto = S.ver.fAbierto || matchMedia('(min-width: 761px)').matches;
+  const filtroAbierto = S.ver.fAbierto || matchMedia('(min-width: 1000px)').matches;   // en la tableta parada, la tabla necesita todo el ancho
   return `<div class="pantalla">
     <div class="saludo"><div><h1>Productos</h1><p class="frase">${lista.length === visibles.length ? `${num(visibles.length)} ${L.plural(visibles.length, 'producto')}` : `${num(lista.length)} de ${num(visibles.length)}`}${lista.length > TOPE ? ` · se muestran ${TOPE}, usa el buscador` : ''}</p></div><div class="filtros">
       ${pestanas()}
@@ -385,6 +385,6 @@ export function conectarProductos() {
     const r = await hacer('contar', { bodega: S.ver.conteo, conteos });
     if (r.error) { boton.disabled = false; return avisar(r.error); }
     S.ver.conteo = null; repintar();
-    avisar(!r.distintos ? 'Conteo guardado: todo cuadra.' : r.corregido ? `Conteo guardado: ${r.distintos} corregidos. El encargado los ve.` : `Conteo guardado: ${r.distintos} sin cuadrar. Salen en Resumen, por atender.`);
+    avisar(!r.distintos ? 'Conteo guardado: todo cuadra.' : r.corregido ? `Conteo guardado: ${r.distintos} ${r.distintos === 1 ? 'corregido' : 'corregidos'}. El encargado lo ve.` : `Conteo guardado: ${r.distintos} sin cuadrar. Salen en Resumen, por atender.`);
   });
 }

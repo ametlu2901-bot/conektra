@@ -1,6 +1,6 @@
 // Pedidos y consultas a proveedores, con la conversación por correo al lado.
-import * as L from './logica.js?v=106';
-import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=106';
+import * as L from './logica.js?v=107';
+import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=107';
 
 const ESTADOS = { borrador: 'Sin enviar', aprobar: 'Espera aprobación', enviado: 'Sin respuesta', recibido: 'Recibido', cancelado: 'Cancelado', cerrado: 'Cerrada' };
 const TONOS = { borrador: '', aprobar: 'ambar', enviado: 'ambar', confirmado: 'verde', recibido: 'verde', cancelado: 'rojo', cerrado: '' };
@@ -291,6 +291,7 @@ export function nuevoEnvio(proveedorId = '', inicio = {}) {
     avisar(!r.enviado ? 'Queda esperando aprobación.' : aMano() ? 'Guardado. Ahora mándalo por correo o WhatsApp.' : 'Enviado (demostración: no sale ningún correo).');
     Object.assign(S.ver, { pedido: r.id, pTab: 'activos', pVer: true, aEstado: '', aBusca: '' });
     if (location.hash !== '#pedidos') location.hash = 'pedidos';
+    if (r.enviado) setTimeout(() => porDonde(r.id));
     return null;
   }, 'nuevo');
 
@@ -367,6 +368,15 @@ function verAdjunto(a) {
     ${ver ? `<p class="total">Total ${dinero(L.totalPedido(a))}</p>` : ''}`, null);
 }
 
+/** Con cuentas de verdad «mandar» solo lo deja anotado: aquí se elige por dónde sale de una vez. */
+function porDonde(id) {
+  const o = S.E.pedidos.find(o => o.id === id), m = o?.mensajes.at(-1);
+  if (!aMano() || o?.estado !== 'enviado' || !m) return;
+  const v = proveedor(o.proveedorId);
+  const d = dialogo(`<h2>Falta un paso: mándaselo</h2><p class="gris">La app no lo envía sola. Elige por dónde le llega a ${esc(v?.nombre ?? 'tu proveedor')}.</p>${mandar(o, m, v)}`, null, null);
+  al('[data-copiar-mensaje]', 'click', () => copiar(m.texto).then(bien => avisar(bien ? 'Mensaje copiado' : 'No pude copiarlo.')), d);
+}
+
 export function conectarPedidos() {
   const o = mia().pedidos.find(p => p.id === S.ver.pedido);
   /** Un cambio sobre el pedido que se está viendo. */
@@ -422,7 +432,7 @@ export function conectarPedidos() {
   al('[data-linea]', 'change', ev => cambio('cambiarLinea', { linea: Number(ev.target.dataset.linea), cantidad: ev.target.value }));
   al('#elegir-proveedor', 'change', ev => cambio('elegirProveedor', { proveedorId: ev.target.value || null }));
   al('#texto-pedido', 'change', ev => { hacer('editarTexto', { pedidoId: o.id, texto: ev.target.value }).then(() => guardar()); });
-  al('#enviar-pedido', 'click', () => cambio('enviarPedido', { texto: $('#texto-pedido')?.value ?? '' }));
+  al('#enviar-pedido', 'click', async () => { await cambio('enviarPedido', { texto: $('#texto-pedido')?.value ?? '' }); porDonde(o.id); });
   al('#pedir-aprobacion', 'click', () => cambio('pedirAprobacion', { texto: $('#texto-pedido').value }, 'Queda esperando aprobación.'));
   al('#devolver', 'click', () => cambio('devolverPedido'));
   al('#cancelar-pedido', 'click', () => dialogo(`<h2>Cancelar ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero}</h2><p>No se borra: queda guardado con tu nombre y la hora.${['enviado', 'confirmado'].includes(o.estado) ? (aMano() ? ' Avísale tú al proveedor.' : ' Se le avisa al proveedor.') : ''}</p>

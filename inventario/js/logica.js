@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=106';
-export * from './lotes.js?v=106';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=107';
+export * from './lotes.js?v=107';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -558,11 +558,19 @@ export function invitar(E, quien, correo, rangoId, bodegas, nombre = '') {
   return null;
 }
 
+/** Con qué nombre quedan anotadas las cosas: el primero, o el completo si hay dos que se llaman igual. */
+export function firma(E, persona) {
+  const n = persona.nombre.split(' ')[0];
+  return E.personas.some(p => p.correo !== persona.correo && p.nombre.split(' ')[0] === n) ? persona.nombre : n;
+}
+
 export function aceptarInvitacion(E, correo, nombre) {
   const i = E.invitaciones.findIndex(i => i.correo === normal(correo));
   if (i < 0) return 'Esa invitación ya no está.';
-  const [inv] = E.invitaciones.splice(i, 1);
-  E.personas.push({ nombre: limpio(nombre) || inv.nombre || titulo(inv.correo.split('@')[0].replace(/[._-]+/g, ' ')), correo: inv.correo, rango: inv.rango, bodegas: inv.bodegas });
+  const inv = E.invitaciones[i], suyo = limpio(nombre) || inv.nombre || titulo(inv.correo.split('@')[0].replace(/[._-]+/g, ' '));
+  if (E.personas.some(p => sinTildes(p.nombre) === sinTildes(suyo))) return 'Ya hay alguien con ese nombre en el equipo. Agrega tu apellido.';
+  E.invitaciones.splice(i, 1);
+  E.personas.push({ nombre: suyo, correo: inv.correo, rango: inv.rango, bodegas: inv.bodegas });
   return null;
 }
 
@@ -660,16 +668,19 @@ export function vistaDe(E, persona) {
 export function tareas(E, persona, hoy, bodega = null) {
   const v = vistaDe(E, persona), tiene = p => puede(E, persona, p);
   const sePuede = { Pedir: tiene('pedir'), 'Ver pedido': tiene('pedir') || tiene('enviar'), Revisar: tiene('enviar'), Confirmar: tiene('mover'), Ajustar: tiene('ajustar'), 'Ver incidente': true, 'Ver entrega': true, Ver: true, 'Ver apartado': true,
-    Visto: tiene('ajustar'), 'Ver aviso': ['pedir', 'enviar', 'ajustar', 'equipo'].some(tiene), Avisar: true };
+    Visto: tiene('ajustar'), Contar: tiene('mover'), 'Ver aviso': ['pedir', 'enviar', 'ajustar', 'equipo'].some(tiene), Avisar: true };
   const aprobar = v.pedidos.filter(o => o.estado === 'aprobar' && puedeEnviar(E, persona, totalPedido(o)) && (!bodega || o.bodega === bodega))
     .map(o => ({ tipo: 'aprobar', cifra: o.lineas.length, titulo: `${nombrePedido(o)} espera tu aprobación`, detalle: o.bodega, accion: 'Revisar', bodega: o.bodega, pedidoId: o.id }));
   // los avisos y lo corregido son de quien los atiende; a quien no pide, «Pedir» se le vuelve «Avisar»
   const resto = porAtender(v, hoy, bodega).filter(x => (x.tipo !== 'precio' || tiene('enviar')) && (x.tipo !== 'aviso' || sePuede['Ver aviso']) && (x.tipo !== 'corregido' || sePuede.Visto))
-    .map(x => x.accion === 'Pedir' && !tiene('pedir') && !tiene('enviar') && tiene('mover') ? { ...x, accion: 'Avisar' } : x);
-  return [...aprobar, ...resto].sort((a, b) => PRIORIDAD[a.tipo] - PRIORIDAD[b.tipo]).map(x => ({ ...x, puede: sePuede[x.accion] }));
+    .map(x => x.accion === 'Pedir' && !tiene('pedir') && !tiene('enviar') ? { ...x, accion: 'Avisar' }
+      : x.accion === 'Ajustar' && !tiene('ajustar') && tiene('mover') ? { ...x, accion: 'Contar' } : x);   // no ajusta, pero sí puede volver a contar
+  // quien hace algo ve solo lo que puede atender; quien solo mira, lo ve todo
+  const actua = ['mover', 'vender', 'pedir', 'enviar', 'ajustar'].some(tiene);
+  return [...aprobar, ...resto].sort((a, b) => PRIORIDAD[a.tipo] - PRIORIDAD[b.tipo]).map(x => ({ ...x, puede: sePuede[x.accion] })).filter(x => x.puede || !actua);
 }
 /** Lo que se atiende primero: lo que no cuadra y lo que vence; los traslados antes que reponer. */
-const PRIORIDAD = { diferencia: 0, aviso: 0.5, corregido: 0.7, incidente: 1, apartado: 1, entrega: 4, vence: 1, precio: 2, aprobar: 3, traslado: 4, bajo: 5 };
+const PRIORIDAD = { diferencia: 0, aviso: 0.5, corregido: 0.7, incidente: 1, apartado: 1, entrega: 4, vence: 1, precio: 2, aprobar: 0.8, traslado: 4, bajo: 5 };
 
 /** Lo vendido hoy y en 7 días, contra ayer y los 7 anteriores a la misma hora, para que la comparación sea pareja. */
 export function pulso(E, hoy, hora) {
@@ -1476,7 +1487,7 @@ export function anunciarEntrega(E, { bodega, de, lineas = [], llega = '', nota =
   }
   if (!juntas.size) return { error: 'Agrega lo que va en camino.' };
   E.entregas ??= [];
-  const k = 1 + Math.max(0, ...E.entregas.map(a => Number(a.numero.slice(2)))), quien = persona.nombre.split(' ')[0];
+  const k = 1 + Math.max(0, ...E.entregas.map(a => Number(a.numero.slice(2)))), quien = firma(E, persona);
   const entrega = { id: 'e' + k, numero: 'E-' + k, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, bodega, de: origen, llega: limpio(llega), nota: limpio(nota).slice(0, 300),
     lineas: [...juntas].map(([productoId, cantidad]) => ({ productoId, cantidad, ...(detalles.has(productoId) && { detalle: detalles.get(productoId) }) })), estado: 'pendiente', vistos: [] };
   E.entregas.push(entrega);

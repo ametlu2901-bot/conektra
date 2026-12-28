@@ -1,8 +1,8 @@
 // Entregas: el gerente avisa lo que va para cada bodega y la gente de esa bodega lo recibe.
 // También salen aquí los pedidos a proveedores ya enviados y los traslados: todo lo que va en camino.
-import * as L from './logica.js?v=106';
-import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=106';
-import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=106';
+import * as L from './logica.js?v=107';
+import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=107';
+import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=107';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -125,8 +125,22 @@ export function abrirEntrega(clase, id) {
   const comentario = $('#ent-comentario', d), escribir = $('#ent-escribir', d);
   let pidio = false;
   escribir.onclick = () => { pidio = true; comentario.hidden = false; escribir.hidden = true; $('textarea', comentario).focus(); };
+  const faltan = () => x.lineas.some((l, i) => { const t = $(`[name=l${i}]`, d).value.trim(); return t !== '' && L.numero(t) !== null && L.numero(t) < l.cantidad; });
+  const marcaMal = $('[name=estado][value=mal]', d), tipo = $('[name=tipo]', d);
+  let sola = false;                             // ¿lo marcó la app al ver que faltaba?
+  al('.ent-cuenta input', 'input', () => {
+    if (faltan()) {
+      if (!marcaMal.checked) { marcaMal.checked = true; marcaMal.dispatchEvent(new Event('change')); sola = true; }
+      if (!tipo.value) tipo.value = 'Llegó incompleto';
+    } else if (sola && marcaMal.checked) {
+      sola = marcaMal.checked = false; tipo.value = '';
+      $('#ent-que', d).hidden = true; comentario.hidden = !pidio; escribir.hidden = pidio; $('#ent-rot', d).textContent = 'Comentario';
+    }
+  }, d);
   al('[name=estado]', 'change', ev => {
     const mal = ev.target.value === 'mal';
+    sola = false;
+    if (mal && faltan() && !tipo.value) tipo.value = 'Llegó incompleto';
     $('#ent-que', d).hidden = !mal;
     comentario.hidden = !mal && !pidio;
     escribir.hidden = mal || pidio;

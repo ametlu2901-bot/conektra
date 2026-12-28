@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=106';
+import * as L from './logica.js?v=107';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -36,6 +36,7 @@ export const porDespachar = E => E.apartados.filter(a => a.clienteId);
 export function anotarEncargo(E, { cliente, telefono = '', productoId, bodega, cantidad, precio, pago, plazo }, quien = '', cuando = {}) {
   const nombre = String(cliente ?? '').trim().slice(0, 80);
   if (!nombre) return { error: 'Escribe quién pide.' };
+  if (!productoId) return { error: 'Elige el producto.' };
   const vale = L.numero(precio);
   if (!(vale > 0)) return { error: 'Escribe el precio de cada uno.' };
   const ya = buscarCliente(E, nombre);

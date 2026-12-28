@@ -1,24 +1,24 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=106';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=106';
-import { enLaWeb } from './nube.js?v=106';
-import { pantallaEntrada } from './entrada.js?v=106';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=106';
-import { vistaImportar, conectarImportar } from './importar.js?v=106';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=106';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=106';
-import { vistaClientes, conectarClientes } from './clientes.js?v=106';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=106';
-import { veBanco } from './dinero.js?v=106';
-import { vistaBancos, conectarBancos } from './bancos.js?v=106';
-import { vistaFicha, conectarFicha } from './ficha.js?v=106';
-import { vistaTablero, conectarTablero } from './tablero.js?v=106';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=106';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=106';
-import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=106';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=106';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=106';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=106';
+import * as L from './logica.js?v=107';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=107';
+import { enLaWeb } from './nube.js?v=107';
+import { pantallaEntrada } from './entrada.js?v=107';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=107';
+import { vistaImportar, conectarImportar } from './importar.js?v=107';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=107';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=107';
+import { vistaClientes, conectarClientes } from './clientes.js?v=107';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=107';
+import { veBanco } from './dinero.js?v=107';
+import { vistaBancos, conectarBancos } from './bancos.js?v=107';
+import { vistaFicha, conectarFicha } from './ficha.js?v=107';
+import { vistaTablero, conectarTablero } from './tablero.js?v=107';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=107';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=107';
+import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=107';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=107';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=107';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=107';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -99,12 +99,21 @@ function tarjetaEquipo(V) {
     lista.map(x => `<li class="r-mov"><time>${esc(x.hora)}</time><div><b>${esc(x.quien)}</b><small title="${esc(sinNombre(x))}">${esc(sinNombre(x))}</small></div></li>`), 'Sin movimientos todavía hoy.');
 }
 
+/** Las cifras de quien no ve plata: sumar arroz con aceite no dice nada; lo que llega y lo que falta, sí. */
+function sinPlata(V, pend) {
+  const caja = (a, extra, titulo, n, nota) => `<a href="#${a}"${extra}><small>${titulo}</small><b>${num(n)}</b><span>${nota}</span></a>`;
+  const cuantos = f => V.productos.filter(f).length;
+  return `<div><small>Por atender</small><b>${num(pend.length)}</b><span>${esc(V.bodegas.join(', '))}</span></div>`
+    + (puede('mover') ? caja('entregas', '', 'Por recibir', L.porRecibir(S.E, V.bodegas).length, 'Ver lo que viene →') : '')
+    + caja('productos', ' data-ver-marca="bajo"', 'Por agotarse', cuantos(p => V.bodegas.some(b => L.estaBajo(p, b, S.E))), 'Ver cuáles →')
+    + caja('productos', ' data-ver-marca="vence"', 'Vence pronto', cuantos(p => L.porVencer(p, hoy())), 'Ver cuáles →');
+}
+
 function vistaResumen() {
   const V = mia(), plata = puede('plata');
   const conPasos = faltanPasos();
   if (conPasos && !S.E.productos.length) return `<div class="resumen nuevo"><div class="saludo"><div><h1>Bienvenido, ${esc(yo().nombre.split(' ')[0])}</h1><p class="frase">${esc(S.E.empresa)} ya está lista. Empieza por aquí.</p></div></div>${vistaPasos()}</div>`;
   const pend = L.tareas(S.E, yo(), hoy(), null), r = L.reparto(V.productos, hoy());
-  const unidades = b => Math.round(V.productos.reduce((s, p) => s + (p.stock[b] || 0), 0));
   const pct = n => r.total ? Math.round(n / r.total * 100) : 0;
   const cifra = (titulo, valor, nota, extra = '') => `<div><small>${titulo}</small><b>${valor}</b>${extra}<span>${nota}</span></div>`;
   const deRotacion = (clase, titulo, clave) => `<a class="r-${clase}" href="#productos" data-rota="${clave}" title="Ver cuáles"><small>${titulo}</small><b>${dinero(r[clave])}</b><i class="medida"><s style="width:${pct(r[clave])}%"></s></i><span>${pct(r[clave])} % de la mercancía</span></a>`;
@@ -113,8 +122,7 @@ function vistaResumen() {
       + cifra('Valor en inventario', dinero(r.total), `<a href="#productos" data-inventario>${num(V.productos.length)} ${L.plural(V.productos.length, 'producto')} en ${V.bodegas.length} ${L.plural(V.bodegas.length, 'bodega')} →</a>`)
       + deRotacion('bien', 'Se vende bien', 'bien') + deRotacion('lento', 'Va lento', 'lento') + deRotacion('parado', 'Parado hace 90 días', 'parado')
       + (r.sin ? deRotacion('sin', 'Sin ventas todavía', 'sin') : '')
-    : cifra('Por atender', pend.length, esc(V.bodegas.join(', ')))
-      + V.bodegas.map(b => cifra(esc(b), num(unidades(b)), 'unidades')).join('');
+    : sinPlata(V, pend);
   const x = existencias(V, pend, plata);
   const dia = new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'long' });
   const detalle = t => `${t.tipo === 'bajo' ? `Quedan ${t.cifra} · ` : t.tipo === 'traslado' ? `${t.cifra} unidades · ` : t.tipo === 'vence' && !t.vencidos ? `${t.cifra} en total · ` : ''}${t.pedidoId && t.tipo === 'bajo' ? t.detalle.replace(/ · pedido(,| sin| por) [^·]*$/, '') : t.detalle}`;
@@ -160,6 +168,7 @@ function atender(d) {
   if (d.accion === 'Pedir') {
     hacer('pedir', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); S.ver.pedido = r.id; S.ver.pTab = null; repintar(); location.hash = 'pedidos'; });
   } else if (d.accion === 'Avisar') escribirAlEncargado({ productoId: d.producto, bodega: d.en });
+  else if (d.accion === 'Contar') { S.ver.bBodega = d.en; location.hash = 'bodega/' + producto(d.producto).qr; }
   else if (d.accion === 'Visto') hacer('ajustar', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); repintar(); });
   else if (d.accion === 'Ver aviso') verAviso(d.aviso);
   else if (d.accion === 'Ver apartado') fichaDatos(d.producto);
@@ -180,6 +189,7 @@ function conectarResumen() {
   if (!$('#pregunta')) return;
   const inventario = (rota, bodega = '') => { Object.assign(S.ver, { pModo: 'inventario', rota, busca: '', marca: '', cat: '', filtroBodega: bodega }); };
   al('[data-inventario]', 'click', () => inventario(''));
+  al('[data-ver-marca]', 'click', ev => { inventario(''); S.ver.marca = ev.currentTarget.dataset.verMarca; });
   al('[data-rota]', 'click', ev => inventario(ev.currentTarget.dataset.rota));
   al('[data-ver-bodega]', 'click', ev => inventario('', ev.currentTarget.dataset.verBodega));
   al('[data-tablero]', 'click', () => { Object.assign(S.ver, { tModo: 'dia', tDia: '' }); });
