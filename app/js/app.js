@@ -49,10 +49,13 @@ const enlaceWa = (tel, texto, clase, contenido, extra = '') => {
   return url ? `<a class="${clase}" href="${url}" target="_blank" rel="noopener" ${extra}>${contenido}</a>`
     : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${contenido}</button>`;
 };
-/** Botón que envía por WhatsApp desde la plataforma (no abre WhatsApp); sin teléfono válido, apagado. */
-const botonWa = (tel, clase, contenido, extra = '') => db.waNumero(tel)
-  ? `<button type="button" class="${clase}" ${extra}>${contenido}</button>`
-  : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${contenido}</button>`;
+/** Botón que envía desde la plataforma (no abre WhatsApp): por donde escribe el cliente o por su WhatsApp; sin chat
+ *  ni teléfono válido, apagado. */
+const botonEnviar = (x, clase, texto, extra = '') => {
+  const canal = db.canalDelCliente(x.id) || (db.waNumero(x.telefono) ? 'whatsapp' : null);
+  return canal ? `<button type="button" class="${clase}" ${extra}>${I[db.CANALES[canal].ico]} ${texto}</button>`
+    : `<button type="button" class="${clase}" disabled title="${SIN_TEL}">${I.wa} ${texto}</button>`;
+};
 /** Escribirle desde la app del celular (cuando el número está en las dos): la respuesta del cliente llega aquí. */
 const celularDe = (x, clase = 'btn btn--suave btn--mini', texto = ' Desde mi celular') => (db.desdeCelular() && db.waNumero(x.telefono)
   ? `<a class="${clase}" href="${wa(x.telefono, `Hola ${x.nombre.split(' ')[0]}, `)}" target="_blank" rel="noopener" aria-label="Escribirle desde mi celular" title="Se abre tu WhatsApp Business. Cuando te responda, sigues aquí.">${I.wa}${texto}</a>` : '');
@@ -779,11 +782,11 @@ function tareasDeHoy() {
     const x = db.contacto(q.contacto_id), dias = Math.floor((Date.now() - new Date(q.ultimo_contacto)) / 864e5);
     if (['nuevo', 'contactado'].includes(q.etapa)) {
       T.push({ motivo: `#${q.numero} · ${q.servicio}`, chip: q.monto ? 'Falta mandarla' : 'Falta el precio', monto: q.monto, orden: 3, id: q.id, desde: q.creada, cid: q.contacto_id, accion: q.monto ? 'Mandar la cotización' : 'Ponerle precio', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)}${q.monto ? ` · ${dinero(q.monto)}` : ''}`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.creada,
-        boton: q.monto ? botonWa(x.telefono, 'btn btn--mini btn--tinta', `${I.wa} Enviar`, `data-enviar-cot="${q.id}" title="Se envía con los botones Aceptar, Rechazar y Tengo una duda"`)
+        boton: q.monto ? botonEnviar(x, 'btn btn--mini btn--tinta', 'Enviar', `data-enviar-cot="${q.id}" title="Se envía con las opciones Aceptar, Rechazar y Tengo una duda"`)
           : `<button class="btn btn--mini btn--suave" data-editar-cot="${q.id}">${I.lapiz} Poner precio</button>` });
     } else if (q.etapa === 'cotizado' && dias >= 2) {
       T.push({ motivo: `#${q.numero} · ${q.servicio}`, chip: `${plural(dias, 'día', 'días')} sin respuesta`, monto: q.monto, orden: 4, id: q.id, desde: q.ultimo_contacto, cid: q.contacto_id, accion: 'Dar seguimiento', quien: x.nombre, que: `#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)} · ${plural(dias, 'día', 'días')} sin respuesta`, html: true, fecha: ultimaDe(q.contacto_id) ?? q.ultimo_contacto,
-        boton: botonWa(x.telefono, 'btn btn--mini btn--suave', `${I.wa} Seguir`, `data-seguir="${q.id}" title="Le escribe para retomar la cotización"`) });
+        boton: botonEnviar(x, 'btn btn--mini btn--suave', 'Seguir', `data-seguir="${q.id}" title="Le escribe para retomar la cotización"`) });
     }
   }
   const chatDe = new Map();
@@ -849,7 +852,7 @@ function vistaHoy(todas) {
       return c && db.modoEnvio() !== 'sin-conectar' && canalInfo(c).id === 'whatsapp' && !db.dentroDe24h(c)
         ? `${celularDe(db.contacto(x.cid), 'btn btn--mini btn--suave tar__cel', '<span> Desde mi celular</span>')}${x.boton}` : x.boton;
     }
-    if (x.orden === 2) return botonWa(db.contacto(x.cid).telefono, 'btn btn--mini btn--suave', `${I.wa} Recordar`, `data-recordar="${x.id}" title="Le manda el cobro con los botones Formas de pago, Ya pagué y Tengo una duda"`);
+    if (x.orden === 2) return botonEnviar(db.contacto(x.cid), 'btn btn--mini btn--suave', 'Recordar', `data-recordar="${x.id}" title="Le manda el cobro con las opciones Formas de pago, Ya pagué y Tengo una duda"`);
     return x.boton;
   };
   // cuánto falta para que se cierren las 24 h (solo en lo que está por responder)
@@ -959,7 +962,7 @@ V.cobros = () => {
     return `<tr class="cob__fila cob__fila--${e.id}" data-busca="${esc(busca)}"${se ? '' : ' hidden'}><td><span class="mini-av mini-av--t${[...String(x.nombre ?? '')].reduce((n, l) => n + l.codePointAt(0), 0) % 5}">${esc(iniciales(x.nombre))}</span><span>${nombre}<small><span class="mono">${db.numFactura(cb.numero)}</span> · ${esc(cb.concepto)}</small></span></td><td class="num"><b>${dinero(cb.monto)}</b></td><td class="tenue">${pagados ? (cb.pagado_el ? fechaCorta(cb.pagado_el.slice(0, 10)) : '—') : `${fechaCorta(cb.vence)}${cb.estado === 'pendiente' ? `<small class="cob__aviso">${Cl.textoAviso(cb.recordado_el)}</small>` : ''}`}</td><td><span class="pill pill--${e.id}">${e.texto}</span></td>
       <td class="acciones">${cb.estado === 'pagado' ? `${cb.comprobante_ruta ? `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}" title="El comprobante queda guardado como respaldo">${I.factura} Comprobante</button>` : ''}<button class="btn btn--mini btn--suave btn--pendiente" data-pendiente="${cb.id}" title="El pago no entró o se marcó por error: vuelve a pendiente">Marcar pendiente</button>`
         : cb.estado === 'por_confirmar' ? botonesComprobante(cb)
-        : `${botonWa(x.telefono, 'btn btn--mini', `${I.wa} Enviar recordatorio`, `data-recordar="${cb.id}" title="Enviarle el cobro por WhatsApp con los botones Formas de pago, Ya pagué y Tengo una duda"`)}${db.enlacePago(cb) ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-enlace="${esc(db.enlacePago(cb))}" title="Copiar el enlace para que pague con Yappy">${I.enlace} Enlace</button>` : ''}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
+        : `${botonEnviar(x, 'btn btn--mini', 'Enviar recordatorio', `data-recordar="${cb.id}" title="Enviarle el cobro con las opciones Formas de pago, Ya pagué y Tengo una duda"`)}${db.enlacePago(cb) ? `<button type="button" class="btn btn--mini btn--suave" data-copiar-enlace="${esc(db.enlacePago(cb))}" title="Copiar el enlace para que pague con Yappy">${I.enlace} Enlace</button>` : ''}<button class="btn btn--mini btn--suave" data-pagado="${cb.id}">${I.check} Pagado</button><button class="icono-btn" data-anular="${cb.id}" title="Anular cobro" aria-label="Anular factura ${db.numFactura(cb.numero)}">${I.cerrar}</button>`}</td></tr>`;
   }).join('');
   const nada = todos.length ? 'Nada por cobrar: todo está pagado.' : 'Todavía no tienes cobros. Crea el primero: el número de factura se pone solo.';
   return `<div class="cab-vista"><div><h1>Cobros</h1><p>Quién te debe, cuánto y desde cuándo. Envía el recordatorio con un toque.</p></div><button class="btn btn--tinta" id="nuevo-cobro">${I.mas} Nuevo cobro</button></div>
@@ -1394,14 +1397,19 @@ V.conversaciones = (abierta) => {
   const N = db.negocio();
   const envio = db.modoEnvio();                 // 'api' | 'demo' | 'sin-conectar'
   const real = envio === 'api';                 // chats reales: se responde desde aquí
-  const estadoWa = N.whatsapp_conectado
+  // otros canales que ya reciben (correo, chat de la página, Telegram…): sin WhatsApp también hay chats
+  const otros = db.enModoReal() ? db.canales().filter(c => c.activo && c.canal !== 'whatsapp' && db.CANALES[c.canal]) : [];
+  const nombres = otros.map(c => db.CANALES[c.canal].nombre);
+  const estadoWa = !N.whatsapp_conectado && otros.length
+    ? `<span class="cab-chat__estado cab-chat__estado--ok">${I[db.CANALES[otros[0].canal].ico]}<span>${nombres.length > 1 ? `Conectados: ${esc(nombres.join(', '))}` : `${esc(nombres[0])} conectado`}</span><a class="btn btn--suave btn--mini" href="#/ajustes">Conectar WhatsApp</a></span>`
+    : N.whatsapp_conectado
     ? `<span class="cab-chat__estado cab-chat__estado--ok">${I.wa}<span>WhatsApp conectado${N.whatsapp_numero ? ` · <b class="mono">${esc(telTexto(N.whatsapp_numero))}</b>` : ''}</span></span>`
     : `<span class="cab-chat__estado">${I.wa}<span><b>${db.enModoReal() ? 'WhatsApp sin conectar.' : 'Chats de ejemplo.'}</b> Conecta tu número y tus chats llegan aquí; sigues usándolo en tu celular.</span><a class="btn btn--verde btn--mini" href="#/ajustes">Conectar</a></span>`;
   if (!convs.length) {
     return `<div class="cab-chat"><h1>Conversaciones</h1>${estadoWa}</div>
       <div class="bandeja2 bandeja2--vacia"><div class="vacio2">${I.chat}<b>Todavía no hay conversaciones</b>
-        <p>${real ? 'Tu WhatsApp ya está conectado. Cuando un cliente te escriba, el chat aparecerá aquí al instante.' : 'Cuando conectes el WhatsApp de tu negocio, cada chat aparecerá aquí con la ficha del cliente al lado. Mientras tanto, desde Clientes, Cotizaciones y Cobros puedes escribir por WhatsApp con un toque.'}</p>
-        <p>También puedes recibir aquí los mensajes del <a href="#/ajustes">chat de tu página web y de Telegram</a>.</p></div></div>`;
+        <p>${otros.length && !N.whatsapp_conectado ? 'Ya estás recibiendo. Cuando un cliente te escriba, el chat aparecerá aquí.' : real ? 'Tu WhatsApp ya está conectado. Cuando un cliente te escriba, el chat aparecerá aquí al instante.' : 'Cuando conectes el WhatsApp de tu negocio, cada chat aparecerá aquí con la ficha del cliente al lado. Mientras tanto, desde Clientes, Cotizaciones y Cobros puedes escribir por WhatsApp con un toque.'}</p>
+        <p>También puedes recibir aquí los mensajes del <a href="#/ajustes">chat de tu página web, de Telegram y de tu correo</a>.</p></div></div>`;
   }
   const movil = !MENU_AL_LADO.matches;
   const elegido = convs.find(c => c.id === abierta);
@@ -1427,7 +1435,9 @@ V.conversaciones = (abierta) => {
     : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con un mensaje aprobado">${I.reloj} Ventana cerrada</span>`);
   if (conVentana) chips.push(abierto24 ? `<span class="chip2 chip2--ok" title="Por reglas de ${esc(canal.nombre)}, puedes escribir hasta 24 h después del último mensaje del cliente">${I.reloj} Quedan ${quedan} h</span>`
     : `<span class="chip2 chip2--aviso" title="Pasaron más de 24 h desde su último mensaje: ${esc(canal.nombre)} no deja escribirle hasta que te vuelva a escribir">${I.reloj} Ventana cerrada</span>`);
-  const botonBot = B.activo ? `<button type="button" class="bj__bot${pausado ? ' bj__bot--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? `El bot no responde en este chat hasta ${horaDe(actual.bot_pausado_hasta)}. Tócalo para reanudarlo` : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot}<span>${pausado ? 'Bot en pausa' : 'Bot activo'}</span></button>` : '';
+  // en el correo el bot tiene su propio interruptor (apagado si no se enciende)
+  const botAqui = B.activo && !(canal.id === 'correo' && db.enModoReal() && !db.canalNegocio('correo')?.ajustes?.bot);
+  const botonBot = botAqui ? `<button type="button" class="bj__bot${pausado ? ' bj__bot--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? `El bot no responde en este chat hasta ${horaDe(actual.bot_pausado_hasta)}. Tócalo para reanudarlo` : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot}<span>${pausado ? 'Bot en pausa' : 'Bot activo'}</span></button>` : '';
 
   const r = rapidas();
   const envia = ['api', 'canal', 'demo'].includes(chatModo);   // desde aquí el mensaje sí sale
@@ -2821,6 +2831,9 @@ function estadoCanal(id) {
   if (id === 'correo') {
     const c = db.canalNegocio('correo');
     if (!db.permiteCorreo()) return { pill: ['Plan Acompañado', 'pronto'], detalle: 'Tus clientes te escriben a tu correo y lo respondes aquí.', boton: ['Ver cómo', 'suave'] };
+    const fallo = c?.activo && c.ajustes?.propio && c.ajustes.error;
+    if (fallo) return fallo === 'clave' ? { pill: ['Revisar clave', 'aviso'], detalle: `${c.nombre}: tu clave dejó de servir.`, boton: ['Arreglar', 'tinta'] }
+      : { pill: ['Sin conexión', 'aviso'], detalle: `${c.nombre}: no pudimos revisarlo.`, boton: ['Ver', 'tinta'] };
     if (c?.activo) return { pill: ['Conectado', 'ok'], detalle: c.nombre || 'Tu dirección está lista.', boton: ['Administrar', 'suave'] };
     return { pill: [c ? 'Apagado' : 'Sin conectar', ''], detalle: c ? 'Los correos no llegan a Conversaciones.' : DESC_CANAL[id], boton: [c ? 'Encender' : 'Conectar', 'verde'] };
   }
@@ -3939,7 +3952,7 @@ function enlazar(vista) {
   }));
 
   const sinClientes = () => { if (db.contactos().length) return false; aviso('Primero agrega un cliente'); location.hash = '#/clientes'; return true; };
-  // Desde el chat: la cotización nueva se puede mandar de una vez con los botones Aceptar / Rechazar.
+  // Desde el chat: la cotización nueva se puede mandar de una vez con las opciones Aceptar / Rechazar.
   const enChat = () => !!$('#chat-id') && rutaDe(location.hash) === 'conversaciones';
   const abrirCot = sel => {
     if (sinClientes()) return;
@@ -3948,7 +3961,7 @@ function enlazar(vista) {
       campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(sel)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
       HUECO_LINEAS +
       campo('Servicio', '<input name="servicio" required placeholder="Ej.: mudanza de 2 recámaras">') + campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') +
-      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarla al chat con los botones <b>Aceptar</b>, <b>Rechazar</b> y <b>Tengo una duda</b></span></label>` : ''),
+      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarla al chat con las opciones <b>Aceptar</b>, <b>Rechazar</b> y <b>Tengo una duda</b></span></label>` : ''),
       d => {
         const { lineas, error } = prod.leer(); if (error) return error;
         if (!d.servicio.trim() || !(+d.monto > 0)) return 'Escribe el servicio y un monto mayor a cero.';
@@ -3977,7 +3990,7 @@ function enlazar(vista) {
       const { conv } = db.simularEnvio(x.id, tipo, id);
       resuelto();
       aviso(esSeguir ? 'Seguimiento enviado (demostración): ya aparece en su chat.'
-        : `${esCobro ? 'Enviado' : 'Enviada'} (demostración): así le llega a tu cliente, con los botones ${botones}.`, false, null, verChat(conv));
+        : `${esCobro ? 'Enviado' : 'Enviada'} (demostración): así le llega a tu cliente, con las opciones ${botones}.`, false, null, verChat(conv));
       return redibujar();
     }
     if (envio === 'sin-conectar') {
@@ -3997,7 +4010,8 @@ function enlazar(vista) {
     const listo = esCobro ? 'Cobro enviado: el cliente puede ver las formas de pago o avisar que ya pagó.'
       : esSeguir ? (r.plantilla ? 'Seguimiento enviado con el mensaje para retomar el chat (pasaron más de 24 h).' : 'Seguimiento enviado.')
       : 'Cotización enviada: el cliente puede aceptarla o rechazarla desde el chat.';
-    aviso(r.plantilla && !esSeguir ? `${listo} Como pasaron más de 24 h, salió con el mensaje aprobado por WhatsApp.` : listo, false, null, verChat(r.conversacion_id));
+    const porCorreo = !esSeguir && db.canalDelCliente(x.id) === 'correo' ? ' Por correo, responde con el número de la opción.' : '';
+    aviso(r.plantilla && !esSeguir ? `${listo} Como pasaron más de 24 h, salió con el mensaje aprobado por WhatsApp.` : listo + porCorreo, false, null, verChat(r.conversacion_id));
   }
   $$('[data-cot-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cotizacion', b.dataset.cotChat); }));
   $$('[data-cob-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.cobChat); }));
@@ -4017,7 +4031,7 @@ function enlazar(vista) {
       HUECO_LINEAS + '<p class="nota" data-lin-de-cot hidden>Los productos salen de la cotización.</p>' +
       campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
       campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
-      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con los botones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
+      (enChat() ? `<label class="check-linea"><input type="checkbox" name="enviar" checked><span>Mandarlo al chat con las opciones <b>Formas de pago</b>, <b>Ya pagué</b> y <b>Tengo una duda</b></span></label>` : ''),
       datos => {
         const { lineas, error } = prod.leer(); if (error) return error;
         if (!datos.concepto.trim() || !(+datos.monto > 0) || !datos.vence) return 'Completa el concepto, el monto y la fecha.';

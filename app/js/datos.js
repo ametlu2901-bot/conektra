@@ -1189,6 +1189,12 @@ export const modoEnvio = (contacto_id) => {
   return D.negocio.whatsapp_conectado ? 'api' : 'sin-conectar';
 };
 
+/** El canal (que no sea WhatsApp) por donde escribe el cliente; por ahí le sale lo que se le mande. null si no tiene. */
+export const canalDelCliente = contacto_id => {
+  const conv = D.conversaciones.find(c => c.contacto_id === contacto_id && canalDe(c) !== 'whatsapp');
+  return conv ? canalDe(conv) : null;
+};
+
 // Errores de Meta que el dueño puede resolver: se explican en vez de «inténtalo otra vez».
 const ERRORES_META = {
   131030: 'Tu WhatsApp es el número de prueba de Meta y solo puede escribir a los números autorizados (hasta 5). Agrega este número en Meta o conecta tu número real.',
