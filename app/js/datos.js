@@ -1653,6 +1653,25 @@ export async function revisarAhora() {
   if (modo === 'real') await revisarNuevos();
 }
 
+/** Ajustes → Correo → «tu propio correo»: quién lo da. Devuelve { tipo } o { error }. */
+export async function detectarCorreo(correo) {
+  if (modo !== 'real') {
+    const d = String(correo).split('@')[1] ?? '';
+    return { tipo: /^(gmail|googlemail)\./.test(d) ? 'gmail' : /^(outlook|hotmail|live|msn)\./.test(d) ? 'microsoft' : /^(icloud|me)\./.test(d) ? 'icloud' : /^yahoo\./.test(d) ? 'yahoo' : 'propio' };
+  }
+  const r = await llamar('canales', { accion: 'correo_detectar', correo });
+  return r.ok ? { tipo: r.tipo } : { error: r.error || 'No se pudo. Inténtalo otra vez.' };
+}
+/** Conecta el correo del negocio con su clave (la clave va directo al servidor; aquí no se guarda). */
+export async function conectarCorreo(datos) {
+  if (modo !== 'real') return { error: 'En la demostración no se conecta un correo real.' };
+  const r = await llamar('canales', { accion: 'correo_conectar', ...datos });
+  if (!r.ok) return { error: r.error || 'No se pudo conectar. Inténtalo otra vez.', codigo: r.codigo };
+  D.canales = r.canales ?? D.canales;
+  await refrescarPrueba();
+  return { ok: true };
+}
+
 export async function recargarCanales() {
   if (modo !== 'real') return;
   const { data, error } = await sb.rpc('canales_estado');

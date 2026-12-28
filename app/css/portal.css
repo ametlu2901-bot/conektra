@@ -1857,6 +1857,18 @@ body.chat-suelto { background: #eef0ea; }
 .campo-codigo::placeholder { color: #c9d3ce; letter-spacing: .32em; }
 
 /* Correo del negocio: la dirección con el dominio fijo a la derecha */
+.canal-aj__propio { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 12px 0 6px; }
+.canal-aj__propio label { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: .78rem; font-weight: 600; color: var(--gris); }
+.canal-aj__propio input { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--papel); color: var(--tinta); font: inherit; font-size: .92rem; box-shadow: 0 0 0 1px var(--linea-2) inset; }
+.canal-aj__propio input:focus { outline: 0; box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
+.ventana-canal .canal-aj__propio .btn { flex: none; width: auto; margin: 0; min-height: 40px; }
+.canal-aj__propio details { flex: 1 0 100%; font-size: .82rem; }
+.canal-aj__propio details label { margin-top: 8px; }
+.canal-aj__quien { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--fondo-2); }
+.canal-aj__quien b { overflow-wrap: anywhere; }
+.canal-aj__bot { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; cursor: pointer; }
+.canal-aj__bot input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--esmeralda); }
+.canal-aj__bot small { display: block; color: var(--gris); font-size: .78rem; }
 .canal-aj__correo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .canal-aj__dir { flex: 1 1 260px; display: flex; align-items: center; min-width: 0; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; overflow: hidden; }
 .canal-aj__dir:focus-within { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
