@@ -191,7 +191,7 @@ export function vista() {
   // primera vez: bot apagado, sin borrador y con el menú de fábrica casi vacío
   let visto = false; try { visto = localStorage.getItem(`enlaza-bot-intro-${db.negocio().id || 'demo'}`) === '1'; } catch (_) { visto = true; }
   intro = !pub.activo && !bor && !visto && pub.opciones.filter(o => o.respuesta.trim()).length <= 1;
-  return `<div class="cab-vista"><div><h1>Bot de WhatsApp</h1><p>Configura cómo atiende tu negocio. Nada llega a tus clientes hasta que publiques.</p></div>
+  return `<div class="cab-vista"><div><h1>Tu bot</h1><p>Configura cómo atiende tu negocio. Nada llega a tus clientes hasta que publiques.</p></div>
       <label class="bot__encendido"><span id="bot-enc-txt">${pub.activo ? 'Encendido' : 'Apagado'}</span><button class="interruptor" role="switch" aria-checked="${pub.activo}" id="bot-activo" aria-label="Bot encendido"><i></i></button></label></div>
     <div class="flujo4${enGuia() ? ' flujo4--guia' : ''}" id="flujo-bot">
       <div class="flujo4__barra" data-tipo="${enGuia() ? 'guia' : 'menu'}">${barra()}</div>

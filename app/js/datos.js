@@ -849,7 +849,7 @@ async function cargarReal() {
   if (errM) { console.error('[portal] no se pudo cargar', errM); revisarSesion(errM); return 'error'; }
   if (!m) return false;
   const n = m.negocio_id;
-  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans, equ, res] = await Promise.all([
+  const [neg, con, cot, cob, act, conv, msj, aut, wa, bot, pagos, cans, equ, res, env] = await Promise.all([
     leerConOpcionales(cols => sb.from('negocios').select(cols).eq('id', n).single(),
       'id, nombre, dueno, correo, telefono, clave_formulario, ultima_cotizacion, ultimo_cobro', 'plan, prueba_hasta', 'pagado_hasta', 'reparto'),   // reparto: 018
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('contactos').select(cols).eq('negocio_id', n).order('creado').order('id').range(a, b)),
@@ -875,6 +875,8 @@ async function cargarReal() {
     // quiénes atienden (migración 015): sin ella, el portal sigue como para una sola persona
     sb.rpc('equipo'),
     sb.from('respuestas_rapidas').select('id, titulo, texto').eq('negocio_id', n).order('creada'),
+    // lo que mandaron las automatizaciones en los últimos 30 días (solo lectura; si falla, la tarjeta dice «Ninguno»)
+    sb.from('envios').select('clave, dia, resultado').eq('negocio_id', n).gte('dia', new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).order('dia', { ascending: false }).limit(1000),
   ]);
   const error = [neg, con, cot, cob, act, conv, msj, aut].find(r => r.error);
   if (error) { console.error('[portal] no se pudo cargar', error.error); revisarSesion(error.error); return 'error'; }
@@ -885,7 +887,7 @@ async function cargarReal() {
   const completos = new Map((D?.conversaciones ?? []).filter(c => c.cargada).map(c => [c.id, c.mensajes]));
   const conexion = (wa.data ?? []).find(x => x.estado === 'activa');
   D = {
-    rol: m.rol ?? 'dueno', yo: usuario.id, equipo: equ.error ? null : (equ.data ?? []), respuestas: res.error ? null : (res.data ?? []),
+    rol: m.rol ?? 'dueno', yo: usuario.id, equipo: equ.error ? null : (equ.data ?? []), respuestas: res.error ? null : (res.data ?? []), envios: env.data ?? [],
     negocio: { ...neg.data, correo: neg.data.correo ?? '', telefono: neg.data.telefono ?? '', dueno: neg.data.dueno ?? '',
       whatsapp_conectado: !!conexion, whatsapp_numero: conexion?.numero_visible ?? '', whatsapp_coexistencia: !!conexion?.coexistencia,
       plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null, pagado_hasta: neg.data.pagado_hasta ?? null },
@@ -1485,6 +1487,13 @@ export const cobros = () => [...D.cobros].sort((a, b) => a.vence.localeCompare(b
 export const actividad = () => [...D.actividad].sort((a, b) => b.fecha.localeCompare(a.fecha));
 export const conversaciones = () => [...D.conversaciones].sort((a, b) => ultima(b).localeCompare(ultima(a)));
 export const automatizaciones = () => D.automatizaciones;
+/** Lo que las automatizaciones ya mandaron: { clave, dia, resultado }. En la demostración, unos de ejemplo. */
+export const registroEnvios = () => D.envios ?? (enModoReal() ? [] : enviosDemo());
+function enviosDemo() {
+  const dia = n => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA');
+  return [['seguimiento', 0], ['seguimiento', 3], ['seguimiento', 9], ['cobro-antes', 0], ['cobro-antes', 6], ['cobro-despues', 2], ['resumen', 0], ['resumen', 1], ['resumen', 2]]
+    .map(([clave, hace]) => ({ clave, dia: dia(hace), resultado: 'ok' }));
+}
 
 // ---------- clientes: etiquetas, correo, misma persona y respuestas rápidas (migración 017) ----------
 export const hayExtras = () => Array.isArray(D?.respuestas);
@@ -1985,7 +1994,7 @@ export function consejos(periodo = 'mes') {
   if (S.vencidos.length) sal.push({ tono: 'rojo', texto: `Tienes ${plata(S.vencidos.reduce((t, cb) => t + cb.monto, 0))} vencido en ${S.vencidos.length} ${S.vencidos.length === 1 ? 'cobro' : 'cobros'}. Mándales un recordatorio hoy.`, accion: ['Ver cobros', '#/cobros'] });
   if (S.porConfirmar) sal.push({ tono: 'ambar', texto: `${S.porConfirmar} ${S.porConfirmar === 1 ? 'cliente dice que ya pagó' : 'clientes dicen que ya pagaron'}: confirma los comprobantes para no dejarlos esperando.`, accion: ['Confirmar', '#/cobros'] });
   if (T.sinRespuesta) sal.push({ tono: 'ambar', texto: `${T.sinRespuesta} ${T.sinRespuesta === 1 ? 'chat espera' : 'chats esperan'} respuesta. Cada hora que pasa baja la probabilidad de venta.`, accion: ['Responder', '#/conversaciones'] });
-  if (S.porSeguir) sal.push({ tono: 'ambar', texto: `${S.porSeguir} ${S.porSeguir === 1 ? 'cotización lleva' : 'cotizaciones llevan'} días sin respuesta del cliente. Un mensaje de seguimiento suele cerrar la venta.`, accion: ['Ver cotizaciones', '#/cotizaciones'] });
+  if (S.porSeguir) sal.push({ tono: 'ambar', texto: `${S.porSeguir} ${S.porSeguir === 1 ? 'cotización lleva' : 'cotizaciones llevan'} días sin respuesta del cliente. Un mensaje de seguimiento suele cerrar la venta.`, accion: ['Ver cotizaciones', '#/presupuestos'] });
   if (T.respuestaPersona != null && T.respuestaPersona > 60) sal.push({ tono: 'azul', texto: `Una persona de tu equipo tarda ${duracionTexto(T.respuestaPersona)} en contestar (mediana). Si el bot atiende lo de siempre, tú respondes solo lo importante.`, accion: ['Revisar el bot', '#/bot'] });
   const top = T.canales[0], totalChats = T.canales.reduce((t, c) => t + c.chats, 0);
   if (top && totalChats >= 5 && T.canales.length > 1) sal.push({ tono: 'verde', texto: `${top.nombre} trae el ${Math.round(top.chats / totalChats * 100)}% de tus chats. Ponlo visible en tu página, tus redes y tus tarjetas.`, accion: ['Ver canales', '#/ajustes'] });
@@ -1997,7 +2006,7 @@ export function consejos(periodo = 'mes') {
   }
   if (R.tasa != null && R.ganadas + R.perdidas >= 5) sal.push(R.tasa >= 50
     ? { tono: 'verde', texto: `Cierras el ${R.tasa}% de tus cotizaciones. ¡Bien! Manda más cotizaciones: es tu mejor palanca.`, accion: ['Nueva cotización', '#/cotizaciones'] }
-    : { tono: 'ambar', texto: `Cierras el ${R.tasa}% de tus cotizaciones. Responder en menos de 1 hora y dar seguimiento a los 2 días suele subirlo.`, accion: ['Ver cotizaciones', '#/cotizaciones'] });
+    : { tono: 'ambar', texto: `Cierras el ${R.tasa}% de tus cotizaciones. Responder en menos de 1 hora y dar seguimiento a los 2 días suele subirlo.`, accion: ['Ver cotizaciones', '#/presupuestos'] });
   if (!sal.length) sal.push({ tono: 'verde', texto: 'Todo al día: no hay cobros vencidos, chats esperando ni cotizaciones olvidadas.', accion: null });
   return sal;
 }

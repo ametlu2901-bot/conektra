@@ -2013,6 +2013,19 @@ html[data-tema="oscuro"] .hoja-crear__marco section button span { color: var(--g
   html[data-tema="oscuro"] body .portal .vista .cab-vista { background-color: transparent; background-image: none; box-shadow: none; }
   html[data-tema="oscuro"] dialog.dialogo form > footer, html[data-tema="oscuro"] dialog.dialogo .dialogo__cuerpo > footer, html[data-tema="oscuro"] .hoja-crear__marco footer { background-color: var(--papel); background-image: none; border-top-color: var(--borde); }
 }
+html[data-tema="oscuro"] .conv2__ventana--pronto { background-color: #3b321b; background-image: none; color: #edc882; }
+html[data-tema="oscuro"] .conv2__ventana--urgente { background-color: #361b18; background-image: none; color: #e88e87; }
+html[data-tema="oscuro"] .conv2__ventana--cerrada { background-color: #233029; background-image: none; color: #b8ccc2; }
+html[data-tema="oscuro"] .cli__nombre { background-color: transparent; background-image: none; color: inherit; }
+html[data-tema="oscuro"] .vc header p { color: var(--gris); }
+html[data-tema="oscuro"] .vc__nota { color: var(--tinta-2); }
+html[data-tema="oscuro"] .vc__cifras span { border-color: var(--linea); }
+html[data-tema="oscuro"] .vc__cifras small { color: var(--gris); }
+html[data-tema="oscuro"] .vc__bloque h4 { color: var(--gris); }
+html[data-tema="oscuro"] .vc__bloque ul { border-color: var(--linea); }
+html[data-tema="oscuro"] .vc__bloque li + li { border-top-color: var(--linea); }
+html[data-tema="oscuro"] .vc__bloque li small { color: var(--gris); }
+html[data-tema="oscuro"] .auto__mal { color: #e88e87; }
 
 /* ---------- retoques a mano ---------- */
 html[data-tema="oscuro"] body { background: var(--fondo); color: var(--tinta); }

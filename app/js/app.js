@@ -1,12 +1,12 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
 import { I, LOGO } from './iconos.js?v=7';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=95';
+import * as db from './datos.js?v=96';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=1';
 import * as Rp from './reportes.js?v=2';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=49';
+import * as flujo from './bot-flujo.js?v=50';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad, quedaParaResponder } from './hoy.js?v=4';
@@ -83,11 +83,11 @@ const decodificar = t => { try { return decodeURIComponent(t); } catch (_) { ret
 const telTexto = t => db.formatoTelefono(t);
 
 const RUTAS = [
-  ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['cobros', 'Cobros', 'pago'],
+  ['inicio', 'Inicio', 'base'], ['clientes', 'Clientes', 'crm'], ['cotizaciones', 'Hoy toca', 'check'], ['presupuestos', 'Cotizaciones', 'factura'], ['cobros', 'Cobros', 'pago'],
   ['conversaciones', 'Conversaciones', 'chat'], ['bot', 'Bot', 'bot'], ['reportes', 'Reportes', 'grafica'], ['automatizaciones', 'Automatizaciones', 'rayo'],
 ];
 // el menú, agrupado por lo que se hace en cada parte (las rutas no cambian)
-const MENU = [['Día a día', ['inicio', 'cotizaciones', 'conversaciones']], ['Ventas', ['clientes', 'cobros', 'reportes']], ['Lo que trabaja solo', ['bot', 'automatizaciones']]];
+const MENU = [['Día a día', ['inicio', 'cotizaciones', 'conversaciones']], ['Ventas', ['clientes', 'presupuestos', 'cobros', 'reportes']], ['Lo que trabaja solo', ['bot', 'automatizaciones']]];
 // iconos del menú en dos tonos: un relleno suave (clase «f») y el trazo encima; el color de cada sección está en el CSS
 const duo = (relleno, trazo) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="f" fill="currentColor" stroke="none">${relleno}</g>${trazo}</svg>`;
 const ICONO_MENU = {
@@ -95,6 +95,7 @@ const ICONO_MENU = {
   cotizaciones: duo('<path d="M4 6.5A2.5 2.5 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500V10H4z"/>', '<rect x="4" y="4.500" width="16" height="16.500" rx="3"/><path d="M8.500 2.800v3.400M15.500 2.800v3.400M4 10h16"/><path d="m8.800 15.300 2.200 2.200 4.300-4.300"/>'),
   conversaciones: duo('<path d="M3 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7l-4 3.500z"/>', '<path d="M3 16.500V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7z"/><path d="M19 8.500a2 2 0 0 1 2 2V21l-3.500-3H11a2 2 0 0 1-2-2"/>'),
   clientes: duo('<circle cx="9" cy="8" r="3.800"/><path d="M2.500 20.500c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6z"/>', '<circle cx="9" cy="8" r="3.800"/><path d="M2.500 20.500c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><path d="M16 4.600a3.600 3.600 0 0 1 0 6.800M18 14.900c2.200.8 3.500 2.800 3.500 5.600"/>'),
+  presupuestos: duo('<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>', '<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14.500 3v4.500H19M8.500 12h7M8.500 16h5"/>'),
   cobros: duo('<circle cx="12" cy="12" r="9"/>', '<circle cx="12" cy="12" r="9"/><path d="M15 8.800c-.5-1-1.600-1.600-3-1.600-1.700 0-3 .9-3 2.300 0 3.200 6 1.700 6 4.900 0 1.400-1.300 2.400-3 2.400-1.500 0-2.700-.7-3.100-1.800M12 5.500v1.700M12 16.800v1.700"/>'),
   reportes: duo('<rect x="5" y="12" width="3.500" height="7" rx="1"/><rect x="10.500" y="5" width="3.500" height="14" rx="1"/><rect x="16" y="9" width="3.500" height="10" rx="1"/>', '<rect x="5" y="12" width="3.500" height="7" rx="1"/><rect x="10.500" y="5" width="3.500" height="14" rx="1"/><rect x="16" y="9" width="3.500" height="10" rx="1"/><path d="M3 21.500h18"/>'),
   bot: duo('<rect x="4" y="7.500" width="16" height="12.500" rx="4"/>', '<rect x="4" y="7.500" width="16" height="12.500" rx="4"/><path d="M12 7.500V4.500M2 13v2M22 13v2M9 12.500v1.500M15 12.500v1.500M9.500 17h5"/><circle cx="12" cy="3.200" r="1.200"/>'),
@@ -651,7 +652,7 @@ V.inicio = () => {
         ${cambio !== null ? `<span class="kpi__cmp kpi__cmp--${cambio >= 0 ? 'sube' : 'baja'}" title="Comparado con lo cobrado del 1 al ${dia} de ${nombreMes(iniPas)}">${cambio >= 0 ? '↑' : '↓'} ${Math.abs(cambio)}% vs. el ${dia} de ${nombreMes(iniPas)}</span>` : ''}</a>
       <a class="kpi kpi--ini" href="#/cobros"><small>Por cobrar hoy</small><b>${dinero(R.porCobrar)}</b>
         <span class="kpi__det">${R.vencidos.length ? `<span class="rojo">${dinero(vencido)} vencido</span>` : 'Nada vencido'}${R.porConfirmar ? ` · <span class="ambar">${R.porConfirmar} por confirmar</span>` : ''}</span></a>
-      <a class="kpi kpi--ini" href="#/cotizaciones"><small>Cotizaciones abiertas hoy</small><b>${abiertas.length}</b>
+      <a class="kpi kpi--ini" href="#/presupuestos"><small>Cotizaciones abiertas hoy</small><b>${abiertas.length}</b>
         <span class="kpi__det">${enJuego ? `${dinero(enJuego)} en juego` : 'Sin montos'}${R.porSeguir ? ` · <span class="ambar">${R.porSeguir} sin respuesta</span>` : ''}</span></a>
       <a class="kpi kpi--ini" href="#/clientes"><small>Clientes nuevos en ${mesTxt}</small><b>${R.clientesNuevos}</b>
         <span class="kpi__det">${R.clientesHoy ? `${R.clientesHoy} hoy` : 'Ninguno hoy'}</span></a>
@@ -738,7 +739,7 @@ V.clientes = (filtro = '') => {
       <label class="filtros-cli__orden"><span>Ordenar</span><select id="orden-cli" aria-label="Ordenar clientes">
         ${[['recientes', 'Más recientes'], ['az', 'Nombre A–Z'], ['za', 'Nombre Z–A']].map(([v, t]) => `<option value="${v}"${filtroCli.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>` : '';
-  const filas = lista.map(x => { const e = etapaDe(x.id), t = pasos.get(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-accion="${t ? 1 : 0}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b>${esc(x.nombre)}</b><small>${esc(x.nota)}</small>${x.etiquetas?.length || db.mismaPersona(x.id).length ? `<span class="cli__tags">${(x.etiquetas ?? []).map(t => `<i class="etq etq--tag">${esc(t)}</i>`).join('')}${db.mismaPersona(x.id).length ? '<i class="etq">Unida con otra ficha</i>' : ''}</span>` : ''}</span></td>
+  const filas = lista.map(x => { const e = etapaDe(x.id), t = pasos.get(x.id); return `<tr data-id="${x.id}" data-nombre="${esc(sinTildes(x.nombre))}" data-tel="${esc(String(x.telefono || '').replace(/\D/g, ''))}" data-etapa="${e?.id || 'sin'}" data-accion="${t ? 1 : 0}" data-creado="${esc(x.creado || '')}"><td><span class="mini-av">${esc(iniciales(x.nombre))}</span><span><b><button type="button" class="cli__nombre" data-ficha-cli="${x.id}" title="Ver su ficha">${esc(x.nombre)}</button></b><small>${esc(x.nota)}</small>${x.etiquetas?.length || db.mismaPersona(x.id).length ? `<span class="cli__tags">${(x.etiquetas ?? []).map(t => `<i class="etq etq--tag">${esc(t)}</i>`).join('')}${db.mismaPersona(x.id).length ? '<i class="etq">Unida con otra ficha</i>' : ''}</span>` : ''}</span></td>
     <td data-etq="Siguiente paso">${pasoCliente(t)}</td>
     <td data-etq="Etapa">${e ? `<span class="pill pill--etapa-${e.id}">${e.nombre}</span>` : '<span class="tenue">Sin cotización</span>'}</td>
     <td class="mono" data-etq="Teléfono">${x.telefono ? esc(telTexto(x.telefono)) : '<span class="tenue">—</span>'}</td><td data-etq="Origen">${x.origen ? `<span class="etq-origen">${esc(x.origen)}</span>` : '<span class="tenue">—</span>'}</td><td class="tenue" data-etq="Desde">${fechaCorta(x.creado)}</td>
@@ -819,7 +820,10 @@ function pendientesDeHoy() {
   return { tareas: tareas.filter(t => faltan.has(t.clave)), hechas: r.hechas, total: r.total };
 }
 
-V.cotizaciones = () => {
+V.cotizaciones = () => vistaHoy(false);
+V.presupuestos = () => vistaHoy(true);   // todas las cotizaciones, con su lugar en el menú
+function vistaHoy(todas) {
+  HOY.todas = todas;
   const { tareas: deHoy, hechas, total } = pendientesDeHoy();
   const chats = new Map(db.conversaciones().map(c => [c.id, c]));
   const equipo = db.hayEquipo() && conEquipo();
@@ -916,10 +920,10 @@ V.cotizaciones = () => {
   };
 
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cab-vista"><div><h1>Hoy toca</h1><p>${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · Estas son las tareas que necesitan tu atención.</p></div>
-      <div class="hoy__botones"><button type="button" class="btn btn--suave" data-hoy-todas aria-pressed="${HOY.todas}">${HOY.todas ? '← Volver a hoy' : `${I.factura} <span>Cotizaciones (${db.cotizaciones().length})</span>`}</button><button class="btn btn--tinta" id="nueva-cot">${I.mas} <span>Nueva<span class="hoy__largo"> cotización</span></span></button></div></div>
+  return `<div class="cab-vista"><div><h1>${todas ? 'Cotizaciones' : 'Hoy toca'}</h1><p>${todas ? 'Todas las que has hecho, con su etapa.' : `${hoy.charAt(0).toUpperCase() + hoy.slice(1)} · Estas son las tareas que necesitan tu atención.`}</p></div>
+      <div class="hoy__botones">${todas ? '<a class="btn btn--suave" href="#/cotizaciones">← Lo de hoy</a>' : `<a class="btn btn--suave" href="#/presupuestos">${I.factura} <span>Cotizaciones (${db.cotizaciones().length})</span></a>`}<button class="btn btn--tinta" id="nueva-cot">${I.mas} <span>Nueva<span class="hoy__largo"> cotización</span></span></button></div></div>
     ${HOY.todas ? `<div class="hoyp">${tabla()}</div>` : `<div class="agenda">${agenda()}</div>`}`;
-};
+}
 
 /** En computadora, «Hoy toca» ocupa justo lo que queda de pantalla: cada bloque se desplaza por dentro. */
 function ajustarHoy() {
@@ -1124,6 +1128,21 @@ const conEquipo = () => db.personas().length > 1;
 const nombreCorto = uid => { const p = db.persona(uid); return !p ? '' : p.soy_yo ? 'Tú' : String(p.nombre || p.correo || '').split(' ')[0]; };
 const pasaEstado = (e, f) => f === 'todas' || (f === 'vivos' ? e !== 'resuelta' : e === f);
 
+/** La ventana de 24 h de Meta en la lista: avisa cuando quedan 8 h o menos, y cuando ya pasó y todavía importa
+ *  (el cliente sigue esperando respuesta, o se cerró en el último día). Es la misma cuenta que «Hoy toca». */
+function marcaVentana(c, canal) {
+  if (estadoDe(c) === 'resuelta') return '';
+  if (db.enModoReal() && canal.id === 'whatsapp' && db.modoEnvio() !== 'api') return '';
+  const v = quedaParaResponder(canal.id, c.ultimo_entrante);
+  if (!v || v.tono === 'bien') return '';
+  const cerrada = v.tono === 'cerrada';
+  if (cerrada && !porResponder(c) && !pideAtencion(c) && Date.now() - new Date(c.ultimo_entrante) > 48 * 36e5) return '';
+  const texto = cerrada ? 'Pasaron 24 h' : v.texto.replace(/^Te q/, 'Q').replace(/ para responder$/, '');
+  const ayuda = !cerrada ? `${v.texto}. Después, ${canal.id === 'whatsapp' ? 'solo se puede con un mensaje aprobado' : 'hay que esperar a que te escriba'}.`
+    : canal.id === 'whatsapp' ? 'Pasaron más de 24 h desde su último mensaje: solo se puede con un mensaje aprobado.' : 'Pasaron más de 24 h desde su último mensaje: hay que esperar a que te escriba.';
+  return `<span class="conv2__ventana conv2__ventana--${v.tono}" title="${esc(ayuda)}">${texto}</span>`;
+}
+
 function filaConversacion(c, actual) {
   const x = db.contacto(c.contacto_id), u = ultimoDe(c);
   const pre = u.dir === 'out' ? (u.autor && conEquipo() && nombreCorto(u.autor) ? `${esc(nombreCorto(u.autor))}: ` : QUIEN[u.origen] || 'Tú: ') : '';
@@ -1144,12 +1163,13 @@ function filaConversacion(c, actual) {
   const tag = tags.length ? `<span class="etq etq--tag" title="${esc(tags.join(', '))}">${esc(tags[0])}</span>` : '';
   const origen = otroOrigen ? `<span class="etq">${esc(otroOrigen)}</span>` : '';
   const espera = desde ? `<span class="conv2__tiempo conv2__tiempo--${tonoEspera(desde)}" title="Lleva esperando tu respuesta">${I.reloj}${cuanto(desde)}</span>${monto > 0 ? `<b class="conv2__monto" title="Cotización abierta">${dinero(monto)}</b>` : ''}` : '';
+  const ventana = marcaVentana(c, k);
   return `<a href="#/conversaciones/${c.id}" class="conv2${c === actual ? ' activo' : ''}${c.no_leidos && c !== actual ? ' conv2--nuevo' : ''}"
       data-buscar="${esc(buscar)}" data-sinleer="${c.no_leidos && c !== actual ? 1 : 0}" data-responder="${porResponder(c) || pideAtencion(c) ? 1 : 0}" data-persona="${atiendeUno(c) ? 1 : 0}" data-mio="${c.asignado_a && c.asignado_a === db.miId() ? 1 : 0}" data-canal="${k.id}" data-estado="${estadoDe(c)}" data-etiquetas="${esc((x.etiquetas ?? []).join('|'))}" data-de="${c.asignado_a ? (c.asignado_a === db.miId() ? 'mio' : 'otro') : 'nadie'}" data-desde="${desde ? new Date(desde).getTime() : ''}" data-chat="${esc(c.id)}">
       <span class="av-canal">${avatar(x.nombre)}${marcaCanal(k)}</span>
       <span class="conv2__txt"><span class="conv2__fila"><b>${esc(x.nombre)}</b><time>${cuandoCorto(u.fecha)}</time></span>
         <span class="conv2__fila"><small>${pre}${esc(u.texto.split('\n')[0])}</small>${nuevos || (porResponder(c) ? '<i class="conv2__espera" title="Espera tu respuesta"><span class="oculto-visual">Espera tu respuesta</span></i>' : '')}</span>
-        <span class="conv2__etqs">${espera}${marca}${de}${tag}${origen}</span></span></a>`;
+        <span class="conv2__etqs">${ventana}${espera}${marca}${de}${tag}${origen}</span></span></a>`;
 }
 
 function burbuja(m, previo, j) {
@@ -1640,6 +1660,53 @@ function fichaCliente(x, canal = { id: 'whatsapp', ico: 'wa', nombre: 'WhatsApp'
     </aside>`;
 }
 
+/** La ficha que se abre al tocar un cliente en Clientes: sus chats, cotizaciones y cobros en un solo lugar. */
+function ventanaCliente(id, { cotizar, cobrar, editar }) {
+  const x = db.contacto(id);
+  if (!x?.id) return;
+  const qs = db.cotizaciones().filter(q => q.contacto_id === id).sort((a, b) => b.creada.localeCompare(a.creada));
+  const cbs = db.cobros().filter(cb => cb.contacto_id === id && cb.estado !== 'anulado').sort((a, b) => b.numero - a.numero);
+  const chats = db.conversaciones().filter(c => c.contacto_id === id && c.mensajes.length)
+    .sort((a, b) => String(ultimoDe(b).fecha).localeCompare(String(ultimoDe(a).fecha)));
+  const etapa = e => db.ETAPAS.find(y => y.id === e)?.nombre ?? e;
+  const suma = lista => lista.reduce((s, cb) => s + cb.monto, 0);
+  const porCobrar = suma(cbs.filter(cb => cb.estado !== 'pagado')), pagado = suma(cbs.filter(cb => cb.estado === 'pagado'));
+  const datos = [x.telefono ? telTexto(x.telefono) : '', x.correo || '', x.origen ? `Vino por ${x.origen}` : '', x.creado ? `Desde ${fechaCorta(x.creado)}` : ''].filter(Boolean);
+  const cifra = (rotulo, valor) => `<span><b>${valor}</b><small>${rotulo}</small></span>`;
+  const bloque = (titulo, filas, vacio) => `<section class="vc__bloque"><h4>${titulo}</h4>${filas.length ? `<ul>${filas.join('')}</ul>` : `<p class="tenue">${vacio}</p>`}</section>`;
+  const fila = (titulo, sub, derecha) => `<li><span><b>${titulo}</b><small>${sub}</small></span>${derecha}</li>`;
+  const pillCobro = cb => { const e = db.estadoCobro(cb); return `<span class="pill${['vencido', 'pronto', 'por_confirmar'].includes(e.id) ? ` pill--${e.id}` : ''}">${e.texto}</span>`; };
+
+  const d = document.createElement('dialog');
+  d.className = 'dialogo dialogo--cliente';
+  d.setAttribute('aria-labelledby', 'vc-nombre');
+  d.innerHTML = `<div class="vc">
+    <header>${avatar(x.nombre, 'av--lg')}<div><h3 id="vc-nombre">${esc(x.nombre)}</h3><p>${datos.map(esc).join(' · ')}</p></div>
+      <button type="button" class="icono-btn" data-cerrar aria-label="Cerrar">${I.cerrar}</button></header>
+    ${x.nota ? `<p class="vc__nota">${esc(x.nota)}</p>` : ''}
+    <div class="vc__acciones">
+      ${chats[0] ? `<a class="btn btn--tinta btn--mini" href="#/conversaciones/${encodeURIComponent(chats[0].id)}" data-ir>${I.chat} Abrir chat</a>` : ''}
+      <button type="button" class="btn btn--suave btn--mini" data-vc="cotizar">${I.factura} Cotizar</button>
+      <button type="button" class="btn btn--suave btn--mini" data-vc="cobrar">${I.pago} Cobrar</button>
+      <button type="button" class="btn btn--suave btn--mini" data-vc="editar">${I.lapiz} Editar</button>
+    </div>
+    <div class="vc__cifras">${cifra(qs.length === 1 ? 'Cotización' : 'Cotizaciones', qs.length)}${cifra('Por cobrar', dinero(porCobrar))}${cifra('Te ha pagado', dinero(pagado))}</div>
+    ${bloque('Chats', chats.map(c => { const u = ultimoDe(c), k = canalInfo(c);
+      return fila(esc(k.nombre), `${u.dir === 'out' ? 'Tú: ' : ''}${esc(String(u.texto || '').split('\n')[0].slice(0, 80))}`,
+        `<a class="btn btn--suave btn--mini" href="#/conversaciones/${encodeURIComponent(c.id)}" data-ir>${cuandoCorto(u.fecha)}</a>`); }), 'Todavía no hay chats con este cliente.')}
+    ${bloque('Cotizaciones', qs.map(q => fila(`#${q.numero} · ${esc(q.servicio)}`, q.monto > 0 ? dinero(q.monto) : 'Sin precio', `<span class="pill pill--etapa-${q.etapa}">${etapa(q.etapa)}</span>`)), 'Sin cotizaciones.')}
+    ${bloque('Cobros', cbs.map(cb => fila(`${db.numFactura(cb.numero)} · ${esc(cb.concepto)}`, dinero(cb.monto), pillCobro(cb))), 'Sin cobros.')}
+  </div>`;
+  document.body.append(d);
+  d.showModal();
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  $('[data-cerrar]', d).addEventListener('click', () => d.close());
+  $$('[data-ir]', d).forEach(a => a.addEventListener('click', () => d.close()));
+  const acciones = { cotizar, cobrar, editar };
+  $$('[data-vc]', d).forEach(b => b.addEventListener('click', () => { d.close(); acciones[b.dataset.vc](id); }));
+}
+
 let periodoReporte = 'mes';
 // Reportes = tablero personalizable: cada persona elige qué tarjetas ver y en qué orden (se guarda en su navegador,
 // por negocio y por usuario). Todas salen de lo que el negocio registra: nada inventado. La de «Consejos» dice qué hacer.
@@ -1647,11 +1714,11 @@ let periodoReporte = 'mes';
 const VISTAS_REP = [['ventas', 'Ventas'], ['productos', 'Productos'], ['escapo', 'Por recuperar'], ['atencion', 'Atención']];
 const TARJETAS = {
   camino: { vista: 'ventas', ancho: 'todo', nombre: 'Del chat a la venta', desc: 'De quienes te escriben, cuántos compran' },
+  cobrado_mes: { vista: 'ventas', ancho: 'todo', nombre: 'Cobrado por mes', desc: 'Gráfica de los últimos meses' },
   mas_vendido: { vista: 'ventas', ancho: 'tercio', nombre: 'Lo que más vendes', desc: 'Los servicios o productos que más dejan' },
   mejores: { vista: 'ventas', ancho: 'tercio', nombre: 'Mejores clientes', desc: 'Los que más te pagaron' },
   cuando: { vista: 'ventas', ancho: 'tercio', nombre: 'Cuándo te escriben', desc: 'Día y hora con más mensajes' },
   repiten: { vista: 'ventas', ancho: 'todo', nombre: 'Clientes que repiten', desc: 'Cuántas ventas son de quien ya compró' },
-  cobrado_mes: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: 'Cobrado por mes', desc: 'Gráfica de los últimos meses' },
   etapas: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: 'Cotizaciones por etapa', desc: 'Cuántas hay en cada etapa' },
   origenes: { vista: 'ventas', ancho: 'mitad', oculta: true, nombre: '¿De dónde vienen tus clientes?', desc: 'Por el origen de cada cliente' },
   cobrado: { vista: 'ventas', ancho: 'cifra', oculta: true, nombre: 'Cobrado', desc: 'Lo que entró en el periodo', calc: 'Suma de los pagos confirmados con fecha dentro del periodo.' },
@@ -2006,6 +2073,17 @@ const AUTO_CUANDO = {
   'cobro-despues': 'Cuando el cobro lleva 3 días vencido',
   'resumen': 'Cada mañana a las 7:00',
 };
+/** Lo que mandó una automatización en los últimos 30 días, según el registro de envíos del servidor. */
+function enviadosDe(clave) {
+  const desde = new Date(Date.now() - 30 * 864e5).toLocaleDateString('en-CA');
+  const suyos = db.registroEnvios().filter(e => e.clave === clave && String(e.dia) >= desde);
+  const bien = suyos.filter(e => e.resultado === 'ok'), mal = suyos.filter(e => e.resultado && e.resultado !== 'ok').length;
+  const fallidos = mal ? ` · <span class="auto__mal">${mal === 1 ? '1 no salió' : `${mal} no salieron`}</span>` : '';
+  if (!bien.length) return `Ninguno en 30 días${fallidos}`;
+  const ultimo = bien.map(e => String(e.dia)).sort().at(-1);
+  return `<b>${bien.length}</b> en 30 días · el último el ${fechaCorta(ultimo)}${fallidos}`;
+}
+
 V.automatizaciones = () => {
   const N = db.negocio(), real = db.enModoReal();
   const items = db.automatizaciones().map(a => {
@@ -2021,7 +2099,8 @@ V.automatizaciones = () => {
     const filas = pronto ? '' : `<dl class="auto__datos">
         <div><dt>Cuándo</dt><dd>${AUTO_CUANDO[a.id] ?? '—'}${a.canal === 'whatsapp' ? ', de 8:00 a. m. a 7:00 p. m.' : ''}</dd></div>
         <div><dt>Por dónde</dt><dd>${a.canal === 'whatsapp' ? `${I.wa} WhatsApp, al cliente` : `${I.correo} Correo, a ti`}</dd></div>
-        <div><dt>Necesita</dt><dd>${necesita}</dd></div></dl>`;
+        <div><dt>Necesita</dt><dd>${necesita}</dd></div>
+        <div><dt>Enviados</dt><dd>${enviadosDe(a.id)}</dd></div></dl>`;
     return `<article class="auto${activa ? ' auto--activa' : ''}${bloqueada ? ' auto--bloq' : ''}"><span class="auto__ico">${I[a.canal === 'whatsapp' ? 'wa' : 'correo']}</span>
       <div class="crece"><h3>${esc(a.nombre)} <span class="pill pill--${estadoCls}">${estadoTxt}</span></h3><p>${esc(a.detalle)}</p>${filas}</div>
       <button class="interruptor" role="switch" aria-checked="${activa}" data-auto="${a.id}" aria-label="${esc(a.nombre)}"${bloqueada ? ' disabled' : ''}><i></i></button></article>`;
@@ -2711,7 +2790,7 @@ function tarjetasCanales() {
           <div class="aj-fila__txt"><b>${esc(k.nombre)}</b><p>${esc(e.detalle)}</p></div>${pill(e)}${boton(k, e, '')}</article>`).join('')}
         ${pronto.length ? `<div class="aj-pronto">
           <span class="aj-pronto__marcas">${pronto.map(c => marcaCanal(c.k, 'canal-marca--grande')).join('')}</span>
-          <p><b>${pronto.map(c => esc(c.k.nombre)).join(' y ')}: próximamente.</b> ${pronto.length > 1 ? 'Se conectan' : 'Se conecta'} con tu Facebook. Estamos esperando la aprobación de Meta y te avisamos.</p></div>` : ''}
+          <p><b>${pronto.map(c => esc(c.k.nombre)).join(' y ')}: próximamente.</b> ${pronto.length > 1 ? 'Se conectan' : 'Se conecta'} con tu Facebook. ${pronto.some(c => c.k.id === 'messenger') ? `Messenger está en revisión de Meta${pronto.length > 1 ? '; Instagram viene después' : ''}.` : 'Viene después de Messenger.'} Te avisamos.</p></div>` : ''}
       </div>
       <p class="aj-pie">${I.chat} Todo lo que te escriban llega a Conversaciones, con el mismo bot y la misma ficha del cliente.</p>
     </div>`;
@@ -3771,6 +3850,11 @@ function enlazar(vista) {
   });
   $$('[data-cot-para]').forEach(b => b.addEventListener('click', () => abrirCot(b.dataset.cotPara)));
   $$('[data-cobro-para]').forEach(b => b.addEventListener('click', () => abrirCobro(b.dataset.cobroPara)));
+  // Clientes: tocar la fila (o el nombre) abre su ficha; los botones y enlaces de la fila siguen haciendo lo suyo
+  $$('#filas-cli tr[data-id]').forEach(tr => tr.addEventListener('click', e => {
+    if (e.target.closest('a, button:not([data-ficha-cli])')) return;
+    ventanaCliente(tr.dataset.id, { cotizar: abrirCot, cobrar: abrirCobro, editar: id => $(`[data-editar-cliente="${CSS.escape(id)}"]`)?.click() });
+  }));
 
   $$('[data-pagado]').forEach(b => b.addEventListener('click', () => {
     const movio = db.marcarPagado(b.dataset.pagado);
@@ -3841,7 +3925,6 @@ function enlazar(vista) {
   $$('[data-agenda-mas]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.agendaMas; if (!HOY.abiertos.delete(id)) HOY.abiertos.add(id); redibujar(); }));
   $('#agenda-de')?.addEventListener('change', e => { HOY.de = e.target.value; redibujar(); });
   $$('[data-resolver]').forEach(b => b.addEventListener('click', () => { db.ponerEstado(b.dataset.resolver, 'resuelta'); aviso('Chat resuelto. Si el cliente vuelve a escribir, se abre solo.'); redibujar(); }));
-  $('[data-hoy-todas]')?.addEventListener('click', () => { HOY.todas = !HOY.todas; HOY.cuantas = 15; render(); });
   $('[data-hoy-mas-cot]')?.addEventListener('click', () => { HOY.cuantas += 15; redibujar(); });
   ajustarHoy();
 
