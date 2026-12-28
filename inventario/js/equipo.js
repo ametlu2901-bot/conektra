@@ -1,7 +1,7 @@
 // Equipo: personas, invitaciones, solicitudes y lo que puede hacer cada rango.
-import * as L from './logica.js?v=103';
-import { pedirServidor, enLaWeb } from './nube.js?v=103';
-import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=103';
+import * as L from './logica.js?v=105';
+import { pedirServidor, enLaWeb } from './nube.js?v=105';
+import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=105';
 
 const nombreRango = id => S.E.rangos.find(r => r.id === id)?.nombre ?? '';
 const lugares = bodegas => bodegas ? bodegas.join(', ') : 'Todas';
@@ -47,9 +47,9 @@ export function vistaEquipo() {
       ${E.dominio && !S.servidor ? '<button type="button" class="enlace" id="simular-solicitud">Simular una solicitud</button>' : ''}</p>
     ${E.solicitudes.map(s => `<div class="solicitud"><span><b>${esc(s.nombre)}</b> pide entrar · ${esc(s.correo)}</span><span><button type="button" class="btn" data-aprobar="${esc(s.correo)}">Aprobar</button> <button type="button" class="btn-linea" data-rechazar="${esc(s.correo)}">No</button></span></div>`).join('')}
     <div class="equipo-dos"><section>
-    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th class="extra">Correo</th><th>Rango</th><th>Bodegas</th><th></th></tr></thead><tbody>
-      ${E.personas.map(p => `<tr><td><b>${esc(p.nombre)}</b>${p.correo === yo().correo ? ' <span class="gris">(tú)</span>' : ''}<span class="bajo-nombre">${esc(p.correo)}</span></td><td class="extra">${esc(p.correo)}</td><td>${esc(nombreRango(p.rango))}</td><td>${esc(lugares(p.bodegas))}</td><td class="n">${L.puedeEditar(E, yo(), p) ? `<button type="button" class="enlace" data-editar="${esc(p.correo)}">Cambiar</button>` : ''}</td></tr>`).join('')}
-      ${E.invitaciones.map(i => `<tr><td class="ojo">Invitación pendiente<span class="solo-movil">${esc(i.correo)}</span></td><td class="extra">${esc(i.correo)}</td><td>${esc(nombreRango(i.rango))}</td><td>${esc(lugares(i.bodegas))}</td><td class="n"><button type="button" class="enlace" data-${S.servidor ? 'enlace' : 'aceptar'}="${esc(i.correo)}">${S.servidor ? 'Ver enlace' : 'Simular que acepta'}</button> <button type="button" class="enlace" data-cancelar="${esc(i.correo)}">Cancelar</button></td></tr>`).join('')}
+    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th>Rango</th><th>Bodegas</th><th></th></tr></thead><tbody>
+      ${E.personas.map(p => `<tr><td><b>${esc(p.nombre)}</b>${p.correo === yo().correo ? ' <span class="gris">(tú)</span>' : ''}<span class="bajo-nombre">${esc(p.correo)}</span></td><td>${esc(nombreRango(p.rango))}</td><td>${esc(lugares(p.bodegas))}</td><td class="n">${L.puedeEditar(E, yo(), p) ? `<button type="button" class="enlace" data-editar="${esc(p.correo)}">Cambiar</button>` : ''}</td></tr>`).join('')}
+      ${E.invitaciones.map(i => `<tr><td>${i.nombre ? `<b>${esc(i.nombre)}</b>` : ''}<span class="ojo pendiente">Invitación pendiente</span><span class="bajo-nombre">${esc(i.correo)}</span></td><td>${esc(nombreRango(i.rango))}</td><td>${esc(lugares(i.bodegas))}</td><td class="n"><button type="button" class="enlace" data-${S.servidor ? 'enlace' : 'aceptar'}="${esc(i.correo)}">${S.servidor ? 'Ver enlace' : 'Simular que acepta'}</button> <button type="button" class="enlace" data-cancelar="${esc(i.correo)}">Cancelar</button></td></tr>`).join('')}
     </tbody></table></div></section><section>
     <div class="saludo rangos-cab"><h2>Qué puede cada rango</h2>${manda ? '<button type="button" class="enlace" id="nuevo-rango">+ Nuevo rango</button>' : '<small>Solo el dueño lo cambia.</small>'}</div>
     <div class="ancho"><table class="rangos"><thead><tr><th>Puede</th>${E.rangos.map(r => `<th>${esc(r.nombre)}${manda && !r.dueno ? ` <button type="button" class="enlace" data-borrar-rango="${r.id}" title="Borrar rango" aria-label="Borrar el rango ${esc(r.nombre)}">×</button>` : ''}</th>`).join('')}</tr></thead><tbody>

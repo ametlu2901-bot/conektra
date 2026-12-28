@@ -1,24 +1,24 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=103';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=103';
-import { enLaWeb } from './nube.js?v=103';
-import { pantallaEntrada } from './entrada.js?v=103';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=103';
-import { vistaImportar, conectarImportar } from './importar.js?v=103';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=103';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=103';
-import { vistaClientes, conectarClientes } from './clientes.js?v=103';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=103';
-import { veBanco } from './dinero.js?v=103';
-import { vistaBancos, conectarBancos } from './bancos.js?v=103';
-import { vistaFicha, conectarFicha } from './ficha.js?v=103';
-import { vistaTablero, conectarTablero } from './tablero.js?v=103';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=103';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=103';
-import { vistaBodega, conectarBodega } from './bodega.js?v=103';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=103';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=103';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=103';
+import * as L from './logica.js?v=105';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=105';
+import { enLaWeb } from './nube.js?v=105';
+import { pantallaEntrada } from './entrada.js?v=105';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=105';
+import { vistaImportar, conectarImportar } from './importar.js?v=105';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=105';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=105';
+import { vistaClientes, conectarClientes } from './clientes.js?v=105';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=105';
+import { veBanco } from './dinero.js?v=105';
+import { vistaBancos, conectarBancos } from './bancos.js?v=105';
+import { vistaFicha, conectarFicha } from './ficha.js?v=105';
+import { vistaTablero, conectarTablero } from './tablero.js?v=105';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=105';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=105';
+import { vistaBodega, conectarBodega } from './bodega.js?v=105';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=105';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=105';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=105';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -233,7 +233,10 @@ S.pintar = () => {
   al('#deshacer', 'click', async () => { const r = await deshacerImportacion(d.copia); repintar(); avisar(r.error || 'Importación deshecha'); });
 };
 
-addEventListener('hashchange', () => { if (S.E) S.pintar(); });
+addEventListener('hashchange', () => {
+  if (/^#enlace=/.test(location.hash)) location.reload();          // pegaron la invitación en una pestaña ya abierta
+  else if (S.E) S.pintar();
+});
 // Un lector de códigos «escribe» lo que lee y da Enter: en cualquier buscador abre la ficha.
 addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.target.type !== 'search') return;

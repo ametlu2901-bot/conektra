@@ -1,5 +1,5 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=103';
+import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=105';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 const REGISTRAR = [
@@ -78,7 +78,8 @@ const enlace = n => $(`.lado nav a[href="#${n}"]`);
 /** Se arma con los mismos enlaces del menú, así los permisos, los dibujos y los avisos son uno solo. */
 export function pintarPestanas(actual) {
   const hay = n => n && enlace(n) && !enlace(n).hidden;
-  const fijas = [puede('plata') || !esTelefono() ? 'resumen' : 'bodega', 'productos'];
+  // quien trabaja en bodega tiene su modo a un toque: en el teléfono es su inicio; en la tableta, junto al Resumen
+  const fijas = puede('plata') ? ['resumen', 'productos'] : esTelefono() ? ['bodega', 'productos'] : ['resumen', 'bodega'];
   const tercera = [puede('plata') || puede('enviar') ? 'pedidos' : '', 'entregas', 'clientes', 'incidentes'].find(hay);
   const usadas = [...fijas, tercera];
   const tab = n => `<a href="#${n}"${n === actual ? ' aria-current="page"' : ''}>${$('svg', enlace(n)).outerHTML}<span>${CORTOS[n]}</span><em>${$('em', enlace(n))?.textContent ?? ''}</em></a>`;

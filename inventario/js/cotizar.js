@@ -1,7 +1,7 @@
 // Cotizaciones: lo que se le ofrece a un cliente. No aparta ni descuenta nada hasta que se pasa a venta.
 // Sin pantalla: lo usan la app, el servidor y las pruebas.
-import * as L from './logica.js?v=103';
-import * as C from './cobros.js?v=103';
+import * as L from './logica.js?v=105';
+import * as C from './cobros.js?v=105';
 
 export const VALIDEZ = [3, 8, 15, 30];
 const c2 = n => Math.round(n * 100) / 100;

@@ -1,9 +1,9 @@
 // Modo bodega: la pantalla del teléfono o la tableta. Se escanea, se ve el producto y se anota en dos toques.
-import * as L from './logica.js?v=103';
-import { abrirCamara } from './camara.js?v=103';
-import { reportar, estado, ponerFotos } from './incidentes.js?v=103';
-import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=103';
-import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=103';
+import * as L from './logica.js?v=105';
+import { abrirCamara } from './camara.js?v=105';
+import { reportar, estado, ponerFotos } from './incidentes.js?v=105';
+import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=105';
+import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=105';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const MOTIVOS = ['Se dañó', 'Se venció', 'Uso interno', 'Devolución al proveedor', 'Otro'];
@@ -25,6 +25,17 @@ const ACCIONES = [
 ];
 
 const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.800 7 12 7 12zM12 11.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z"/></svg>';
+// Los dibujos de cada botón: se ven en la tableta y la computadora, no en el teléfono.
+const DIBUJOS = {
+  entrada: 'M12 3v11m-4-4l4 4 4-4M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4',
+  venta: 'M3 12l9-9h8v8l-9 9zM15.5 8.5h.01',
+  salida: 'M12 14V3M8 7l4-4 4 4M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4',
+  traslado: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM17 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z',
+  conteo: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  apartar: 'M6 4h12v17l-6-4-6 4z',
+  problema: 'M12 4l9.5 16h-19zM12 10v4.5M12 17.5h.01',
+};
+const dibujo = id => `<svg class="b-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${DIBUJOS[id]}"/></svg>`;
 // Lo que llega o se cuenta suele venir por caja; lo que se vende o se saca, suelto.
 const porCajaAlEmpezar = ['entrada', 'traslado', 'conteo'];
 
@@ -46,12 +57,14 @@ function inicio() {
     <small>${esc(contenido(x))}</small>${x.quien ? `<small>Lo mandó ${esc(x.quien)}</small>` : ''}</span><button type="button" class="btn-linea" data-entrega="${x.clase}:${esc(x.id)}">Recibir</button></li>`) : [];
   return `<div class="bodega">
     <header class="b-cab"><div><h1>Bodega</h1><p class="frase">${esc(yo().nombre.split(' ')[0])}</p></div>${selector()}</header>
-    <button type="button" class="b-escanear" id="b-escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>Escanear producto</button>
+    <div class="b-izq"><button type="button" class="b-escanear b-visor" id="b-escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>Escanear producto<small>Apunta la cámara a la etiqueta</small></button>
     <div class="b-buscar"><input type="search" id="b-buscar" placeholder="O escribe el nombre o el código" autocomplete="off" aria-label="Buscar un producto"><ul id="b-hallados"></ul></div>
-    <button type="button" class="b-problema" id="b-problema">Reportar un problema</button>
+    <button type="button" class="b-problema" id="b-problema">${dibujo('problema')}Reportar un problema</button></div>
+    <div class="b-der">${puede('mover') && !porRecibir.length ? `<section class="caja b-nada"><header><h2>Por recibir</h2></header><p class="gris">Nada en camino a ${esc(bodega)}.</p></section>` : ''}
     ${porRecibir.length ? `<section class="caja"><header><h2>Por recibir</h2><span>${porRecibir.length}</span></header><ul class="b-lista">${porRecibir.join('')}</ul></section>` : ''}
     ${reportes.length ? `<section class="caja"><header><h2>Tus reportes abiertos</h2></header><ul class="b-lista">${reportes.map(i => `<li><span><b>${esc(i.tipo)}</b><small>${esc(i.numero)} · ${esc(producto(i.productoId)?.nombre ?? i.detalle)}</small></span>${estado(i)}</li>`).join('')}</ul></section>` : ''}
     <section class="caja"><header><h2>Lo que anotaste hoy</h2></header><ul class="b-lista">${hechos.map(x => `<li><span><b>${esc(sinNombre(x.texto))}</b><small>${esc(x.hora)}</small></span></li>`).join('') || '<li class="gris">Todavía nada.</li>'}</ul></section>
+  </div>
   </div>`;
 }
 
@@ -73,20 +86,20 @@ function fichaCorta(p) {
   }[accion[0]];
   return `<div class="bodega">
     <header class="b-cab"><a class="enlace" href="#bodega">← Atrás</a>${selector()}</header>
-    <section class="caja b-prod"><h1>${esc(p.nombre)}</h1><p class="gris">${esc([p.codigo, L.categoriaDe(p)].filter(Boolean).join(' · '))}</p>
+    <div class="b-izq"><section class="caja b-prod"><h1>${esc(p.nombre)}</h1><p class="gris">${esc([p.codigo, L.categoriaDe(p)].filter(Boolean).join(' · '))}</p>
       <p class="b-hay"><b>${cifra(hay)}</b><span>${esc(unidad)} en ${esc(bodega)}${libre !== hay ? ` · ${cifra(libre)} disponibles` : ''}</span></p>
       ${L.enEmpaques(p, hay) ? `<p class="b-cajas">${esc(L.enEmpaques(p, hay))} <small>de ${cifra(deCaja)}</small></p>` : ''}
       <p class="b-lugar">${PIN}${lugar ? `<b>${esc(lugar)}</b>` : '<span>Sin lugar anotado</span>'}${puede('mover') || puede('productos') ? `<button type="button" class="enlace" id="b-lugar">${lugar ? 'Cambiar' : 'Anotar dónde está'}</button>` : ''}</p>
       <p class="gris">${[otras, verPrecio && p.precio ? `Precio ${dinero(p.precio)}` : '', p.vence ? `Vence ${esc(L.fechaLegible(p.vence, hoy()))}` : ''].filter(Boolean).join(' · ')}</p>
       <a class="enlace" href="#p/${esc(p.qr)}">Ver todos sus datos →</a></section>
-    ${S.ver.bHecho ? `<p class="b-hecho" role="status">✓ ${esc(S.ver.bHecho)}</p><button type="button" class="b-escanear" id="b-escanear">Escanear otro</button>` : ''}
-    <div class="b-acciones">${acciones.map(([id, t]) => `<button type="button" data-accion-b="${id}" aria-pressed="${S.ver.bAccion === id}">${t}</button>`).join('')}<button type="button" id="b-problema" class="mal">Problema</button></div>
+    ${S.ver.bHecho ? `<p class="b-hecho" role="status">✓ ${esc(S.ver.bHecho)}</p><button type="button" class="b-escanear" id="b-escanear">Escanear otro</button>` : ''}</div>
+    <div class="b-der"><div class="b-acciones">${acciones.map(([id, t]) => `<button type="button" data-accion-b="${id}" aria-pressed="${S.ver.bAccion === id}">${dibujo(id)}${t}</button>`).join('')}<button type="button" id="b-problema" class="mal">${dibujo('problema')}Problema</button></div>
     ${accion ? `<form class="caja b-anotar" novalidate><label class="b-pregunta" for="b-n">${accion[2]}${!porCaja && unidad ? ` <small>(${esc(unidad)})</small>` : ''}</label>
       ${deCaja ? `<div class="b-medida"><button type="button" data-caja="1" aria-pressed="${porCaja}">${esc(L.plural(2, caja))} de ${cifra(deCaja)}</button><button type="button" data-caja="" aria-pressed="${!porCaja}">${esc(unidad ? L.plural(2, unidad) : 'Unidades')}</button></div>` : ''}
       <div class="b-numero"><button type="button" data-mas="-1" aria-label="Uno menos">−</button><input id="b-n" name="cantidad" inputmode="decimal" autocomplete="off" placeholder="0"><button type="button" data-mas="1" aria-label="Uno más">+</button></div>
       ${porCaja ? `${accion[0] === 'conteo' ? '<label class="campo">Y sueltas<input name="sueltas" inputmode="decimal" autocomplete="off" placeholder="0"></label>' : ''}<p class="b-total" id="b-total" aria-live="polite"></p>` : ''}
       <div class="b-rapidos">${[5, 10, 20].map(n => `<button type="button" data-mas="${n}">+${n}</button>`).join('')}</div>
-      ${extra}<p class="error" role="alert"></p><button class="btn b-guardar">Guardar</button></form>` : ''}
+      ${extra}<p class="error" role="alert"></p><button class="btn b-guardar">Guardar</button></form>` : ''}</div>
   </div>`;
 }
 

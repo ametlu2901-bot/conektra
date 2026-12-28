@@ -1,8 +1,8 @@
 // La puerta en la web: la cuenta es la de Enlaza (la misma de Canales). Entrar, crearla, confirmar el correo,
 // crear la empresa o unirse con una invitación.
-import { NUBE } from './config.js?v=103';
-import { cuentas, quienSoy, pedirServidor } from './nube.js?v=103';
-import { esc } from './ui.js?v=103';
+import { NUBE } from './config.js?v=105';
+import { cuentas, quienSoy, pedirServidor } from './nube.js?v=105';
+import { esc } from './ui.js?v=105';
 
 const INVITACION = 'inventario-invitacion';
 const campo = (rotulo, nombre, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" ${extra}></label>`;
@@ -24,6 +24,7 @@ function pintar({ titulo, nota = '', antes = '', campos = '', boton = '', pie = 
   const con = (s, fn) => vista.querySelectorAll(s).forEach(b => b.addEventListener('click', () => fn(decir)));
   vista.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => PANTALLAS[b.dataset.ir](forma.elements.correo?.value ?? '')));
   con('[data-google]', conGoogle);
+  con('[data-mia]', () => { olvidarInvitacion(); seguir(); });
   con('[data-codigo]', d => pedirCodigo(forma.elements.correo.value.trim(), d));
   con('[data-salir]', async () => { await (await cuentas()).auth.signOut({ scope: 'local' }); seguir(); });
   forma.addEventListener('submit', async ev => {
@@ -76,6 +77,8 @@ function entrar(correo = '') {
     pie: `<button type="button" class="enlace" data-ir="crear">Crear mi cuenta</button><button type="button" class="enlace" data-codigo>¿Olvidaste la contraseña? Envíame un código</button>${FUERA}`,
     enviar: async f => {
       const { data, error } = await (await cuentas()).auth.signInWithPassword({ email: f.correo.value.trim(), password: f.clave.value });
+      // creó la cuenta y no llegó a poner el código: se le manda otro en vez de decirle que la contraseña está mal
+      if (error?.code === 'email_not_confirmed') { await (await cuentas()).auth.resend({ type: 'signup', email: f.correo.value.trim() }); return codigo(f.correo.value.trim(), 'signup'); }
       if (error || !data.session) return error?.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'Correo o contraseña incorrectos.';
       seguir();
     },
@@ -138,7 +141,7 @@ async function unirse(token, yo) {
   }
   try { sessionStorage.setItem(INVITACION, token); } catch (_) { /* sin almacenamiento */ }
   if (!yo) return crear('', e);
-  if (yo.email?.toLowerCase() !== e.correo) return pintar({ titulo: `Únete a ${esc(e.empresa)}`, nota: `La invitación es para <b>${esc(e.correo)}</b> y entraste como <b>${esc(yo.email)}</b>.`, pie: '<button type="button" class="enlace" data-salir>Cambiar de cuenta</button>' });
+  if (yo.email?.toLowerCase() !== e.correo) return pintar({ titulo: `Únete a ${esc(e.empresa)}`, nota: `La invitación es para <b>${esc(e.correo)}</b> y entraste como <b>${esc(yo.email)}</b>.`, pie: '<button type="button" class="enlace" data-salir>Cambiar de cuenta</button><button type="button" class="enlace" data-mia>Seguir en mi cuenta</button>' });
   pintar({
     titulo: `Únete a ${esc(e.empresa)}`, campos: campo('Tu nombre', 'nombre', `maxlength="60" autocomplete="name" value="${esc(e.nombre)}" required`), boton: 'Unirme',
     enviar: async f => {
