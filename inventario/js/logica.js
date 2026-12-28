@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=109';
-export * from './lotes.js?v=109';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=110';
+export * from './lotes.js?v=110';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -141,7 +141,7 @@ export function mover(E, { tipo, productoId, bodega, destino, cantidad, precio, 
     limpio(lote) || limpio(vence) ? [{ lote: limpio(lote).slice(0, 40), vence: limpio(vence), cantidad: n }] : []);
   else if (tipo === 'salida') {
     cambiar(E, p, bodega, -n, tipo, `salieron ${nombre} de ${bodega}${porque}`, quien, cuando);
-    if (cuando.fecha) p.ultimaSalida = cuando.fecha;
+    salio(p, cuando.fecha);
   } else if (tipo === 'traslado') {
     const lotes = cambiar(E, p, bodega, -n, tipo, `envió ${nombre} de ${bodega} a ${destino}${porque}`, quien, cuando);
     E.traslados.push({ id: siguienteId(E.traslados, 't'), productoId, de: bodega, a: destino, cantidad: n, recibido: false, quien, fecha: cuando.fecha ?? '', ...(lotes.length ? { lotes } : {}) });
@@ -154,10 +154,29 @@ export function mover(E, { tipo, productoId, bodega, destino, cantidad, precio, 
 
 /** Anota la venta y, si `delta` no es cero, saca la mercancía. */
 function vendido(E, p, bodega, cantidad, precio, frase, quien, cuando, delta) {
-  E.ventas.push({ id: siguienteId(E.ventas, 's'), fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, bodega, productoId: p.id, cantidad, precio, costo: p.costo, anulada: null });
+  E.ventas.push({ id: siguienteId(E.ventas, 's'), fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, bodega, productoId: p.id, cantidad, precio, costo: p.costo, anulada: null, salidaAntes: p.ultimaSalida || '' });
   const lotes = cambiar(E, p, bodega, delta, 'venta', frase, quien, cuando);
   if (lotes.length) E.ventas.at(-1).lotes = lotes;
-  if (cuando.fecha) p.ultimaSalida = cuando.fecha;
+  salio(p, cuando.fecha);
+}
+
+/** Anota que el producto salió ese día. Una venta atrasada no hace retroceder la fecha. */
+export function salio(p, fecha) {
+  if (fecha && fecha > (p.ultimaSalida || '')) p.ultimaSalida = fecha;
+}
+
+/**
+ * Al anular, la «última salida» deja de contar esa venta: queda la venta o salida más reciente que siga en pie, o la
+ * que había antes (la venta la recuerda en `salidaAntes`). Si nunca salió, vuelve a quedar vacía.
+ */
+function devolverSalida(E, p, fecha) {
+  if (!fecha || p.ultimaSalida !== fecha) return;
+  const suyas = E.ventas.filter(v => v.productoId === p.id);
+  const enPie = new Set([...suyas.filter(v => !v.anulada).map(v => v.fecha),
+    ...E.movimientos.filter(m => m.productoId === p.id && (m.tipo === 'salida' || m.tipo === 'entrega')).map(m => m.fecha)]);
+  let antes = fecha;                     // hacia atrás, saltando los días cuyas ventas también se anularon
+  while (antes && !enPie.has(antes) && suyas.some(v => v.fecha === antes)) antes = suyas.filter(v => v.fecha === antes && v.salidaAntes < antes).map(v => v.salidaAntes).sort()[0] ?? '';
+  p.ultimaSalida = [antes, ...enPie].sort().at(-1);
 }
 
 /** La venta no se borra: queda marcada con quién la anuló, y la mercancía vuelve. */
@@ -170,6 +189,7 @@ export function anularVenta(E, id, motivo = '', quien = '', cuando = {}) {
   const frase = `anuló la venta de ${v.cantidad} ${p.nombre} en ${v.bodega}${porque ? ` (${porque})` : ''}`;
   if (v.sinStock) registrar(E, { tipo: 'anular', productoId: p.id, producto: p, bodega: v.bodega, frase }, quien, cuando);
   else cambiar(E, p, v.bodega, v.cantidad, 'anular', frase, quien, cuando, v.lotes ?? []);
+  devolverSalida(E, p, v.fecha);
   return null;
 }
 
@@ -203,7 +223,7 @@ export function entregarApartado(E, id, quien = '', cuando = {}, precio = null) 
   }
   else {
     cambiar(E, p, a.bodega, -a.cantidad, 'entrega', frase, quien, cuando);
-    if (cuando.fecha) p.ultimaSalida = cuando.fecha;
+    salio(p, cuando.fecha);
   }
   return null;
 }
@@ -1171,8 +1191,8 @@ export function aplicarVentas(E, listos) {
   let ultimo = ultimoNumero(E.ventas);
   for (const x of listos) {
     const p = porId.get(x.productoId);
-    E.ventas.push({ id: 's' + ++ultimo, ...x, costo: p.costo, anulada: null, sinStock: true });
-    if (x.fecha > (p.ultimaSalida || '')) p.ultimaSalida = x.fecha;
+    E.ventas.push({ id: 's' + ++ultimo, ...x, costo: p.costo, anulada: null, sinStock: true, salidaAntes: p.ultimaSalida || '' });
+    salio(p, x.fecha);
   }
 }
 
