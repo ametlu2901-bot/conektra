@@ -1182,7 +1182,7 @@ function burbuja(m, previo, j, canal) {
     : m.estado === 'enviando' ? '<span class="burb__enviando">Enviando…</span>'
     : m.estado === 'sin_enviar' ? `<span class="burb__fallo">No se envió</span> <button type="button" class="enlace-btn" data-reintentar="${esc(m.client_key)}">Reintentar</button> <button type="button" class="enlace-btn" data-quitar-msj="${esc(m.client_key)}">Quitar</button>`
     : m.estado === 'sin_confirmar' ? '<span class="burb__fallo">Sin confirmar: revisa antes de reenviar</span>'
-    : m.estado === 'fallido' ? '<span class="burb__fallo" title="Meta no entregó este mensaje">No se entregó</span>'
+    : m.estado === 'fallido' ? `<span class="burb__fallo" title="${canal === 'correo' ? 'El correo rebotó' : 'Meta no entregó este mensaje'}">No se entregó</span>`
     : `<span class="burb__visto${m.estado === 'leido' ? ' burb__visto--leido' : ''}" title="${{ enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído' }[m.estado] || 'Enviado'}">${m.estado === 'entregado' || m.estado === 'leido' ? '✓✓' : '✓'}</span>`;
   const clases = ['burb', `burb--${m.dir}`, m.origen === 'bot' ? 'burb--bot' : '', ['fallido', 'sin_enviar', 'sin_confirmar'].includes(m.estado) ? 'burb--fallo' : '', junto ? 'burb--junto' : ''].filter(Boolean).join(' ');
   // los botones con que le llegó (cotización o cobro enviados desde el portal): así los ve el cliente
