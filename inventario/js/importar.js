@@ -1,8 +1,9 @@
 // Importar desde cada sección: se suelta lo que haya, se revisa en una hoja tipo Excel y solo entonces se guarda.
-import * as L from './logica.js?v=101';
-import * as D from './dinero.js?v=101';
-import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=101';
-import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=101';
+import * as L from './logica.js?v=102';
+import * as D from './dinero.js?v=102';
+import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=102';
+import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=102';
+import { fichaCuenta } from './bancos.js?v=102';
 
 const MAXIMO = 20000, ALTO = 31;
 const lista = texto => texto.split('\n').map(l => l.split('\t'));
@@ -33,7 +34,12 @@ const TIPOS = {
     adivinar: titulos => L.adivinarPor('extracto', titulos),
     opciones: () => [['fecha', 'Fecha'], ['texto', 'Descripción'], ['monto', 'Monto (+ entra, − sale)'], ['debito', 'Débito (sale)'], ['credito', 'Crédito (entra)']],
     porDefecto: () => ({ cuentaId: S.ver.bCuadre || S.E.bancos.find(c => c.tipo !== 'efectivo')?.id || S.E.bancos[0]?.id || '' }),
-    defectos: a => `<label>De qué cuenta es <select data-defecto="cuentaId">${S.E.bancos.map(c => opcion(c.id, c.nombre, a.defecto.cuentaId)).join('')}</select></label>`,
+    defectos(a) {
+      const c = D.cuenta(S.E, a.defecto.cuentaId), i = a.mapa.indexOf('fecha');
+      const antes = c && i >= 0 ? a.filas.filter(f => { const dia = L.fechaISO(f[i]); return dia && dia < c.desde; }).length : 0;
+      return `<label>De qué cuenta es <select data-defecto="cuentaId">${S.E.bancos.map(c => opcion(c.id, c.nombre, a.defecto.cuentaId)).join('')}</select></label>
+        ${antes ? `<span class="antes-de">${esc(c.nombre)} empieza el ${esc(L.fechaLegible(c.desde))} y hay ${antes} ${antes === 1 ? 'línea' : 'líneas'} de antes. <button type="button" class="btn-linea mini" id="mover-inicio">Cambiar desde qué día</button></span>` : ''}`;
+    },
     revisar(a) {
       const r = D.revisarExtracto(S.E, a.filas, a.mapa, a.defecto, hoy());
       if (!['monto', 'debito', 'credito'].some(c => a.mapa.includes(c))) r.falta = 'el monto (o las columnas de débito y crédito)';
@@ -49,7 +55,7 @@ const TIPOS = {
     opciones(actual, titulo) {
       const bodega = actual.startsWith('cantidad:') ? actual.slice(9) : S.E.bodegas[0], campo = actual.startsWith('campo:') ? actual.slice(6) : titulo;
       const cuanto = b => S.ver.archivo?.mapa.includes('bodega') ? 'Cantidad' : 'Cantidad en ' + b;
-      return [['nombre', 'Nombre'], ['codigo', 'Código'], ['bodega', 'Bodega o sucursal'], ['costo', 'Costo'], ['precio', 'Precio de venta'], ['minimo', 'Mínimo'], ['unidad', 'Unidad'], ['vence', 'Vence'], ['lugar', 'Lugar en la bodega'], ['trae', 'Unidades por caja'],
+      return [['nombre', 'Nombre'], ['codigo', 'Código'], ['bodega', 'Bodega o sucursal'], ['proveedor', 'Proveedor'], ['costo', 'Costo'], ['precio', 'Precio de venta'], ['minimo', 'Mínimo'], ['unidad', 'Unidad'], ['vence', 'Vence'], ['lugar', 'Lugar en la bodega'], ['trae', 'Unidades por caja'],
         ...[...new Set([...S.E.bodegas, bodega])].map(b => ['cantidad:' + b, cuanto(b)]), ['campo:' + campo, 'Campo propio: ' + campo]];
     },
     revisar(a) {
@@ -317,6 +323,7 @@ function conectarHoja() {
   });
   al('[data-columna]', 'change', ev => { a.mapa[Number(ev.target.dataset.columna)] = ev.target.value; S.pintar(); });
   al('[data-defecto]', 'change', ev => { a.defecto[ev.target.dataset.defecto] = ev.target.value; S.pintar(); });
+  al('#mover-inicio', 'click', () => fichaCuenta(a.defecto.cuentaId));
   al('#solo-avisos', 'change', ev => { a.solo = ev.target.checked; a.arriba = 0; S.pintar(); });
   al('#otra-hoja', 'change', ev => { const h = a.hojas.find(h => h.nombre === ev.target.value); tomar(a.nombre, h.filas, { hojas: a.hojas, hoja: h.nombre }); });
   al('#columnas-ia', 'click', async ev => {

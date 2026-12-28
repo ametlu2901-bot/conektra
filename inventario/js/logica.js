@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=101';
-export * from './lotes.js?v=101';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=102';
+export * from './lotes.js?v=102';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -291,12 +291,13 @@ export function agregarBodega(E, nombre) {
 // ---------- resumen ----------
 /** Cómo se mueve un producto según cuánto lleva sin salir. */
 export function rotacion(p, hoy) {
-  const quieto = p.ultimaSalida ? dias(p.ultimaSalida, hoy) : 0;
+  if (!p.ultimaSalida) return 'sin';
+  const quieto = dias(p.ultimaSalida, hoy);
   return quieto >= 90 ? 'parado' : quieto >= 45 ? 'lento' : 'bien';
 }
 
 export function reparto(productos, hoy) {
-  const r = { total: 0, bien: 0, lento: 0, parado: 0 };
+  const r = { total: 0, bien: 0, lento: 0, parado: 0, sin: 0 };
   for (const p of productos) {
     const valor = total(p) * p.costo;
     r[rotacion(p, hoy)] += valor;
@@ -612,7 +613,21 @@ export function guardarProveedor(E, datos, id = null) {
   const v = E.proveedores.find(v => v.id === id);
   if (v) Object.assign(v, ficha);
   else E.proveedores.push({ id: 'v' + (1 + ultimoNumero(E.proveedores)), ...ficha });
+  unirProductos(E);
   return null;
+}
+/** Los productos que ya decían el nombre de este proveedor quedan unidos a él. */
+export function unirProductos(E) {
+  const porNombre = new Map(E.proveedores.map(v => [sinTildes(v.nombre), v.id]));
+  for (const p of E.productos) {
+    const v = !p.proveedorId && p.campos?.Proveedor && porNombre.get(sinTildes(p.campos.Proveedor));
+    if (v) { p.proveedorId = v; delete p.campos.Proveedor; }
+  }
+}
+/** Lo que se le pide a un proveedor y no era de nadie queda como suyo. */
+export function quedanDe(E, o) {
+  if (!o.proveedorId) return;
+  for (const l of o.lineas) { const p = buscar(E, l.productoId); if (p && !p.proveedorId) p.proveedorId = o.proveedorId; }
 }
 
 /** Borrador con el producto pedido y lo demás que le falta a esa bodega del mismo proveedor. */
@@ -717,6 +732,7 @@ export function adivinar(encabezados, bodegas) {
     else if (/max|por (caja|paquete|empaque|bulto)/.test(s)) destino = 'campo:' + titulo(h);
     else if (/^(ubicacion|estante(ria)?|pasillo|lugar|posicion|rack)\b/.test(s)) destino = 'lugar';
     else if (/^(sucursal|bodega|tienda|almacen|local)$/.test(s)) destino = 'bodega';
+    else if (/^(proveedor|suplidor|distribuidor)$/.test(s)) destino = 'proveedor';
     else if (/^(codigo|cod\b|sku|ref)|barras|barcode|\bean\b|\bupc\b/.test(s)) destino = 'codigo';
     else if (/cost/.test(s) && !total) destino = 'costo';
     else if (/precio|pvp|p ?venta/.test(s) && !total) destino = 'precio';
@@ -724,7 +740,9 @@ export function adivinar(encabezados, bodegas) {
     else if (cuenta && !/valor|importe|cost|precio/.test(s)) {
       const resto = s.replace(/exist(encias?)?|cant(idad)?\b|stock|saldo|disponibles?|actual(es)?|fisic[ao]|inventario|unidad(es)?|sistema|bodega|sucursal|\b(en|de|del|la|el)\b/g, '')
         .replace(/[^a-z0-9 ]/g, '').trim().replace(/\s+/g, ' ');
-      destino = 'cantidad:' + (bodegas.find(b => sinTildes(b) === resto) ?? (resto ? titulo(resto) : bodegas[0]));
+      // el nombre de una bodega nueva sale del título tal como lo escribieron, con sus tildes («Chitré»)
+      const escrito = limpio(h).split(/\s+/).filter(w => resto.split(' ').includes(sinTildes(w).replace(/[^a-z0-9]/g, ''))).join(' ').replace(/[().:,]/g, '');
+      destino = 'cantidad:' + (bodegas.find(b => sinTildes(b) === resto) ?? (resto ? titulo(escrito || resto) : bodegas[0]));
     } else if (/descrip|nombre|producto|articulo|item/.test(s)) destino = 'nombre';
     else if (/^(unidad|um$|u\/m|medida)/.test(s)) destino = 'unidad';
     else destino = 'campo:' + titulo(h);
@@ -828,8 +846,11 @@ export function revisar(filas, mapa, productos, encabezados = [], bodegas = []) 
 export function aplicar(E, listos, quien = '', cuando = {}) {
   const porId = new Map(E.productos.map(p => [p.id, p])), bodegas = new Set(E.bodegas), campos_ = new Set(E.campos);
   let ultimo = ultimoNumero(E.productos);                    // así 10.000 filas entran en un momento
+  const surten = new Map((E.proveedores ?? []).map(v => [sinTildes(v.nombre), v.id]));
   for (const x of listos) {
-    const { existe, stock, campos, vence, lugar, trae: deCaja, ...datos } = x;
+    const { existe, stock, campos: propios, vence, lugar, trae: deCaja, proveedor, ...datos } = x, campos = { ...propios };
+    // si ese proveedor ya está, quedan unidos; si no, el nombre se guarda y se unen cuando se agregue
+    if (proveedor) { const v = surten.get(sinTildes(proveedor)); if (v) datos.proveedorId = v; else campos.Proveedor = proveedor; }
     for (const b of Object.keys(stock)) if (!bodegas.has(b)) { bodegas.add(b); E.bodegas.push(b); }
     for (const c of Object.keys(campos)) if (!campos_.has(c)) { campos_.add(c); E.campos.push(c); }
     let p = porId.get(existe);

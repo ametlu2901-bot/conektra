@@ -1,6 +1,6 @@
 // Pedidos y consultas a proveedores, con la conversación por correo al lado.
-import * as L from './logica.js?v=101';
-import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=101';
+import * as L from './logica.js?v=102';
+import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=102';
 
 const ESTADOS = { borrador: 'Sin enviar', aprobar: 'Espera aprobación', enviado: 'Sin respuesta', recibido: 'Recibido', cancelado: 'Cancelado', cerrado: 'Cerrada' };
 const TONOS = { borrador: '', aprobar: 'ambar', enviado: 'ambar', confirmado: 'verde', recibido: 'verde', cancelado: 'rojo', cerrado: '' };
@@ -12,6 +12,14 @@ const arma = () => puede('pedir') || puede('enviar');
 const nombreDe = o => proveedor(o.proveedorId)?.nombre ?? 'Sin proveedor';
 const miCorreo = () => S.E.correo.direccion;
 const firma = () => yo().nombre;
+/** Con cuentas de verdad la app no manda ni recibe correos: lo manda la persona y anota lo que le contesten. */
+const aMano = () => !!S.servidor;
+function mandar(o, m, v) {
+  const digitos = (v?.telefono ?? '').replace(/\D/g, ''), asunto = m.asunto || L.nombrePedido(o);
+  return `<div class="mandar">${v?.correo ? `<a class="btn mini" href="mailto:${encodeURIComponent(v.correo).replace('%40', '@')}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(m.texto)}">Abrir en mi correo</a>` : ''}
+    ${digitos.length >= 7 ? `<a class="btn-linea mini" target="_blank" rel="noopener noreferrer" href="https://wa.me/${digitos.length === 8 ? '507' : ''}${digitos}?text=${encodeURIComponent(m.texto)}">WhatsApp</a>` : ''}
+    <button type="button" class="btn-linea mini" data-copiar-mensaje="${o.mensajes.indexOf(m)}">Copiar</button></div>`;
+}
 
 const ICONOS = {
   correo: '<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',
@@ -22,6 +30,14 @@ const icono = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC
 // ---------- lo que se ve ----------
 function correoHtml(o, m, v, lectura = false) {
   const suyo = m.de === 'prov';
+  if (aMano()) {
+    const de = suyo ? (v?.contacto || v?.nombre || 'Proveedor') : m.de;
+    return `<article class="correo ${suyo ? 'entra' : 'sale'}">
+    <header><span class="cara">${esc(de.slice(0, 1).toUpperCase())}</span><div><b>${esc(de)}</b><small>${esc(suyo ? `Lo anotó ${m.anotadoPor ?? ''}` : v ? `Para ${v.nombre}` : '')}</small></div>
+      <time>${esc(L.fechaLegible(m.fecha, hoy()))} ${esc(m.hora)}</time></header>
+    ${suyo ? '' : `<p class="asunto">${esc(m.asunto || L.nombrePedido(o))}</p>`}
+    <p class="cuerpo">${esc(m.texto)}</p>${suyo || lectura ? '' : mandar(o, m, v)}</article>`;
+  }
   const de = suyo ? (v?.contacto || v?.nombre || 'Proveedor') : m.de, correo = suyo ? v?.correo ?? '' : miCorreo();
   const copia = S.E.correo.copia;
   return `<article class="correo ${suyo ? 'entra' : 'sale'}">
@@ -44,20 +60,21 @@ function propuesta(o) {
 function pie(o, v) {
   const total = L.totalPedido(o), cosa = o.tipo === 'consulta' ? 'consulta' : 'pedido';
   if (o.estado === 'borrador') {
-    const boton = envia(total) ? `<button type="button" class="btn" id="enviar-pedido"${v ? '' : ' disabled'}>Enviar correo al proveedor</button>`
+    const boton = envia(total) ? `<button type="button" class="btn" id="enviar-pedido"${v ? '' : ' disabled'}>${aMano() ? 'Guardar y mandarlo' : 'Enviar correo al proveedor'}</button>`
       : puede('pedir') ? `<button type="button" class="btn" id="pedir-aprobacion"${v ? '' : ' disabled'}>Pedir aprobación</button>` : '';
-    return `<div class="redacta"><label for="texto-pedido">Todavía no se envía. Este correo va a salir:</label>
+    return `<div class="redacta"><label for="texto-pedido">${aMano() ? 'Todavía no lo has mandado. Este es el mensaje:' : 'Todavía no se envía. Este correo va a salir:'}</label>
       <textarea id="texto-pedido" rows="8"${arma() ? '' : ' readonly'}>${esc(o.texto || L.textoPedido(S.E, o))}</textarea>
       <div class="responder">${boton}</div>${!envia(total) && puede('pedir') ? '<small>Lo tiene que aprobar alguien que pueda enviar este monto.</small>' : ''}</div>`;
   }
   if (o.estado === 'aprobar') {
-    return `<div class="redacta"><p>${esc(o.pidio)} pide enviar este correo:</p><p class="cuerpo previa">${esc(o.texto)}</p>${envia(total)
-      ? `<div class="responder"><button type="button" class="btn" id="enviar-pedido"${v ? '' : ' disabled'}>Aprobar y enviar</button><button type="button" class="btn-linea" id="devolver">Devolver a borrador</button></div>`
+    return `<div class="redacta"><p>${esc(o.pidio)} pide ${aMano() ? 'mandar este mensaje' : 'enviar este correo'}:</p><p class="cuerpo previa">${esc(o.texto)}</p>${envia(total)
+      ? `<div class="responder"><button type="button" class="btn" id="enviar-pedido"${v ? '' : ' disabled'}>${aMano() ? 'Aprobar' : 'Aprobar y enviar'}</button><button type="button" class="btn-linea" id="devolver">Devolver a borrador</button></div>`
       : '<p class="ojo">Esperando a alguien que pueda aprobar este monto.</p>'}</div>`;
   }
   if (!L.pedidoVivo(o)) return `<p class="cerrado">Este ${cosa === 'consulta' ? 'consulta está cerrada' : 'pedido está cerrado'}. La conversación queda guardada.</p>`.replace('Este consulta', 'Esta consulta');
+  if (aMano()) return arma() ? '<div class="redacta"><label for="respuesta-suya">¿Qué te contestó?</label><div class="responder"><textarea id="respuesta-suya" rows="2" placeholder="Sí hay, llega el jueves…"></textarea><button type="button" class="btn-linea" id="anotar-respuesta">Anotar</button></div></div>' : '';
   return `<div class="redacta">${puede('enviar') ? '<div class="responder"><textarea id="respuesta-tuya" rows="2" placeholder="Responder por correo…" aria-label="Responder por correo"></textarea><button type="button" class="btn" id="responder">Enviar</button></div>' : ''}
-    <div class="demo">${S.servidor ? '<small>Todavía no sale ningún correo de verdad: mándalo tú.</small>' : '<button type="button" class="enlace" id="simular">Simular respuesta del proveedor</button><small>Demostración: los correos no salen de verdad.</small>'}</div></div>`;
+    <div class="demo"><button type="button" class="enlace" id="simular">Simular respuesta del proveedor</button><small>Demostración: los correos no salen de verdad.</small></div></div>`;
 }
 
 function resumen(o) {
@@ -79,8 +96,8 @@ function resumen(o) {
 
 function conversacion(o) {
   const v = proveedor(o.proveedorId);
-  return `<section class="hoja p-der"><div class="hoja-cab"><h2 class="p-sub">${icono('correo')} Conversación por correo</h2>${v ? `<small>con ${esc(v.correo)}</small>` : ''}</div>
-    <div class="p-hilo">${o.mensajes.map(m => correoHtml(o, m, v)).join('') || (o.estado === 'borrador' || o.estado === 'aprobar' ? '' : '<p class="gris">No hay correos en este pedido.</p>')}${propuesta(o)}${pie(o, v)}</div></section>`;
+  return `<section class="hoja p-der"><div class="hoja-cab"><h2 class="p-sub">${icono('correo')} ${aMano() ? 'Mensajes' : 'Conversación por correo'}</h2>${v ? `<small>con ${esc(v.correo)}</small>` : ''}</div>
+    <div class="p-hilo">${o.mensajes.map(m => correoHtml(o, m, v)).join('') || (o.estado === 'borrador' || o.estado === 'aprobar' ? '' : '<p class="gris">No hay mensajes en este pedido.</p>')}${propuesta(o)}${pie(o, v)}</div></section>`;
 }
 
 const detalle = o => `<div class="p-dos">${resumen(o)}${conversacion(o)}</div>`;
@@ -215,8 +232,8 @@ export function vistaPedidos() {
   const tab = (id, t, n) => `<button type="button" data-ptab="${id}" aria-pressed="${S.ver.pTab === id}">${t} <em>${n}</em></button>`;
   const caja = `${icono('correo')}<span><small>Correo de pedidos</small><b>${esc(miCorreo())}</b><small>${S.E.correo.copia ? `con copia a ${esc(S.E.correo.copia)}` : 'sin copia a otro correo'}</small></span><i>Demo</i>`;
   return `<div class="pantalla pedidos-p">
-    <div class="p-cab"><div><h1>Pedidos a proveedores</h1><p class="frase">Pide, consulta y lee las respuestas en el mismo lugar.</p></div>
-      ${puede('equipo') ? `<button type="button" class="buzon" id="config-correo">${caja}</button>` : `<div class="buzon">${caja}</div>`}
+    <div class="p-cab"><div><h1>Pedidos a proveedores</h1><p class="frase">${aMano() ? 'Arma el pedido, mándalo por correo o WhatsApp y anota lo que te contesten.' : 'Pide, consulta y lee las respuestas en el mismo lugar.'}</p></div>
+      ${aMano() ? '' : puede('equipo') ? `<button type="button" class="buzon" id="config-correo">${caja}</button>` : `<div class="buzon">${caja}</div>`}
       ${arma() ? '<button type="button" class="btn p-nuevo" data-escribir="">+ Nuevo pedido / Consultar</button>' : ''}</div>
     <div class="p-tabs" role="group" aria-label="Qué ver">${tab('activos', 'Pedidos activos', vivos.length)}${tab('proveedores', 'Proveedores', S.E.proveedores.length)}${tab('cerrados', 'Recibidos y cancelados', otros.length)}</div>
     ${cuerpo}</div>`;
@@ -259,13 +276,13 @@ export function nuevoEnvio(proveedorId = '', inicio = {}) {
     <label class="campo">Para la bodega<select name="bodega">${bodegas.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>
     <div id="n-productos"></div>
     <div id="n-consulta" hidden><label class="campo">¿Qué quieres preguntar?<textarea name="pregunta" rows="4" placeholder="¿Tienen baterías de 12 V? ¿A qué precio las dejan por 20?"></textarea></label></div></div>
-    <div class="n-correo"><p class="n-titulo">${icono('correo')} Así sale el correo <small>puedes cambiarlo</small></p><p class="n-para" id="n-para"></p>
+    <div class="n-correo"><p class="n-titulo">${icono('correo')} ${aMano() ? 'El mensaje' : 'Así sale el correo'} <small>puedes cambiarlo</small></p><p class="n-para" id="n-para"></p>
       <label class="campo">Asunto<input name="asunto" maxlength="120"></label>
       <label class="campo">Mensaje<textarea name="texto" rows="11"></textarea></label>
       <button type="button" class="enlace" id="n-rehacer" hidden>Volver a redactar solo</button></div></div>`, 'Enviar correo al proveedor', async f => {
     const r = await hacer('nuevoEnvio', { proveedorId: f.prov.value, bodega: f.bodega.value, tipo: f.tipo.value, cantidades, pregunta: f.pregunta.value, texto: f.texto.value, asunto: f.asunto.value });
     if (r.error) return r.error;
-    avisar(!r.enviado ? 'Queda esperando aprobación.' : S.servidor ? 'Guardado como enviado. Ojo: todavía no sale el correo, mándalo tú.' : 'Enviado (demostración: no sale ningún correo).');
+    avisar(!r.enviado ? 'Queda esperando aprobación.' : aMano() ? 'Guardado. Ahora mándalo por correo o WhatsApp.' : 'Enviado (demostración: no sale ningún correo).');
     Object.assign(S.ver, { pedido: r.id, pTab: 'activos', pVer: true, aEstado: '', aBusca: '' });
     if (location.hash !== '#pedidos') location.hash = 'pedidos';
     return null;
@@ -279,11 +296,13 @@ export function nuevoEnvio(proveedorId = '', inicio = {}) {
     const prov = f.prov.value;
     const suyos = S.E.productos.filter(p => p.proveedorId === prov || p.id in cantidades);
     const resto = S.E.productos.filter(p => !suyos.includes(p)).slice(0, 300);
-    $('#n-productos', d).innerHTML = `<p class="n-titulo">¿Qué le vas a pedir? <small>deja en blanco lo que no</small></p><div class="n-lista">${suyos.map(p => {
+    const sueltos = suyos.some(p => p.proveedorId === prov) ? [] : S.E.productos.filter(p => !p.proveedorId && !suyos.includes(p) && L.estaBajo(p, bodega, S.E)).slice(0, 30);
+    const enLista = [...suyos, ...sueltos], otros = resto.filter(p => !sueltos.includes(p));
+    $('#n-productos', d).innerHTML = `<p class="n-titulo">¿Qué le vas a pedir? <small>deja en blanco lo que no</small></p>${sueltos.length ? '<p class="gris">Estos están por agotarse y no tienen proveedor. Los que le pidas quedan como suyos.</p>' : ''}<div class="n-lista">${enLista.map(p => {
       const bajo = L.estaBajo(p, bodega, S.E);
       return `<label><span><b>${esc(p.nombre)}</b><small class="${bajo ? 'ojo' : ''}">quedan ${p.stock[bodega] ?? 0}${bajo ? ` · conviene pedir ${L.sugerido(p, bodega)}` : ''}</small></span>
         <input type="number" min="0" step="1" inputmode="numeric" data-pide="${esc(p.id)}" value="${cantidades[p.id] || ''}" placeholder="0" aria-label="Cantidad de ${esc(p.nombre)}"></label>`; }).join('') || '<p class="gris">Este proveedor todavía no tiene productos. Agrega uno abajo.</p>'}</div>
-      ${resto.length ? `<select id="n-otro" aria-label="Agregar otro producto"><option value="">+ Agregar otro producto…</option>${resto.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select>` : ''}
+      ${otros.length ? `<select id="n-otro" aria-label="Agregar otro producto"><option value="">+ Agregar otro producto…</option>${otros.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select>` : ''}
       <p class="total" id="n-total"></p>`;
   }
 
@@ -298,7 +317,7 @@ export function nuevoEnvio(proveedorId = '', inicio = {}) {
     f.texto.placeholder = 'Pon una cantidad y el correo se escribe solo.';
     const t = $('#n-total', d);
     if (t) t.textContent = precios() && total ? `Total aproximado ${dinero(total)}` : '';
-    boton.textContent = envia(tipo() === 'consulta' ? 0 : total) ? 'Enviar correo al proveedor' : 'Pedir aprobación';
+    boton.textContent = envia(tipo() === 'consulta' ? 0 : total) ? (aMano() ? 'Guardar y mandarlo' : 'Enviar correo al proveedor') : 'Pedir aprobación';
     $('#n-rehacer', d).hidden = !tocado;
   }
 
@@ -400,11 +419,13 @@ export function conectarPedidos() {
   al('#enviar-pedido', 'click', () => cambio('enviarPedido', { texto: $('#texto-pedido')?.value ?? '' }));
   al('#pedir-aprobacion', 'click', () => cambio('pedirAprobacion', { texto: $('#texto-pedido').value }, 'Queda esperando aprobación.'));
   al('#devolver', 'click', () => cambio('devolverPedido'));
-  al('#cancelar-pedido', 'click', () => dialogo(`<h2>Cancelar ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero}</h2><p>No se borra: queda guardado con tu nombre y la hora.${['enviado', 'confirmado'].includes(o.estado) ? ' Se le avisa al proveedor.' : ''}</p>
+  al('#cancelar-pedido', 'click', () => dialogo(`<h2>Cancelar ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero}</h2><p>No se borra: queda guardado con tu nombre y la hora.${['enviado', 'confirmado'].includes(o.estado) ? (aMano() ? ' Avísale tú al proveedor.' : ' Se le avisa al proveedor.') : ''}</p>
     <label class="campo">Motivo (opcional)<input name="motivo" maxlength="120" autocomplete="off"></label>`, `Cancelar ${o.tipo === 'consulta' ? 'consulta' : 'pedido'}`, async f => (await hacer('cancelarPedido', { pedidoId: o.id, motivo: f.motivo.value })).error));
   al('#cerrar-consulta', 'click', () => cambio('cerrarConsulta', {}, 'Consulta cerrada'));
   al('#responder', 'click', () => { const t = $('#respuesta-tuya').value.trim(); if (!t) return avisar('Escribe el mensaje.'); cambio('responder', { texto: t }); });
   al('#simular', 'click', () => cambio('simularRespuesta'));
+  al('#anotar-respuesta', 'click', () => { const t = $('#respuesta-suya').value.trim(); if (!t) return avisar('Escribe lo que te contestó.'); cambio('anotarRespuesta', { texto: t }, 'Respuesta anotada'); });
+  al('[data-copiar-mensaje]', 'click', ev => copiar(o.mensajes[Number(ev.currentTarget.dataset.copiarMensaje)].texto).then(bien => avisar(bien ? 'Mensaje copiado' : 'No pude copiarlo.')));
   al('#aceptar-precio', 'click', () => cambio('aceptarPrecio'));
   al('#dejar-precio', 'click', () => cambio('dejarPrecio'));
   al('#recibir', 'click', () => dialogo(`<h2>Recibir el pedido ${esc(o.numero)}</h2><p class="gris">Si algo vence, anota la fecha que trae la caja. Lo demás se puede dejar en blanco.</p>

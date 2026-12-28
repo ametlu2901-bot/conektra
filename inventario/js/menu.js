@@ -1,5 +1,5 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo } from './ui.js?v=101';
+import { S, $, $$, al, esc, yo, puede, dialogo } from './ui.js?v=102';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 const REGISTRAR = [
@@ -29,7 +29,7 @@ const REGISTRAR = [
 ];
 
 /** Va a la sección y aprieta su botón, para no tener dos formas de hacer lo mismo. */
-function ir(seccion, boton) {
+export function ir(seccion, boton) {
   const apretar = () => $(boton, $('#vista'))?.click();
   S.ver.importa = null;
   if (seccion === 'productos') S.ver.pModo = 'inventario';

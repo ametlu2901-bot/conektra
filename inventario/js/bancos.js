@@ -1,8 +1,8 @@
 // Pantalla Bancos: cuánta plata hay, qué entró y salió, qué falta hacer, el cuadre con el banco y el mes.
-import * as L from './logica.js?v=101';
-import * as C from './cobros.js?v=101';
-import * as D from './dinero.js?v=101';
-import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=101';
+import * as L from './logica.js?v=102';
+import * as C from './cobros.js?v=102';
+import * as D from './dinero.js?v=102';
+import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=102';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const fecha = f => L.fechaLegible(f, hoy());
@@ -16,10 +16,11 @@ const desde = () => S.E.bancos.map(c => c.desde).sort()[0];
 
 // ---------- la pantalla ----------
 function sinCuentas() {
-  return `<div class="clientes bancos"><div class="saludo"><div><h1>Bancos</h1><p class="frase">Empieza por decir cuánta plata hay hoy.</p></div></div>
+  return `<div class="clientes bancos"><div class="saludo"><div><h1>Bancos</h1><p class="frase">Empieza por decir cuánta plata hay.</p></div></div>
     <form class="caja banco-inicio" id="banco-inicio">
+      <label class="campo">Desde qué día<input type="date" name="desde" value="${hoy()}" max="${hoy()}"></label>
       ${campoMonto('', 'En la caja (efectivo)', 'caja')}${campoMonto('', 'En el banco', 'banco')}
-      <p class="gris">Pon lo que había al empezar el día: lo que vendas o cobres hoy se suma aparte.</p>
+      <p class="gris">Pon lo que había al empezar ese día. Si vas a subir tu estado de cuenta, elige su primer día.</p>
       <p class="error" role="alert"></p><button class="btn">Crear mis cuentas</button></form></div>`;
 }
 
@@ -108,15 +109,16 @@ export function vistaBancos() {
 const intentar = async (nombre, datos, bien) => { const { error } = await hacer(nombre, datos); if (!error && bien) avisar(bien); return error; };
 async function deUna(nombre, datos, bien) { const error = await intentar(nombre, datos, bien); if (error) avisar(error); repintar(); }
 
-function fichaCuenta(id) {
+export function fichaCuenta(id) {
   const c = D.cuenta(S.E, id);
   dialogo(`<h2>${c ? 'Cambiar cuenta' : 'Cuenta nueva'}</h2>
     <label class="campo">Nombre<input name="nombre" maxlength="40" autocomplete="off" value="${esc(c?.nombre ?? '')}" placeholder="Banco, Caja de la tienda, Yappy…"></label>
     <div class="dos-campos"><label class="campo">Qué es<select name="tipo">${Object.entries(D.TIPOS_CUENTA).map(([v, t]) => opcion(v, t, c?.tipo ?? 'banco')).join('')}</select></label>
-    ${campoMonto(c?.inicial ?? '', c ? `Saldo al ${fecha(c.desde)}` : 'Cuánto tiene hoy', 'inicial')}</div>
+    ${campoMonto(c?.inicial ?? '', 'Cuánto había ese día', 'inicial')}</div>
+    <label class="campo">Desde qué día<input type="date" name="desde" value="${esc(c?.desde ?? hoy())}" max="${hoy()}"></label>
     <p class="gris">Lo que te pagan de esta forma entra aquí:</p>
     <div class="marcas">${C.METODOS.map(m => `<label><input type="checkbox" name="m${m}"${c?.recibe.includes(m) ? ' checked' : ''}> ${m}</label>`).join('')}</div>`, 'Guardar',
-  f => intentar('guardarCuentaBanco', { id, nombre: f.nombre.value, tipo: f.tipo.value, inicial: f.inicial.value, recibe: C.METODOS.filter(m => f['m' + m].checked) }, 'Cuenta guardada'));
+  f => intentar('guardarCuentaBanco', { id, nombre: f.nombre.value, tipo: f.tipo.value, inicial: f.inicial.value, desde: f.desde.value, recibe: C.METODOS.filter(m => f['m' + m].checked) }, 'Cuenta guardada'));
 }
 
 function anotar(tipo, linea) {
@@ -166,7 +168,7 @@ export function conectarBancos() {
     let error;
     for (const [nombre, tipo, inicial, recibe] of [['Caja', 'efectivo', f.elements.caja.value, ['Efectivo']], ['Banco', 'banco', f.elements.banco.value, ['Transferencia', 'Tarjeta', 'Yappy']]]) {
       if (S.E.bancos.some(c => c.nombre === nombre)) continue;
-      ({ error } = await hacer('guardarCuentaBanco', { nombre, tipo, inicial, recibe }));
+      ({ error } = await hacer('guardarCuentaBanco', { nombre, tipo, inicial, desde: f.elements.desde.value, recibe }));
       if (error) break;
     }
     if (error) { $('.error', f).textContent = error; boton.disabled = false; return; }

@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=101';
-import * as C from './cobros.js?v=101';
-import * as D from './dinero.js?v=101';
-import * as Q from './cotizar.js?v=101';
+import * as L from './logica.js?v=102';
+import * as C from './cobros.js?v=102';
+import * as D from './dinero.js?v=102';
+import * as Q from './cotizar.js?v=102';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -32,7 +32,7 @@ function filasLimpias(d) {
 }
 const IMPORTA = {
   productos: ['importar', (E, c, x) => { const r = L.revisar(x.filas, x.mapa, E.productos, x.titulos, E.bodegas); L.aplicar(E, r.listos, c.quien, c.cuando); return [r, 'producto', 'productos']; }],
-  proveedores: ['enviar', (E, c, x) => { const r = L.revisarProveedores(x.filas, x.mapa, E.proveedores); L.aplicarProveedores(E, r.listos); return [r, 'proveedor', 'proveedores']; }],
+  proveedores: ['enviar', (E, c, x) => { const r = L.revisarProveedores(x.filas, x.mapa, E.proveedores); L.aplicarProveedores(E, r.listos); L.unirProductos(E); return [r, 'proveedor', 'proveedores']; }],
   equipo: ['equipo', (E, c, x, def) => { const r = L.revisarEquipo(E, c.yo, x.filas, x.mapa, def); L.aplicarEquipo(E, c.yo, r.listos); return [r, 'invitación', 'invitaciones']; }],
   ventas: ['importar', (E, c, x, def) => { const r = L.revisarVentas(E, x.filas, x.mapa, def, c.cuando.fecha); L.aplicarVentas(E, r.listos); return [r, 'venta', 'ventas']; }],
   extracto: ['plata', (E, c, x, def) => { D.completarDinero(E); const r = D.revisarExtracto(E, x.filas, x.mapa, def, c.cuando.fecha); D.aplicarExtracto(E, r.listos, c.quien, c.cuando); return [r, 'línea del banco', 'líneas del banco']; }],
@@ -156,6 +156,7 @@ const ACCIONES = {
     if (r.error) return r;
     const o = r.pedido, texto = txt(d.texto, 4000).trim(), asunto = txt(d.asunto, 120).trim() || L.nombrePedido(o);
     if (!texto) return 'El mensaje está vacío.';
+    L.quedanDe(E, o);
     anotar(c, o, tipo === 'consulta' ? 'preguntó' : 'pidió');
     const sale = L.puedeEnviar(E, c.yo, tipo === 'consulta' ? 0 : L.totalPedido(o));
     if (sale) {
@@ -191,6 +192,7 @@ const ACCIONES = {
     const texto = (o.estado === 'aprobar' ? o.texto : txt(d.texto, 4000) || o.texto || '').trim() || L.textoPedido(E, o);
     o.mensajes.push(mensaje(c, texto, o.asunto ? { asunto: o.asunto } : {}));
     o.estado = 'enviado';
+    L.quedanDe(E, o);
     anotar(c, o, 'envió');
     envio(E, c, o);
   }],
@@ -216,6 +218,15 @@ const ACCIONES = {
     if (!o) return NO_ESTA;
     if (!texto) return 'Escribe el mensaje.';
     o.mensajes.push(mensaje(c, texto));
+  }],
+  /** Lo que el proveedor contestó por fuera (su correo, WhatsApp, una llamada). */
+  anotarRespuesta: [['pedir', 'enviar'], (E, d, c) => {
+    const o = pedido(E, c, d.pedidoId, ['enviado', 'confirmado']), texto = txt(d.texto, 4000).trim();
+    if (!o) return NO_ESTA;
+    if (!texto) return 'Escribe lo que te contestó.';
+    o.mensajes.push({ de: 'prov', texto, fecha: c.cuando.fecha, hora: c.cuando.hora, anotadoPor: c.quien });
+    o.estado = 'confirmado';
+    anotar(c, o, 'anotó la respuesta');
   }],
   /** Solo en la demostración: una respuesta inventada para ver cómo llega un correo. */
   simularRespuesta: [['pedir', 'enviar'], (E, d, c) => {
@@ -307,7 +318,7 @@ const ACCIONES = {
   marcarEnviada: cotizada((E, d, c) => Q.marcarEnviada(E, d.cotizacionId, c.quien, c.cuando)),
 
   // ---------- dinero ----------
-  guardarCuentaBanco: banco((E, d, c) => D.guardarCuenta(E, { id: d.id, nombre: txt(d.nombre, 40), tipo: d.tipo, inicial: txt(d.inicial, 30), recibe: Array.isArray(d.recibe) ? d.recibe : [] }, c.quien, c.cuando)),
+  guardarCuentaBanco: banco((E, d, c) => D.guardarCuenta(E, { id: d.id, nombre: txt(d.nombre, 40), tipo: d.tipo, inicial: txt(d.inicial, 30), desde: fechaOk(d.desde), recibe: Array.isArray(d.recibe) ? d.recibe : [] }, c.quien, c.cuando)),
   anotarMovimiento: banco((E, d, c) => D.anotarMovimiento(E, { cuentaId: d.cuentaId, tipo: d.tipo === 'gasto' ? 'gasto' : 'entrada', categoria: d.categoria, monto: txt(d.monto, 30),
     concepto: txt(d.concepto, 120), fecha: fechaOk(d.fecha), lineaId: txt(d.lineaId, 20) || undefined }, c.quien, c.cuando)),
   traspasar: banco((E, d, c) => D.traspasar(E, { de: d.de, a: d.a, monto: txt(d.monto, 30), fecha: fechaOk(d.fecha), concepto: txt(d.concepto, 120) }, c.quien, c.cuando)),

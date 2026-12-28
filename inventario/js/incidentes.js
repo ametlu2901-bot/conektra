@@ -1,7 +1,7 @@
 // Incidentes: el reporte con fotos (sale del teléfono) y la lista donde el encargado los atiende.
-import * as L from './logica.js?v=101';
-import { reducir, CAMARA } from './camara.js?v=101';
-import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=101';
+import * as L from './logica.js?v=102';
+import { reducir, CAMARA } from './camara.js?v=102';
+import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=102';
 
 export const ESTADOS = { nuevo: ['Nuevo', 'r'], revisando: ['En revisión', 'a'], resuelto: ['Resuelto', ''] };
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;

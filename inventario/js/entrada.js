@@ -1,7 +1,7 @@
 // La puerta: entrar, crear la empresa o usar el enlace de una invitación.
-import { pedirServidor, enLaWeb } from './nube.js?v=101';
-import { puertaWeb } from './entrada-web.js?v=101';
-import { $, al, esc } from './ui.js?v=101';
+import { pedirServidor, enLaWeb } from './nube.js?v=102';
+import { puertaWeb } from './entrada-web.js?v=102';
+import { $, al, esc } from './ui.js?v=102';
 
 const campo = (rotulo, nombre, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" ${extra}></label>`;
 const CLAVE_NUEVA = 'type="password" autocomplete="new-password" minlength="8" maxlength="200" placeholder="Al menos 8"';

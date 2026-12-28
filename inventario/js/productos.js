@@ -1,15 +1,15 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=101';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=101';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=101';
-import { anularConMotivo } from './historial.js?v=101';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=101';
-import { svgQr } from './qr.js?v=101';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=101';
+import * as L from './logica.js?v=102';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=102';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=102';
+import { anularConMotivo } from './historial.js?v=102';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=102';
+import { svgQr } from './qr.js?v=102';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=102';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
-const ROTACION = { bien: 'Se vende bien', lento: 'Va lento', parado: 'Parado hace 90 días' };
+const ROTACION = { bien: 'Se vende bien', lento: 'Va lento', parado: 'Parado hace 90 días', sin: 'Sin ventas' };
 const porNombre = lista => [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 const filaMovimiento = m => `<li><small>${esc(L.fechaLegible(m.fecha, hoy()))} ${esc(m.hora)}</small> ${esc(m.texto)}</li>`;
 

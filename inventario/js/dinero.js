@@ -1,7 +1,7 @@
 // El dinero del negocio: cuentas, lo que entra y sale, la caja del día, lo que se debe y el cuadre con el banco.
 // Sin pantalla: lo usan la app, el servidor y las pruebas.
-import * as L from './logica.js?v=101';
-import * as C from './cobros.js?v=101';
+import * as L from './logica.js?v=102';
+import * as C from './cobros.js?v=102';
 
 export const TIPOS_CUENTA = { banco: 'Cuenta de banco', efectivo: 'Caja (efectivo)', yappy: 'Yappy', tarjeta: 'Tarjeta' };
 export const GASTOS = ['Alquiler', 'Salarios', 'Luz, agua e internet', 'Transporte', 'Comisiones del banco', 'Impuestos', 'Mantenimiento', 'Otros gastos', 'Compra de mercancía', 'Retiro del dueño', 'Devolución a cliente'];
@@ -46,17 +46,21 @@ export function saldos(E, movs = movimientos(E)) {
   return E.bancos.map(c => ({ ...c, saldo: c2(movs.reduce((s, m) => m.cuentaId === c.id ? s + m.monto : s, c.inicial)) }));
 }
 
-export function guardarCuenta(E, { id, nombre, tipo, inicial, recibe = [] }, quien = '', cuando = {}) {
+export function guardarCuenta(E, { id, nombre, tipo, inicial, desde, recibe = [] }, quien = '', cuando = {}) {
+  const dia = String(desde ?? '').trim();
   const n = String(nombre ?? '').trim().slice(0, 40), saldo = String(inicial ?? '').trim() === '' ? 0 : L.numero(inicial);
   if (!n) return { error: 'Ponle nombre a la cuenta.' };
   if (!Object.hasOwn(TIPOS_CUENTA, tipo)) return { error: 'Elige qué es.' };
   if (saldo === null || !Number.isFinite(saldo)) return { error: 'El saldo no es un número.' };
   if (E.bancos.some(c => c.id !== id && L.paraBuscar(c.nombre) === L.paraBuscar(n))) return { error: 'Ya tienes una cuenta con ese nombre.' };
+  if (dia && !fechaBuena(dia)) return { error: 'Elige desde qué día.' };
+  if (dia && cuando.fecha && dia > cuando.fecha) return { error: 'Ese día todavía no llega.' };
+  if (id && dia && [...E.banco.filter(m => !m.anulado), ...E.extracto].some(m => m.cuentaId === id && m.fecha < dia)) return { error: 'Ya hay movimientos antes de ese día.' };
   const metodos = C.METODOS.filter(m => recibe.includes(m));
   for (const c of E.bancos) c.recibe = c.recibe.filter(m => !metodos.includes(m));      // cada forma de pago entra en una sola
   const ya = cuenta(E, id);
-  if (ya) Object.assign(ya, { nombre: n, tipo, inicial: c2(saldo), recibe: metodos });
-  else E.bancos.push({ id: siguiente(E.bancos, 'b'), nombre: n, tipo, inicial: c2(saldo), desde: cuando.fecha, recibe: metodos });
+  if (ya) Object.assign(ya, { nombre: n, tipo, inicial: c2(saldo), recibe: metodos, creada: ya.creada ?? ya.desde, desde: dia || ya.desde });
+  else E.bancos.push({ id: siguiente(E.bancos, 'b'), nombre: n, tipo, inicial: c2(saldo), desde: dia || cuando.fecha, creada: cuando.fecha, recibe: metodos });
   anotar(E, `${ya ? 'cambió' : 'agregó'} la cuenta ${n}`, quien, cuando);
   return { id: ya?.id ?? E.bancos.at(-1).id };
 }
@@ -118,7 +122,7 @@ export function anularMovimiento(E, id, quien = '', cuando = {}) {
 // ---------- caja del día ----------
 /** Días con ventas al contado que todavía no se han pasado a una cuenta. */
 export function ventasPorCerrar(E) {
-  const desde = inicio(E);
+  const desde = E.bancos.map(c => c.creada ?? c.desde).sort()[0];
   if (!desde) return [];
   const fiadas = new Set(E.cuentas.map(c => c.ventaId)), porDia = new Map();
   for (const v of E.ventas) {
