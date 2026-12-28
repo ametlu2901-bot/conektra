@@ -2987,7 +2987,9 @@ function pasosCorreoPropio() {
       <button class="btn btn--verde btn--mini">Continuar</button></form>`;
   }
   const { correo, tipo } = correoPropio, app = CLAVES_APP[tipo];
-  const quien = `<div class="canal-aj__quien"><b>${esc(correo)}</b><button type="button" class="enlace-btn" data-otro-correo>Cambiar</button></div>`;
+  // cambiando la clave del correo ya conectado no se cambia de dirección
+  const cambiando = c?.activo && c.ajustes?.propio;
+  const quien = `<div class="canal-aj__quien"><b>${esc(correo)}</b>${cambiando ? '' : '<button type="button" class="enlace-btn" data-otro-correo>Cambiar</button>'}</div>`;
   if (SIN_CLAVE[tipo]) return `${quien}<p>${SIN_CLAVE[tipo]} todavía no se puede conectar así. Usa la otra forma, aquí abajo: una dirección de Enlaza y reenvío desde tu correo.</p>`;
   return `${quien}
     ${app ? `<p>${app.quien} no deja usar tu contraseña de siempre: hay que crear una <b>clave de aplicación</b>. Toma un minuto.</p>
@@ -3014,8 +3016,10 @@ function contenidoCorreo() {
   // su propio correo, ya conectado
   if (c?.activo && c.ajustes?.propio) {
     const fallo = c.ajustes.error;
-    return `${fallo ? `<div class="canal-aj__estado"><span>${fallo === 'clave' ? '<b>Tu clave dejó de servir</b> (¿la cambiaste?). Desconecta y vuelve a conectar.' : 'En la última revisión no pudimos llegar a tu servidor de correo. Lo intentamos cada minuto.'}</span></div>`
+    if (fallo === 'clave') correoPropio = { correo: c.nombre, tipo: c.ajustes.tipo };
+    return `${fallo ? `<div class="canal-aj__estado"><span>${fallo === 'clave' ? '<b>Tu clave dejó de servir</b> (¿la cambiaste?). Escribe la nueva aquí abajo: lo que llegó mientras tanto entra también.' : 'En la última revisión no pudimos llegar a tu servidor de correo. Lo intentamos cada minuto.'}</span></div>`
       : `<div class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Conectado: <b>${esc(c.nombre)}</b></span></div>`}
+      ${fallo === 'clave' ? `<div id="correo-propio">${pasosCorreoPropio()}</div>` : ''}
       <p>Los correos que te lleguen desde ahora salen en Conversaciones en 1 o 2 minutos. Respondes desde ahí y salen desde <b>${esc(c.nombre)}</b>.</p>
       <label class="canal-aj__bot"><input type="checkbox" id="bot-correo"${c.ajustes.bot ? ' checked' : ''}><span><b>Que el bot conteste los correos</b><small>Apagado, contestas tú. Encendido, responde a todo el que te escriba, también a proveedores.</small></span></label>
       <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="apagar-correo" data-propio="1">Desconectar</button></div>`;
@@ -3027,7 +3031,8 @@ function contenidoCorreo() {
       <button class="btn btn--suave btn--mini"${real ? '' : ' disabled'}>${boton}</button></form>
     <p class="nota">${ayuda}</p>`;
   // la otra forma: una dirección de Enlaza (para Outlook, o si no quiere poner una clave)
-  const enlaza = c?.activo ? `<p>Lo que te escriban a <b>${esc(c.nombre)}</b> llega a Conversaciones. El bot también contesta.</p>
+  const enlaza = c?.activo ? `<p>Lo que te escriban a <b>${esc(c.nombre)}</b> llega a Conversaciones.</p>
+      <label class="canal-aj__bot"><input type="checkbox" id="bot-correo"${c.ajustes?.bot ? ' checked' : ''}><span><b>Que el bot conteste los correos</b><small>Apagado, contestas tú. Encendido, responde a todo el que te escriba, también a proveedores.</small></span></label>
       <div class="canal-aj__enlace"><code class="mono">${esc(c.nombre)}</code>
         <div class="canal-aj__botones">${botonCopiar(c.nombre, 'Copiar la dirección')}<a class="btn btn--suave btn--mini" href="mailto:${esc(c.nombre)}?subject=${encodeURIComponent('Prueba de Enlaza')}">Escribirme una prueba</a></div></div>
       ${reenvioCorreo(c.nombre)}
@@ -3263,6 +3268,7 @@ function enlazarCanales(raiz) {
       if (r.codigo === 'servidor') cajaPropio.querySelector('details')?.setAttribute('open', '');
       return aviso(r.error, true);
     }
+    correoPropio = null;
     ventana?.close(); aviso('Correo conectado'); render(); abrirCanal('correo');
   });
   q('#bot-correo')?.addEventListener('change', async e => {
