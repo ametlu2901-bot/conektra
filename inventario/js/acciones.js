@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=105';
-import * as C from './cobros.js?v=105';
-import * as D from './dinero.js?v=105';
-import * as Q from './cotizar.js?v=105';
+import * as L from './logica.js?v=106';
+import * as C from './cobros.js?v=106';
+import * as D from './dinero.js?v=106';
+import * as Q from './cotizar.js?v=106';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -63,7 +63,7 @@ const ACCIONES = {
   contar: [['mover'], (E, d, c) => {
     if (!c.mias.includes(d.bodega)) return AJENA;
     const conteos = Object.fromEntries(Object.entries(d.conteos ?? {}).filter(([id]) => E.productos.some(p => p.id === id)).map(([id, n]) => [id, txt(n, 30)]));
-    return L.contar(E, d.bodega, conteos, c.quien, c.cuando);
+    return L.contar(E, d.bodega, conteos, c.quien, c.cuando, L.puede(E, c.yo, 'corrige'));
   }],
   ajustar: [['ajustar'], (E, d, c) => c.mias.includes(d.bodega) && E.diferencias.some(x => x.productoId === d.productoId && x.bodega === d.bodega)
     ? L.ajustar(E, d.productoId, d.bodega, txt(d.motivo, 80), c.quien, c.cuando) : NO_ESTA],
@@ -289,6 +289,11 @@ const ACCIONES = {
     return L.recibirConRevision(E, d.clase, d.id, { llegaron, estado: d.estado, tipo: txt(d.tipo, 60), detalle: txt(d.detalle, 500), fotos: fotosDe(d.fotos) }, c.quien, c.cuando);
   }],
   cancelarEntrega: [[], (E, d, c) => L.puedeAvisar(E, c.yo) ? L.cancelarEntrega(E, d.id, c.quien, c.cuando) : 'No tienes permiso para eso.'],
+
+  // ---------- avisos al encargado ----------
+  avisarEncargado: [[], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA
+    : L.avisarEncargado(E, { bodega: d.bodega, productoId: E.productos.some(p => p.id === d.productoId) ? d.productoId : null, texto: txt(d.texto, 300) }, c.quien, c.cuando)],
+  atenderAviso: [['pedir', 'enviar', 'ajustar', 'equipo'], (E, d, c) => (E.avisos ?? []).some(a => a.id === d.id && c.mias.includes(a.bodega)) ? L.atenderAviso(E, d.id, c.quien) : NO_ESTA],
 
   // ---------- incidentes ----------
   reportarIncidente: [[], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA

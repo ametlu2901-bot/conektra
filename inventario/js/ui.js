@@ -1,8 +1,8 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=105';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=105';
-import { ejecutar } from './acciones.js?v=105';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=105';
+import * as L from './logica.js?v=106';
+import { ejemplo, vacio, completar } from './ejemplo.js?v=106';
+import { ejecutar } from './acciones.js?v=106';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=106';
 
 const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);

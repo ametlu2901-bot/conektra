@@ -1539,6 +1539,7 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
 
 /* ---------- modo bodega en tableta y computadora ---------- */
 .b-izq, .b-der { display: contents; }
+.b-mensaje { min-height: 56px; border-radius: 12px; font-size: 16px; font-weight: 650; background: var(--papel); box-shadow: inset 0 0 0 1px var(--linea-2); }
 .b-ico, .b-visor small, .b-nada { display: none; }
 .b-lista b::first-letter { text-transform: uppercase; }
 @media (min-width: 600px) and (min-height: 501px) {
@@ -1553,6 +1554,7 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
   .b-visor small { display: block; font-size: 15px; font-weight: 400; color: #fff; opacity: .85; }
   .bodega .b-buscar input#b-buscar { min-height: 64px; font-size: 19px; border-radius: 14px; }
   .b-buscar li button { min-height: 68px; font-size: 17px; }
+  .b-mensaje { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 88px; border-radius: 16px; font-size: 19px; }
   .b-problema { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 88px; border-radius: 16px; font-size: 19px; }
   .bodega .caja > header { padding: 14px 18px; }
   .bodega .caja > header h2 { font-size: 18px; }

@@ -1,7 +1,7 @@
 // Tablero: en una sola pantalla, cuánto se vende, qué, cuándo, quién y qué se le compra a cada proveedor.
-import * as L from './logica.js?v=105';
-import { vistaDia, conectarDia } from './dia.js?v=105';
-import { S, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, proveedor, dialogo, conectarTips } from './ui.js?v=105';
+import * as L from './logica.js?v=106';
+import { vistaDia, conectarDia } from './dia.js?v=106';
+import { S, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, proveedor, dialogo, conectarTips } from './ui.js?v=106';
 
 export const PERIODOS = [['30', 'Últimos 30 días'], ['mes', 'Este mes'], ['pasado', 'El mes pasado'], ['6m', 'Últimos 6 meses']];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

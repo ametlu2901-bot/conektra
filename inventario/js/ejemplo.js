@@ -1,8 +1,8 @@
 // Datos de ejemplo de la demostración. Las fechas se calculan desde hoy para que siempre haya algo por atender.
-import { completarDinero } from './dinero.js?v=105';
-import { completarCotizaciones } from './cotizar.js?v=105';
-import { sinFecha, meter, sincronizar } from './lotes.js?v=105';
-import { textoPedido, asignarQr } from './logica.js?v=105';
+import { completarDinero } from './dinero.js?v=106';
+import { completarCotizaciones } from './cotizar.js?v=106';
+import { sinFecha, meter, sincronizar } from './lotes.js?v=106';
+import { textoPedido, asignarQr } from './logica.js?v=106';
 
 const hace = (hoy, n) => new Date(Date.parse(hoy) - n * 86400000).toISOString().slice(0, 10);
 const PRECIOS = { p1: .75, p2: 1.35, p3: 7.5, p4: 32, p5: 115, p6: 24.5, p7: 79, p8: 14.5 };
@@ -224,8 +224,8 @@ function completarCategorias(E) {
 
 const RANGOS = () => [
   { id: 'r1', nombre: 'Dueño', dueno: true, permisos: [], tope: null },
-  { id: 'r2', nombre: 'Encargado', permisos: ['vender', 'mover', 'ajustar', 'productos', 'pedir', 'enviar'], tope: 200 },
-  { id: 'r3', nombre: 'Bodeguero', permisos: ['mover', 'pedir'], tope: null },
+  { id: 'r2', nombre: 'Encargado', permisos: ['vender', 'mover', 'ajustar', 'corrige', 'productos', 'pedir', 'enviar'], tope: 200 },
+  { id: 'r3', nombre: 'Bodeguero', permisos: ['mover', 'corrige'], tope: null },
   { id: 'r4', nombre: 'Solo ver', permisos: [], tope: null },
   { id: 'r5', nombre: 'Vendedor', permisos: ['vender'], tope: null },
 ];

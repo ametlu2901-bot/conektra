@@ -1,11 +1,12 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=105';
-import { svgQr, matrizQr } from './qr.js?v=105';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=105';
-import { movimiento, fichaDatos } from './productos.js?v=105';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=105';
-import { nuevoEnvio } from './pedidos.js?v=105';
-import { reportar } from './incidentes.js?v=105';
+import * as L from './logica.js?v=106';
+import { svgQr, matrizQr } from './qr.js?v=106';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=106';
+import { movimiento, fichaDatos } from './productos.js?v=106';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=106';
+import { nuevoEnvio } from './pedidos.js?v=106';
+import { reportar } from './incidentes.js?v=106';
+import { escribirAlEncargado } from './bodega.js?v=106';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */
@@ -63,7 +64,7 @@ export function vistaFicha(codigo) {
       <section class="hoja"><h2 class="p-sub">${v || plata || puede('pedir') || puede('enviar') ? 'Proveedor y repuesto' : '¿Hace falta más?'}</h2>
         ${v ? `<p class="p-empresa">${esc(v.nombre)}</p><p class="gris">${esc([v.contacto, v.telefono, v.correo].filter(Boolean).join(' · '))}</p>` : plata || puede('pedir') || puede('enviar') ? '<p class="gris">Todavía no tiene proveedor.</p>' : '<p class="gris">Avísale a compras desde aquí.</p>'}
         ${compra && plata ? `<p class="gris">Última compra: ${esc(compra.fecha)} a ${dinero(compra.costo)} cada uno</p>` : ''}
-        <div class="p-botones">${puede('pedir') || puede('enviar') ? `${v ? '<button type="button" class="btn" id="f-pedir">Pedir más</button><button type="button" class="btn-linea" id="f-escribir">Escribir por correo</button>' : ''}` : '<button type="button" class="btn" id="f-solicitar">Pedir a compras</button>'}
+        <div class="p-botones">${puede('pedir') || puede('enviar') ? `${v ? '<button type="button" class="btn" id="f-pedir">Pedir más</button><button type="button" class="btn-linea" id="f-escribir">Escribir por correo</button>' : ''}` : '<button type="button" class="btn" id="f-avisar">Avisar al encargado</button>'}
           ${v && whatsapp ? `<a class="btn-linea f-wa" href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}</div></section>
       <section class="hoja f-etiqueta"><div class="f-qr">${svgQr(direccionQr(p))}</div><div><h2 class="p-sub">QR de este producto</h2><p class="f-codigo">${esc(p.qr)}</p>
         <p class="gris">No cambia nunca, aunque cambies el nombre o el precio.</p><button type="button" class="btn-linea" id="f-imprimir">Imprimir etiqueta</button>
@@ -73,18 +74,6 @@ export function vistaFicha(codigo) {
 }
 
 /** Quien no arma pedidos (un operario, un vendedor) le avisa a compras. */
-function solicitar(p) {
-  const bodegas = mia().bodegas;
-  dialogo(`<h2>Pedir ${esc(p.nombre)}</h2><p class="gris">Le llega a quien aprueba los pedidos.</p>
-    <label class="campo">Cuántos<input name="cantidad" type="number" min="1" step="1" value="${L.sugerido(p, bodegas[0])}"></label>
-    <label class="campo">Para la bodega<select name="bodega">${bodegas.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>
-    <label class="campo">Nota (opcional)<input name="nota" maxlength="120" autocomplete="off"></label>`, 'Pedir a compras', async f => {
-    const { error } = await hacer('solicitar', { productoId: p.id, cantidad: f.cantidad.value, bodega: f.bodega.value, nota: f.nota.value });
-    if (!error) avisar('Listo, compras lo va a ver.');
-    return error;
-  });
-}
-
 // ---------- etiquetas ----------
 /** Manda a imprimir solo las etiquetas: nombre, código y su QR. */
 export function imprimirEtiquetas(productos) {
@@ -119,6 +108,6 @@ export function conectarFicha(codigo) {
   al('#f-editar', 'click', () => fichaDatos(p.id));
   al('#f-pedir', 'click', () => nuevoEnvio(p.proveedorId, { productoId: p.id }));
   al('#f-escribir', 'click', () => nuevoEnvio(p.proveedorId, { tipo: 'consulta', pregunta: `Sobre ${p.nombre}${p.codigo ? ` (${p.codigo})` : ''}: ` }));
-  al('#f-solicitar', 'click', () => solicitar(p));
+  al('#f-avisar', 'click', () => escribirAlEncargado({ productoId: p.id }));
   al('#f-imprimir', 'click', () => pedirCopias([producto(p.id)]));
 }

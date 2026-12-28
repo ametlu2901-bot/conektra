@@ -1,24 +1,24 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=105';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=105';
-import { enLaWeb } from './nube.js?v=105';
-import { pantallaEntrada } from './entrada.js?v=105';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=105';
-import { vistaImportar, conectarImportar } from './importar.js?v=105';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=105';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=105';
-import { vistaClientes, conectarClientes } from './clientes.js?v=105';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=105';
-import { veBanco } from './dinero.js?v=105';
-import { vistaBancos, conectarBancos } from './bancos.js?v=105';
-import { vistaFicha, conectarFicha } from './ficha.js?v=105';
-import { vistaTablero, conectarTablero } from './tablero.js?v=105';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=105';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=105';
-import { vistaBodega, conectarBodega } from './bodega.js?v=105';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=105';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=105';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=105';
+import * as L from './logica.js?v=106';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=106';
+import { enLaWeb } from './nube.js?v=106';
+import { pantallaEntrada } from './entrada.js?v=106';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=106';
+import { vistaImportar, conectarImportar } from './importar.js?v=106';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=106';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=106';
+import { vistaClientes, conectarClientes } from './clientes.js?v=106';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=106';
+import { veBanco } from './dinero.js?v=106';
+import { vistaBancos, conectarBancos } from './bancos.js?v=106';
+import { vistaFicha, conectarFicha } from './ficha.js?v=106';
+import { vistaTablero, conectarTablero } from './tablero.js?v=106';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=106';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=106';
+import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=106';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=106';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=106';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=106';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -32,7 +32,7 @@ function contestar(q) {
 }
 
 /** Lo más urgente de cada producto, para ordenar la tabla y ponerle su etiqueta. */
-const URGENCIA = { diferencia: [0, 'r', 'No cuadra'], vence: [1, 'r', 'Vence pronto'], apartado: [1, 'r', 'Sin mercancía'], precio: [2, 'r', 'Cambió el precio'], incidente: [1, 'r', 'Incidente'], traslado: [3, '', 'En traslado'], bajo: [4, 'a', 'Por agotarse'], parado: [5, 'r', 'Parado'] };
+const URGENCIA = { diferencia: [0, 'r', 'No cuadra'], aviso: [1, 'a', 'Te avisaron'], corregido: [4, '', 'Corregido'], vence: [1, 'r', 'Vence pronto'], apartado: [1, 'r', 'Sin mercancía'], precio: [2, 'r', 'Cambió el precio'], incidente: [1, 'r', 'Incidente'], traslado: [3, '', 'En traslado'], bajo: [4, 'a', 'Por agotarse'], parado: [5, 'r', 'Parado'] };
 const TOPE = 5;
 const num = n => n.toLocaleString('en-US');
 const enlace = (a, texto, extra = '') => `<a class="enlace" href="#${a}"${extra}>${texto} →</a>`;
@@ -137,15 +137,32 @@ function vistaResumen() {
       </div>
       <section class="caja lado-atender"><header><h2>Por atender</h2><span>${pend.length}</span></header><ul class="r-tareas rueda">${pend.slice(0, 100).map(t => `
         <li class="${URGENCIA[t.tipo]?.[1] ?? ''}"><i></i><div><p>${esc(t.titulo)}</p><small>${esc(detalle(t))}</small>${yaPedido(t)}</div>
-          ${t.puede ? `<button type="button" class="btn-linea mini" data-accion="${t.accion}" data-producto="${esc(t.productoId ?? '')}" data-pedido="${esc(t.pedidoId ?? '')}"  data-traslado="${esc(t.trasladoId ?? '')}" data-incidente="${esc(t.incidenteId ?? '')}" data-en="${esc(t.bodega)}">${t.accion}</button>` : '<span></span>'}</li>`).join('') || '<li class="nada gris">Todo en orden.</li>'}${pend.length > 100 ? `<li class="nada gris">y ${pend.length - 100} más</li>` : ''}</ul></section>
+          ${t.puede ? `<button type="button" class="btn-linea mini" data-accion="${t.accion}" data-producto="${esc(t.productoId ?? '')}" data-pedido="${esc(t.pedidoId ?? '')}"  data-traslado="${esc(t.trasladoId ?? '')}" data-incidente="${esc(t.incidenteId ?? '')}" data-aviso="${esc(t.avisoId ?? '')}" data-en="${esc(t.bodega)}">${t.accion}</button>` : '<span></span>'}</li>`).join('') || '<li class="nada gris">Todo en orden.</li>'}${pend.length > 100 ? `<li class="nada gris">y ${pend.length - 100} más</li>` : ''}</ul></section>
     </div>
   </div>`;
+}
+
+/** El mensaje de bodega: desde aquí el encargado pide al proveedor o lo marca como visto. */
+function verAviso(id) {
+  const a = S.E.avisos.find(a => a.id === id), p = a.productoId && producto(a.productoId);
+  const visto = () => hacer('atenderAviso', { id });
+  dialogo(`<h2>Mensaje de ${esc(a.quien)}</h2><p class="gris">${esc([p?.nombre, a.bodega, a.hora].filter(Boolean).join(' · '))}</p><p>${esc(a.texto)}</p>
+    ${p && (puede('pedir') || puede('enviar')) ? '<p><button type="button" class="btn-linea" data-pedirlo>Pedir al proveedor</button></p>' : ''}`, 'Ya lo vi', async () => (await visto()).error);
+  al('[data-pedirlo]', 'click', async () => {
+    const r = await hacer('pedir', { productoId: a.productoId, bodega: a.bodega });
+    if (r.error) return avisar(r.error);
+    await visto();
+    $('#dialogo').close(); S.ver.pedido = r.id; S.ver.pTab = null; repintar(); location.hash = 'pedidos';
+  }, $('#dialogo'));
 }
 
 function atender(d) {
   if (d.accion === 'Pedir') {
     hacer('pedir', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); S.ver.pedido = r.id; S.ver.pTab = null; repintar(); location.hash = 'pedidos'; });
-  } else if (d.accion === 'Ver apartado') fichaDatos(d.producto);
+  } else if (d.accion === 'Avisar') escribirAlEncargado({ productoId: d.producto, bodega: d.en });
+  else if (d.accion === 'Visto') hacer('ajustar', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); repintar(); });
+  else if (d.accion === 'Ver aviso') verAviso(d.aviso);
+  else if (d.accion === 'Ver apartado') fichaDatos(d.producto);
   else if (d.accion === 'Ver pedido' || d.accion === 'Revisar') { S.ver.pedido = d.pedido; S.ver.pTab = null; location.hash = 'pedidos'; }
   else if (d.accion === 'Ver') { S.ver.pModo = 'vencimientos'; S.ver.lFiltro = ''; location.hash = 'productos'; }
   else if (d.accion === 'Confirmar') abrirEntrega('traslado', d.traslado);
@@ -180,7 +197,7 @@ const PANTALLAS = {
   resumen: { ver: vistaResumen, conectar: conectarResumen },
   tablero: { ver: vistaTablero, conectar: conectarTablero, permisos: ['plata'] },
   productos: { ver: vistaProductos, conectar: conectarProductos },
-  pedidos: { ver: vistaPedidos, conectar: conectarPedidos, permisos: ['pedir', 'enviar', 'mover'] },
+  pedidos: { ver: vistaPedidos, conectar: conectarPedidos, permisos: ['pedir', 'enviar'] },
   clientes: { ver: vistaClientes, conectar: conectarClientes, permisos: ['vender', 'plata'] },
   bancos: { ver: vistaBancos, conectar: conectarBancos, permisos: ['plata'], si: () => veBanco(S.E, yo()) },
   historial: { ver: vistaHistorial, conectar: conectarHistorial, permisos: ['plata', 'ajustar'] },

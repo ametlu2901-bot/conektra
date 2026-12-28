@@ -1,9 +1,9 @@
 // Modo bodega: la pantalla del teléfono o la tableta. Se escanea, se ve el producto y se anota en dos toques.
-import * as L from './logica.js?v=105';
-import { abrirCamara } from './camara.js?v=105';
-import { reportar, estado, ponerFotos } from './incidentes.js?v=105';
-import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=105';
-import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=105';
+import * as L from './logica.js?v=106';
+import { abrirCamara } from './camara.js?v=106';
+import { reportar, estado, ponerFotos } from './incidentes.js?v=106';
+import { abrirEntrega, verEntrega, deDonde, contenido } from './entregas.js?v=106';
+import { S, $, al, esc, dinero, hoy, puede, quien, yo, mia, producto, avisar, repintar, dialogo, hacer } from './ui.js?v=106';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const MOTIVOS = ['Se dañó', 'Se venció', 'Uso interno', 'Devolución al proveedor', 'Otro'];
@@ -34,10 +34,23 @@ const DIBUJOS = {
   conteo: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   apartar: 'M6 4h12v17l-6-4-6 4z',
   problema: 'M12 4l9.5 16h-19zM12 10v4.5M12 17.5h.01',
+  aviso: 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
 };
 const dibujo = id => `<svg class="b-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${DIBUJOS[id]}"/></svg>`;
 // Lo que llega o se cuenta suele venir por caja; lo que se vende o se saca, suelto.
 const porCajaAlEmpezar = ['entrada', 'traslado', 'conteo'];
+
+/** Quien no pide al proveedor le escribe al encargado, con o sin un producto. */
+export function escribirAlEncargado({ productoId = '', bodega = aqui() } = {}) {
+  const p = productoId ? producto(productoId) : null;
+  dialogo(`<h2>Mensaje al encargado</h2><p class="gris">${esc([p?.nombre, bodega].filter(Boolean).join(' · '))}</p>
+    <label class="campo">Mensaje<textarea name="texto" rows="3" maxlength="300" placeholder="¿Qué le quieres avisar?">${p ? esc(`${p.stock[bodega] ? 'Se está acabando' : 'Se acabó'}: ${p.nombre}. Quedan ${cifra(p.stock[bodega] ?? 0)}.`) : ''}</textarea></label>`,
+  'Enviar', async f => {
+    const { error } = await hacer('avisarEncargado', { productoId, bodega, texto: f.texto.value });
+    if (!error) avisar('Enviado. El encargado lo ve en su Resumen.');
+    return error;
+  });
+}
 
 /** Anotar dónde está: se escribe una vez y luego se escoge de la lista. */
 function pedirLugar(p, bodega) {
@@ -46,12 +59,14 @@ function pedirLugar(p, bodega) {
     <datalist id="lugares">${L.lugaresDe(S.E, bodega).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`, 'Guardar', async f => (await hacer('ponerLugar', { productoId: p.id, bodega, lugar: f.lugar.value })).error);
 }
 
+const escribe = () => !puede('pedir') && !puede('enviar');
 const selector = () => mia().bodegas.length > 1 ? `<select id="b-bodega" aria-label="¿En qué bodega estás?">${mia().bodegas.map(b => opcion(b, b, aqui())).join('')}</select>` : `<b class="b-sola">${esc(aqui())}</b>`;
 
 function inicio() {
   const V = mia(), bodega = aqui();
   const hechos = L.registro(S.E, hoy(), hoy()).filter(x => x.quien === quien()).slice(0, 6);
   const reportes = (V.incidentes ?? []).filter(i => i.quien === quien() && i.estado !== 'resuelto').reverse().slice(0, 4);
+  const avisos = (V.avisos ?? []).filter(a => a.quien === quien()).reverse().slice(0, 4);
   const sinNombre = t => t.replace(new RegExp(`^${quien()}:? `), '');
   const porRecibir = puede('mover') ? L.porRecibir(S.E, [bodega]).map(x => `<li class="b-entrega"><span><button type="button" class="ent-abrir" data-detalle="${x.clase}:${esc(x.id)}">${esc(deDonde(x))} <i aria-hidden="true">›</i>${x.vistos.includes(yo().correo) ? '' : ' <em class="b-nuevo">Nuevo</em>'}</button>
     <small>${esc(contenido(x))}</small>${x.quien ? `<small>Lo mandó ${esc(x.quien)}</small>` : ''}</span><button type="button" class="btn-linea" data-entrega="${x.clase}:${esc(x.id)}">Recibir</button></li>`) : [];
@@ -59,9 +74,10 @@ function inicio() {
     <header class="b-cab"><div><h1>Bodega</h1><p class="frase">${esc(yo().nombre.split(' ')[0])}</p></div>${selector()}</header>
     <div class="b-izq"><button type="button" class="b-escanear b-visor" id="b-escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>Escanear producto<small>Apunta la cámara a la etiqueta</small></button>
     <div class="b-buscar"><input type="search" id="b-buscar" placeholder="O escribe el nombre o el código" autocomplete="off" aria-label="Buscar un producto"><ul id="b-hallados"></ul></div>
-    <button type="button" class="b-problema" id="b-problema">${dibujo('problema')}Reportar un problema</button></div>
+    <button type="button" class="b-problema" id="b-problema">${dibujo('problema')}Reportar un problema</button>${escribe() ? `<button type="button" class="b-mensaje" id="b-mensaje">${dibujo('aviso')}Mensaje al encargado</button>` : ''}</div>
     <div class="b-der">${puede('mover') && !porRecibir.length ? `<section class="caja b-nada"><header><h2>Por recibir</h2></header><p class="gris">Nada en camino a ${esc(bodega)}.</p></section>` : ''}
     ${porRecibir.length ? `<section class="caja"><header><h2>Por recibir</h2><span>${porRecibir.length}</span></header><ul class="b-lista">${porRecibir.join('')}</ul></section>` : ''}
+    ${avisos.length ? `<section class="caja"><header><h2>Tus mensajes al encargado</h2></header><ul class="b-lista">${avisos.map(a => `<li><span><b>${esc(a.texto)}</b><small>${esc(a.hora)} · ${a.visto ? 'Visto por ' + esc(a.visto) : 'Sin ver todavía'}</small></span></li>`).join('')}</ul></section>` : ''}
     ${reportes.length ? `<section class="caja"><header><h2>Tus reportes abiertos</h2></header><ul class="b-lista">${reportes.map(i => `<li><span><b>${esc(i.tipo)}</b><small>${esc(i.numero)} · ${esc(producto(i.productoId)?.nombre ?? i.detalle)}</small></span>${estado(i)}</li>`).join('')}</ul></section>` : ''}
     <section class="caja"><header><h2>Lo que anotaste hoy</h2></header><ul class="b-lista">${hechos.map(x => `<li><span><b>${esc(sinNombre(x.texto))}</b><small>${esc(x.hora)}</small></span></li>`).join('') || '<li class="gris">Todavía nada.</li>'}</ul></section>
   </div>
@@ -93,7 +109,7 @@ function fichaCorta(p) {
       <p class="gris">${[otras, verPrecio && p.precio ? `Precio ${dinero(p.precio)}` : '', p.vence ? `Vence ${esc(L.fechaLegible(p.vence, hoy()))}` : ''].filter(Boolean).join(' · ')}</p>
       <a class="enlace" href="#p/${esc(p.qr)}">Ver todos sus datos →</a></section>
     ${S.ver.bHecho ? `<p class="b-hecho" role="status">✓ ${esc(S.ver.bHecho)}</p><button type="button" class="b-escanear" id="b-escanear">Escanear otro</button>` : ''}</div>
-    <div class="b-der"><div class="b-acciones">${acciones.map(([id, t]) => `<button type="button" data-accion-b="${id}" aria-pressed="${S.ver.bAccion === id}">${dibujo(id)}${t}</button>`).join('')}<button type="button" id="b-problema" class="mal">${dibujo('problema')}Problema</button></div>
+    <div class="b-der"><div class="b-acciones">${acciones.map(([id, t]) => `<button type="button" data-accion-b="${id}" aria-pressed="${S.ver.bAccion === id}">${dibujo(id)}${t}</button>`).join('')}${escribe() ? `<button type="button" id="b-mensaje">${dibujo('aviso')}Avisar al encargado</button>` : ''}<button type="button" id="b-problema" class="mal">${dibujo('problema')}Problema</button></div>
     ${accion ? `<form class="caja b-anotar" novalidate><label class="b-pregunta" for="b-n">${accion[2]}${!porCaja && unidad ? ` <small>(${esc(unidad)})</small>` : ''}</label>
       ${deCaja ? `<div class="b-medida"><button type="button" data-caja="1" aria-pressed="${porCaja}">${esc(L.plural(2, caja))} de ${cifra(deCaja)}</button><button type="button" data-caja="" aria-pressed="${!porCaja}">${esc(unidad ? L.plural(2, unidad) : 'Unidades')}</button></div>` : ''}
       <div class="b-numero"><button type="button" data-mas="-1" aria-label="Uno menos">−</button><input id="b-n" name="cantidad" inputmode="decimal" autocomplete="off" placeholder="0"><button type="button" data-mas="1" aria-label="Uno más">+</button></div>
@@ -131,7 +147,8 @@ async function anotar(p, accion, f) {
   if (accion === 'conteo') {
     const r = await hacer('contar', { bodega, conteos: { [p.id]: n } });
     if (r.error) return r.error;
-    S.ver.bHecho = r.distintos ? `Contaste ${cifra(num)}${cajas} y el sistema decía ${cifra(antes)}. Queda avisado el encargado.` : `Cuadra: hay ${cifra(num)}.`;
+    S.ver.bHecho = !r.distintos ? `Cuadra: hay ${cifra(num)}.` : r.corregido ? `Quedó en ${cifra(num)}${cajas}. Antes decía ${cifra(antes)}; el encargado lo ve.`
+      : `Contaste ${cifra(num)}${cajas} y el sistema decía ${cifra(antes)}. Queda avisado el encargado.`;
     return null;
   }
   const motivo = f.motivo?.value ?? '';
@@ -149,6 +166,7 @@ export function conectarBodega(codigo) {
   const p = codigo ? S.E.productos.find(p => p.qr === codigo) : null;
   al('#b-bodega', 'change', ev => { S.ver.bBodega = ev.target.value; S.ver.bHecho = ''; S.pintar(); });
   al('#b-escanear', 'click', escanear);
+  al('#b-mensaje', 'click', () => escribirAlEncargado({ productoId: p?.id ?? '' }));
   al('#b-problema', 'click', () => reportar({ productoId: p?.id ?? '', bodega: aqui() }));
   if (!p) {
     al('#b-buscar', 'input', ev => {

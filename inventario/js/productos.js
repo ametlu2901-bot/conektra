@@ -1,11 +1,12 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=105';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=105';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=105';
-import { anularConMotivo } from './historial.js?v=105';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=105';
-import { svgQr } from './qr.js?v=105';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=105';
+import * as L from './logica.js?v=106';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=106';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=106';
+import { anularConMotivo } from './historial.js?v=106';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=106';
+import { svgQr } from './qr.js?v=106';
+import { escribirAlEncargado } from './bodega.js?v=106';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=106';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -38,7 +39,7 @@ function detalle(p, filtro) {
     ${bloqueLotes(p, 2)}
     <div class="pr-botones">${puede('vender') ? `<button type="button" class="btn-linea" data-d="venta" data-en="${esc(en)}">Vender</button>` : ''}${puede('mover') ? `<button type="button" class="btn-linea" data-d="traslado" data-en="${esc(en)}">Mover</button>` : ''}
       <button type="button" class="btn-linea" data-d="editar">${puede('productos') ? 'Editar' : 'Ver datos'}</button>
-      ${puede('pedir') ? `<button type="button" class="btn" data-d="pedir" data-en="${esc(en)}">${L.pedidoAbierto(S.E, p.id, en) ? 'Ver pedido' : 'Pedir al proveedor'}</button>` : ''}</div>`;
+      ${puede('pedir') ? `<button type="button" class="btn" data-d="pedir" data-en="${esc(en)}">${L.pedidoAbierto(S.E, p.id, en) ? 'Ver pedido' : 'Pedir al proveedor'}</button>` : !puede('enviar') && puede('mover') ? `<button type="button" class="btn" data-d="avisar" data-en="${esc(en)}">Avisar al encargado</button>` : ''}</div>`;
 }
 
 export function vistaProductos() {
@@ -113,6 +114,7 @@ function conectarDetalle(en) {
     if (d === 'imprimir') return pedirCopias([producto(id)]);
     if (d === 'descargar') return descargarQr(producto(id));
     if (d === 'proveedor') { Object.assign(S.ver, { pTab: 'proveedores', vProv: ev.currentTarget.dataset.prov, pedido: null, pVer: false }); location.hash = 'pedidos'; return; }
+    if (d === 'avisar') return escribirAlEncargado({ productoId: id, bodega: bodega || mia().bodegas[0] });
     if (d !== 'pedir') return movimiento(id, bodega, d);
     hacer('pedir', { productoId: id, bodega }).then(r => {
       if (r.error) return avisar(r.error);
@@ -383,6 +385,6 @@ export function conectarProductos() {
     const r = await hacer('contar', { bodega: S.ver.conteo, conteos });
     if (r.error) { boton.disabled = false; return avisar(r.error); }
     S.ver.conteo = null; repintar();
-    avisar(r.distintos ? `Conteo guardado: ${r.distintos} sin cuadrar. Salen en Resumen, por atender.` : 'Conteo guardado: todo cuadra.');
+    avisar(!r.distintos ? 'Conteo guardado: todo cuadra.' : r.corregido ? `Conteo guardado: ${r.distintos} corregidos. El encargado los ve.` : `Conteo guardado: ${r.distintos} sin cuadrar. Salen en Resumen, por atender.`);
   });
 }

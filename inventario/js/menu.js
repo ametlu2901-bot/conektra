@@ -1,7 +1,9 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=105';
+import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=106';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
+/** «avisa»: quien no pide al proveedor, y por eso le escribe al encargado. */
+const le = permiso => !permiso || (permiso === 'avisa' ? !puede('pedir') && !puede('enviar') : puede(permiso));
 const REGISTRAR = [
   ['Vender y mover', [
     ['Cotización', 'Precios para un cliente, sin mover inventario.', 'clientes', '#nueva-cotizacion', 'vender'],
@@ -15,6 +17,7 @@ const REGISTRAR = [
   ]],
   ['Avisar', [
     ['Avisar una entrega', 'Dile a una bodega lo que va en camino.', 'entregas', '#avisar-entrega', 'enviar'],
+    ['Mensaje al encargado', 'Se está acabando algo, o lo que quieras avisar.', 'bodega', '#b-mensaje', 'avisa'],
     ['Reportar un problema', 'Algo dañado, que falta o que pasó en bodega. Con fotos.', 'incidentes', '#reportar', null],
   ]],
   ['Agregar', [
@@ -40,7 +43,7 @@ export function ir(seccion, boton) {
 
 function registrar() {
   cerrar();
-  const grupos = REGISTRAR.map(([grupo, cosas]) => [grupo, cosas.filter(c => (!c[4] || puede(c[4])) && !enlace(c[2])?.hidden)]).filter(([, cosas]) => cosas.length);
+  const grupos = REGISTRAR.map(([grupo, cosas]) => [grupo, cosas.filter(c => le(c[4]) && !enlace(c[2])?.hidden)]).filter(([, cosas]) => cosas.length);
   const d = dialogo(`<h2>Registrar</h2>${grupos.length ? `<div class="grupos">${grupos.map(([grupo, cosas]) => `<section><h3>${grupo}</h3><div class="opciones">${cosas.map(([t, linea, seccion, boton]) =>
     `<button type="button" data-ir="${seccion}" data-boton='${boton}'><b>${t}</b><span>${linea}</span></button>`).join('')}</div></section>`).join('')}</div>` : '<p class="gris">Tu rango solo deja ver.</p>'}`, null, null, grupos.length > 1 ? 'grupos-dialogo' : '');
   al('[data-ir]', 'click', ev => { const { ir: seccion, boton } = ev.currentTarget.dataset; d.close(); ir(seccion, boton); });
@@ -101,7 +104,7 @@ export function pintarMenu(rango, pendientes) {
   $('#mi-rango').textContent = `${rango} · ${S.E.empresa || 'demostración'}`;
   $('#avatar').textContent = nombre.split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase();
   $('#por-atender').textContent = pendientes > 99 ? '99+' : pendientes || '';
-  for (const b of $$('[data-registrar]')) b.hidden = !REGISTRAR.some(([, cosas]) => cosas.some(c => (!c[4] || puede(c[4]))));
+  for (const b of $$('[data-registrar]')) b.hidden = !REGISTRAR.some(([, cosas]) => cosas.some(c => le(c[4])));
 }
 
 export function conectarMenu() {

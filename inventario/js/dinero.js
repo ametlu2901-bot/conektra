@@ -1,7 +1,7 @@
 // El dinero del negocio: cuentas, lo que entra y sale, la caja del día, lo que se debe y el cuadre con el banco.
 // Sin pantalla: lo usan la app, el servidor y las pruebas.
-import * as L from './logica.js?v=105';
-import * as C from './cobros.js?v=105';
+import * as L from './logica.js?v=106';
+import * as C from './cobros.js?v=106';
 
 export const TIPOS_CUENTA = { banco: 'Cuenta de banco', efectivo: 'Caja (efectivo)', yappy: 'Yappy', tarjeta: 'Tarjeta' };
 export const GASTOS = ['Alquiler', 'Salarios', 'Luz, agua e internet', 'Transporte', 'Comisiones del banco', 'Impuestos', 'Mantenimiento', 'Otros gastos', 'Compra de mercancía', 'Retiro del dueño', 'Devolución a cliente'];
@@ -19,6 +19,7 @@ const anotar = (E, frase, quien, cuando) => L.registrar(E, { tipo: 'banco', fras
 
 export function completarDinero(E) {
   E.bancos ??= []; E.banco ??= []; E.extracto ??= []; E.cierres ??= {}; E.reglasBanco ??= [];
+  L.completarRangos(E);
   return E;
 }
 /** El banco es de toda la empresa: lo ve quien ve dinero y no está limitado a unas bodegas. */

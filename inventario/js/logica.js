@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=105';
-export * from './lotes.js?v=105';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=106';
+export * from './lotes.js?v=106';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -216,8 +216,9 @@ export function liberarApartado(E, id, quien = '', cuando = {}) {
   return null;
 }
 
-/** Guarda lo contado en una bodega. No cambia existencias: lo que no cuadra queda por revisar. */
-export function contar(E, bodega, conteos, quien = '', cuando = {}) {
+/** Guarda lo contado en una bodega. Si quien cuenta puede corregir, la cantidad queda como la contó y el encargado ve qué
+ *  cambió; si no, no se toca nada y lo que no cuadra queda por revisar. */
+export function contar(E, bodega, conteos, quien = '', cuando = {}, corrige = false) {
   const dados = Object.entries(conteos).filter(([, v]) => limpio(v) !== '').map(([id, v]) => [buscar(E, id), numero(v)]);
   if (!dados.length) return { error: 'No anotaste ningún conteo.' };
   if (dados.some(([p, n]) => !p || n === null)) return { error: 'Hay una cantidad que no es un número.' };
@@ -227,16 +228,20 @@ export function contar(E, bodega, conteos, quien = '', cuando = {}) {
   for (const [p, n] of dados) {
     E.diferencias = E.diferencias.filter(d => !(d.productoId === p.id && d.bodega === bodega));
     const sistema = p.stock[bodega] || 0;
-    if (n !== sistema) { E.diferencias.push({ productoId: p.id, bodega, contado: n, sistema }); distintos++; }
+    if (n === sistema) continue;
+    distintos++;
+    E.diferencias.push({ productoId: p.id, bodega, contado: n, sistema, ...(corrige && { corregido: true, quien }) });
+    if (corrige) cambiar(E, p, bodega, fino(n - sistema), 'ajuste', `corrigió ${p.nombre} en ${bodega} al contar: de ${fino(sistema)} a ${fino(n)}`, quien, cuando);
   }
   registrar(E, { tipo: 'conteo', bodega, frase: `contó ${dados.length} ${plural(dados.length, 'producto')} en ${bodega}; ${distintos} sin cuadrar` }, quien, cuando);
-  return { contados: dados.length, distintos };
+  return { contados: dados.length, distintos, ...(corrige && { corregido: true }) };
 }
 
 /** Aplica la diferencia del conteo (lo que faltaba o sobraba ese día), con su motivo. */
 export function ajustar(E, productoId, bodega, motivo, quien = '', cuando = {}) {
   const i = E.diferencias.findIndex(d => d.productoId === productoId && d.bodega === bodega);
   if (i < 0) return 'Esa diferencia ya se resolvió.';
+  if (E.diferencias[i].corregido) { E.diferencias.splice(i, 1); return null; }   // ya está corregido: esto es el «visto»
   if (!limpio(motivo)) return 'Escribe el motivo.';
   const d = E.diferencias[i], p = buscar(E, productoId), actual = p.stock[bodega] || 0;
   const delta = Math.max(-actual, d.contado - d.sistema);
@@ -451,17 +456,54 @@ export function porAtender(E, hoy, bodega = null) {
   }
   for (const d of E.diferencias) {
     const p = buscar(E, d.productoId);
+    if (d.corregido) { lista.push({ tipo: 'corregido', cifra: fino(Math.abs(d.contado - d.sistema)), titulo: `Se corrigió al contar: ${p.nombre}`, detalle: `${d.bodega} · decía ${d.sistema}, contaron ${d.contado}${d.quien ? ' · ' + d.quien : ''}`, accion: 'Visto', bodega: d.bodega, productoId: p.id }); continue; }
     lista.push({ tipo: 'diferencia', cifra: fino(Math.abs(d.contado - d.sistema)), titulo: `No cuadra: ${p.nombre}`, detalle: `${d.bodega} · contaron ${d.contado} y el sistema decía ${d.sistema}`, accion: 'Ajustar', bodega: d.bodega, productoId: p.id });
+  }
+  for (const a of E.avisos ?? []) if (!a.visto) {
+    const p = a.productoId ? buscar(E, a.productoId) : null;
+    lista.push({ tipo: 'aviso', cifra: 1, titulo: `Aviso de ${a.quien}${p ? ': ' + p.nombre : ''}`, detalle: `${a.bodega} · ${a.texto}`, accion: 'Ver aviso', bodega: a.bodega, productoId: p?.id, avisoId: a.id });
   }
   return bodega ? lista.filter(x => x.bodega === bodega) : lista;
 }
 
+// ---------- avisos al encargado: quien no pide al proveedor le escribe a quien sí ----------
+export function avisarEncargado(E, { bodega, productoId = null, texto }, quien = '', cuando = {}) {
+  if (!E.bodegas.includes(bodega)) return { error: 'Elige la bodega.' };
+  const t = limpio(texto).slice(0, 300);
+  if (!t) return { error: 'Escribe el mensaje.' };
+  const p = productoId ? buscar(E, productoId) : null;
+  E.avisos ??= [];
+  const aviso = { id: 'av' + (1 + Math.max(0, ...E.avisos.map(a => Number(a.id.slice(2))))), bodega, productoId: p?.id ?? null, texto: t, quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', visto: '' };
+  E.avisos = [...E.avisos.slice(-99), aviso];
+  registrar(E, { tipo: 'aviso', productoId: aviso.productoId, bodega, frase: `avisó al encargado: ${t}` }, quien, cuando);
+  return { aviso };
+}
+
+export function atenderAviso(E, id, quien = '') {
+  const a = (E.avisos ?? []).find(a => a.id === id);
+  if (!a) return 'Ese aviso ya no está.';
+  a.visto ||= quien;
+  return null;
+}
+
 // ---------- equipo y rangos ----------
+/** A lo ya guardado, una sola vez: el bodeguero deja de armar pedidos (avisa al encargado) y quien cuenta corrige. */
+export function completarRangos(E) {
+  E.avisos ??= [];
+  if (E.rangosV >= 2 || !E.rangos) return E;
+  for (const r of E.rangos) {
+    if (r.permisos.includes('mover') && !r.permisos.includes('corrige')) r.permisos.push('corrige');
+    if (sinTildes(r.nombre) === 'bodeguero') r.permisos = r.permisos.filter(p => p !== 'pedir');
+  }
+  E.rangosV = 2;
+  return E;
+}
 export const PERMISOS = [
   ['plata', 'Ver costos, ganancias y el Tablero'],
   ['vender', 'Registrar ventas'],
   ['mover', 'Entradas, salidas, traslados, apartados y conteos'],
   ['ajustar', 'Ajustar lo que no cuadra'],
+  ['corrige', 'Su conteo corrige la cantidad'],
   ['productos', 'Crear y editar productos y bodegas'],
   ['pedir', 'Armar pedidos'],
   ['enviar', 'Enviar pedidos y responder a proveedores'],
@@ -611,20 +653,23 @@ export function vistaDe(E, persona) {
     traslados: E.traslados.filter(t => mias.has(t.a)), diferencias: E.diferencias.filter(d => mias.has(d.bodega)),
     pedidos: E.pedidos.filter(o => mias.has(o.bodega)), apartados: E.apartados.filter(a => mias.has(a.bodega)), ventas: E.ventas.filter(v => mias.has(v.bodega)),
     movimientos: E.movimientos.filter(m => mias.has(m.bodega)), incidentes: (E.incidentes ?? []).filter(i => mias.has(i.bodega)), entregas: (E.entregas ?? []).filter(a => mias.has(a.bodega)),
-    cotizaciones: (E.cotizaciones ?? []).filter(q => mias.has(q.bodega)) };
+    cotizaciones: (E.cotizaciones ?? []).filter(q => mias.has(q.bodega)), avisos: (E.avisos ?? []).filter(a => mias.has(a.bodega)) };
 }
 
 /** «Por atender» de una persona: sus bodegas, con `puede` en lo que le toca hacer, y lo que espera su aprobación. */
 export function tareas(E, persona, hoy, bodega = null) {
   const v = vistaDe(E, persona), tiene = p => puede(E, persona, p);
-  const sePuede = { Pedir: tiene('pedir'), 'Ver pedido': tiene('pedir') || tiene('enviar') || tiene('mover'), Revisar: tiene('enviar'), Confirmar: tiene('mover'), Ajustar: tiene('ajustar'), 'Ver incidente': true, 'Ver entrega': true, Ver: true, 'Ver apartado': true };
+  const sePuede = { Pedir: tiene('pedir'), 'Ver pedido': tiene('pedir') || tiene('enviar'), Revisar: tiene('enviar'), Confirmar: tiene('mover'), Ajustar: tiene('ajustar'), 'Ver incidente': true, 'Ver entrega': true, Ver: true, 'Ver apartado': true,
+    Visto: tiene('ajustar'), 'Ver aviso': ['pedir', 'enviar', 'ajustar', 'equipo'].some(tiene), Avisar: true };
   const aprobar = v.pedidos.filter(o => o.estado === 'aprobar' && puedeEnviar(E, persona, totalPedido(o)) && (!bodega || o.bodega === bodega))
     .map(o => ({ tipo: 'aprobar', cifra: o.lineas.length, titulo: `${nombrePedido(o)} espera tu aprobación`, detalle: o.bodega, accion: 'Revisar', bodega: o.bodega, pedidoId: o.id }));
-  const resto = porAtender(v, hoy, bodega).filter(x => x.tipo !== 'precio' || tiene('enviar'));
+  // los avisos y lo corregido son de quien los atiende; a quien no pide, «Pedir» se le vuelve «Avisar»
+  const resto = porAtender(v, hoy, bodega).filter(x => (x.tipo !== 'precio' || tiene('enviar')) && (x.tipo !== 'aviso' || sePuede['Ver aviso']) && (x.tipo !== 'corregido' || sePuede.Visto))
+    .map(x => x.accion === 'Pedir' && !tiene('pedir') && !tiene('enviar') && tiene('mover') ? { ...x, accion: 'Avisar' } : x);
   return [...aprobar, ...resto].sort((a, b) => PRIORIDAD[a.tipo] - PRIORIDAD[b.tipo]).map(x => ({ ...x, puede: sePuede[x.accion] }));
 }
 /** Lo que se atiende primero: lo que no cuadra y lo que vence; los traslados antes que reponer. */
-const PRIORIDAD = { diferencia: 0, incidente: 1, apartado: 1, entrega: 4, vence: 1, precio: 2, aprobar: 3, traslado: 4, bajo: 5 };
+const PRIORIDAD = { diferencia: 0, aviso: 0.5, corregido: 0.7, incidente: 1, apartado: 1, entrega: 4, vence: 1, precio: 2, aprobar: 3, traslado: 4, bajo: 5 };
 
 /** Lo vendido hoy y en 7 días, contra ayer y los 7 anteriores a la misma hora, para que la comparación sea pareja. */
 export function pulso(E, hoy, hora) {
