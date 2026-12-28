@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=110';
+import * as L from './logica.js?v=111';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

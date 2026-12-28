@@ -414,6 +414,8 @@ body.llena .hecho { margin-bottom: 0; }
 .curva .fin { background: var(--gris); }
 .curva .lienzo b span { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; }
 .curva .lienzo b.fin span { left: auto; right: 0; transform: none; color: var(--gris); }
+.curva .lienzo b span { text-shadow: 0 0 3px var(--papel), 0 0 3px var(--papel), 0 0 6px var(--papel); }
+.curva .lienzo b.abajo span { bottom: auto; top: 12px; }
 .curva .lienzo > i { position: absolute; top: 0; bottom: 0; }
 .curva .lienzo > i:hover, .curva .lienzo > i:focus-visible { background: rgba(127, 160, 140, .09); }
 .horas { grid-column: 2; position: relative; font-size: 11px; color: var(--gris); }
@@ -431,6 +433,12 @@ body.llena .hecho { margin-bottom: 0; }
 .niveles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-self: stretch; border-top: 1px solid var(--linea); margin-top: 8px; padding-top: 6px; text-align: center; }
 .niveles span { display: block; font-size: 11.5px; color: var(--gris); }
 .niveles b { font-size: 13px; }
+/* en una laptop la tarjeta es angosta: las cifras van más chicas y, si son muy largas, de dos en dos */
+.meta { container-type: inline-size; }
+@container (max-width: 330px) {
+  .niveles b { font-size: 12px; }
+  .niveles.largas { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
+}
 /* el dinero va completo y alineado */
 .cifra-t b, .tres b, .niveles b, .curva .eje span { font-variant-numeric: tabular-nums; }
 .niveles .sigue span { color: var(--ambar-t); font-weight: 700; }
@@ -1456,6 +1464,7 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
   .seg button, .c-tabs button { flex: 1 0 auto; min-height: 38px; padding: 4px 12px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
   .seg .ancha { display: none; }
   .saludo .filtros > select, .saludo .filtros > input { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .saludo .filtros > select { min-width: min-content; max-width: 100%; }   /* «Todas las bodegas» entero: si no cabe, baja de línea */
   .saludo .filtros > .btn, .saludo .filtros > .btn-linea { flex: 1 1 auto; }
 
   /* las ventanas suben desde abajo */
@@ -1641,3 +1650,7 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
 .cx-nueva-d .casilla { display: flex; }
 @media (max-width: 900px) { .cx-dos { grid-template-columns: minmax(0, 1fr); } .cx-camino { grid-template-columns: minmax(0, 1fr); gap: 8px; } .cx-camino li + li::before { display: none; } .cx-estado { align-items: flex-start; } }
 .cx-lado .hoja p + p { margin-top: 12px; }
+
+/* primer paso de Bancos: cada dato con su casilla debajo */
+.banco-inicio .campo { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; }
+.banco-inicio .campo input { width: 100%; }

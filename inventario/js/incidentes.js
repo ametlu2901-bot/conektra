@@ -1,7 +1,7 @@
 // Incidentes: el reporte con fotos (sale del teléfono) y la lista donde el encargado los atiende.
-import * as L from './logica.js?v=110';
-import { reducir, CAMARA } from './camara.js?v=110';
-import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=110';
+import * as L from './logica.js?v=111';
+import { reducir, CAMARA } from './camara.js?v=111';
+import { S, $, $$, al, esc, hoy, puede, yo, mia, producto, dialogo, avisar, repintar, guardarFoto, leerFoto, campoProducto, conectarProducto, hacer } from './ui.js?v=111';
 
 export const ESTADOS = { nuevo: ['Nuevo', 'r'], revisando: ['En revisión', 'a'], resuelto: ['Resuelto', ''] };
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -66,6 +66,7 @@ export function reportar({ productoId = '', bodega = '', tipo = '', despues = nu
 
 /** Las imágenes se piden aparte y se ponen cuando llegan. */
 export function ponerFotos(en = document) {
+  if (!en) return;   // en el conteo no hay lista: si esto falla, «Guardar conteo» y «Cancelar» quedan sin conectar
   for (const img of $$('img[data-foto]', en)) leerFoto(img.dataset.foto).then(src => { if (src) img.src = src; });
 }
 

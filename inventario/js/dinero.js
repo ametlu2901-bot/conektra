@@ -1,7 +1,7 @@
 // El dinero del negocio: cuentas, lo que entra y sale, la caja del día, lo que se debe y el cuadre con el banco.
 // Sin pantalla: lo usan la app, el servidor y las pruebas.
-import * as L from './logica.js?v=110';
-import * as C from './cobros.js?v=110';
+import * as L from './logica.js?v=111';
+import * as C from './cobros.js?v=111';
 
 export const TIPOS_CUENTA = { banco: 'Cuenta de banco', efectivo: 'Caja (efectivo)', yappy: 'Yappy', tarjeta: 'Tarjeta' };
 export const GASTOS = ['Alquiler', 'Salarios', 'Luz, agua e internet', 'Transporte', 'Comisiones del banco', 'Impuestos', 'Mantenimiento', 'Otros gastos', 'Compra de mercancía', 'Retiro del dueño', 'Devolución a cliente'];
@@ -248,6 +248,13 @@ export function sugerirCategoria(E, linea) {
 }
 
 /** Revisa las filas de un estado de cuenta: un monto con signo, o columnas de débito y crédito. */
+// los bancos escriben lo que sale como -12.50, 12.50- o (12.50)
+function conSigno(v) {
+  const s = String(v ?? '').replace(/B\/\.|[$\s]/g, '').replace(/−/g, '-'), sale = /^\(.+\)$|^-|-$/.test(s);
+  const n = L.numero(s.replace(/^[(-]|[)-]$/g, ''));
+  return n === null ? null : sale ? -n : n;
+}
+
 export function revisarExtracto(E, filas, mapa, defecto, hoy) {
   const c = cuenta(E, defecto.cuentaId), ya = new Map();
   const clave = l => [l.fecha, L.paraBuscar(l.texto), l.monto].join('|');
@@ -258,8 +265,8 @@ export function revisarExtracto(E, filas, mapa, defecto, hoy) {
     if (!fecha) { mala('fecha'); return { no: 'Falta la fecha' }; }
     if (fecha > hoy) { mala('fecha'); return { no: 'Fecha en el futuro' }; }
     if (fecha < c.desde) return { no: 'De antes de empezar la cuenta' };
-    const debito = L.numero(d.debito) || 0, credito = L.numero(d.credito) || 0;
-    const monto = c2(d.monto ? L.numero(d.monto) ?? 0 : Math.abs(credito) - Math.abs(debito));
+    const debito = conSigno(d.debito) || 0, credito = conSigno(d.credito) || 0;
+    const monto = c2(d.monto ? conSigno(d.monto) ?? 0 : Math.abs(credito) - Math.abs(debito));
     if (!monto) { mala('monto'); mala('debito'); mala('credito'); return { no: 'Sin monto' }; }
     const linea = { cuentaId: c.id, fecha, texto: String(d.texto || 'Sin descripción').slice(0, 120), monto };
     if (ya.get(clave(linea)) > 0) { ya.set(clave(linea), ya.get(clave(linea)) - 1); return { repetido: 'Ya estaba' }; }

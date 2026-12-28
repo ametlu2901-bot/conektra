@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=110';
-export * from './lotes.js?v=110';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=111';
+export * from './lotes.js?v=111';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -309,9 +309,13 @@ export function guardarProducto(E, datos) {
   return { id };
 }
 
+// «constructor» o «__proto__» ya significan otra cosa dentro de las existencias y las dañarían
+const reservado = n => n in {} || n === 'prototype';
+
 export function agregarBodega(E, nombre) {
   const n = limpio(nombre).slice(0, 40);
   if (!n) return 'Escribe el nombre.';
+  if (reservado(n)) return 'Ese nombre no se puede usar. Ponle otro.';
   if (E.bodegas.some(b => sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
   E.bodegas.push(n);
   return null;
@@ -357,6 +361,7 @@ export function renombrarBodega(E, vieja, nueva, quien = '', cuando = {}) {
   if (!E.bodegas.includes(vieja)) return 'Esa bodega ya no está.';
   if (!n) return 'Escribe el nombre.';
   if (n === vieja) return null;
+  if (reservado(n)) return 'Ese nombre no se puede usar. Ponle otro.';
   if (E.bodegas.some(b => b !== vieja && sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
   const clave = o => { if (o && Object.hasOwn(o, vieja)) { o[n] = o[vieja]; delete o[vieja]; } };
   const cambiarEn = x => {
@@ -1046,7 +1051,7 @@ export function aplicar(E, listos, quien = '', cuando = {}) {
     const { existe, stock, campos: propios, vence, lugar, trae: deCaja, proveedor, ...datos } = x, campos = { ...propios };
     // si ese proveedor ya está, quedan unidos; si no, el nombre se guarda y se unen cuando se agregue
     if (proveedor) { const v = surten.get(sinTildes(proveedor)); if (v) datos.proveedorId = v; else campos.Proveedor = proveedor; }
-    for (const b of Object.keys(stock)) if (!bodegas.has(b)) { bodegas.add(b); E.bodegas.push(b); }
+    for (const b of Object.keys(stock)) if (reservado(b)) delete stock[b]; else if (!bodegas.has(b)) { bodegas.add(b); E.bodegas.push(b); }
     for (const c of Object.keys(campos)) if (!campos_.has(c)) { campos_.add(c); E.campos.push(c); }
     let p = porId.get(existe);
     if (p) { if (!datos.codigo) delete datos.codigo; Object.assign(p, datos); Object.assign(p.campos, campos); }

@@ -1,6 +1,6 @@
 // Tablero del día: cuánto va, a qué ritmo, contra qué meta, en qué bodega y venta por venta.
-import * as L from './logica.js?v=110';
-import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=110';
+import * as L from './logica.js?v=111';
+import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=111';
 
 const PERIODOS = [['dia', 'Hoy'], ['ayer', 'Ayer'], ['7', '7 días'], ['30', '30 días'], ['mes', 'Mes'], ['pasado', 'Mes ant.'], ['rango', 'Rango']];
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -36,14 +36,16 @@ function grafico(c, r) {
   const real = r.real, fin = real.at(-1), marcas = Array.from({ length: Math.round(tope / paso) + 1 }, (_, i) => i * paso);
   const cada = Math.max(1, Math.ceil(ancho / 8));
   const franjas = real.slice(1).map(([h, v], i) => `<i tabindex="0" style="left:${x(d + i)}%;width:${100 / ancho}%" data-tip="${hora12(d + i)} a ${hora12(d + i + 1)}: ${plata(v - real[i][1])} · van ${plata(v)}"></i>`).join('');
+  // al final de la gráfica las dos cifras caen juntas: la del punto más bajo se escribe debajo
+  const chocan = r.meta && x(fin[0]) > 60, bajo = !chocan ? '' : fin[1] >= r.meta ? 'meta' : 'real';
   return `<section class="ritmo"><div class="cab"><div><h2>Ritmo ${c.esHoy ? 'del día' : 'de ese día'}</h2><small>venta acumulada por hora</small></div>
       <p class="clave"><span><i class="l-real"></i>Venta real</span>${r.meta ? '<span><i class="l-meta"></i>Ritmo para la meta baja</span>' : ''}</p></div>
     <div class="curva">
       <div class="eje" aria-hidden="true">${marcas.map(m => `<span style="top:${y(m)}%">${dineroEje(m)}</span>`).join('')}</div>
       <div class="lienzo">${marcas.map(m => `<hr style="top:${y(m)}%">`).join('')}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${r.meta ? `<path class="l-meta" d="${linea(r.esperado.map(([h, p]) => [h, p * r.meta]))}"/>` : ''}${real.length > 1 ? `<path class="l-real" d="${linea(real)}"/>` : ''}</svg>
-        <b class="punto" style="left:${x(fin[0])}%;top:${y(fin[1])}%"><span>${plata(fin[1])}</span></b>
-        ${r.meta ? `<b class="fin" style="left:100%;top:${y(r.meta)}%"><span>Meta baja ${plata(r.meta)}</span></b>` : ''}${franjas}</div>
+        ${fin[1] > 0 ? `<b class="punto${bajo === 'real' ? ' abajo' : ''}" style="left:${x(fin[0])}%;top:${y(fin[1])}%"><span>${plata(fin[1])}</span></b>` : ''}
+        ${r.meta ? `<b class="fin${bajo === 'meta' ? ' abajo' : ''}" style="left:100%;top:${y(r.meta)}%"><span>Meta baja ${plata(r.meta)}</span></b>` : ''}${franjas}</div>
       <div class="horas" aria-hidden="true">${Array.from({ length: ancho + 1 }, (_, i) => i % cada ? '' : `<span style="left:${i / ancho * 100}%">${hora12(d + i)}</span>`).join('')}</div>
     </div></section>`;
 }
@@ -54,12 +56,14 @@ function anillo(c) {
   const va = porMes ? L.cifras(L.ventasEn(c.V, c.dia.slice(0, 7) + '-01', c.dia, c.bodega)).facturado : L.cifras(c.ventas).facturado;
   const [clave, nombre] = L.NIVELES.find(([k]) => va < meta[k]) ?? L.NIVELES.at(-1);
   const objetivo = meta[clave], pct = objetivo ? Math.round(va / objetivo * 100) : 0, vuelta = 2 * Math.PI * 52;
+  const corta = v => plata(v).replace(/\.00$/, '');          // las metas redondas, sin «.00»
+  const largas = L.NIVELES.some(([k]) => meta[k] && corta(meta[k]).length > 8);
   return `<section class="meta"><div class="cab"><h2>Meta ${porMes ? 'del mes' : 'del día'}</h2>
       <span class="seg">${[['dia', 'Día'], ['mes', 'Mes']].map(([v, t]) => `<button type="button" data-meta-ver="${v}" aria-pressed="${(S.ver.metaVer ?? 'dia') === v}">${t}</button>`).join('')}</span></div>
     <div class="anillo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="va" cx="60" cy="60" r="52" stroke-dasharray="${(Math.min(100, pct) / 100 * vuelta).toFixed(1)} ${vuelta.toFixed(1)}"/></svg>
       <p><b>${objetivo ? `${pct} %` : '—'}</b><span>${objetivo ? `de la meta ${nombre.toLowerCase()}` : 'sin meta'}</span></p></div>
     <p class="falta">${!objetivo ? 'Todavía no hay historial para proponer una meta. Puedes ponerla tú.' : va >= meta.oro ? `¡Meta oro! Pasaste por ${plata(va - meta.oro)}` : `Faltan <b>${plata(objetivo - va)}</b> para la meta ${nombre.toLowerCase()}`}</p>
-    <div class="niveles">${L.NIVELES.map(([k, t]) => `<div class="${va >= meta[k] && meta[k] ? 'lograda' : k === clave && objetivo ? 'sigue' : ''}"><span>${t}</span><b>${meta[k] ? plata(meta[k]) : '—'}</b></div>`).join('')}</div>
+    <div class="niveles${largas ? ' largas' : ''}">${L.NIVELES.map(([k, t]) => `<div class="${va >= meta[k] && meta[k] ? 'lograda' : k === clave && objetivo ? 'sigue' : ''}"><span>${t}</span><b>${meta[k] ? corta(meta[k]) : '—'}</b></div>`).join('')}</div>
     ${puede('metas') ? `<button type="button" class="${objetivo ? 'btn-linea' : 'btn'} poner-meta" id="metas">${objetivo ? 'Cambiar meta' : 'Poner meta'}</button>` : ''}</section>`;
 }
 

@@ -1,6 +1,6 @@
 // Consulta de productos: cuántas unidades se vendieron, de qué, cuándo y dónde.
-import * as L from './logica.js?v=110';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, avisar, copiar } from './ui.js?v=110';
+import * as L from './logica.js?v=111';
+import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=111';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const n0 = x => Math.round(x).toLocaleString('en-US');
@@ -154,7 +154,7 @@ export function vistaConsulta(pestanas) {
         <div class="c-campos"><label>Mes completo<select id="c-mes">${opcion('', 'Elegir mes…', mesEntero)}${meses.map(m => opcion(m, fecha(m + '-01', { month: 'long', year: 'numeric' }), mesEntero)).join('')}</select></label>
           <label>Desde<input type="date" id="c-desde" value="${q.desde}" max="${hoy()}"></label><label>Hasta<input type="date" id="c-hasta" value="${q.hasta}"></label></div></fieldset>
       <fieldset><legend>${ICONO.alcance}Alcance</legend>
-        <label>Bodega<select id="c-bodega">${opcion('', 'Todas las bodegas', q.bodega)}${c.V.bodegas.map(b => opcion(b, b, q.bodega)).join('')}</select></label>
+        <label>Bodega<select id="c-bodega">${opcion('', yo().bodegas ? 'Mis bodegas' : 'Todas las bodegas', q.bodega)}${c.V.bodegas.map(b => opcion(b, b, q.bodega)).join('')}</select></label>
         <label>Vendedor<select id="c-quien">${opcion('', 'Todos los vendedores', q.quien)}${gente.map(g => opcion(g, g, q.quien)).join('')}</select></label></fieldset>
       <fieldset><legend>${ICONO.productos}Productos</legend><div id="c-prods">${elegidor(c.V)}</div></fieldset>
       <div class="c-accion"><button type="button" id="consultar" class="${igual(S.ver.cq, S.ver.cqa) ? '' : 'pendiente'}">${ICONO.lupa}Consultar</button>
@@ -162,7 +162,7 @@ export function vistaConsulta(pestanas) {
     </div>
 
     <div class="c-titulo"><div><h2>${periodo(c.q.desde, c.q.hasta)}</h2>
-        <p>${esc(c.bodegas.length === 1 ? c.bodegas[0] : 'Todas las bodegas')} · ${esc(c.q.quien || 'Todos los vendedores')} · ${c.r.dias} ${L.plural(c.r.dias, 'día')} · ${c.r.porSemana.length} ${L.plural(c.r.porSemana.length, 'semana')} (lunes a domingo)</p></div>
+        <p>${esc(c.bodegas.length === 1 ? c.bodegas[0] : yo().bodegas ? 'Mis bodegas' : 'Todas las bodegas')} · ${esc(c.q.quien || 'Todos los vendedores')} · ${c.r.dias} ${L.plural(c.r.dias, 'día')} · ${c.r.porSemana.length} ${L.plural(c.r.porSemana.length, 'semana')} (lunes a domingo)</p></div>
       <div class="c-sacar"><button type="button" data-sacar="excel">Excel</button><button type="button" data-sacar="csv">CSV</button><button type="button" data-sacar="copiar">Copiar tabla</button></div></div>
 
     <div class="c-cifras">

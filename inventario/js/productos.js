@@ -1,14 +1,14 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=110';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=110';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=110';
-import { anularConMotivo } from './historial.js?v=110';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=110';
-import { svgQr } from './qr.js?v=110';
-import { escribirAlEncargado } from './bodega.js?v=110';
-import { reducir, CAMARA } from './camara.js?v=110';
-import { ponerFotos } from './incidentes.js?v=110';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=110';
+import * as L from './logica.js?v=111';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=111';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=111';
+import { anularConMotivo } from './historial.js?v=111';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=111';
+import { svgQr } from './qr.js?v=111';
+import { escribirAlEncargado } from './bodega.js?v=111';
+import { reducir, CAMARA } from './camara.js?v=111';
+import { ponerFotos } from './incidentes.js?v=111';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=111';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -145,7 +145,7 @@ export function vistaProductos() {
     </div>
     <div class="pr-cuerpo">
       <div class="ancho lleno"><table class="productos"><thead><tr>${titulo('nombre', 'Producto')}${bodegas.map(b => titulo(`b:${b}`, b, 'n')).join('')}${titulo('total', 'Total', 'n')}${titulo('alcanza', 'Te alcanza', 'n')}${verPrecio() ? titulo('precio', 'Precio', 'n') : ''}</tr></thead>
-        <tbody>${lista.slice(0, TOPE).map(p => { const tope = Math.max(...V.bodegas.map(b => p.stock[b] || 0)), a = alcance.get(p.id), sub = [p.codigo, filtro && L.lugarDe(p, filtro)].filter(Boolean).join(' · '); return `<tr data-fila="${esc(p.id)}" aria-selected="${p.id === sel.id}"><td class="p-nom"><div class="pr-fila">${miniatura(p)}<span class="pr-nom"><button type="button" data-ficha-producto="${esc(p.id)}">${esc(p.nombre)}</button>${vence(p)}${sub ? `<span class="pr-sub">${esc(sub)}</span>` : ''}</span></div></td>${bodegas.map(b => celda(p, b, tope)).join('')}<td class="n" data-t="Total"><b>${num(L.total(p))}</b></td><td class="n pr-al" data-t="Te alcanza">${a ? `<span class="pr-dura ${a.quieto ? 'sin' : L.apuro(S.E, p, a)}">${L.textoAlcance(a)}</span>` : '<span class="pr-dura sin" title="Aún faltan ventas para calcularlo">—</span>'}</td>${verPrecio() ? `<td class="n" data-t="Precio">${p.precio ? dinero(p.precio) : '—'}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${columnas}" class="gris">Nada con ese filtro.</td></tr>`}</tbody></table></div>
+        <tbody>${lista.slice(0, TOPE).map(p => { const tope = Math.max(...V.bodegas.map(b => p.stock[b] || 0)), a = alcance.get(p.id), sub = [p.codigo, filtro && L.lugarDe(p, filtro)].filter(Boolean).join(' · '); return `<tr data-fila="${esc(p.id)}" aria-selected="${p.id === sel.id}"><td class="p-nom"><div class="pr-fila">${miniatura(p)}<span class="pr-nom"><button type="button" data-ficha-producto="${esc(p.id)}">${esc(p.nombre)}</button>${vence(p)}${sub ? `<span class="pr-sub">${esc(sub)}</span>` : ''}</span></div></td>${bodegas.map(b => celda(p, b, tope)).join('')}<td class="n" data-t="Total"><b>${num(L.total(p))}</b></td><td class="n pr-al" data-t="Te alcanza">${a ? `<span class="pr-dura ${a.quieto ? 'sin' : L.apuro(S.E, p, a)}">${L.textoAlcance(a)}</span>` : '<span class="pr-dura sin" title="Aún faltan ventas para calcularlo">—</span>'}</td>${verPrecio() ? `<td class="n" data-t="Precio">${p.precio ? dinero(p.precio) : '—'}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${columnas}" class="gris">${V.productos.length ? 'Nada con ese filtro.' : `Todavía no hay productos.${puede('productos') ? ' Toca «Registrar producto» para anotar el primero.' : ''}`}</td></tr>`}</tbody></table></div>
       <aside class="caja pr-detalle">${detalle(sel, filtro, medir)}</aside>
     </div></div>`;
 }

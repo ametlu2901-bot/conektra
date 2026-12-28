@@ -1,8 +1,8 @@
 // Entregas: el gerente avisa lo que va para cada bodega y la gente de esa bodega lo recibe.
 // También salen aquí los pedidos a proveedores ya enviados y los traslados: todo lo que va en camino.
-import * as L from './logica.js?v=110';
-import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=110';
-import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=110';
+import * as L from './logica.js?v=111';
+import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=111';
+import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=111';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -164,7 +164,7 @@ export function vistaEntregas() {
   return `<div class="pantalla entregas">
     <div class="saludo"><div><h1>Entregas</h1><p class="frase">Lo que va para cada bodega, quién lo mandó y quién lo recibió.</p></div><div class="filtros">
       <span class="seg"><button type="button" data-e="camino" aria-pressed="${!hechas}">En camino (${camino.length})</button><button type="button" data-e="recibidas" aria-pressed="${hechas}">Recibidas</button></span>
-      <select id="e-bodega" aria-label="Bodega">${opcion('', 'Todas las bodegas', bodega)}${S.E.bodegas.map(b => opcion(b, b, bodega)).join('')}</select>
+      <select id="e-bodega" aria-label="Bodega">${opcion('', yo().bodegas ? 'Mis bodegas' : 'Todas las bodegas', bodega)}${V.bodegas.map(b => opcion(b, b, bodega)).join('')}</select>
       ${L.puedeAvisar(S.E, yo()) ? '<button type="button" class="btn" id="avisar-entrega">Avisar una entrega</button>' : ''}</div></div>
     <ul class="ent-lista">${lista.map(x => `<li><b class="ent-para">${esc(x.bodega)}</b>
       <div><button type="button" class="ent-abrir" data-detalle="${x.clase}:${esc(x.id)}">${esc(deDonde(x))} <i aria-hidden="true">›</i></button><span>${esc(contenido(x))}</span><small>${[x.quien ? `Lo mandó ${esc(x.quien)}` : '', x.fecha ? esc(fecha(x.fecha)) : '', x.llega && !hechas ? `llega ${esc(fecha(x.llega))}` : ''].filter(Boolean).join(' · ')}</small>

@@ -1,8 +1,8 @@
 // La puerta en la web: la cuenta es la de Enlaza (la misma de Canales). Entrar, crearla, confirmar el correo,
 // crear la empresa o unirse con una invitación.
-import { NUBE } from './config.js?v=110';
-import { cuentas, quienSoy, pedirServidor } from './nube.js?v=110';
-import { esc } from './ui.js?v=110';
+import { NUBE } from './config.js?v=111';
+import { cuentas, quienSoy, pedirServidor } from './nube.js?v=111';
+import { esc } from './ui.js?v=111';
 
 const INVITACION = 'inventario-invitacion';
 const campo = (rotulo, nombre, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" ${extra}></label>`;
@@ -118,7 +118,7 @@ function crearEmpresa(yo) {
     titulo: 'Crea tu empresa', nota: `Entraste como <b>${esc(yo.email)}</b>. Serás el dueño.`,
     campos: campo('Nombre de la empresa', 'empresa', 'maxlength="60" autocomplete="organization" required')
       + campo('Tu nombre', 'nombre', `maxlength="60" autocomplete="name" value="${esc(meta.dueno || meta.full_name || meta.name || '')}" required`)
-      + '<label class="campo">Tus bodegas o sucursales (una por línea)<textarea name="bodegas" rows="3" placeholder="Central&#10;Chitré"></textarea></label>',
+      + '<label class="campo">Tus bodegas o sucursales (una por línea)<textarea name="bodegas" rows="3" placeholder="Por ejemplo:&#10;Central&#10;Chitré"></textarea></label>',
     boton: 'Empezar',
     pie: `<button type="button" class="enlace" data-salir>Usar otra cuenta</button>${FUERA}`,
     enviar: async f => {
