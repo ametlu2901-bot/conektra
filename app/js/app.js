@@ -1172,10 +1172,10 @@ function filaConversacion(c, actual) {
         <span class="conv2__etqs">${ventana}${espera}${marca}${de}${tag}${origen}</span></span></a>`;
 }
 
-function burbuja(m, previo, j) {
+function burbuja(m, previo, j, canal) {
   const junto = previo && previo.dir === m.dir && previo.origen === m.origen && previo.autor === m.autor && new Date(m.fecha) - new Date(previo.fecha) < 5 * 60e3;
   const quien = m.dir !== 'out' ? '' : m.origen === 'bot' ? `<span class="burb__quien">${I.bot} Bot</span>`
-    : m.origen === 'celular' ? '<span class="burb__quien">Desde tu celular</span>'
+    : m.origen === 'celular' ? `<span class="burb__quien">${canal === 'correo' ? 'Desde tu correo' : 'Desde tu celular'}</span>`
     : m.origen === 'automatizacion' ? `<span class="burb__quien">${I.rayo} Automático</span>`
     : m.origen === 'portal' ? `<span class="burb__quien">${m.autor && conEquipo() && nombreCorto(m.autor) ? esc(nombreCorto(m.autor)) : 'Desde Enlaza'}</span>` : '';
   const estado = m.dir !== 'out' ? ''
@@ -1309,7 +1309,7 @@ function hiloDe(c) {
   c.mensajes.forEach((m, j) => {
     const d = diaDe(m.fecha);
     if (d !== dia) { html += `<div class="hilo__dia"><span>${d}</span></div>`; dia = d; }
-    html += burbuja(m, j && diaDe(c.mensajes[j - 1].fecha) === d ? c.mensajes[j - 1] : null, j);
+    html += burbuja(m, j && diaDe(c.mensajes[j - 1].fecha) === d ? c.mensajes[j - 1] : null, j, c.canal);
   });
   return html;
 }
