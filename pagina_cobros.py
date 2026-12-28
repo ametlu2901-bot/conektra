@@ -549,7 +549,7 @@ def render(p, wa, btns_html, ico_fn, canales_html, faq_html, rel_html, pasos, ic
 </main>
 
 <section class="w fin">
-  <h2>Pruébalo un día. Si no te sirve, no pagas.</h2>
+  <h2>Pruébalo 2 días. Si no te sirve, no pagas.</h2>
   <p>O escríbenos al +507 6552-3134 y con gusto te lo mostramos.</p>
   {btns_html}
 </section>

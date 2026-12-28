@@ -51,7 +51,7 @@ def canales(wa):
                      '<p class="sn-chip sn-chip--chat sn-chip--a">¿Me cotizas una entrega?</p>'
                      + _dato("b", "Cotización para Ana", "$85.00", "✓ Pagada por Yappy · ejemplo"))
     return (_hero("Atiende, cotiza y cobra <em>sin perder</em> ni un chat", "WhatsApp, el chat de tu página y el correo en una sola bandeja.",
-                  "Ver demostración", "/app/#demo", ("Probar 1 día gratis", "/app/#registro"), visual)
+                  "Ver demostración", "/app/#demo", ("Probar 2 días gratis", "/app/#registro"), visual)
             + _tres("Así de simple", [("Conectas tu canal", "Sigues usando tu WhatsApp en el celular."),
                                       ("El bot contesta", "A cualquier hora, con tus respuestas o con IA."),
                                       ("Cotizas y cobras", "Mandas la cotización con un botón.")])
@@ -62,7 +62,7 @@ def canales(wa):
                 ("cobro", "Cobros", "Mira quién te debe y mándale un recordatorio."),
                 ("reporte", "Reportes", "Cuánto cobraste, cuánto falta y por dónde te escriben."),
                 ("auto", "Automatizaciones", "Seguimientos y recordatorios que salen solos.")])
-            + _fin("Desde $10 al mes, sin contratos", "Pruébalo un día con tus clientes de verdad, sin tarjeta.", "Ver planes", "/precios/"))
+            + _fin("Desde $10 al mes, sin contratos", "Pruébalo 2 días con tus clientes de verdad, sin tarjeta.", "Ver planes", "/precios/"))
 
 
 def cuentas(wa):

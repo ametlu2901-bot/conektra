@@ -76,7 +76,7 @@ def aplicar(raiz, config, wa_link):
     ruta = os.path.join(raiz, "precios", "index.html")
     t = _leer(ruta)
     if 'id="inventario"' not in t:
-        antes = "Sin contratos ni costos de instalación. Pruébalo un día gratis, sin tarjeta, y elige tu plan cuando estés listo."
+        antes = "Sin contratos ni costos de instalación. Pruébalo 2 días gratis, sin tarjeta, y elige tu plan cuando estés listo."
         assert antes in t, "cambió el texto de /precios/"
         t = t.replace(antes, "Sin contratos. Elige el plan de cada sistema y empieza cuando quieras.")
         marca = '<section class="w sec" id="planes"'
@@ -84,7 +84,7 @@ def aplicar(raiz, config, wa_link):
         fin = t.index("</section>", t.index('<p class="nota">WhatsApp cobra', i)) + len("</section>")
         canales = t[i:fin]
         k = canales.index(">") + 1
-        canales = (canales[:k] + '<h2 class="sn-planes-titulo">Enlaza Canales</h2><p class="sn-planes-frase">Pruébalo un día gratis, sin tarjeta.</p>'
+        canales = (canales[:k] + '<h2 class="sn-planes-titulo">Enlaza Canales</h2><p class="sn-planes-frase">Pruébalo 2 días gratis, sin tarjeta.</p>'
                    + canales[k:])
         inventario = ('<section class="w sec" id="inventario" aria-labelledby="inv-titulo"><h2 id="inv-titulo" class="sn-planes-titulo">Enlaza Inventario</h2>'
                       f'<p class="sn-planes-frase"><a href="/enlaza-inventario/">Ver qué incluye</a></p>{planes(wa_link)}</section>')
@@ -94,7 +94,7 @@ def aplicar(raiz, config, wa_link):
     # las preguntas y el cierre de /precios/ hablan solo de Canales: que lo digan, ahora que hay dos sistemas
     t = _leer(ruta)
     _escribir(ruta, t.replace("<h2>Preguntas sobre los planes</h2>", "<h2>Preguntas sobre Enlaza Canales</h2>")
-              .replace("<h2>Pruébalo un día. Si no te sirve, no pagas.</h2>", "<h2>Prueba Enlaza Canales un día. Si no te sirve, no pagas.</h2>"))
+              .replace("<h2>Pruébalo 2 días. Si no te sirve, no pagas.</h2>", "<h2>Prueba Enlaza Canales 2 días. Si no te sirve, no pagas.</h2>"))
     n = 0
     viejo = '<li><a href="/precios/">Precios</a></li></ul></div>'
     nuevo = '<li><a href="/enlaza-inventario/">Inventario</a></li>' + viejo

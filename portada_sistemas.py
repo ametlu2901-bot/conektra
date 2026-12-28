@@ -80,7 +80,7 @@ def _hero(html):
                   hero, count=1, flags=re.S)
     hero = re.sub(r'<p class="hero__real">.*?</p>', '', hero, count=1, flags=re.S)
     # CTA principal primero (Enlaza Cuentas, abierto hoy) y secundario outline (Enlaza Canales)
-    flecha = re.search(r'(<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>)Probar 1 día gratis(</span> (<svg.*?</svg>)</a>)', hero, re.S)
+    flecha = re.search(r'(<a class="btn btn--v btn--real" href="/app/#registro" data-real><span>)Probar 2 días gratis(</span> (<svg.*?</svg>)</a>)', hero, re.S)
     hero = re.sub(r'<div class="hero__btns">.*?</div>',
                   '<div class="hero__btns hero__btns--dos">'
                   f'<a class="btn btn--real btn--real-cuentas" href="/cuentas/#registro" data-real><span>Probar Enlaza Cuentas</span> {flecha.group(3)}</a>'
@@ -282,12 +282,12 @@ def aplicar(html):
     prueba_nueva = f"""<section class="w sec" id="prueba">
     <div class="sec__cab">
       <span class="etiqueta">{ico_prueba} Enlaza Canales · prueba gratis</span>
-      <h2 class="pr2__h2">Pruébalo un día<br>con tus clientes de verdad</h2>
-      <p>Las 24 horas cuentan desde que conectas WhatsApp o el chat de tu página, no desde que creas la cuenta.</p>
+      <h2 class="pr2__h2">Pruébalo 2 días<br>con tus clientes de verdad</h2>
+      <p>Las 48 horas cuentan desde que conectas WhatsApp o el chat de tu página, no desde que creas la cuenta.</p>
     </div>
 
     <div class="pr2" data-pr2>
-      <div class="pr2-rail" role="tablist" aria-label="Recorrido de tu prueba de 24 horas">
+      <div class="pr2-rail" role="tablist" aria-label="Recorrido de tu prueba de 48 horas">
         <div class="pr2-rail__track" aria-hidden="true"><i class="pr2-rail__fill"></i></div>
         <button type="button" class="pr2-node activa" role="tab" aria-selected="true" data-pr2-step="0">
           <span class="pr2-node__dot"></span>
@@ -306,7 +306,7 @@ def aplicar(html):
         </button>
         <button type="button" class="pr2-node" role="tab" aria-selected="false" tabindex="-1" data-pr2-step="3">
           <span class="pr2-node__dot"></span>
-          <span class="pr2-node__meta"><em>24:00 h</em><b>Tú decides</b></span>
+          <span class="pr2-node__meta"><em>48:00 h</em><b>Tú decides</b></span>
           <small class="pr2-node__toast">Sin cargo automático</small>
         </button>
       </div>
@@ -314,7 +314,7 @@ def aplicar(html):
       <div class="pr2-stage">
         <div class="pr2-story">
           <div class="pr2-compare" role="group" aria-label="Comparar antes y después de Enlaza">
-            <button type="button" class="pr2-cmp activa" aria-pressed="true" data-pr2-mode="despues">Con Enlaza (24 h)</button>
+            <button type="button" class="pr2-cmp activa" aria-pressed="true" data-pr2-mode="despues">Con Enlaza (48 h)</button>
             <button type="button" class="pr2-cmp" aria-pressed="false" data-pr2-mode="antes">Antes, sin sistema</button>
           </div>
 
@@ -326,14 +326,14 @@ def aplicar(html):
           </div>
 
           <div class="pr2-actions">
-            <a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 1 día gratis</span> {flecha_svg}</a>
+            <a class="btn btn--v btn--real" href="/app/#registro" data-real><span>Probar 2 días gratis</span> {flecha_svg}</a>
             <small class="pr2-actions__note">Sin tarjeta · Si no sigues, tu cuenta se pausa y tus datos quedan guardados</small>
           </div>
         </div>
 
         <div class="pr2-recibo" data-pr2-recibo>
           <div class="pr2-recibo__cab">
-            <span class="pr2-recibo__tit"><i class="pr2-recibo__led" aria-hidden="true"></i><b data-pr2-rcab>Resumen de tu primer día</b></span>
+            <span class="pr2-recibo__tit"><i class="pr2-recibo__led" aria-hidden="true"></i><b data-pr2-rcab>Resumen de tu prueba</b></span>
             <span class="pr2-recibo__reloj" data-pr2-reloj>00:00 h</span>
           </div>
 
@@ -354,7 +354,7 @@ def aplicar(html):
               <em class="pr2-tag pr2-tag--v">+$85.00</em>
             </button>
             <button type="button" class="pr2-row" data-pr2-step="3">
-              <span class="pr2-row__h">24:00</span>
+              <span class="pr2-row__h">48:00</span>
               <span class="pr2-row__tx"><b>Fin de prueba · Tú decides</b><small>Te avisamos antes por correo</small></span>
               <em class="pr2-tag pr2-tag--n">$0 cobrado</em>
             </button>
@@ -380,7 +380,7 @@ def aplicar(html):
 
           <div class="pr2-recibo__pie">
             <span data-pr2-pie-lbl>Estado de la prueba</span>
-            <strong data-pr2-pie-val>Sin tarjeta · 24 h reales</strong>
+            <strong data-pr2-pie-val>Sin tarjeta · 48 h reales</strong>
           </div>
         </div>
       </div>
@@ -411,7 +411,7 @@ def aplicar(html):
     html = html[:f] + "\n      " + PREGUNTAS + html[f:]
     # el cierre
     html = re.sub(r'(<section class="w fin">\s*<h2>).*?(</h2>\s*<p>).*?(</p>)',
-                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza Cuentas 7 días o Enlaza Canales un día, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
+                  r'\1Empieza con un sistema o con los dos.\2Prueba Enlaza Cuentas 7 días o Enlaza Canales 2 días, sin tarjeta, o escríbenos al +507 6552-3134 y te lo mostramos.\3',
                   html, count=1, flags=re.S)
     # el cierre: un botón de prueba por sistema
     m = re.search(r'<a class="btn btn--v btn--real" data-real href="/app/#registro"><span>Crear mi cuenta</span> (<svg.*?</svg>)</a>', html, re.S)
@@ -556,5 +556,5 @@ def aplicar(html):
     html = html.replace('<img class="hero__screenshot" src="/img/panel-conversaciones-1440.webp" ',
                         '<img class="hero__screenshot" src="/img/hero-canales-chats.webp?v=4" ', 1)
     # el script de las pestañas del inicio
-    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=9" defer></script>\n</head>')
+    html = _rep(html, "</head>", '<script src="/js/portada-sistemas.js?v=10" defer></script>\n</head>')
     return html
