@@ -2959,8 +2959,25 @@ const usuarioCorreo = nombre => String(nombre || '').normalize('NFD').replace(/[
 let correoPropio = null;
 const SIN_CLAVE = { microsoft: 'Outlook, Hotmail y Microsoft 365', icloud: 'iCloud' };
 const CLAVES_APP = {
-  gmail: ['Google', 'https://myaccount.google.com/apppasswords', 'Abrir «Contraseñas de aplicaciones»', 'Ten activada la <b>verificación en dos pasos</b> en tu cuenta de Google.'],
-  yahoo: ['Yahoo', 'https://login.yahoo.com/account/security', 'Abrir la seguridad de tu cuenta', 'Entra a la seguridad de tu cuenta de Yahoo.'],
+  gmail: {
+    quien: 'Google', boton: 'Abrir Google y crear la clave',
+    // authuser: Google abre de una vez en esa cuenta, si ya tiene la sesión iniciada
+    url: correo => `https://myaccount.google.com/apppasswords?authuser=${encodeURIComponent(correo)}`,
+    pasos: correo => [`En la página de Google, mira el círculo de arriba a la derecha: tiene que ser <b>${esc(correo)}</b>. Si es otra cuenta, tócalo y cámbiala.`,
+      'En <b>Nombre de la app</b> («App name») escribe <b>Enlaza</b> y toca <b>Crear</b> («Create»).',
+      'Google te muestra <b>16 letras</b>. Cópialas: solo se ven esa vez.',
+      'Vuelve aquí, pégalas abajo y toca <b>Conectar</b>.'],
+    ayuda: '¿Google dice que esa opción no está disponible? Primero activa la <a href="https://myaccount.google.com/signinoptions/two-step-verification" target="_blank" rel="noopener">verificación en dos pasos</a>.',
+  },
+  yahoo: {
+    quien: 'Yahoo', boton: 'Abrir Yahoo y crear la clave',
+    url: () => 'https://login.yahoo.com/account/security',
+    pasos: correo => [`Entra con <b>${esc(correo)}</b>, no con otra cuenta.`,
+      'En la seguridad de la cuenta, busca <b>Generar contraseña de aplicación</b> y ponle de nombre <b>Enlaza</b>.',
+      'Copia la clave que te muestra: solo se ve esa vez.',
+      'Vuelve aquí, pégala abajo y toca <b>Conectar</b>.'],
+    ayuda: '',
+  },
 };
 function pasosCorreoPropio() {
   const real = db.enModoReal(), c = db.canalNegocio('correo');
@@ -2973,10 +2990,11 @@ function pasosCorreoPropio() {
   const quien = `<div class="canal-aj__quien"><b>${esc(correo)}</b><button type="button" class="enlace-btn" data-otro-correo>Cambiar</button></div>`;
   if (SIN_CLAVE[tipo]) return `${quien}<p>${SIN_CLAVE[tipo]} todavía no se puede conectar así. Usa la otra forma, aquí abajo: una dirección de Enlaza y reenvío desde tu correo.</p>`;
   return `${quien}
-    ${app ? `<p>${app[0]} no deja usar tu contraseña de siempre: pide una <b>clave de aplicación</b>. Se crea en un minuto:</p>
-      <ol class="pasos-conectar"><li><span>${app[3]}</span></li>
-        <li><span><a href="${app[1]}" target="_blank" rel="noopener">${app[2]}</a>, ponle de nombre «Enlaza» y copia la clave.</span></li>
-        <li><span>Pégala aquí abajo.</span></li></ol>` : '<p>Escribe la contraseña con la que entras a ese correo.</p>'}
+    ${app ? `<p>${app.quien} no deja usar tu contraseña de siempre: hay que crear una <b>clave de aplicación</b>. Toma un minuto.</p>
+      <div class="canal-aj__estado"><span>Créala en la cuenta <b>${esc(correo)}</b>, la misma que escribiste. Con la clave de otra cuenta no funciona.</span></div>
+      <a class="btn btn--tinta btn--mini" href="${esc(app.url(correo))}" target="_blank" rel="noopener">${app.boton} ↗</a>
+      <ol class="pasos-conectar">${app.pasos(correo).map(p => `<li><span>${p}</span></li>`).join('')}</ol>
+      ${app.ayuda ? `<p class="nota canal-aj__ayuda">${app.ayuda}</p>` : ''}` : '<p>Escribe la contraseña con la que entras a ese correo.</p>'}
     <form id="form-correo-2" class="canal-aj__propio">
       <label>${app ? 'Clave de aplicación' : 'Contraseña del correo'}<input type="password" name="clave" autocomplete="new-password" required${real ? '' : ' disabled'}></label>
       <button class="btn btn--verde btn--mini"${real ? '' : ' disabled'}>Conectar</button>

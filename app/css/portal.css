@@ -1869,6 +1869,7 @@ body.chat-suelto { background: #eef0ea; }
 .canal-aj__bot { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; cursor: pointer; }
 .canal-aj__bot input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--esmeralda); }
 .canal-aj__bot small { display: block; color: var(--gris); font-size: .78rem; }
+.ventana-canal .canal-aj__ayuda a, .ventana-canal .pasos-conectar a { color: var(--esmeralda); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .canal-aj__correo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .canal-aj__dir { flex: 1 1 260px; display: flex; align-items: center; min-width: 0; border-radius: 12px; background: var(--papel); box-shadow: 0 0 0 1px var(--linea-2) inset; overflow: hidden; }
 .canal-aj__dir:focus-within { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .15); }
