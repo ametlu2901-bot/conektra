@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=102';
+import * as L from './logica.js?v=103';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -104,11 +104,11 @@ export function textoAviso(cliente, hoy) {
 /** Todo lo que ha pedido un cliente: primero lo que falta despachar, después del más nuevo al más viejo. */
 export function historialDe(E, clienteId, hoy) {
   const esperando = porDespachar(E).filter(a => a.clienteId === clienteId)
-    .map(a => ({ numero: a.numero, concepto: `${a.cantidad} ${E.productos.find(p => p.id === a.productoId)?.nombre ?? 'Producto borrado'}`, monto: redondo(a.cantidad * a.precio), fecha: '', estado: 'despachar' }));
+    .map(a => ({ numero: a.numero, concepto: `${a.cantidad} ${L.elProducto(E, a.productoId)?.nombre ?? 'Producto borrado'}`, monto: redondo(a.cantidad * a.precio), fecha: '', estado: 'despachar' }));
   const fiados = E.cuentas.filter(c => c.clienteId === clienteId)
     .map(c => ({ numero: c.numero, concepto: c.concepto, monto: c.monto, fecha: c.fecha, estado: c.anulada ? 'anulado' : c.pagado ? 'pagado' : c.vence < hoy ? 'vencido' : 'porvencer', cuenta: c }));
   const contado = E.ventas.filter(v => v.clienteId === clienteId && !E.cuentas.some(c => c.ventaId === v.id))
-    .map(v => ({ numero: v.numero, concepto: `${v.cantidad} ${E.productos.find(p => p.id === v.productoId)?.nombre ?? 'Producto borrado'}`, monto: redondo(v.cantidad * v.precio), fecha: v.fecha, estado: v.anulada ? 'anulado' : 'contado' }));
+    .map(v => ({ numero: v.numero, concepto: `${v.cantidad} ${L.elProducto(E, v.productoId)?.nombre ?? 'Producto borrado'}`, monto: redondo(v.cantidad * v.precio), fecha: v.fecha, estado: v.anulada ? 'anulado' : 'contado' }));
   return [...esperando, ...[...fiados, ...contado].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero))];
 }
 

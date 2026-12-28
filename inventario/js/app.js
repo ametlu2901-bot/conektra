@@ -1,24 +1,24 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=102';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=102';
-import { enLaWeb } from './nube.js?v=102';
-import { pantallaEntrada } from './entrada.js?v=102';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=102';
-import { vistaImportar, conectarImportar } from './importar.js?v=102';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=102';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=102';
-import { vistaClientes, conectarClientes } from './clientes.js?v=102';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=102';
-import { veBanco } from './dinero.js?v=102';
-import { vistaBancos, conectarBancos } from './bancos.js?v=102';
-import { vistaFicha, conectarFicha } from './ficha.js?v=102';
-import { vistaTablero, conectarTablero } from './tablero.js?v=102';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=102';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=102';
-import { vistaBodega, conectarBodega } from './bodega.js?v=102';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=102';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=102';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=102';
+import * as L from './logica.js?v=103';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=103';
+import { enLaWeb } from './nube.js?v=103';
+import { pantallaEntrada } from './entrada.js?v=103';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=103';
+import { vistaImportar, conectarImportar } from './importar.js?v=103';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=103';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=103';
+import { vistaClientes, conectarClientes } from './clientes.js?v=103';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=103';
+import { veBanco } from './dinero.js?v=103';
+import { vistaBancos, conectarBancos } from './bancos.js?v=103';
+import { vistaFicha, conectarFicha } from './ficha.js?v=103';
+import { vistaTablero, conectarTablero } from './tablero.js?v=103';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=103';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=103';
+import { vistaBodega, conectarBodega } from './bodega.js?v=103';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=103';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=103';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=103';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -73,7 +73,7 @@ function tarjetaPedidos(V, plata) {
   const esperan = abiertos.filter(o => o.estado === 'enviado').length;
   const proximo = camino.find(o => o.llega) ?? camino.at(-1);
   const porLlegar = camino.reduce((s, o) => s + L.totalPedido(o), 0);
-  const prov = o => S.E.proveedores.find(x => x.id === o.proveedorId)?.nombre ?? 'Sin proveedor';
+  const prov = o => L.elProveedor(S.E, o.proveedorId)?.nombre ?? 'Sin proveedor';
   const como = o => o.llega ? `llega ${esc(o.llega)}` : { borrador: 'sin enviar', aprobar: 'por aprobar', enviado: 'sin respuesta todavía', confirmado: 'respondido, sin fecha' }[o.estado];
   const orden = [...(proximo ? [proximo] : []), ...abiertos.filter(o => o !== proximo)];
   return tarjeta('Pedidos a proveedores', enlace('pedidos', 'Ver'), plata ? dinero(porLlegar) : String(camino.length),
@@ -196,7 +196,7 @@ S.pintar = () => {
   const pedida = location.hash.slice(1), qr = /^p\/([A-Za-z0-9]+)$/.exec(pedida)?.[1].toUpperCase();
   const enBodega = /^bodega\/([A-Za-z0-9]+)$/.exec(pedida)?.[1].toUpperCase();
   // En el teléfono, quien no ve el dinero entra directo al modo bodega.
-  const inicio = !pedida && innerWidth <= 760 && !puede('plata') ? 'bodega' : 'resumen';
+  const inicio = !pedida && esTelefono() && !puede('plata') ? 'bodega' : 'resumen';
   const nombre = qr ? 'ficha' : enBodega ? 'bodega' : puedeVer(pedida) ? pedida : inicio;
   if (!enBodega) Object.assign(S.ver, { bAccion: '', bHecho: '' });
   if (nombre !== 'productos') S.ver.conteo = null;

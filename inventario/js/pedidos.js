@@ -1,6 +1,6 @@
 // Pedidos y consultas a proveedores, con la conversación por correo al lado.
-import * as L from './logica.js?v=102';
-import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=102';
+import * as L from './logica.js?v=103';
+import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=103';
 
 const ESTADOS = { borrador: 'Sin enviar', aprobar: 'Espera aprobación', enviado: 'Sin respuesta', recibido: 'Recibido', cancelado: 'Cancelado', cerrado: 'Cerrada' };
 const TONOS = { borrador: '', aprobar: 'ambar', enviado: 'ambar', confirmado: 'verde', recibido: 'verde', cancelado: 'rojo', cerrado: '' };
@@ -259,8 +259,14 @@ function fichaProveedor(id) {
     ${campo('Empresa', 'nombre', 'maxlength="80" autocomplete="off"')}${campo('Nombre de contacto', 'contacto', 'maxlength="80" autocomplete="off"')}
     ${campo('Correo electrónico', 'correo', 'type="email" maxlength="120" autocomplete="off"')}${campo('Teléfono', 'telefono', 'type="tel" maxlength="30" autocomplete="off"')}
     ${campo('Días que entrega', 'entrega', 'maxlength="80" placeholder="Lunes y jueves"')}${campo('Cuántos días tarda', 'dias', 'type="number" min="0" max="365"')}</div>
-    <label class="campo">Notas<textarea name="notas" rows="3" maxlength="500" placeholder="Pedido mínimo, forma de pago, horario…">${esc(v.notas ?? '')}</textarea></label>`, id ? 'Guardar' : 'Agregar', async f =>
+    <label class="campo">Notas<textarea name="notas" rows="3" maxlength="500" placeholder="Pedido mínimo, forma de pago, horario…">${esc(v.notas ?? '')}</textarea></label>
+    ${id && puede('enviar') ? '<p><button type="button" class="enlace peligro" data-borrar-proveedor>Borrar este proveedor</button></p>' : ''}`, id ? 'Guardar' : 'Agregar', async f =>
     (await hacer('guardarProveedor', { datos: Object.fromEntries(['nombre', 'contacto', 'correo', 'telefono', 'entrega', 'dias', 'notas'].map(n => [n, f[n].value])), id })).error, 'ancha');
+  al('[data-borrar-proveedor]', 'click', () => dialogo(`<h2>Borrar ${esc(v.nombre)}</h2><p>Sale de tus proveedores y sus productos quedan sin proveedor. Los pedidos de antes siguen diciendo su nombre.</p>`, 'Borrar', async () => {
+    const { error } = await hacer('borrarProveedor', { id });
+    if (!error) avisar('Proveedor borrado');
+    return error;
+  }), $('#dialogo'));
 }
 
 /** Una sola ventana: a quién, qué, y el correo que va a salir. */

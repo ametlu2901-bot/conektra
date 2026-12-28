@@ -1,11 +1,11 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=102';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=102';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=102';
-import { anularConMotivo } from './historial.js?v=102';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=102';
-import { svgQr } from './qr.js?v=102';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=102';
+import * as L from './logica.js?v=103';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=103';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=103';
+import { anularConMotivo } from './historial.js?v=103';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=103';
+import { svgQr } from './qr.js?v=103';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=103';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -89,7 +89,7 @@ export function vistaProductos() {
         ${puede('mover') ? '<button type="button" id="nuevo-movimiento">Mover mercancía</button><button type="button" id="contar">Contar una bodega</button>' : ''}
         ${puede('importar') ? '<button type="button" data-importar="productos">Importar archivo</button>' : ''}
         <button type="button" id="etiquetas">Imprimir etiquetas QR</button>
-        ${puede('productos') && !yo().bodegas ? '<button type="button" id="nueva-bodega">Nueva bodega</button>' : ''}
+        ${puede('productos') && !yo().bodegas ? '<button type="button" id="nueva-bodega">Bodegas</button>' : ''}
         <button type="button" id="historial">Ver historial</button></div></details>
       ${puede('productos') ? '<button type="button" class="btn" id="nuevo-producto">Registrar producto</button>' : ''}</div></div>
     <div class="pr-cuerpo">
@@ -237,6 +237,7 @@ export function fichaDatos(id) {
     ${S.E.campos.map((c, i) => campo('c' + i, esc(c), p?.campos[c] ?? '')).join('')}</div>
     <p class="rotulo">Dónde está</p><div class="dos-campos">${V.bodegas.map((b, i) => campo('l' + i, `En ${esc(b)}`, L.lugarDe(p, b), 'maxlength="40" placeholder="Estante o pasillo"')).join('')}</div>
     ${edita ? '<div class="dos-campos"><label class="campo">Campo propio nuevo<input name="campoNombre" placeholder="Talla, color, serie…" maxlength="40"></label><label class="campo">Valor<input name="campoValor" maxlength="120"></label></div>' : ''}
+    ${p && puede('productos') && !yo().bodegas ? '<p><button type="button" class="enlace peligro" data-borrar-producto>Borrar este producto</button></p>' : ''}
     ${!p && puede('mover') ? `<div class="dos-campos"><label class="campo">Cantidad inicial (opcional)<input name="inicial" inputmode="decimal" autocomplete="off"></label><label class="campo">En la bodega<select name="inicialBodega">${V.bodegas.map(b => opcion(b, b)).join('')}</select></label></div>` : ''}`;
   const d = dialogo(`<h2>${p ? esc(p.nombre) : 'Nuevo producto'}</h2>${p ? `<p><a class="enlace" href="#p/${esc(p.qr)}" data-ir-ficha>Ver su ficha y su QR →</a></p>` : ''}${existencias}${p ? bloqueLotes(p, 8) : ''}${p ? '<h2>Datos</h2>' : ''}${datos}`, edita ? 'Guardar' : null, async f => {
     const inicial = f.inicial?.value.trim() ?? '';
@@ -251,6 +252,7 @@ export function fichaDatos(id) {
     return null;
   }, 'ancha');
   al('[data-ir-ficha]', 'click', () => d.close(), d);
+  al('[data-borrar-producto]', 'click', () => borrarProducto(id), d);
   conectarLotes(d, () => fichaDatos(id));
   al('[data-mover]', 'click', () => movimiento(id, V.bodegas[0]), d);
   al('[data-vender]', 'click', () => movimiento(id, V.bodegas[0], 'venta'), d);
@@ -258,6 +260,40 @@ export function fichaDatos(id) {
   al('[data-entregar]', 'click', ev => entregar(ev.currentTarget.dataset.entregar, id), d);
   al('[data-liberar]', 'click', ev => accion('liberarApartado', ev.currentTarget.dataset.liberar, id), d);
 }
+function borrarProducto(id) {
+  const p = producto(id), hay = L.total(p);
+  dialogo(`<h2>Borrar ${esc(p.nombre)}</h2><p>Sale de tus listas. Las ventas y pedidos de antes siguen diciendo su nombre.${hay ? ` Tiene <b>${num(hay)}</b> en existencia: también se quitan.` : ''}</p>`, 'Borrar', async () => {
+    const { error } = await hacer('borrarProducto', { id });
+    if (error) return error;
+    avisar('Producto borrado');
+    if (location.hash.startsWith('#p/')) location.hash = 'productos';
+    return null;
+  });
+}
+
+function bodegas() {
+  const d = dialogo(`<h2>Bodegas y sucursales</h2><ul class="bodegas-lista">${S.E.bodegas.map(b => `<li><b>${esc(b)}</b>
+      <button type="button" class="enlace" data-renombrar="${esc(b)}">Cambiar nombre</button><button type="button" class="enlace peligro" data-borrar-bodega="${esc(b)}">Borrar</button></li>`).join('')}</ul>
+    <label class="campo">Agregar otra<input name="nombre" maxlength="40" autocomplete="off" placeholder="Bodega Norte, Obra 3, Camión…"></label>`, 'Agregar',
+    async f => (await hacer('agregarBodega', { nombre: f.nombre.value })).error);
+  al('[data-renombrar]', 'click', ev => {
+    const bodega = ev.currentTarget.dataset.renombrar;
+    dialogo(`<h2>Cambiar el nombre de ${esc(bodega)}</h2><label class="campo">Nombre nuevo<input name="nombre" maxlength="40" autocomplete="off" value="${esc(bodega)}"></label>`, 'Guardar', async f => {
+      const { error } = await hacer('renombrarBodega', { bodega, nombre: f.nombre.value });
+      if (!error) avisar('Nombre cambiado');
+      return error;
+    });
+  }, d);
+  al('[data-borrar-bodega]', 'click', ev => {
+    const bodega = ev.currentTarget.dataset.borrarBodega;
+    dialogo(`<h2>Borrar ${esc(bodega)}</h2><p>Solo se puede si está vacía, sin ventas y sin nadie asignado.</p>`, 'Borrar', async () => {
+      const { error } = await hacer('borrarBodega', { bodega });
+      if (!error) avisar('Bodega borrada');
+      return error;
+    });
+  }, d);
+}
+
 function entregar(apartadoId, productoId) {
   const a = S.E.apartados.find(a => a.id === apartadoId), p = producto(productoId);
   dialogo(`<h2>Entregar a ${esc(a.para)}</h2><p>${a.cantidad} de ${esc(p.nombre)} desde ${esc(a.bodega)}.</p>
@@ -319,7 +355,7 @@ export function conectarProductos() {
     const vistos = $$('.productos [data-ficha-producto]').map(b => producto(b.dataset.fichaProducto));   // las que se están viendo
     if (vistos.length) pedirCopias(vistos); else avisar('No hay productos en la lista.');
   });
-  al('#nueva-bodega', 'click', () => dialogo('<h2>Nueva bodega o sucursal</h2><label class="campo">Nombre<input name="nombre" maxlength="40" autocomplete="off" placeholder="Bodega Norte, Obra 3, Camión…"></label>', 'Agregar', async f => (await hacer('agregarBodega', { nombre: f.nombre.value })).error));
+  al('#nueva-bodega', 'click', bodegas);
   al('#historial', 'click', () => {
     if (puede('plata') || puede('ajustar')) { location.hash = 'historial'; return; }
     dialogo(`<h2>Historial</h2><ul class="lista">${mia().movimientos.slice(-100).reverse().map(filaMovimiento).join('') || '<li class="gris">Sin movimientos.</li>'}</ul>`, null, null, 'ancha');

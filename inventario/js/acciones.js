@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=102';
-import * as C from './cobros.js?v=102';
-import * as D from './dinero.js?v=102';
-import * as Q from './cotizar.js?v=102';
+import * as L from './logica.js?v=103';
+import * as C from './cobros.js?v=103';
+import * as D from './dinero.js?v=103';
+import * as Q from './cotizar.js?v=103';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -14,7 +14,7 @@ const fotosDe = v => (Array.isArray(v) ? v : []).filter(id => typeof id === 'str
 const mensaje = (c, texto, extra = {}) => ({ de: c.quien, fecha: c.cuando.fecha, hora: c.cuando.hora, texto: txt(texto, 4000), ...extra });
 const anotar = (c, o, accion, nota) => L.anotarPedido(o, accion, c.quien, c.cuando, nota);
 const envio = (E, c, o) => L.registrar(E, { tipo: 'pedido', bodega: o.bodega,
-  frase: `envió ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero} a ${E.proveedores.find(v => v.id === o.proveedorId)?.nombre ?? 'el proveedor'}` }, c.quien, c.cuando);
+  frase: `envió ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero} a ${L.elProveedor(E, o.proveedorId)?.nombre ?? 'el proveedor'}` }, c.quien, c.cuando);
 
 /** El pedido, solo si es de una bodega de quien actúa y está en uno de esos estados. */
 function pedido(E, c, id, estados) {
@@ -48,6 +48,7 @@ const cotizada = fn => [['vender'], (E, d, c) => {
 }];
 
 /** nombre → [permisos (basta uno; vacío es cualquiera del equipo), qué hace]. Devuelve un motivo, un resultado o nada. */
+const SOLO_TODAS = 'Solo quien ve todas las bodegas puede hacer eso.';
 const ACCIONES = {
   // ---------- inventario ----------
   mover: [['mover', 'vender'], (E, d, c) => {
@@ -55,6 +56,7 @@ const ACCIONES = {
     if (!L.puede(E, c.yo, d.tipo === 'venta' ? 'vender' : 'mover')) return 'No tienes permiso para eso.';
     if (!c.mias.includes(d.bodega)) return AJENA;
     if (d.tipo === 'traslado' && !E.bodegas.includes(d.destino)) return 'Elige a qué bodega va.';
+    if (!E.productos.some(p => p.id === d.productoId)) return 'Ese producto ya no existe.';
     return L.mover(E, { tipo: d.tipo, productoId: d.productoId, bodega: d.bodega, destino: d.destino, cantidad: txt(d.cantidad, 30), precio: txt(d.precio, 30),
       nota: txt(d.nota, 120), lote: txt(d.lote, 40), vence: fechaOk(d.vence) }, c.quien, c.cuando);
   }],
@@ -92,6 +94,10 @@ const ACCIONES = {
     return { id: r.id };
   }],
   agregarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? 'Solo quien ve todas las bodegas puede crear una.' : L.agregarBodega(E, txt(d.nombre, 40))],
+  renombrarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.renombrarBodega(E, txt(d.bodega, 40), txt(d.nombre, 40), c.quien, c.cuando)],
+  borrarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.borrarBodega(E, txt(d.bodega, 40), c.quien, c.cuando)],
+  borrarProducto: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.borrarProducto(E, d.id, c.quien, c.cuando)],
+  borrarProveedor: [['enviar'], (E, d, c) => L.borrarProveedor(E, d.id, c.quien, c.cuando)],
 
   // ---------- lotes ----------
   anotarLote: [['mover'], (E, d, c) => {

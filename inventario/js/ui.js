@@ -1,12 +1,14 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=102';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=102';
-import { ejecutar } from './acciones.js?v=102';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=102';
+import * as L from './logica.js?v=103';
+import { ejemplo, vacio, completar } from './ejemplo.js?v=103';
+import { ejecutar } from './acciones.js?v=103';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=103';
 
 const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);
 export const $$ = (s, en = document) => [...en.querySelectorAll(s)];
+/** Un teléfono, parado o acostado. Una tablet no lo es: trabaja con la misma interfaz que la computadora. */
+export const esTelefono = () => Math.min(innerWidth, innerHeight) <= 500;
 export const al = (s, evento, fn, en = document) => $$(s, en).forEach(e => e.addEventListener(evento, fn));
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const dinero = (n, dec = 2) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -160,8 +162,8 @@ export const yo = () => S.E.personas.find(p => p.correo === S.como) ?? S.E.perso
 export const puede = permiso => L.puede(S.E, yo(), permiso);
 export const quien = () => yo().nombre.split(' ')[0];
 export const mia = () => L.vistaDe(S.E, yo());
-export const producto = id => S.E.productos.find(p => p.id === id);
-export const proveedor = id => S.E.proveedores.find(v => v.id === id);
+export const producto = id => L.elProducto(S.E, id);
+export const proveedor = id => L.elProveedor(S.E, id);
 
 /** Si el navegador no presta el portapapeles, se copia desde un campo escondido. */
 export async function copiar(texto) {

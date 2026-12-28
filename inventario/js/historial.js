@@ -1,8 +1,8 @@
 // Historial: quién hizo qué (ventas, movimientos y pedidos) y anular ventas.
-import * as L from './logica.js?v=102';
-import { abonosDe } from './cobros.js?v=102';
-import { PERIODOS, opcion } from './tablero.js?v=102';
-import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, hacer } from './ui.js?v=102';
+import * as L from './logica.js?v=103';
+import { abonosDe } from './cobros.js?v=103';
+import { PERIODOS, opcion } from './tablero.js?v=103';
+import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, avisar, hacer } from './ui.js?v=103';
 
 const TIPOS = [['', 'Todo'], ['venta', 'Ventas'], ['movimiento', 'Movimientos de mercancía'], ['pedido', 'Pedidos'], ['cobro', 'Cobros'], ['banco', 'Dinero'], ['cotizacion', 'Cotizaciones'], ['incidente', 'Incidentes'], ['anulado', 'Cancelado o anulado']];
 const NOMBRES = { venta: 'Venta', movimiento: 'Mercancía', pedido: 'Pedido', cobro: 'Cobro', banco: 'Dinero', cotizacion: 'Cotización', incidente: 'Incidente', anulado: 'Anulado' };
@@ -16,6 +16,7 @@ export function anularConMotivo(ventaId, despues) {
     ${entro ? `<p class="ent-nota">Ya te pagó ${dinero(entro)} y sigue en tu cuenta. Si se lo devuelves, anótalo en Bancos como «Devolución a cliente».</p>` : ''}
     <label class="campo">Motivo (opcional)<input name="motivo" maxlength="80" autocomplete="off"></label>`, 'Anular venta', async f => {
     const { error } = await hacer('anularVenta', { ventaId, motivo: f.motivo.value });
+    if (!error) avisar(v.sinStock ? 'Venta anulada' : 'Venta anulada. La mercancía volvió a la bodega.');
     if (!error && despues) setTimeout(despues);
     return error;
   });

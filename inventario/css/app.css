@@ -1533,3 +1533,14 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
 .mandar a { text-decoration: none; }
 .antes-de { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--gris); }
 .r-cifras .r-sin .medida s { background: var(--linea-2); }
+
+/* lista para cambiar el nombre o borrar bodegas */
+.bodegas-lista { list-style: none; padding: 0; margin: 0 0 14px; }
+.bodegas-lista li { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--linea); }
+.bodegas-lista b { flex: 1; min-width: 0; font-weight: 500; }
+
+/* tablet: lo que se toca con el dedo, más alto */
+@media (pointer: coarse) and (min-width: 600px) {
+  .seg button, .pr-filtro button { min-height: 40px; }
+  .lado nav a { min-height: 44px; }
+}

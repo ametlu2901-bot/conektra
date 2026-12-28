@@ -1,8 +1,8 @@
 // Pantalla Bancos: cuánta plata hay, qué entró y salió, qué falta hacer, el cuadre con el banco y el mes.
-import * as L from './logica.js?v=102';
-import * as C from './cobros.js?v=102';
-import * as D from './dinero.js?v=102';
-import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=102';
+import * as L from './logica.js?v=103';
+import * as C from './cobros.js?v=103';
+import * as D from './dinero.js?v=103';
+import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=103';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const fecha = f => L.fechaLegible(f, hoy());
@@ -109,6 +109,14 @@ export function vistaBancos() {
 const intentar = async (nombre, datos, bien) => { const { error } = await hacer(nombre, datos); if (!error && bien) avisar(bien); return error; };
 async function deUna(nombre, datos, bien) { const error = await intentar(nombre, datos, bien); if (error) avisar(error); repintar(); }
 
+/** Si en la cuenta no hay tanto anotado se avisa una vez; al volver a darle se anota igual. */
+function corto(form, cuentaId, monto) {
+  const n = L.numero(monto), c = D.saldos(S.E).find(c => c.id === cuentaId), dicho = `${cuentaId}:${n}`;
+  if (!c || !(n > c.saldo) || form.dataset.avisado === dicho) return '';
+  form.dataset.avisado = dicho;
+  return `En ${c.nombre} solo hay ${dinero(c.saldo)} anotados. ${c.tipo === 'efectivo' ? 'Si la plata es de ventas sin cerrar, cierra primero la caja. ' : ''}Si de verdad salió, dale otra vez.`;
+}
+
 export function fichaCuenta(id) {
   const c = D.cuenta(S.E, id);
   dialogo(`<h2>${c ? 'Cambiar cuenta' : 'Cuenta nueva'}</h2>
@@ -127,13 +135,13 @@ function anotar(tipo, linea) {
     <label class="campo">De qué<select name="categoria"><option value="">Elige…</option>${lista.map(x => opcion(x, x, idea)).join('')}</select></label>
     ${linea ? '' : `<div class="dos-campos">${campoMonto()}${cuentas(S.ver.bCuenta || (gasto ? S.E.bancos[0].id : ''))}</div>${campoFecha()}`}
     <label class="campo">Detalle (opcional)<input name="concepto" maxlength="120" autocomplete="off" placeholder="${gasto ? 'Luz de diciembre' : ''}"></label>`, 'Anotar',
-  f => intentar('anotarMovimiento', { tipo, categoria: f.categoria.value, monto: f.monto?.value, cuentaId: f.cuentaId?.value, fecha: f.fecha?.value, concepto: f.concepto.value, lineaId: linea?.id }, 'Anotado'));
+  f => (gasto && !linea && corto(f.monto.form, f.cuentaId.value, f.monto.value)) || intentar('anotarMovimiento', { tipo, categoria: f.categoria.value, monto: f.monto?.value, cuentaId: f.cuentaId?.value, fecha: f.fecha?.value, concepto: f.concepto.value, lineaId: linea?.id }, 'Anotado'));
 }
 
 function traspaso() {
   if (S.E.bancos.length < 2) return avisar('Hace falta otra cuenta.');
   dialogo(`<h2>Pasar plata entre cuentas</h2><div class="dos-campos">${cuentas(S.E.bancos[0].id, 'de', 'De')}${cuentas(S.E.bancos[1].id, 'a', 'A')}</div>
-    <div class="dos-campos">${campoMonto()}${campoFecha()}</div>`, 'Pasar', f => intentar('traspasar', { de: f.de.value, a: f.a.value, monto: f.monto.value, fecha: f.fecha.value }, 'Listo'));
+    <div class="dos-campos">${campoMonto()}${campoFecha()}</div>`, 'Pasar', f => corto(f.monto.form, f.de.value, f.monto.value) || intentar('traspasar', { de: f.de.value, a: f.a.value, monto: f.monto.value, fecha: f.fecha.value }, 'Listo'));
 }
 
 function cerrar(dia) {
@@ -155,7 +163,7 @@ function pagar(pedidoId) {
   if (!x) return;
   dialogo(`<h2>Pagar a ${esc(x.proveedor)}</h2><p class="gris">Pedido ${esc(x.pedido.numero)} · faltan ${dinero(x.falta)}</p>
     <div class="dos-campos">${campoMonto(x.falta.toFixed(2))}${cuentas(S.E.bancos.find(c => c.tipo === 'banco')?.id)}</div>${campoFecha()}`, 'Anotar el pago',
-  f => intentar('pagarProveedor', { pedidoId, cuentaId: f.cuentaId.value, monto: f.monto.value, fecha: f.fecha.value }, 'Pago anotado'));
+  f => (L.numero(f.monto.value) <= x.falta && corto(f.monto.form, f.cuentaId.value, f.monto.value)) || intentar('pagarProveedor', { pedidoId, cuentaId: f.cuentaId.value, monto: f.monto.value, fecha: f.fecha.value }, 'Pago anotado'));
 }
 
 export function conectarBancos() {

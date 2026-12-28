@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=102';
-export * from './lotes.js?v=102';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=103';
+export * from './lotes.js?v=103';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -11,7 +11,11 @@ const fino = n => Math.round(n * 1000) / 1000;
 const limpio = s => String(s ?? '').trim();
 const sinTildes = s => limpio(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const titulo = s => limpio(s).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
-const buscar = (E, id) => E.productos.find(p => p.id === id);
+const borrados = (E, que) => E.borrados?.[que] ?? [];
+/** Lo borrado sale de las listas, pero lo que ya se vendió o se pidió sigue diciendo su nombre. */
+const buscar = (E, id) => E.productos.find(p => p.id === id) ?? borrados(E, 'productos').find(p => p.id === id);
+export const elProducto = buscar;
+export const elProveedor = (E, id) => E.proveedores.find(v => v.id === id) ?? borrados(E, 'proveedores').find(v => v.id === id);
 const ultimoNumero = lista => lista.reduce((n, x) => Math.max(n, Number(x.id.slice(1)) || 0), 0);
 const siguienteId = (lista, letra) => letra + (1 + ultimoNumero(lista));
 
@@ -275,7 +279,7 @@ export function guardarProducto(E, datos) {
   const campos = Object.fromEntries(Object.entries(datos.campos ?? {}).map(([k, v]) => [limpio(k).slice(0, 40), limpio(v).slice(0, 120)]).filter(([k]) => k));
   for (const c of Object.keys(campos)) if (!E.campos.includes(c) && campos[c]) E.campos.push(c);
   if (viejo) { Object.assign(viejo, cambios); Object.assign(viejo.campos, campos); return { id: viejo.id }; }
-  const id = siguienteId(E.productos, 'p');
+  const id = siguienteId([...E.productos, ...borrados(E, 'productos')], 'p');
   E.productos.push({ id, costo: 0, precio: 0, minimo: 0, ultimaSalida: '', vence: '', lote: '', ...cambios, stock: {}, campos });
   return { id };
 }
@@ -285,6 +289,81 @@ export function agregarBodega(E, nombre) {
   if (!n) return 'Escribe el nombre.';
   if (E.bodegas.some(b => sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
   E.bodegas.push(n);
+  return null;
+}
+
+// ---------- borrar y cambiar nombres ----------
+export function borrarProducto(E, id, quien = '', cuando = {}) {
+  const p = E.productos.find(p => p.id === id), lleva = x => x.lineas.some(l => l.productoId === id);
+  if (!p) return 'Ese producto ya no está.';
+  const o = E.pedidos.find(o => pedidoVivo(o) && lleva(o));
+  if (o) return `Está en el pedido ${o.numero}, que sigue abierto. Recíbelo o cancélalo primero.`;
+  if (E.apartados.some(a => a.productoId === id)) return 'Tiene mercancía apartada. Entrégala o libérala primero.';
+  if (E.traslados.some(t => !t.recibido && t.productoId === id)) return 'Va en un traslado que no se ha recibido.';
+  const a = (E.entregas ?? []).find(a => a.estado === 'pendiente' && lleva(a));
+  if (a) return `Viene en la entrega ${a.numero}, que falta recibir.`;
+  const q = (E.cotizaciones ?? []).find(q => q.estado === 'abierta' && lleva(q));
+  if (q) return `Está en la cotización ${q.numero}, que sigue abierta. Ciérrala primero.`;
+  const habia = total(p);
+  E.borrados ??= {};
+  (E.borrados.productos ??= []).push({ id, nombre: p.nombre, codigo: p.codigo, unidad: p.unidad, campos: p.campos, stock: {} });
+  E.productos = E.productos.filter(x => x !== p);
+  E.diferencias = E.diferencias.filter(d => d.productoId !== id);
+  registrar(E, { tipo: 'ajuste', productoId: id, frase: `borró ${p.nombre}${habia ? ` (había ${habia})` : ''}` }, quien, cuando);
+  return null;
+}
+
+export function borrarProveedor(E, id, quien = '', cuando = {}) {
+  const v = E.proveedores.find(v => v.id === id);
+  if (!v) return 'Ese proveedor ya no está.';
+  const o = E.pedidos.find(o => o.proveedorId === id && pedidoVivo(o));
+  if (o) return `Tiene abierto el pedido ${o.numero}. Recíbelo o cancélalo primero.`;
+  E.borrados ??= {};
+  (E.borrados.proveedores ??= []).push(v);
+  E.proveedores = E.proveedores.filter(x => x !== v);
+  for (const p of E.productos) if (p.proveedorId === id) p.proveedorId = null;
+  registrar(E, { tipo: 'ajuste', frase: `borró el proveedor ${v.nombre}` }, quien, cuando);
+  return null;
+}
+
+/** El nombre de la bodega es su identidad: se cambia en todo lo que la menciona. */
+export function renombrarBodega(E, vieja, nueva, quien = '', cuando = {}) {
+  const n = limpio(nueva).slice(0, 40);
+  if (!E.bodegas.includes(vieja)) return 'Esa bodega ya no está.';
+  if (!n) return 'Escribe el nombre.';
+  if (n === vieja) return null;
+  if (E.bodegas.some(b => b !== vieja && sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
+  const clave = o => { if (o && Object.hasOwn(o, vieja)) { o[n] = o[vieja]; delete o[vieja]; } };
+  const cambiarEn = x => {
+    if (!x || typeof x !== 'object') return;
+    if (x.bodega === vieja) x.bodega = n;
+    if (Array.isArray(x.bodegas)) x.bodegas = x.bodegas.map(b => b === vieja ? n : b);
+    clave(x.stock); clave(x.lugar);
+    Object.values(x).forEach(cambiarEn);
+  };
+  cambiarEn(E);
+  for (const t of E.traslados) { if (t.de === vieja) t.de = n; if (t.a === vieja) t.a = n; }
+  for (const a of E.entregas ?? []) if (a.de === vieja) a.de = n;
+  clave(E.metas?.dia); clave(E.metas?.mes);
+  registrar(E, { tipo: 'ajuste', bodega: n, frase: `cambió el nombre de ${vieja} a ${n}` }, quien, cuando);
+  return null;
+}
+
+export function borrarBodega(E, b, quien = '', cuando = {}) {
+  if (!E.bodegas.includes(b)) return 'Esa bodega ya no está.';
+  if (E.bodegas.length < 2) return 'Es tu única bodega: cámbiale el nombre.';
+  if (E.productos.some(p => p.stock[b])) return `${b} todavía tiene mercancía. Trasládala primero.`;
+  if (E.ventas.some(v => v.bodega === b)) return `${b} ya tiene ventas anotadas: cámbiale el nombre en vez de borrarla.`;
+  if (E.pedidos.some(o => o.bodega === b && pedidoVivo(o)) || E.traslados.some(t => !t.recibido && (t.de === b || t.a === b)) || E.apartados.some(a => a.bodega === b)
+    || (E.entregas ?? []).some(a => a.bodega === b && a.estado === 'pendiente') || (E.cotizaciones ?? []).some(q => q.bodega === b && q.estado === 'abierta'))
+    return `${b} tiene algo pendiente: un pedido, traslado, apartado o cotización.`;
+  const suyo = [...E.personas, ...E.invitaciones].find(x => x.bodegas?.includes(b));
+  if (suyo) return `${suyo.nombre || suyo.correo} trabaja en ${b}. Cámbiale la bodega en Equipo primero.`;
+  E.bodegas = E.bodegas.filter(x => x !== b);
+  for (const p of E.productos) { delete p.stock[b]; delete p.lugar?.[b]; }
+  E.diferencias = E.diferencias.filter(d => d.bodega !== b);
+  delete E.metas?.dia?.[b]; delete E.metas?.mes?.[b];
+  registrar(E, { tipo: 'ajuste', frase: `borró la bodega ${b}` }, quien, cuando);
   return null;
 }
 
@@ -584,7 +663,7 @@ export function nuevoEnvio(E, { proveedorId, bodega, tipo, cantidades = {}, preg
   if (!E.bodegas.includes(bodega)) return { error: 'Elige la bodega.' };
   const consulta = tipo === 'consulta';
   const lineas = consulta ? [] : Object.entries(cantidades).map(([id, n]) => ({ productoId: id, cantidad: Math.round(Number(n) || 0), costo: buscar(E, id)?.costo ?? 0 }))
-    .filter(l => l.cantidad > 0 && buscar(E, l.productoId));
+    .filter(l => l.cantidad > 0 && E.productos.some(p => p.id === l.productoId));
   if (!consulta && !lineas.length) return { error: 'Pon la cantidad de al menos un producto.' };
   if (consulta && !limpio(pregunta)) return { error: 'Escribe qué quieres preguntar.' };
   const numero = siguienteNumero(E);
@@ -612,7 +691,7 @@ export function guardarProveedor(E, datos, id = null) {
     entrega: limpio(datos.entrega).slice(0, 80), notas: String(datos.notas ?? '').trim().slice(0, 500), dias: Math.min(365, Math.max(0, Math.round(Number(datos.dias) || 0))) };
   const v = E.proveedores.find(v => v.id === id);
   if (v) Object.assign(v, ficha);
-  else E.proveedores.push({ id: 'v' + (1 + ultimoNumero(E.proveedores)), ...ficha });
+  else E.proveedores.push({ id: 'v' + (1 + ultimoNumero([...E.proveedores, ...borrados(E, 'proveedores')])), ...ficha });
   unirProductos(E);
   return null;
 }
@@ -845,7 +924,7 @@ export function revisar(filas, mapa, productos, encabezados = [], bodegas = []) 
 /** Guarda lo revisado. Los que ya existen (mismo código) se actualizan; no se duplican. */
 export function aplicar(E, listos, quien = '', cuando = {}) {
   const porId = new Map(E.productos.map(p => [p.id, p])), bodegas = new Set(E.bodegas), campos_ = new Set(E.campos);
-  let ultimo = ultimoNumero(E.productos);                    // así 10.000 filas entran en un momento
+  let ultimo = ultimoNumero([...E.productos, ...borrados(E, 'productos')]);   // así 10.000 filas entran en un momento
   const surten = new Map((E.proveedores ?? []).map(v => [sinTildes(v.nombre), v.id]));
   for (const x of listos) {
     const { existe, stock, campos: propios, vence, lugar, trae: deCaja, proveedor, ...datos } = x, campos = { ...propios };
@@ -920,7 +999,7 @@ export function revisarProveedores(filas, mapa, proveedores) {
   });
 }
 export function aplicarProveedores(E, listos) {
-  let ultimo = ultimoNumero(E.proveedores);
+  let ultimo = ultimoNumero([...E.proveedores, ...borrados(E, 'proveedores')]);
   for (const { existe, ...datos } of listos) {
     const v = E.proveedores.find(v => v.id === existe);
     if (v) Object.assign(v, datos);
@@ -1235,7 +1314,7 @@ const minutos = h => { const [a, b] = String(h || '0:00').split(':'); return (Nu
 /** Todo lo que pasó en el período, con quién: ventas, movimientos de mercancía y pedidos. Lo último primero. */
 export function registro(E, desde, hasta, { bodega = '' } = {}) {
   const dentro = x => x.fecha >= desde && x.fecha <= hasta, lista = [];
-  const nombres = new Map(E.productos.map(p => [p.id, p.nombre])), nombre = id => nombres.get(id) ?? '';
+  const nombres = new Map([...borrados(E, 'productos'), ...E.productos].map(p => [p.id, p.nombre])), nombre = id => nombres.get(id) ?? '';
   for (const v of E.ventas) if (dentro(v) && (!bodega || v.bodega === bodega))
     lista.push({ fecha: v.fecha, hora: v.hora, quien: v.quien, tipo: v.anulada ? 'anulado' : 'venta', ventaId: v.id, anulada: v.anulada,
       texto: `${v.quien} vendió ${v.cantidad} ${nombre(v.productoId)} en ${v.bodega}`, monto: redondo(v.cantidad * v.precio) });
@@ -1395,7 +1474,7 @@ export function cancelarEntrega(E, id, quien = '', cuando = {}) {
 const porLlegar = o => o.tipo !== 'consulta' && ['enviado', 'confirmado'].includes(o.estado);
 const paso = (o, ...acciones) => [...(o.historia ?? [])].reverse().find(h => acciones.includes(h.accion));
 const linea = (E, productoId, cantidad, detalle) => { const p = buscar(E, productoId); return { productoId, nombre: p?.nombre ?? 'Producto borrado', cantidad, ...(detalle && { detalle }) }; };
-const proveedorDe = (E, o) => E.proveedores.find(v => v.id === o.proveedorId)?.nombre ?? 'proveedor sin nombre';
+const proveedorDe = (E, o) => elProveedor(E, o.proveedorId)?.nombre ?? 'proveedor sin nombre';
 
 /** Todo lo que va en camino: pedidos enviados, traslados sin recibir y avisos. Cada uno dice de dónde viene y quién lo mandó. */
 export function porRecibir(E, bodegas) {

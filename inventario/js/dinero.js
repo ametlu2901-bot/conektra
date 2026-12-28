@@ -1,7 +1,7 @@
 // El dinero del negocio: cuentas, lo que entra y sale, la caja del día, lo que se debe y el cuadre con el banco.
 // Sin pantalla: lo usan la app, el servidor y las pruebas.
-import * as L from './logica.js?v=102';
-import * as C from './cobros.js?v=102';
+import * as L from './logica.js?v=103';
+import * as C from './cobros.js?v=103';
 
 export const TIPOS_CUENTA = { banco: 'Cuenta de banco', efectivo: 'Caja (efectivo)', yappy: 'Yappy', tarjeta: 'Tarjeta' };
 export const GASTOS = ['Alquiler', 'Salarios', 'Luz, agua e internet', 'Transporte', 'Comisiones del banco', 'Impuestos', 'Mantenimiento', 'Otros gastos', 'Compra de mercancía', 'Retiro del dueño', 'Devolución a cliente'];
@@ -173,7 +173,7 @@ export function porPagar(E) {
   return E.pedidos.filter(o => o.estado === 'recibido' && o.tipo !== 'consulta' && o.recibidoEn >= desde).map(o => {
     const total = c2(o.lineas.reduce((s, l) => s + l.cantidad * (l.costo ?? 0), 0));
     const pagado = c2(-E.banco.reduce((s, m) => !m.anulado && m.origen === 'pedido' && m.ref === o.id ? s + m.monto : s, 0));
-    return { pedido: o, proveedor: E.proveedores.find(v => v.id === o.proveedorId)?.nombre ?? 'Proveedor', total, pagado, falta: c2(total - pagado) };
+    return { pedido: o, proveedor: L.elProveedor(E, o.proveedorId)?.nombre ?? 'Proveedor', total, pagado, falta: c2(total - pagado) };
   }).filter(x => x.falta > 0.005).sort((a, b) => a.pedido.recibidoEn.localeCompare(b.pedido.recibidoEn));
 }
 export function pagarProveedor(E, { pedidoId, cuentaId, monto, fecha }, quien = '', cuando = {}) {
