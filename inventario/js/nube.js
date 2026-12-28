@@ -20,17 +20,50 @@ export async function quienSoy() {
 /** Adonde apunta la caja u otro sistema que se conecte (ver «Conexiones»). */
 export const direccionApi = () => enLaWeb ? `${NUBE.url}/functions/v1/inventario/v1` : `${location.origin}/api/v1`;
 
+// Las ventas y movimientos llegan por bloques y los que ya se bajaron se quedan aquí: si la caja vende, solo
+// viaja lo nuevo.
+const TIPOS = ['ventas', 'movimientos'];
+let guardados = { clave: '', ventas: new Map(), movimientos: new Map() };
+const tengo = () => [guardados.clave, ...TIPOS.map(t => [...guardados[t]].map(([n, b]) => `${n}.${b.v}`).join(','))].join('|');
+
+/** Arma las listas completas con lo que llegó y lo que ya había; `false` si falta algo y hay que pedir todo. */
+export function armarHistoria(r) {
+  const { clave, ...llegado } = r.historia, nuevo = { clave };
+  for (const t of TIPOS) {
+    nuevo[t] = new Map();
+    for (const [n, v, filas] of llegado[t]) {
+      const antes = guardados.clave === clave ? guardados[t].get(n) : null;
+      if (!filas && antes?.v !== v) return false;
+      nuevo[t].set(n, { v, filas: filas ?? antes.filas });
+    }
+  }
+  guardados = nuevo;
+  // copias: la app puede tocar lo que pinta sin dañar lo guardado
+  for (const t of TIPOS) r.E[t] = [...nuevo[t].values()].flatMap(b => b.filas).map(x => ({ ...x })).concat(r.E[t] ?? []);
+  delete r.historia;
+  return true;
+}
+const olvidar = () => { guardados = { clave: '', ventas: new Map(), movimientos: new Map() }; };
+
 export async function pedirServidor(ruta, cuerpo) {
+  const porBloques = enLaWeb && (ruta === 'estado' || ruta === 'accion' || ruta === 'deshacer');
+  if (porBloques && cuerpo !== undefined) cuerpo = { ...cuerpo, tengo: tengo() };
   const cabeceras = cuerpo === undefined ? {} : { 'content-type': 'application/json' };
   let destino = 'api/' + ruta;
   if (enLaWeb) {
     const { data } = await (await cuentas()).auth.getSession();    // renueva la sesión si hace falta
     destino = `${NUBE.url}/functions/v1/inventario/${ruta}`;
+    if (porBloques && cuerpo === undefined) destino += '?tengo=' + encodeURIComponent(tengo());
     cabeceras.apikey = NUBE.anonKey;
     if (data.session) cabeceras.authorization = 'Bearer ' + data.session.access_token;
   }
   const r = await fetch(destino, cuerpo === undefined ? { cache: 'no-store', headers: cabeceras } : { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) });
-  return { ...await r.json(), estado: r.status };
+  const respuesta = { ...await r.json(), estado: r.status };
+  if (respuesta.historia && !armarHistoria(respuesta)) {
+    olvidar();
+    return pedirServidor('estado').then(e => ({ ...e, ...(respuesta.r && { r: respuesta.r }) }));
+  }
+  return respuesta;
 }
 
 /** Lo que dice el servidor de esta sesión, o `null` si no hay servidor o se pidió la demostración. */
