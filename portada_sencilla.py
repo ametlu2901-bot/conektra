@@ -9,7 +9,7 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "10"
+CSS_V = "11"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),
@@ -44,8 +44,8 @@ def cuerpo(wa):
     servicios = "".join(f'<li><h3>{t}</h3><p>{d}</p><a href="{u}">{a} <span aria-hidden="true">→</span></a></li>'
                         for t, d, u, a in SERVICIOS)
     return f"""<main>
-<section class="sn-portada" aria-labelledby="portada-titulo">
-  {foto("escena-portada", "Encargada de operaciones revisando su tableta junto a la bodega", "sn-portada__foto", "100vw", True)}
+<section class="sn-portada sn-portada--papel" aria-labelledby="portada-titulo">
+  <img class="sn-portada__foto" src="/img/portada-papel.webp" width="1054" height="872" alt="Un chat en el celular que termina en un pedido en la bodega" fetchpriority="high" decoding="async">
   <div class="sn-portada__texto">
     <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
     <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
@@ -60,6 +60,8 @@ def cuerpo(wa):
     </div>
   </div>
 </section>
+
+<div class="sn-franja" aria-hidden="true"></div>
 
 <section class="sn-ayuda" id="servicios" aria-labelledby="servicios-titulo">
   <h2 id="servicios-titulo">¿Cómo ayudamos a tu empresa?</h2>
