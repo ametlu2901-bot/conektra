@@ -5,26 +5,26 @@ import os
 import re
 
 OCULTAR = True
-FUERA = ("app", "cuentas", "c", ".git", "__pycache__", "crm")
+FUERA = ("app", "cuentas", "inventario", "c", ".git", "__pycache__", "crm")
 
 # frases que nombran a Cuentas dentro de páginas que se quedan (español e inglés)
 FRASES = [
     ("Dos sistemas, una cuenta: Enlaza Canales ordena tus chats, respuestas, cotizaciones y cobros; Enlaza Cuentas lleva tu contabilidad con IA.",
      "Enlaza Canales ordena tus chats, respuestas, cotizaciones y cobros en un solo lugar."),
     ("Enlaza Studio | Automatización de ventas y contabilidad para negocios en Panamá", "Enlaza Studio | Automatización de ventas para negocios en Panamá"),
-    ("Atiende a tus clientes y lleva tus cuentas en un solo lugar.", "Atiende a tus clientes y cobra en un solo lugar."),
+    ("Atiende a tus clientes y lleva tus cuentas en un solo lugar.", "Atiende a tus clientes y controla tu inventario."),
     ("Entrar a mis sistemas", "Entrar a mi cuenta"),
     ("Go to my systems", "Go to my account"),
     ("Con Enlaza Canales y Enlaza Cuentas, sin programas sueltos.", "Todo en Enlaza Canales, sin programas sueltos."),
-    ("Enlaza Canales para atender, cotizar y cobrar; Enlaza Cuentas para llevar tu contabilidad.", "Enlaza Canales para atender, cotizar y cobrar."),
+    ("Enlaza Canales para atender, cotizar y cobrar; Enlaza Cuentas para llevar tu contabilidad.", "Enlaza Canales para atender y cobrar; Enlaza Inventario para tu mercancía."),
     ("<h3>Facturas y gastos</h3><p>La IA lee tus facturas y anota cada gasto por ti.</p>",
      "<h3>Automatizaciones</h3><p>Avisos y seguimientos que salen solos, a la hora que digas.</p>"),
     ("Two systems, one account: Enlaza Channels organizes your chats, replies, quotes and payments; Enlaza Accounts handles your bookkeeping with AI.",
      "Enlaza Channels organizes your chats, replies, quotes and payments in one place."),
     ("Enlaza Studio | Sales automation and accounting for businesses in Panama", "Enlaza Studio | Sales automation for businesses in Panama"),
-    ("Serve your customers and keep your books in one place.", "Serve your customers and get paid in one place."),
+    ("Serve your customers and keep your books in one place.", "Serve your customers and keep your stock under control."),
     ("With Enlaza Canales and Enlaza Cuentas, no scattered programs.", "Everything in Enlaza Canales, no scattered programs."),
-    ("Enlaza Channels to serve, quote and get paid; Enlaza Accounts to keep your accounting.", "Enlaza Channels to serve, quote and get paid."),
+    ("Enlaza Channels to serve, quote and get paid; Enlaza Accounts to keep your accounting.", "Enlaza Channels to serve and get paid; Enlaza Inventory for your stock."),
     ("<h3>Invoices and expenses</h3><p>AI reads your bills and records every expense for you.</p>",
      "<h3>Automations</h3><p>Reminders and follow-ups that go out on their own, when you say.</p>"),
 ]

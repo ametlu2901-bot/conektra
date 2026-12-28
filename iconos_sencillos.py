@@ -22,6 +22,7 @@ _D = {
     "cierre": '<rect class="p" x="8" y="12" width="48" height="45" rx="7"/><path class="r" d="M8 19a7 7 0 017-7h34a7 7 0 017 7v8H8z"/>'
               '<path class="l" d="M21 7v11M43 7v11M22 41l7 7 13-13"/>',
     "caja": '<path class="r" d="M32 7l24 12-24 12L8 19z"/><path class="p" d="M8 19l24 12v27L8 46z"/><path class="p" d="M56 19L32 31v27l24-12z"/><path class="l" d="M20 13l24 12"/>',
+    "telefono": '<rect class="p" x="17" y="5" width="30" height="54" rx="7"/><path class="l" d="M28 12h8"/><rect class="r" x="22" y="19" width="20" height="29" rx="3"/><path class="l" d="M29 53h6"/>',
     "web": '<circle class="p" cx="32" cy="32" r="25"/><path class="r" d="M32 7c13 12 13 38 0 50-13-12-13-38 0-50z"/><path class="l" d="M7 32h50"/>',
 }
 

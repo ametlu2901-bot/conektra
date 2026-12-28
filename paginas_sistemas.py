@@ -218,7 +218,12 @@ def _cuentas(portada):
 def generar(raiz, portada, prefijo=""):
     """Escribe las dos páginas. Devuelve sus rutas (para el sitemap)."""
     hechas = []
-    for ruta, html in (("enlaza-canales", _canales(portada)), ("enlaza-cuentas", _cuentas(portada))):
+    canales = _canales(portada)
+    # Inventario usa la misma barra y el mismo pie; su contenido lo pone portada_sencilla (inventario.pagina)
+    inv = _cabeza(canales, "Enlaza Inventario | Control de inventario y bodegas para empresas en Panamá",
+                  "Existencias por bodega, código QR por producto, pedidos a proveedores y modo bodega en el teléfono. Planes desde $39 al mes. Hecho en Panamá.",
+                  "enlaza-inventario")
+    for ruta, html in (("enlaza-canales", canales), ("enlaza-cuentas", _cuentas(portada)), ("enlaza-inventario", inv)):
         carpeta = os.path.join(raiz, prefijo + ruta)
         os.makedirs(carpeta, exist_ok=True)
         with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8", newline="\n") as f:

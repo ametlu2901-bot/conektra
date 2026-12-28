@@ -170,3 +170,12 @@ html[data-tema="claro"] { --ic-relleno: #35c587; --ic-papel: #ffffff; --ic-linea
 /* con dos tarjetas (Cuentas en pausa) van al centro */
 .sn-ayuda ul:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; margin-inline: auto; }
 @media (max-width: 720px) { .sn-ayuda ul:has(> li:nth-child(2):last-child) { grid-template-columns: 1fr; } }
+
+/* Enlaza Inventario: la pantalla en computadora con el teléfono encima */
+.sn-inv { position: relative; width: 100%; margin: 0; padding: 0 0 44px; }
+.sn-inv__grande { display: block; width: 100%; height: auto; border: 1px solid var(--linea2); border-radius: 12px; box-shadow: 0 30px 60px -34px rgba(12, 44, 87, .45); }
+.sn-inv__cel { position: absolute; right: -4px; bottom: 0; width: 26%; height: auto; border: 5px solid #152338; border-radius: 20px; box-shadow: 0 24px 44px -22px rgba(12, 26, 40, .6); }
+.sn-inv figcaption { position: absolute; left: 0; bottom: 8px; font-size: 12px; color: var(--t3); }
+.sn-planes-titulo { text-align: center; font-size: clamp(24px, 2.6vw, 32px); margin: 0 0 24px; color: var(--t); }
+@media (min-width: 901px) { .sn-hero:has(.sn-inv) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 48px; padding-inline: max(24px, calc((100% - 1200px) / 2)); } }
+@media (max-width: 900px) { .sn-inv { max-width: 520px; justify-self: center; } }

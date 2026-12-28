@@ -42,7 +42,7 @@ def barra_nueva():
     n = 0
     for base, _, archivos in os.walk(RAIZ):
         rel = os.path.relpath(base, RAIZ).replace("\\", "/")
-        if rel.split("/")[0] in ("app", "cuentas", "c", ".git", "__pycache__", "crm"):
+        if rel.split("/")[0] in ("app", "cuentas", "inventario", "c", ".git", "__pycache__", "crm"):
             continue
         for a in archivos:
             if not a.endswith(".html"):
@@ -63,7 +63,7 @@ def medir_visitas():
     hechas = 0
     for base, carpetas, archivos in os.walk(RAIZ):
         rel = os.path.relpath(base, RAIZ).replace("\\", "/")
-        if rel.split("/")[0] in ("app", "cuentas", "c", ".git", "__pycache__", "crm"):
+        if rel.split("/")[0] in ("app", "cuentas", "inventario", "c", ".git", "__pycache__", "crm"):
             carpetas[:] = []
             continue
         for a in archivos:
@@ -533,6 +533,8 @@ if __name__ == "__main__":
     print("ok barra con mega menú en", menu_nuevo.aplicar(RAIZ), "páginas")
     import portada_sencilla  # la portada y las páginas principales, cortas y con aire (dueño, 2026-12-26)
     print("ok portada sencilla; enlaces ajustados en", portada_sencilla.aplicar(RAIZ, CONFIG, wa_link), "páginas")
+    import inventario  # Enlaza Inventario: planes en /precios/ y enlace en el pie (dueño, 2026-12-27)
+    print("ok Inventario en el pie de", inventario.aplicar(RAIZ, CONFIG, wa_link), "páginas y sus planes en /precios/")
     import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español
     paginas_en, sin_traducir = idioma.aplicar(RAIZ)
     print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
@@ -542,4 +544,6 @@ if __name__ == "__main__":
     print("ok sin Cuentas en", sin_cuentas.aplicar(RAIZ), "páginas")
     if copiar_portal():
         print("ok portal -> app/")
+    if inventario.copiar_demo(RAIZ):
+        print("ok demostración de Inventario -> inventario/")
     print("ok medidor de visitas (Cloudflare) en", medir_visitas(), "páginas")

@@ -1,0 +1,4 @@
+ZXing (@zxing/library 0.23.0), lector de QR y códigos de barras.
+Licencia Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Origen: https://github.com/zxing-js/library
+Archivo tal cual: https://unpkg.com/@zxing/library@0.23.0/umd/index.min.js

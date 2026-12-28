@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Enlaza Inventario</title>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="img/app.webmanifest">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <meta name="theme-color" content="#0C2D57">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Inventario">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="js/tema.js?v=100"></script>
+  <link rel="stylesheet" href="css/app.css?v=100">
+  <script type="module" src="js/app.js?v=100"></script>
+<style>#empezar,[data-cuenta-de="empezar"]{display:none}.volver{display:block;padding:8px 10px;color:inherit;text-decoration:none}.btn-linea.volver{text-align:center;padding:11px}</style>
+</head>
+<body>
+  <div class="barra-movil">
+    <a class="marca" href="#resumen" aria-label="Inicio"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#0C2D57"/><g transform="rotate(-35 24 24)" fill="none"><circle cx="19" cy="24" r="8.5" stroke="#fff" stroke-width="4.4"/><circle cx="29" cy="24" r="8.5" stroke="#5DCAA5" stroke-width="4.4"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#0C2D57" stroke-width="7.6"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></g></svg></a>
+    <b id="titulo-movil"></b>
+    <a class="escanear-movil" href="#bodega" aria-label="Modo bodega: escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg></a>
+    <button type="button" id="yo-movil" aria-label="Mi cuenta"></button>
+  </div>
+  <aside class="lado" aria-label="Menú">
+    <div class="lado-cab"><a class="marca" href="#resumen"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#0C2D57"/><g transform="rotate(-35 24 24)" fill="none"><circle cx="19" cy="24" r="8.5" stroke="#fff" stroke-width="4.4"/><circle cx="29" cy="24" r="8.5" stroke="#5DCAA5" stroke-width="4.4"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#0C2D57" stroke-width="7.6"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></g></svg><span><small>ENLAZA</small><b>Inventario<i>.</i></b></span></a><button type="button" id="contraer" aria-label="Contraer el menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM10 4v16M16 10l-2 2 2 2"/></svg></button></div>
+    <button type="button" class="registrar" data-registrar title="Registrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Registrar</span></button>
+    <nav>
+      <div><a href="#resumen" title="Resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Resumen</span><em id="por-atender"></em></a><a href="#bodega" title="Modo bodega, para el teléfono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2"/></svg><span>Modo bodega</span><em id="por-recibir"></em></a><a href="#tablero" title="Tablero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Tablero</span></a></div>
+      <div><a href="#productos" title="Productos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Productos</span></a><a href="#pedidos" title="Pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l4 4v2h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Pedidos</span></a><a href="#entregas" title="Entregas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 17v3h16v-3"/></svg><span>Entregas</span></a><a href="#incidentes" title="Incidentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20zM12 9v5M12 17v.5"/></svg><span>Incidentes</span><em id="por-revisar"></em></a><a href="#clientes" title="Clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15a1 1 0 001-1v-9a1 1 0 00-1-1H5a2 2 0 01-2-2zM16 14.5h2"/></svg><span>Clientes</span><em id="por-cobrar"></em></a><a href="#bancos" title="Bancos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/></svg><span>Bancos</span></a></div>
+      <div><a href="#equipo" title="Equipo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-1.5-5-4-5.6"/></svg><span>Equipo</span></a><a href="#historial" title="Historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5M12 8v4l3 2"/></svg><span>Historial</span></a></div>
+    </nav>
+    <details class="cuenta">
+      <summary><i id="avatar" aria-hidden="true"></i><span><b id="mi-nombre"></b><small id="mi-rango"></small></span></summary>
+      <div class="cuenta-menu">
+        <label>Ver como <select id="como"></select></label>
+        <button type="button" id="tema">☾ Oscuro</button>
+        <button type="button" id="empezar">Empezar con mi empresa</button>
+        <button type="button" id="reiniciar">Reiniciar demostración</button>
+        <a class="volver" href="/enlaza-inventario/">← Volver a enlazastudio.com</a>
+        <button type="button" id="salir">Cerrar sesión</button>
+      </div>
+    </details>
+  </aside>
+  <div class="pestanas" role="navigation" aria-label="Lo más usado"></div>
+  <div id="velo"></div>
+  <main id="vista"></main>
+  <dialog id="dialogo"></dialog>
+  <p id="aviso" role="status"></p>
+</body>
+</html>

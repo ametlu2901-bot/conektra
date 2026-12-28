@@ -9,10 +9,11 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "9"
+CSS_V = "10"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),
+    ("Controlar inventario", "Existencias, bodegas y pedidos, en la computadora o el teléfono.", "/enlaza-inventario/", "Ver Enlaza Inventario"),
     ("Llevar cuentas", "Gastos, banco e ITBMS al día para tu contador.", "/enlaza-cuentas/", "Ver Enlaza Cuentas"),
     ("A tu medida", "El sistema que tu empresa necesita, como tú trabajas.", "/software-a-medida-panama/", "Ver software a medida"),
 ]
@@ -35,6 +36,7 @@ def foto(nombre, alt, clase, tamanos, primera=False):
 _SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" '
         'stroke-linejoin="round" aria-hidden="true">{}</svg>')
 ICONO_CHAT = _SVG.format('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/>')
+ICONO_CAJA = _SVG.format('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>')
 ICONO_NUMEROS = _SVG.format('<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/>')
 
 
@@ -49,6 +51,7 @@ def cuerpo(wa):
     <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
     <div class="sn-demos"><p>Mira una demostración</p>
       <a class="sn-demo" href="/app/#demo">{ICONO_CHAT}<span><b>Enlaza Canales</b><small>Demo · Chats y bot con IA</small></span></a>
+      <a class="sn-demo" href="/inventario/?demo">{ICONO_CAJA}<span><b>Enlaza Inventario</b><small>Demo · Bodegas y existencias</small></span></a>
       <a class="sn-demo sn-demo--cuentas" href="/cuentas/#demo">{ICONO_NUMEROS}<span><b>Enlaza Cuentas</b><small>Demo · Gastos, cobros y reportes</small></span></a>
     </div>
     <div class="sn-mas">
@@ -106,15 +109,17 @@ REDES = """<span class="pie__redes"><style>.pie__redes{display:inline-flex;gap:1
 
 def aplicar(raiz, config, wa_link):
     import paginas_sencillas
+    import inventario
     wa = wa_link("Hola Enlaza Studio, quiero saber más del sistema para mi empresa.")
     _cambiar(os.path.join(raiz, "index.html"), cuerpo(wa))
     for carpeta, pagina in paginas_sencillas.PAGINAS.items():
         _cambiar(os.path.join(raiz, carpeta, "index.html"), f"<main>\n{pagina(wa)}\n</main>")
+    _cambiar(os.path.join(raiz, "enlaza-inventario", "index.html"), f"<main>\n{inventario.pagina(wa, wa_link)}\n</main>")
     # enlaces del menú y del pie que apuntaban a partes de la portada: ahora van a su página
     cambios = {'href="/#empezar"': 'href="/como-trabajamos/"', 'href="/#precios"': 'href="/precios/"'}
     n = 0
     for base, carpetas, archivos in os.walk(raiz):
-        if os.path.relpath(base, raiz).replace("\\", "/").split("/")[0] in ("app", "cuentas", "c", ".git", "en"):
+        if os.path.relpath(base, raiz).replace("\\", "/").split("/")[0] in ("app", "cuentas", "inventario", "c", ".git", "en"):
             carpetas[:] = []
             continue
         for nombre in archivos:

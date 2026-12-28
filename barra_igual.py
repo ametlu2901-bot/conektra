@@ -17,7 +17,7 @@ import re
 
 import sitio
 
-FUERA = ("app", "cuentas", "c", ".git", "__pycache__", "crm")
+FUERA = ("app", "cuentas", "inventario", "c", ".git", "__pycache__", "crm")
 # lo que pertenece a la barra; lo demás de esas hojas se queda fuera
 ES_BARRA = re.compile(r"\.(barra(?![-\w])|barra__(in|der|entrar)|barra--(flota|menu)|mn(?![-\w])|mn__|mn-boton|entrar-menu|"
                       r"marca(?![-\w])|ico-l|ico-c|canal__ico)")

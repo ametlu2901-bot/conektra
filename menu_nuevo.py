@@ -14,7 +14,7 @@ import sitio
 import sitio_textos as T
 from iconos import I
 
-FUERA = ("app", "cuentas", "c", ".git", "__pycache__", "crm")
+FUERA = ("app", "cuentas", "inventario", "c", ".git", "__pycache__", "crm")
 BARRA = re.compile(r'<header class="w barra"[^>]*>.*?</header>', re.S)
 CHEV = ('<svg class="nv__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
         'stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>')
@@ -42,6 +42,7 @@ def _productos():
     p = T.PRODUCTO
     productos = _col("Productos", [
         _a("/enlaza-canales/", "chat", "Enlaza Canales", "Atiende conversaciones, cotiza y gestiona cobros."),
+        _a("/enlaza-inventario/", "tienda", "Enlaza Inventario", "Existencias, bodegas y pedidos a proveedores."),
         _a("/enlaza-cuentas/", "grafica", "Enlaza Cuentas", "Organiza la contabilidad de tu negocio."),
     ], " nv__col--grande")
     funciones = _col("Funciones de Canales", [_a("/" + v["ruta"], v["ico"], v["menu"]) for v in p.values()])
