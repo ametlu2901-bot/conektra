@@ -2730,7 +2730,7 @@ function reenvioCorreo(direccion) {
       ${guias.map(([id, nombre]) => `<button type="button" data-proveedor="${id}" aria-pressed="${proveedorCorreo === id}">${nombre}</button>`).join('')}</div>
     ${guias.map(([id, , pasos, nota]) => `<div class="canal-aj__pasos" data-guia="${id}"${proveedorCorreo === id ? '' : ' hidden'}>
       <ol class="pasos-conectar">${pasos.map(p => `<li><span>${p}</span></li>`).join('')}</ol>${nota ? `<p class="nota">${nota}</p>` : ''}</div>`).join('')}
-    <p class="nota">Respondes desde Enlaza y tu cliente recibe la respuesta desde ${esc(direccion)}. La publicidad y las listas de correo no entran.</p>
+    <p class="nota">Respondes desde Enlaza y tu cliente recibe la respuesta desde ${esc(direccion)}. La publicidad, las listas y los avisos automáticos de quien no conoces no entran.</p>
   </div>`;
 }
 
@@ -3021,6 +3021,7 @@ function contenidoCorreo() {
       : `<div class="canal-aj__estado canal-aj__estado--ok">${I.check}<span>Conectado: <b>${esc(c.nombre)}</b></span></div>`}
       ${fallo === 'clave' ? `<div id="correo-propio">${pasosCorreoPropio()}</div>` : ''}
       <p>Los correos que te lleguen desde ahora salen en Conversaciones en 1 o 2 minutos. Respondes desde ahí y salen desde <b>${esc(c.nombre)}</b>.</p>
+      <p class="nota">La publicidad y los avisos automáticos de quien no conoces (recibos, bancos) no entran: se quedan en tu correo.</p>
       <label class="canal-aj__bot"><input type="checkbox" id="bot-correo"${c.ajustes.bot ? ' checked' : ''}><span><b>Que el bot conteste los correos</b><small>Apagado, contestas tú. Encendido, responde a todo el que te escriba, también a proveedores.</small></span></label>
       <div class="canal-aj__botones"><button type="button" class="btn btn--suave btn--mini" id="apagar-correo" data-propio="1">Desconectar</button></div>`;
   }
