@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=111';
+import * as L from './logica.js?v=112';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,16 +33,17 @@ export function aQuienCobrar(E, hoy) {
 export const porDespachar = E => E.apartados.filter(a => a.clienteId);
 
 /** El pedido de un cliente queda apartado hasta que sale. Si es a crédito, la cuenta nace al despachar. */
-export function anotarEncargo(E, { cliente, telefono = '', productoId, bodega, cantidad, precio, pago, plazo }, quien = '', cuando = {}) {
+export function anotarEncargo(E, { cliente, telefono = '', correo = '', productoId, bodega, cantidad, precio, pago, plazo }, quien = '', cuando = {}) {
   const nombre = String(cliente ?? '').trim().slice(0, 80);
   if (!nombre) return { error: 'Escribe quién pide.' };
   if (!productoId) return { error: 'Elige el producto.' };
   const vale = L.numero(precio);
   if (!(vale > 0)) return { error: 'Escribe el precio de cada uno.' };
-  const ya = buscarCliente(E, nombre);
+  const ya = buscarCliente(E, nombre), suCorreo = String(correo).trim().slice(0, 80);
+  if (!ya && correoMalo(suCorreo)) return { error: 'Revisa el correo.' };
   const error = L.mover(E, { tipo: 'apartar', productoId, bodega, cantidad, nota: ya?.nombre ?? nombre }, quien, cuando);
   if (error) return { error };
-  const c = ya ?? { id: 'c' + (1 + Math.max(0, ...E.clientes.map(c => Number(c.id.slice(1))))), nombre, telefono: String(telefono).trim().slice(0, 30) };
+  const c = ya ?? { id: siguienteCliente(E), nombre, telefono: String(telefono).trim().slice(0, 30), ...(suCorreo && { correo: suCorreo }) };
   if (!ya) E.clientes.push(c);
   const numero = Math.max(0, ...[...E.cuentas, ...porDespachar(E)].map(x => Number(x.numero) || 0)) + 1;
   const apartado = E.apartados.at(-1);
@@ -114,9 +115,21 @@ export function historialDe(E, clienteId, hoy) {
 }
 
 const DATOS = [['contacto', 60], ['telefono', 30], ['correo', 80], ['direccion', 140]];
+const correoMalo = correo => !!correo && !/^\S+@\S+\.\S+$/.test(correo);
+const siguienteCliente = E => 'c' + (1 + Math.max(0, ...E.clientes.map(c => Number(c.id.slice(1)))));
+/** Crear un cliente antes de que pida nada, con su WhatsApp y su correo para escribirle. */
+export function nuevoCliente(E, datos) {
+  const [nombre, telefono, correo] = [['nombre', 80], ['telefono', 30], ['correo', 80]].map(([k, largo]) => String(datos[k] ?? '').trim().slice(0, largo));
+  if (!nombre) return { error: 'Escribe el nombre del cliente.' };
+  if (buscarCliente(E, nombre)) return { error: 'Ya tienes un cliente con ese nombre.' };
+  if (correoMalo(correo)) return { error: 'Revisa el correo.' };
+  const c = { id: siguienteCliente(E), nombre, telefono, correo };
+  E.clientes.push(c);
+  return { id: c.id };
+}
 export function editarCliente(E, clienteId, datos) {
   const c = clienteDe(E, clienteId), correo = String(datos.correo ?? '').trim();
-  if (correo && !/^\S+@\S+\.\S+$/.test(correo)) return 'Revisa el correo.';
+  if (correoMalo(correo)) return 'Revisa el correo.';
   for (const [campo, largo] of DATOS) c[campo] = String(datos[campo] ?? '').trim().slice(0, largo);
   return null;
 }

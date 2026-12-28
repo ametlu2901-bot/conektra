@@ -1,6 +1,6 @@
 // Consulta de productos: cuántas unidades se vendieron, de qué, cuándo y dónde.
-import * as L from './logica.js?v=111';
-import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=112';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const n0 = x => Math.round(x).toLocaleString('en-US');
@@ -145,7 +145,7 @@ export function vistaConsulta(pestanas) {
   const nombres = [...new Set(c.r.porProducto.filter(p => p.unidades).map(p => p.categoria))];
   const cifra = (t, n, nota, clase = '') => `<div><small>${t}</small><p><b class="${clase}">${n}</b><span>${nota}</span></p></div>`;
   return `<div class="pantalla consulta">
-    <div class="c-cab"><span class="c-icono">${ICONO.caja}</span><div><small class="ceja">Unidades vendidas por producto</small><h1>Consulta de productos</h1></div>
+    <div class="c-cab pr-cab"><span class="c-icono">${ICONO.caja}</span><div><small class="ceja">Unidades vendidas por producto</small><h1>Consulta de productos</h1></div>
       <p class="frase">Elige fechas y productos o categorías completas, y consulta cuántas unidades se vendieron.</p>${pestanas}</div>
 
     <div class="c-filtros">

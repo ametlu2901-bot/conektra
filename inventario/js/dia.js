@@ -1,6 +1,6 @@
 // Tablero del día: cuánto va, a qué ritmo, contra qué meta, en qué bodega y venta por venta.
-import * as L from './logica.js?v=111';
-import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=112';
 
 const PERIODOS = [['dia', 'Hoy'], ['ayer', 'Ayer'], ['7', '7 días'], ['30', '30 días'], ['mes', 'Mes'], ['pasado', 'Mes ant.'], ['rango', 'Rango']];
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -10,12 +10,12 @@ const largo = fecha => { const t = new Date(fecha + 'T12:00:00').toLocaleDateStr
 const relojAhora = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 const hora12 = h => `${((h + 11) % 12) + 1}${h % 24 < 12 ? 'a' : 'p'}`;
 
-/** Qué se está mirando: la bodega, el día (hoy, o el último con ventas) y las ventas de ese día. */
+/** Qué se está mirando: la bodega, el día (hoy, salvo que se haya ido a otro) y las ventas de ese día. */
 function contexto() {
   const V = mia(), bodega = V.bodegas.includes(S.ver.tBodega) ? S.ver.tBodega : '', bodegas = bodega ? [bodega] : V.bodegas, real = hoy();
   const ultima = V.ventas.reduce((m, v) => !v.anulada && v.fecha <= real && v.fecha > m && bodegas.includes(v.bodega) ? v.fecha : m, '');
-  const dia = S.ver.tDia || ultima || real;
-  return { V, bodega, bodegas, dia, esHoy: dia === real, ventas: L.ventasEn(V, dia, dia, bodega) };
+  const dia = S.ver.tDia || real;              // vacío = hoy, y así pasa solo al día siguiente
+  return { V, bodega, bodegas, dia, ultima, esHoy: dia === real, ventas: L.ventasEn(V, dia, dia, bodega) };
 }
 
 // ---------- lo grande ----------
@@ -197,12 +197,13 @@ export function vistaDia(pestanas) {
   const clave = `${c.dia}|${c.bodega}`, entra = S.ver.animado !== clave;
   S.ver.animado = clave;
   return `<div class="pantalla dia${entra ? ' entra' : ''}">
-    <div class="saludo"><div class="titulo-dia"><small>TABLERO · ${esc((c.bodega || (yo().bodegas ? 'Mis bodegas' : 'Toda la empresa')).toUpperCase())}</small>
+    <div class="saludo"><div class="titulo-dia"><small>TABLERO · ${esc((c.bodega || (yo().bodegas ? 'Mis bodegas' : 'Toda la empresa')).toUpperCase())}${c.esHoy ? ' · HOY' : ''}</small>
         <h1><button type="button" data-dia="-1" aria-label="Día anterior">‹</button> ${esc(largo(c.dia))} <button type="button" data-dia="1" aria-label="Día siguiente"${c.esHoy ? ' disabled' : ''}>›</button></h1></div>
       <div class="filtros">${pestanas}
         <select id="t-bodega" aria-label="Bodega">${opcion('', yo().bodegas ? 'Mis bodegas' : 'Todas las bodegas', c.bodega)}${c.V.bodegas.map(b => opcion(b, b, c.bodega)).join('')}</select>
         ${puede('importar') ? '<button type="button" class="btn-linea" data-importar="ventas">Importar ventas</button>' : ''}
-        ${c.esHoy ? '' : '<button type="button" class="enlace" data-dia="hoy">Ir a hoy</button>'}</div></div>
+        ${c.esHoy ? '' : '<button type="button" class="enlace" data-dia="hoy">Ir a hoy</button>'}
+        ${c.esHoy && !c.ventas.length && c.ultima && c.ultima < c.dia ? `<button type="button" class="enlace" data-dia="ultima">Sin ventas todavía hoy · ver el ${esc(L.fechaLegible(c.ultima, c.dia))}</button>` : ''}</div></div>
     <div class="d-arriba">${heroe(c, r)}${grafico(c, r)}${anillo(c)}</div>
     <div class="d-abajo">${ranking(c)}${ventasDelDia(c)}</div>
     <p id="tip" hidden></p></div>`;
@@ -215,7 +216,8 @@ export function conectarDia() {
   const otra = fn => ev => { fn(ev); S.pintar(); };
   al('[data-dia]', 'click', otra(ev => {
     const paso = ev.currentTarget.dataset.dia;
-    S.ver.tDia = paso === 'hoy' ? hoy() : new Date(Date.parse(c.dia) + Number(paso) * 86400000).toISOString().slice(0, 10);
+    const otroDia = paso === 'hoy' ? '' : paso === 'ultima' ? c.ultima : new Date(Date.parse(c.dia) + Number(paso) * 86400000).toISOString().slice(0, 10);
+    S.ver.tDia = otroDia === hoy() ? '' : otroDia;
     S.ver.vPagina = 0;
   }));
   al('#t-bodega', 'change', otra(ev => { S.ver.tBodega = ev.target.value; S.ver.vBodega = ''; S.ver.vQuien = ''; S.ver.vPagina = 0; }));

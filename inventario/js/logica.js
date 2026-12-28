@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=111';
-export * from './lotes.js?v=111';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=112';
+export * from './lotes.js?v=112';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -1534,13 +1534,30 @@ export const puedeAvisar = (E, persona) => puede(E, persona, 'enviar') || puede(
 /** Quiénes pueden recibir en una bodega. */
 export const reciben = (E, bodega) => E.personas.filter(p => puede(E, p, 'mover') && bodegasDe(E, p).includes(bodega));
 
-export function anunciarEntrega(E, { bodega, de, lineas = [], llega = '', nota = '' }, persona, cuando = {}) {
+/** Lo mismo que va a varias bodegas: un aviso para cada una, y cada quien recibe lo suyo. Salen todos o ninguno. */
+export function anunciarEntregas(E, { repartos = [], ...comun }, persona, cuando = {}) {
+  if (!repartos.length) return { error: 'Agrega lo que va en camino.' };
+  for (const soloRevisar of [true, false]) {
+    const hechas = [];
+    for (const r of repartos) {
+      const x = anunciarEntrega(E, { ...comun, de: r.de ?? comun.de, bodega: r.bodega, lineas: r.lineas }, persona, cuando, soloRevisar);
+      if (x.error) return { error: x.error };
+      hechas.push(x.entrega);
+    }
+    if (!soloRevisar) return { entregas: hechas };
+  }
+}
+
+const soloTrasladar = 'Para pasar cosas de una bodega a otra usa «Trasladar», que sí las resta de la que envía.';
+export const esBodega = (E, nombre) => E.bodegas.some(b => b.toLowerCase() === String(nombre ?? '').trim().toLowerCase());
+export function anunciarEntrega(E, { bodega, de, lineas = [], llega = '', nota = '' }, persona, cuando = {}, soloRevisar = false) {
   if (!puedeAvisar(E, persona)) return { error: 'Tu rango no puede avisar entregas.' };
   if (!E.bodegas.includes(bodega)) return { error: 'Elige la bodega.' };
   const origen = limpio(de).slice(0, 80);
   if (!origen) return { error: 'Escribe de dónde viene.' };
   if (sinTildes(origen) === sinTildes(bodega)) return { error: 'Sale y llega a la misma bodega.' };
-  const juntas = new Map(), detalles = new Map();
+  if (esBodega(E, de)) return { error: soloTrasladar };
+  const juntas = new Map(), detalles = new Map(), codigos = new Map();
   for (const l of lineas) {
     const p = buscar(E, l.productoId), n = numero(l.cantidad), det = limpio(l.detalle).slice(0, 120);
     if (!p) return { error: 'Elige el producto.' };
@@ -1549,12 +1566,23 @@ export function anunciarEntrega(E, { bodega, de, lineas = [], llega = '', nota =
     juntas.set(p.id, fino((juntas.get(p.id) ?? 0) + n));
     const antes = detalles.get(p.id)?.split(' / ') ?? [];
     if (det && !antes.includes(det)) detalles.set(p.id, [...antes, det].join(' / '));
+    for (const c of (Array.isArray(l.codigos) ? l.codigos : []).map(c => limpio(c).slice(0, 60)).filter(Boolean)) {
+      const lista = codigos.get(p.id) ?? [];
+      if (lista.some(x => sinTildes(x) === sinTildes(c))) return { error: `${p.nombre}: el código ${c} está repetido.` };
+      codigos.set(p.id, [...lista, c]);
+    }
+  }
+  for (const [id, lista] of codigos) {
+    const p = buscar(E, id);
+    if (lista.length > 200) return { error: `${p.nombre}: son demasiados códigos para un solo aviso.` };
+    if (!aceptaDecimales(p.unidad) && lista.length > juntas.get(id)) return { error: `${p.nombre}: hay más códigos (${lista.length}) que piezas (${juntas.get(id)}).` };
   }
   if (!juntas.size) return { error: 'Agrega lo que va en camino.' };
+  if (soloRevisar) return {};
   E.entregas ??= [];
   const k = 1 + Math.max(0, ...E.entregas.map(a => Number(a.numero.slice(2)))), quien = firma(E, persona);
   const entrega = { id: 'e' + k, numero: 'E-' + k, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, bodega, de: origen, llega: limpio(llega), nota: limpio(nota).slice(0, 300),
-    lineas: [...juntas].map(([productoId, cantidad]) => ({ productoId, cantidad, ...(detalles.has(productoId) && { detalle: detalles.get(productoId) }) })), estado: 'pendiente', vistos: [] };
+    lineas: [...juntas].map(([productoId, cantidad]) => ({ productoId, cantidad, ...(detalles.has(productoId) && { detalle: detalles.get(productoId) }), ...(codigos.has(productoId) && { codigos: codigos.get(productoId) }) })), estado: 'pendiente', vistos: [] };
   E.entregas.push(entrega);
   registrar(E, { tipo: 'aviso', bodega, frase: `avisó ${entrega.numero}: va para ${bodega} desde ${origen}` }, quien, cuando);
   return { entrega };
@@ -1594,14 +1622,14 @@ export function cancelarEntrega(E, id, quien = '', cuando = {}) {
 
 const porLlegar = o => o.tipo !== 'consulta' && ['enviado', 'confirmado'].includes(o.estado);
 const paso = (o, ...acciones) => [...(o.historia ?? [])].reverse().find(h => acciones.includes(h.accion));
-const linea = (E, productoId, cantidad, detalle) => { const p = buscar(E, productoId); return { productoId, nombre: p?.nombre ?? 'Producto borrado', cantidad, ...(detalle && { detalle }) }; };
+const linea = (E, productoId, cantidad, detalle, codigos) => { const p = buscar(E, productoId); return { productoId, nombre: p?.nombre ?? 'Producto borrado', cantidad, ...(detalle && { detalle }), ...(codigos && { codigos }) }; };
 const proveedorDe = (E, o) => elProveedor(E, o.proveedorId)?.nombre ?? 'proveedor sin nombre';
 
 /** Todo lo que va en camino: pedidos enviados, traslados sin recibir y avisos. Cada uno dice de dónde viene y quién lo mandó. */
 export function porRecibir(E, bodegas) {
   const base = (clase, x, bodega, mas) => ({ clase, id: x.id, bodega, quien: '', fecha: '', llega: '', nota: '', vistos: x.vistos ?? [], ...mas });
   return [
-    ...(E.entregas ?? []).filter(a => a.estado === 'pendiente').map(a => base('entrega', a, a.bodega, { numero: a.numero, de: a.de, quien: a.quien, fecha: a.fecha, llega: a.llega, nota: a.nota, lineas: a.lineas.map(l => linea(E, l.productoId, l.cantidad, l.detalle)) })),
+    ...(E.entregas ?? []).filter(a => a.estado === 'pendiente').map(a => base('entrega', a, a.bodega, { numero: a.numero, de: a.de, quien: a.quien, fecha: a.fecha, llega: a.llega, nota: a.nota, lineas: a.lineas.map(l => linea(E, l.productoId, l.cantidad, l.detalle, l.codigos)) })),
     ...E.pedidos.filter(porLlegar).map(o => base('pedido', o, o.bodega, { numero: o.numero, de: proveedorDe(E, o), quien: paso(o, 'envió', 'pidió')?.quien ?? '', fecha: paso(o, 'envió', 'pidió')?.fecha ?? '', llega: o.llega ?? '', lineas: o.lineas.map(l => linea(E, l.productoId, l.cantidad)) })),
     ...E.traslados.filter(t => !t.recibido).map(t => base('traslado', t, t.a, { numero: '', de: t.de, quien: t.quien ?? '', fecha: t.fecha ?? '', lineas: [linea(E, t.productoId, t.cantidad)] })),
   ].filter(x => bodegas.includes(x.bodega));
@@ -1613,7 +1641,7 @@ export function recibidas(E, bodegas) {
     comentario: x.comentario ?? '', fotos: x.fotos ?? [], incidenteId: x.incidenteId ?? '', revisado: x.conforme !== undefined, ...mas });
   return [
     ...(E.entregas ?? []).filter(a => a.estado !== 'pendiente').map(a => base('entrega', a, a.bodega, { numero: a.numero, de: a.de, quien: a.quien, fecha: a.fecha, recibio: a.recibio, recibidaEn: a.recibidaEn,
-      cancelada: a.estado === 'cancelada', faltas: a.lineas.some(l => l.llego !== undefined && l.llego !== l.cantidad), lineas: a.lineas.map(l => linea(E, l.productoId, l.llego ?? l.cantidad, l.detalle)) })),
+      cancelada: a.estado === 'cancelada', faltas: a.lineas.some(l => l.llego !== undefined && l.llego !== l.cantidad), lineas: a.lineas.map(l => linea(E, l.productoId, l.llego ?? l.cantidad, l.detalle, l.codigos)) })),
     ...E.pedidos.filter(o => o.estado === 'recibido').map(o => base('pedido', o, o.bodega, { numero: o.numero, de: proveedorDe(E, o), quien: paso(o, 'envió', 'pidió')?.quien ?? '', fecha: paso(o, 'envió', 'pidió')?.fecha ?? '',
       recibio: paso(o, 'recibió')?.quien ?? '', recibidaEn: o.recibidoEn ?? '', faltas: o.lineas.some(l => l.pedida !== undefined), lineas: o.lineas.map(l => linea(E, l.productoId, l.cantidad)) })),
     ...E.traslados.filter(t => t.recibido).map(t => base('traslado', t, t.a, { numero: '', de: t.de, quien: t.quien ?? '', fecha: t.fecha ?? '', recibio: t.recibio ?? '', recibidaEn: t.recibidoEn ?? '', faltas: t.llego !== undefined, lineas: [linea(E, t.productoId, t.llego ?? t.cantidad)] })),

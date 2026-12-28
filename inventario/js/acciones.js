@@ -1,9 +1,9 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=111';
-import * as C from './cobros.js?v=111';
-import * as D from './dinero.js?v=111';
-import * as Q from './cotizar.js?v=111';
+import * as L from './logica.js?v=112';
+import * as C from './cobros.js?v=112';
+import * as D from './dinero.js?v=112';
+import * as Q from './cotizar.js?v=112';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -75,24 +75,47 @@ const ACCIONES = {
   ponerFoto: [['mover', 'productos'], (E, d) => L.ponerFotoProducto(E, d.id, fotosDe([d.foto])[0] ?? '')],
   guardarProducto: [['productos'], (E, d, c) => {
     const ve = L.puede(E, c.yo, 'plata'), vePrecio = ve || L.puede(E, c.yo, 'vender');
-    const inicial = txt(d.inicial, 30).trim(), bodega = c.mias.includes(d.inicialBodega) ? d.inicialBodega : c.mias[0];
+    const bodega = c.mias.includes(d.inicialBodega) ? d.inicialBodega : c.mias[0];
+    // cuánto va en cada bodega: `existencias` o, como antes, una sola cantidad y su bodega
+    const escritas = Object.entries(d.existencias ?? { [bodega]: d.inicial }).map(([b, n]) => [b, txt(n, 30).trim()]).filter(([, n]) => n !== '');
+    const unidad = txt(d.unidad, 30).trim() || 'unidad', viene = d.viene ? { de: txt(d.viene.de, 80).trim(), llega: fechaOk(d.viene.llega) } : null;
+    const partes = [];
+    for (const [b, escrita] of escritas) {                     // todo se revisa antes de guardar nada
+      const n = L.numero(escrita), donde = escritas.length > 1 ? `${b}: ` : '';
+      if (!c.mias.includes(b)) return AJENA;
+      if (n === null || n < 0) return `${donde}la cantidad no es un número.`;   // null >= 0 es verdadero
+      if (n > 1e7) return `${donde}ese número es demasiado grande. Revísalo.`;
+      if (L.sinPedazos(unidad, n)) return donde + L.sinPedazos(unidad, n);
+      if (n > 0) partes.push([b, n]);
+    }
     const conFecha = { vence: fechaOk(d.vence), lote: txt(d.lote, 40).trim() };
-    if (inicial && !(L.numero(inicial) >= 0)) return 'La cantidad no es un número.';
-    if ((conFecha.vence || conFecha.lote) && !(L.numero(inicial) > 0)) return 'Para guardar la fecha o el lote, anota cuántos tienes.';
-    if (L.numero(inicial) > 0 && !L.puede(E, c.yo, 'mover')) return 'Tu rango no puede anotar entradas.';
+    if (viene) {
+      if (!partes.length) return 'Anota cuántos van a llegar.';
+      if (!L.puedeAvisar(E, c.yo)) return 'Tu rango no puede avisar entregas.';
+      if (!viene.de) return 'Escribe de dónde viene.';
+      if (L.esBodega(E, viene.de)) return 'Para pasar cosas de una bodega a otra usa «Trasladar», que sí las resta de la que envía.';
+      if (conFecha.vence || conFecha.lote) return 'La fecha y el lote se anotan cuando llegue.';
+    } else {
+      if ((conFecha.vence || conFecha.lote) && !partes.length) return 'Para guardar la fecha o el lote, anota cuántos tienes.';
+      if (partes.length && !L.puede(E, c.yo, 'mover')) return 'Tu rango no puede anotar entradas.';
+    }
     const nuevo = !d.id || !E.productos.some(p => p.id === d.id);
     const r = L.guardarProducto(E, { id: nuevo ? null : d.id, nombre: txt(d.nombre, 120), codigo: txt(d.codigo, 60), unidad: txt(d.unidad, 30),
       costo: ve && d.costo !== undefined ? txt(d.costo, 30) : undefined, precio: vePrecio && d.precio !== undefined ? txt(d.precio, 30) : undefined,
       minimo: d.minimo === undefined ? undefined : txt(d.minimo, 30), proveedorId: E.proveedores.some(v => v.id === d.proveedorId) ? d.proveedorId : null,
       campos: Object.fromEntries(Object.entries(d.campos ?? {}).filter(([k]) => !/^(__proto__|constructor|prototype)$/.test(k)).map(([k, v]) => [k, txt(v, 120)])),
-      inicial, empaque: txt(d.empaque, 20), trae: d.trae === undefined ? undefined : txt(d.trae, 30) });
+      inicial: partes[0]?.[1] ?? '', empaque: txt(d.empaque, 20), trae: d.trae === undefined ? undefined : txt(d.trae, 30) });
     if (r.error) return r;
     L.asignarQr(E);
     for (const [b, lugar] of Object.entries(d.lugares ?? {})) if (c.mias.includes(b)) L.ponerLugar(E, r.id, b, txt(lugar, 40), c.quien, c.cuando);
-    if (L.numero(inicial) > 0) {
-      const error = L.mover(E, { tipo: 'entrada', productoId: r.id, bodega, cantidad: inicial, nota: 'cantidad inicial', ...conFecha }, c.quien, c.cuando);
+    if (viene) {
+      const x = L.anunciarEntregas(E, { ...viene, repartos: partes.map(([b, cantidad]) => ({ bodega: b, lineas: [{ productoId: r.id, cantidad }] })) }, c.yo, c.cuando);
+      if (x.error) return x;
+    } else for (const [b, cantidad] of partes) {
+      const error = L.mover(E, { tipo: 'entrada', productoId: r.id, bodega: b, cantidad, nota: 'cantidad inicial', ...conFecha }, c.quien, c.cuando);
       if (error) return error;
-    } else if (nuevo && c.yo.bodegas) E.productos.find(p => p.id === r.id).stock[c.mias[0]] = 0;   // para que quien lo creó lo siga viendo
+    }
+    if (nuevo && c.yo.bodegas && (viene || !partes.length)) E.productos.find(p => p.id === r.id).stock[c.mias[0]] = 0;   // para que quien lo creó lo siga viendo
     return { id: r.id };
   }],
   agregarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? 'Solo quien ve todas las bodegas puede crear una.' : L.agregarBodega(E, txt(d.nombre, 40))],
@@ -120,7 +143,7 @@ const ACCIONES = {
 
   // ---------- clientes ----------
   anotarEncargo: [['vender'], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA
-    : C.anotarEncargo(E, { cliente: txt(d.cliente, 80), telefono: txt(d.telefono, 30), productoId: d.productoId, bodega: d.bodega, cantidad: txt(d.cantidad, 30),
+    : C.anotarEncargo(E, { cliente: txt(d.cliente, 80), telefono: txt(d.telefono, 30), correo: txt(d.correo, 80), productoId: d.productoId, bodega: d.bodega, cantidad: txt(d.cantidad, 30),
       precio: txt(d.precio, 30), pago: d.pago, plazo: Math.min(365, Math.max(0, Math.round(Number(d.plazo) || 0))) }, c.quien, c.cuando)],
   entregarApartado: [['mover', 'vender'], (E, d, c) => {
     if (!apartadoMio(E, c, d.id)) return NO_ESTA;
@@ -130,6 +153,7 @@ const ACCIONES = {
   marcarPago: [['vender', 'mover'], (E, d, c) => C.marcarPago(E, d.cuentaId, c.quien, c.cuando,
     { monto: d.monto === undefined ? undefined : txt(d.monto, 30), metodo: txt(d.metodo, 30), nota: txt(d.nota, 120) })],
   deshacerPago: [['vender', 'mover', 'plata'], (E, d, c) => C.deshacerPago(E, d.cuentaId, c.quien, c.cuando, txt(d.abono, 40))],
+  nuevoCliente: [['vender'], (E, d) => C.nuevoCliente(E, { nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 30), correo: txt(d.correo, 80) })],
   editarCliente: [['vender'], (E, d) => E.clientes.some(x => x.id === d.clienteId) ? C.editarCliente(E, d.clienteId, d) : NO_ESTA],
   anotarAviso: [[], (E, d, c) => E.clientes.some(x => x.id === d.clienteId) ? C.anotarAviso(E, d.clienteId, c.quien, c.cuando) : NO_ESTA],
 
@@ -280,8 +304,13 @@ const ACCIONES = {
   }],
 
   // ---------- entregas ----------
-  anunciarEntrega: [[], (E, d, c) => L.anunciarEntrega(E, { bodega: d.bodega, de: txt(d.de, 80), llega: fechaOk(d.llega), nota: txt(d.nota, 300),
-    lineas: (Array.isArray(d.lineas) ? d.lineas : []).slice(0, 200).map(l => ({ productoId: l?.productoId, cantidad: txt(l?.cantidad, 30), detalle: txt(l?.detalle, 120) })) }, c.yo, c.cuando)],
+  anunciarEntrega: [[], (E, d, c) => {
+    const lineas = x => (Array.isArray(x) ? x : []).slice(0, 200).map(l => ({ productoId: l?.productoId, cantidad: txt(l?.cantidad, 30), detalle: txt(l?.detalle, 120),
+      ...(Array.isArray(l?.codigos) && { codigos: l.codigos.slice(0, 201).map(x => txt(x, 60)) }) }));
+    const comun = { de: txt(d.de, 80), llega: fechaOk(d.llega), nota: txt(d.nota, 300) };
+    if (!Array.isArray(d.repartos)) return L.anunciarEntrega(E, { ...comun, bodega: d.bodega, lineas: lineas(d.lineas) }, c.yo, c.cuando);
+    return L.anunciarEntregas(E, { ...comun, repartos: d.repartos.slice(0, 100).map(r => ({ bodega: r?.bodega, lineas: lineas(r?.lineas), ...(r?.de !== undefined && { de: txt(r.de, 80) }) })) }, c.yo, c.cuando);
+  }],
   marcarVisto: [['mover'], (E, d, c) => {
     if (L.porRecibir(E, c.mias).some(x => x.clase === d.clase && x.id === d.id)) L.marcarVisto(E, d.clase, d.id, c.yo.correo);
   }],

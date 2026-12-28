@@ -1,11 +1,12 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=111';
+import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=112';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 /** «avisa»: quien no pide al proveedor, y por eso le escribe al encargado. */
 const le = permiso => !permiso || (permiso === 'avisa' ? !puede('pedir') && !puede('enviar') : puede(permiso));
 const REGISTRAR = [
   ['Vender y mover', [
+    ['Cliente nuevo', 'Su WhatsApp y correo para escribirle.', 'clientes', '#nuevo-cliente', 'vender'],
     ['Cotización', 'Precios para un cliente, sin mover inventario.', 'clientes', '#nueva-cotizacion', 'vender'],
     ['Pedido de cliente', 'Al contado o fiado. Avisa si debe.', 'clientes', '#nuevo-encargo', 'vender'],
     ['Registrar venta', 'Descuenta de la bodega que vendió.', 'productos', '#nueva-venta', 'vender'],

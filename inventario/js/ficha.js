@@ -1,12 +1,12 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=111';
-import { svgQr, matrizQr } from './qr.js?v=111';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=111';
-import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=111';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=111';
-import { nuevoEnvio } from './pedidos.js?v=111';
-import { reportar } from './incidentes.js?v=111';
-import { escribirAlEncargado } from './bodega.js?v=111';
+import * as L from './logica.js?v=112';
+import { svgQr, matrizQr } from './qr.js?v=112';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar, hacer } from './ui.js?v=112';
+import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=112';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=112';
+import { nuevoEnvio } from './pedidos.js?v=112';
+import { reportar } from './incidentes.js?v=112';
+import { escribirAlEncargado } from './bodega.js?v=112';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */
@@ -69,8 +69,7 @@ export function vistaFicha(codigo) {
         <div class="p-botones">${puede('pedir') || puede('enviar') ? `${v ? '<button type="button" class="btn" id="f-pedir">Pedir más</button><button type="button" class="btn-linea" id="f-escribir">Escribir por correo</button>' : ''}` : '<button type="button" class="btn" id="f-avisar">Avisar al encargado</button>'}
           ${v && whatsapp ? `<a class="btn-linea f-wa" href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}</div></section>
       <section class="hoja f-etiqueta"><div class="f-qr">${svgQr(direccionQr(p))}</div><div><h2 class="p-sub">QR de este producto</h2><p class="f-codigo">${esc(p.qr)}</p>
-        <p class="gris">No cambia nunca, aunque cambies el nombre o el precio.</p><button type="button" class="btn-linea" id="f-imprimir">Imprimir etiqueta</button>
-        <small>De prueba: la dirección del QR es la de esta computadora. No imprimas las definitivas todavía.</small></div></section>
+        <p class="gris">No cambia nunca, aunque cambies el nombre o el precio.</p><button type="button" class="btn-linea" id="f-imprimir">Imprimir etiqueta</button></div></section>
       ${movimientos.length ? `<section class="hoja"><h2 class="p-sub">Lo último</h2><ul class="lista">${movimientos.map(m => `<li><small>${esc(L.fechaLegible(m.fecha, hoy()))} ${esc(m.hora)}</small> ${esc(m.texto)}</li>`).join('')}</ul></section>` : ''}
     </div></div></div>`;
 }

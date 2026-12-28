@@ -1,6 +1,6 @@
 // Pedidos y consultas a proveedores, con la conversación por correo al lado.
-import * as L from './logica.js?v=111';
-import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { S, $, $$, al, copiar, esc, dinero, hoy, puede, mia, yo, producto, proveedor, dialogo, avisar, repintar, hacer, guardar } from './ui.js?v=112';
 
 const ESTADOS = { borrador: 'Sin enviar', aprobar: 'Espera aprobación', enviado: 'Sin respuesta', recibido: 'Recibido', cancelado: 'Cancelado', cerrado: 'Cerrada' };
 const TONOS = { borrador: '', aprobar: 'ambar', enviado: 'ambar', confirmado: 'verde', recibido: 'verde', cancelado: 'rojo', cerrado: '' };

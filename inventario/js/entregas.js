@@ -1,8 +1,8 @@
 // Entregas: el gerente avisa lo que va para cada bodega y la gente de esa bodega lo recibe.
 // También salen aquí los pedidos a proveedores ya enviados y los traslados: todo lo que va en camino.
-import * as L from './logica.js?v=111';
-import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=111';
-import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=112';
+import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=112';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -21,59 +21,148 @@ const enlaceWhatsApp = x => `https://wa.me/?text=${encodeURIComponent(`Va en cam
 const botonWhatsApp = (x, texto) => `<a class="btn-linea f-wa" href="${esc(enlaceWhatsApp(x))}" target="_blank" rel="noopener noreferrer">${texto}</a>`;
 const hallar = (clase, id) => L.porRecibir(S.E, S.E.bodegas).find(x => x.clase === clase && x.id === id);
 
-/** El formulario del gerente: qué va, a qué bodega y cuándo llega. */
+/** El formulario del gerente: un bloque por producto (qué es, quién lo envía y cuánto va a cada bodega) y abajo, en palabras, lo que recibe cada una. */
 export function avisarEntrega() {
-  const lineas = [];
-  const de = [...S.E.proveedores.map(v => v.nombre), ...S.E.bodegas, 'Oficina'];
-  const d = dialogo(`<h2>Avisar una entrega</h2><p class="gris">Le aparece a la gente de esa bodega para que la reciba.</p>
-    <label class="campo">¿Para qué bodega?<select name="bodega">${S.E.bodegas.map(b => opcion(b, b)).join('')}</select></label>
-    <p class="gris" id="ent-quienes"></p>
-    <label class="campo">¿De dónde viene?<input name="de" list="ent-de" maxlength="80" autocomplete="off" placeholder="Proveedor, bodega, oficina…"></label>
+  const de = [...S.E.proveedores.map(v => v.nombre), 'Oficina'];
+  let cuantos = 0;
+  const bloque = () => `<section class="ent-bloque">
+    <div class="ent-cabeza" hidden><p><b class="ent-nombre"></b><span class="ent-codigo"></span><span class="ent-envia" hidden>Lo envía <span></span> · <button type="button" class="ent-enlace" data-cambiar>cambiar</button></span></p>
+      <button type="button" class="ent-x" aria-label="Quitar este producto">×</button></div>
+    ${campoProducto('', cuantos ? `elige-p${cuantos++}` : (cuantos++, 'elige-p'))}
+    <div class="ent-resto" hidden>
+      <label class="campo ent-quien">¿Quién lo envía?<input data-origen list="ent-de" maxlength="80" autocomplete="off" placeholder="Proveedor u oficina"></label>
+      <p class="ent-pregunta"><span></span><button type="button" class="ent-enlace" data-medida></button></p>
+      <div class="ent-reparto">${S.E.bodegas.map(b => `<label class="campo">${esc(b)}<input data-bodega inputmode="decimal" autocomplete="off" placeholder="0"></label>`).join('')}</div>
+      <button type="button" class="ent-enlace" data-con-detalle>+ Añadir marca, peso o códigos</button>
+      <div class="ent-extras" hidden>
+        <div class="ent-extra"><label class="campo">Tamaño, color o marca<input data-detalle maxlength="80" autocomplete="off"></label>
+          <label class="campo ent-peso">Peso que llega<span><input data-peso inputmode="decimal" autocomplete="off"><select data-peso-en aria-label="Medida del peso"><option>lb</option><option>kg</option></select></span></label></div>
+        <p class="ent-sin-cant">Para anotar códigos por pieza, escribe arriba cuánto va a cada bodega.</p>
+        ${S.E.bodegas.map(b => `<label class="campo ent-codigos"><span>Códigos que van a ${esc(b)} <small></small></span><textarea data-codigos rows="2" spellcheck="false" placeholder="Uno por línea. Ej.: DOT4521 Michelin"></textarea></label>`).join('')}
+      </div>
+    </div></section>`;
+  const d = dialogo(`<h2>Avisar que viene mercancía</h2><p class="gris">Se suma al inventario cuando cada bodega confirme que llegó.</p>
     <datalist id="ent-de">${de.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="ent-agregar">${campoProducto('')}<label class="campo">Cantidad<input name="cantidad" inputmode="decimal" autocomplete="off"></label>
-      <label class="campo" id="ent-medida" hidden>Viene en<select name="medida"></select></label>
-      <label class="campo ent-det">Tamaño, color o marca (opcional)<input name="detalle" maxlength="120" autocomplete="off"></label>
-      <button type="button" class="btn-linea" id="ent-mas">Agregar</button></div>
-    <ul class="ent-lineas" id="ent-lineas"></ul>
-    <div class="dos-campos"><label class="campo">Llega el (opcional)<input name="llega" type="date"></label></div>
-    <label class="campo">Nota para quien recibe<textarea name="nota" rows="2" maxlength="300" placeholder="Viene en el camión de la tarde, revisen las cajas…"></textarea></label>`, 'Enviar aviso', async f => {
-    const suelta = f.productoId.value && f.cantidad.value.trim() ? [{ productoId: f.productoId.value, cantidad: unidades(), detalle: f.detalle.value }] : [];
-    const r = await hacer('anunciarEntrega', { bodega: f.bodega.value, de: f.de.value, lineas: [...lineas, ...suelta], llega: f.llega.value, nota: f.nota.value });
+    <div id="ent-bloques">${bloque()}</div>
+    <button type="button" class="btn-linea" id="ent-mas">+ Agregar otro producto</button>
+    <div class="ent-cuando"><label class="campo">Llega el (opcional)<input name="llega" type="date"></label>
+      <label class="campo">Nota para quien recibe (opcional)<input name="nota" maxlength="300" autocomplete="off" placeholder="Viene en el camión de la tarde"></label></div>
+    <div class="ent-resumen" aria-live="polite" hidden></div>`, 'Enviar aviso', async f => {
+    const llenos = bloques().filter(c => !vacio(c));
+    const no = llenos.length ? llenos.map(falta).find(Boolean) : 'Elige el producto.';
+    if (no) return no;
+    const r = await hacer('anunciarEntrega', { repartos: repartos(llenos.map(leer)), llega: f.llega.value, nota: f.nota.value });
     if (r.error) return r.error;
     setTimeout(() => {
-      const x = hallar('entrega', r.entrega.id);
-      dialogo(`<h2>Aviso ${esc(x.numero)} listo</h2><p>Ya le aparece a la gente de ${esc(x.bodega)} en su pantalla de bodega.</p><p class="p-botones">${botonWhatsApp(x, 'Avisar también por WhatsApp')}</p>`, null);
+      const xs = r.entregas.map(a => hallar('entrega', a.id));
+      if (xs.length === 1) return dialogo(`<h2>Aviso ${esc(xs[0].numero)} listo</h2><p>Ya le aparece a la gente de ${esc(xs[0].bodega)} en su pantalla de bodega.</p><p class="p-botones">${botonWhatsApp(xs[0], 'Avisar también por WhatsApp')}</p>`, null);
+      dialogo(`<h2>${xs.length} avisos listos</h2><p>Cada bodega ve lo suyo en su pantalla.</p>
+        <ul class="lista">${xs.map(x => `<li><b>${esc(x.bodega)}</b> · ${esc(x.numero)} · de ${esc(x.de)}<br><small>${esc(contenido(x))}</small> ${botonWhatsApp(x, 'Avisar por WhatsApp')}</li>`).join('')}</ul>`, null);
     });
     return null;
   }, 'ancha');
-  const f = $('form', d).elements;
-  // Si el producto viene en caja, se puede escribir en cajas.
-  const unidades = () => {
-    const p = producto(f.productoId.value), n = L.numero(f.cantidad.value);
-    return p && f.medida.value === 'caja' && n !== null ? n * L.trae(p) : f.cantidad.value;
+
+  const bloques = () => [...d.querySelectorAll('.ent-bloque')];
+  const elegido = c => producto($('[name=productoId]', c).value);
+  const vacio = c => !elegido(c) && !$('.elige input[type=text]', c).value.trim();
+  /** Lo escrito en un bloque; las cantidades en unidades, aunque se hayan contado en cajas. */
+  const leer = c => {
+    const p = elegido(c), enCajas = c.dataset.medida === 'caja';
+    const van = [...c.querySelectorAll('[data-bodega]')].map((x, i) => [S.E.bodegas[i], x.value.trim()]).filter(([, v]) => v !== '' && L.numero(v) !== 0)
+      .map(([b, v]) => { const n = L.numero(v); return [b, n === null ? v : enCajas ? n * L.trae(p) : n]; });
+    const codigos = Object.fromEntries([...c.querySelectorAll('[data-codigos]')].map((x, i) => [S.E.bodegas[i], x.value.split('\n').map(y => y.trim()).filter(Boolean)]));
+    const peso = L.aceptaDecimales(p.unidad) ? '' : $('[data-peso]', c).value.trim();
+    const detalle = [$('[data-detalle]', c).value.trim(), peso && `peso ${peso} ${$('[data-peso-en]', c).value}`].filter(Boolean).join(' · ');
+    return { p, van, codigos, peso, de: $('[data-origen]', c).value.trim(), detalle };
   };
-  conectarProducto(d, p => {
-    $('#ent-medida', d).hidden = !L.trae(p);
-    f.medida.innerHTML = L.trae(p) ? `<option value="caja">${esc(L.plural(2, p.empaque.nombre))} de ${cifra(L.trae(p))}</option><option value="">unidades</option>` : '';
-  });
-  const quienes = () => {
-    const gente = L.reciben(S.E, f.bodega.value).map(p => p.nombre.split(' ')[0]);
-    $('#ent-quienes', d).textContent = gente.length ? `Les llega a: ${gente.join(', ')}.` : 'Nadie tiene permiso para recibir en esa bodega todavía.';
+  const falta = c => {
+    if (!elegido(c)) return 'Elige el producto.';
+    const { p, de, van, codigos, peso } = leer(c);
+    if (!de) return `Escribe quién envía ${p.nombre}.`;
+    if (!van.length) return `Escribe cuántos van de ${p.nombre}.`;
+    if (van.some(([, n]) => !(n > 0))) return `Revisa la cantidad de ${p.nombre}: no es un número.`;
+    if (peso && !(L.numero(peso) > 0)) return `Revisa el peso de ${p.nombre}: no es un número.`;
+    const todos = Object.values(codigos).flat().map(x => x.toLowerCase()), repetido = todos.find((x, i) => todos.indexOf(x) !== i);
+    if (repetido) return `El código ${repetido.toUpperCase()} está repetido en ${p.nombre}.`;
+    for (const [b, lista] of Object.entries(codigos)) {
+      const n = van.find(([en]) => en === b)?.[1] ?? 0;
+      if (lista.length && !n) return `Anota cuánto va a ${b}: pusiste códigos de ${p.nombre}.`;
+      if (lista.length > n && !L.aceptaDecimales(p.unidad)) return `En ${b} hay ${lista.length} códigos de ${p.nombre} y solo van ${cifra(n)}.`;
+    }
+    return van.map(([, n]) => L.sinPedazos(p.unidad, n)).find(Boolean);
   };
-  const pintar = () => {
-    $('#ent-lineas', d).innerHTML = lineas.map((l, i) => `<li><span>${cifra(l.cantidad)} · ${esc(producto(l.productoId).nombre)}${L.enEmpaques(producto(l.productoId), l.cantidad) ? ` <small>(${esc(L.enEmpaques(producto(l.productoId), l.cantidad))})</small>` : ''}${l.detalle ? `<small class="ent-det-l">${esc(l.detalle)}</small>` : ''}</span><button type="button" data-quitar="${i}" aria-label="Quitar">×</button></li>`).join('');
-    al('[data-quitar]', 'click', ev => { lineas.splice(Number(ev.currentTarget.dataset.quitar), 1); pintar(); }, d);
+  // un aviso por cada bodega y cada origen: lo de un proveedor se recibe aparte de lo de otro
+  const repartos = todos => S.E.bodegas.flatMap(bodega => [...new Set(todos.map(x => x.de))].map(origen => ({ bodega, de: origen,
+    lineas: todos.filter(x => x.de === origen).flatMap(x => x.van.filter(([b]) => b === bodega).map(([, cantidad]) => ({ productoId: x.p.id, cantidad, detalle: x.detalle, codigos: x.codigos[bodega] }))) }))).filter(r => r.lineas.length);
+  // «galón» → «galones»; las abreviaturas (lb, kg, oz) se quedan como están
+  const medidaDe = p => !p.unidad || p.unidad === 'unidad' ? '' : p.unidad.length > 2 && /[aeiouáéíóú]/i.test(p.unidad) && !p.unidad.endsWith('s') ? L.plural(2, p.unidad) : p.unidad;
+  const juntar = nombres => nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0];
+  const resumir = () => {
+    $('.error', d).textContent = '';                  // ya se está corrigiendo
+    const todos = bloques(), datos = todos.filter(c => elegido(c)).map(leer);
+    todos.forEach(c => {                              // una casilla de códigos solo para cada bodega a la que va algo
+      const cuanto = [...c.querySelectorAll('[data-bodega]')].map(x => L.numero(x.value) || 0);
+      $('.ent-sin-cant', c).hidden = cuanto.some(n => n > 0);
+      c.querySelectorAll('.ent-codigos').forEach((x, i) => {
+        const hay = $('textarea', x).value.split('\n').filter(y => y.trim()).length;
+        x.hidden = !cuanto[i] && !hay;
+        $('small', x).textContent = hay ? `· ${hay} ${L.plural(hay, 'anotado')}` : '';
+      });
+    });
+    todos.forEach(c => { $('.ent-cabeza', c).hidden = !elegido(c) && todos.length < 2; if (!elegido(c)) $('.ent-nombre', c).textContent = 'Otro producto'; });
+    const filas = S.E.bodegas.map(b => ({ b, cosas: datos.flatMap(x => x.van.filter(([en, n]) => en === b && n > 0).map(([, n]) => `${cifra(n)} ${medidaDe(x.p) ? `${medidaDe(x.p)} de ` : ''}${x.p.nombre}${x.codigos[b].length ? ` (${x.codigos[b].length} con código)` : ''}`)) })).filter(x => x.cosas.length);
+    const caja = $('.ent-resumen', d);
+    caja.hidden = !filas.length;
+    caja.innerHTML = filas.length ? `<p>Así le llega a cada bodega</p>${filas.map(x => {
+      const gente = L.reciben(S.E, x.b).map(p => p.nombre.split(' ')[0]);
+      return `<div><b>${esc(x.b)}</b><span>${esc(x.cosas.join(', '))}<small>${esc(gente.length ? `${gente.length > 1 ? 'Reciben' : 'Recibe'} ${juntar(gente)}` : 'Nadie puede recibir todavía')}</small></span></div>`;
+    }).join('')}` : '';
+    $('.pie .btn', d).textContent = filas.length ? `Avisar a ${filas.length} ${L.plural(filas.length, 'bodega')}` : 'Enviar aviso';
   };
-  f.bodega.addEventListener('change', quienes);
-  quienes();
+  /** Cómo se cuenta: por cajas si el producto viene en caja, o en su medida (unidades, lb, kg…). */
+  const preguntar = c => {
+    const p = elegido(c), enCajas = c.dataset.medida === 'caja', cajas = L.trae(p) ? L.plural(2, p.empaque.nombre) : '';
+    const medida = enCajas ? `${cajas} de ${cifra(L.trae(p))}` : medidaDe(p);
+    $('.ent-pregunta span', c).textContent = `¿Cuánto va a cada bodega${medida ? `, en ${medida}` : ''}?`;
+    const boton = $('[data-medida]', c);
+    boton.hidden = !cajas; boton.textContent = `contar en ${enCajas ? L.plural(2, p.unidad || 'unidad') : cajas}`;
+  };
+  const conectar = c => {
+    conectarProducto(c, p => {
+      if (!p) return;
+      const proveedor = S.E.proveedores.find(v => v.id === p.proveedorId)?.nombre ?? '';
+      $('.ent-nombre', c).textContent = p.nombre;
+      $('.ent-envia span', c).textContent = proveedor;
+      $('.ent-codigo', c).textContent = p.codigo ? `Código ${p.codigo}` : '';
+      $('.ent-peso', c).hidden = L.aceptaDecimales(p.unidad);      // si ya se cuenta por peso, la cantidad es el peso
+      $('[data-origen]', c).value = proveedor;
+      $('.ent-envia', c).hidden = !proveedor;
+      $('.ent-quien', c).hidden = !!proveedor;       // si el producto ya tiene proveedor, no hay que preguntar
+      $('.elige', c).hidden = true;
+      $('.ent-resto', c).hidden = false;
+      c.dataset.medida = L.trae(p) ? 'caja' : '';
+      preguntar(c); resumir();
+      (proveedor ? $('[data-bodega]', c) : $('[data-origen]', c)).focus();
+    });
+    $('[data-cambiar]', c).onclick = () => { $('.ent-envia', c).hidden = true; $('.ent-quien', c).hidden = false; $('[data-origen]', c).select(); };
+    $('[data-medida]', c).onclick = () => { c.dataset.medida = c.dataset.medida === 'caja' ? '' : 'caja'; preguntar(c); resumir(); };
+    $('[data-con-detalle]', c).onclick = ev => { ev.currentTarget.hidden = true; $('.ent-extras', c).hidden = false; resumir(); $('[data-detalle]', c).focus(); };
+    $('.ent-x', c).onclick = () => {
+      if (bloques().length > 1) c.remove(); else { c.outerHTML = bloque(); conectar(bloques()[0]); }
+      $('.error', d).textContent = ''; resumir();
+    };
+    c.addEventListener('input', resumir);
+  };
+  conectar(bloques()[0]);
   $('#ent-mas', d).onclick = () => {
-    const p = producto(f.productoId.value), n = L.numero(unidades());
-    const no = !p ? 'Elige el producto.' : !(n > 0) ? 'Escribe cuántos van.' : L.sinPedazos(p.unidad, n);
-    $('.error', d).textContent = no;
-    if (no) return;
-    lineas.push({ productoId: p.id, cantidad: n, detalle: f.detalle.value.trim() });
-    f.productoId.value = ''; f.cantidad.value = ''; f.detalle.value = ''; $('#elige-p', d).value = ''; $('#ent-medida', d).hidden = true; f.medida.innerHTML = '';
-    pintar();
+    let ultimo = bloques().at(-1);
+    if (!vacio(ultimo)) {
+      $('#ent-bloques', d).insertAdjacentHTML('beforeend', bloque());
+      conectar(ultimo = bloques().at(-1));
+    }
+    $('.error', d).textContent = '';
+    resumir();
+    $('.elige input[type=text]', ultimo).focus();
   };
 }
 
@@ -93,7 +182,7 @@ export function verEntrega(clase, id) {
   dialogo(`<h2>${esc(deDonde(x))}</h2><p class="gris">${esc(datos)}</p>
     ${x.nota ? `<p class="ent-nota">${esc(x.nota)}</p>` : ''}
     <p class="rotulo">${pendiente ? 'Debe llegar' : x.cancelada ? 'Iba a llegar' : 'Llegó'}</p>
-    <ul class="ent-cosas">${x.lineas.map(l => `<li><b class="ent-cant">${cifra(l.cantidad)}</b><div><b>${esc(l.nombre)}</b>${l.detalle ? `<span>${esc(l.detalle)}</span>` : ''}<small>${esc(datosDe(l, x.bodega))}</small></div></li>`).join('')}</ul>
+    <ul class="ent-cosas">${x.lineas.map(l => `<li><b class="ent-cant">${cifra(l.cantidad)}</b><div><b>${esc(l.nombre)}</b>${l.detalle ? `<span>${esc(l.detalle)}</span>` : ''}${l.codigos ? `<span class="ent-cods">Códigos: ${esc(l.codigos.join(' · '))}</span>` : ''}<small>${esc(datosDe(l, x.bodega))}</small></div></li>`).join('')}</ul>
     ${pendiente && !recibe && clase === 'entrega' ? `<p class="p-botones">${botonWhatsApp(x, 'Recordar por WhatsApp')}</p>` : ''}`,
   recibe ? 'Recibir' : null, async () => { setTimeout(() => abrirEntrega(clase, id)); return null; });
 }
@@ -105,7 +194,7 @@ export function abrirEntrega(clase, id) {
   if (!leToca(x)) return verEntrega(clase, id);
   marcarVisto(x, clase, id);
   const d = dialogo(`<h2>¿Cuántos llegaron?</h2><p class="gris">${esc(deDonde(x))}</p>
-    ${x.lineas.map((l, i) => `<label class="ent-cuenta"><span><b>${esc(l.nombre)}</b><small>Deben llegar ${cifra(l.cantidad)}</small></span><input name="l${i}" inputmode="decimal" autocomplete="off" value="${l.cantidad}"></label>`).join('')}
+    ${x.lineas.map((l, i) => `<label class="ent-cuenta"><span><b>${esc(l.nombre)}</b><small>Deben llegar ${cifra(l.cantidad)}</small>${l.codigos ? `<small class="ent-cods">Códigos: ${esc(l.codigos.join(' · '))}</small>` : ''}</span><input name="l${i}" inputmode="decimal" autocomplete="off" value="${l.cantidad}"></label>`).join('')}
     <fieldset class="ent-estado"><legend>¿Llegó todo bien?</legend>
       <label><input type="radio" name="estado" value="bien"><span>✓ Todo bien</span></label>
       <label class="mal"><input type="radio" name="estado" value="mal"><span>Algo está mal</span></label></fieldset>

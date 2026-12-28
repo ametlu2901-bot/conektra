@@ -1,14 +1,14 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=111';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=111';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=111';
-import { anularConMotivo } from './historial.js?v=111';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=111';
-import { svgQr } from './qr.js?v=111';
-import { escribirAlEncargado } from './bodega.js?v=111';
-import { reducir, CAMARA } from './camara.js?v=111';
-import { ponerFotos } from './incidentes.js?v=111';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=112';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=112';
+import { anularConMotivo } from './historial.js?v=112';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=112';
+import { svgQr } from './qr.js?v=112';
+import { escribirAlEncargado } from './bodega.js?v=112';
+import { reducir, CAMARA } from './camara.js?v=112';
+import { ponerFotos } from './incidentes.js?v=112';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=112';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -16,7 +16,7 @@ const ROTACION = { bien: 'Se vende bien', lento: 'Va lento', parado: 'Parado hac
 const porNombre = lista => [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 const filaMovimiento = m => `<li><small>${esc(L.fechaLegible(m.fecha, hoy()))} ${esc(m.hora)}</small> ${esc(m.texto)}</li>`;
 
-const pestanas = () => `<span class="seg">${[['inventario', 'Inventario'], ['vencimientos', 'Vencimientos'], ['consulta', 'Consulta']].map(([v, t]) => `<button type="button" data-pmodo="${v}" aria-pressed="${S.ver.pModo === v}">${t}</button>`).join('')}</span>`;
+const pestanas = () => `<span class="seg pr-pest">${[['inventario', 'Inventario'], ['vencimientos', 'Vencimientos'], ['consulta', 'Consulta']].map(([v, t]) => `<button type="button" data-pmodo="${v}" aria-pressed="${S.ver.pModo === v}">${t}</button>`).join('')}</span>`;
 
 const num = n => Number(n || 0).toLocaleString('en-US');
 const TOPE = 300;
@@ -126,8 +126,7 @@ export function vistaProductos() {
     return ` <span class="est vence ${n < 0 ? 'r' : L.porVencer(p, dia) ? 'a' : ''}">${n < 0 ? 'venció' : 'vence'} ${esc(L.fechaLegible(p.vence))}</span>`;
   };
   return `<div class="pantalla">
-    <div class="saludo"><div><h1>Productos</h1><p class="frase">${lista.length === visibles.length ? `${num(visibles.length)} ${L.plural(visibles.length, 'producto')}` : `${num(lista.length)} de ${num(visibles.length)}`}${lista.length > TOPE ? ` · se muestran ${TOPE}, usa el buscador` : ''}</p></div><div class="filtros">
-      ${pestanas()}
+    <div class="saludo pr-cab"><div><h1>Productos</h1><p class="frase">${lista.length === visibles.length ? `${num(visibles.length)} ${L.plural(visibles.length, 'producto')}` : `${num(lista.length)} de ${num(visibles.length)}`}${lista.length > TOPE ? ` · se muestran ${TOPE}, usa el buscador` : ''}</p></div><div class="filtros">
       <input id="busca" type="search" value="${esc(S.ver.busca)}" class="busca-productos" placeholder="Nombre, código, marca…" aria-label="Buscar">
       <details class="mas-menu"><summary class="btn-linea">Más</summary><div>
         ${puede('vender') ? '<button type="button" id="nueva-venta">Registrar venta</button>' : ''}
@@ -136,7 +135,7 @@ export function vistaProductos() {
         <button type="button" id="etiquetas">Imprimir etiquetas QR</button>
         ${puede('productos') && !yo().bodegas ? '<button type="button" id="nueva-bodega">Bodegas</button>' : ''}
         <button type="button" id="historial">Ver historial</button></div></details>
-      ${puede('productos') ? '<button type="button" class="btn" id="nuevo-producto">Registrar producto</button>' : ''}</div></div>
+      ${puede('productos') ? '<button type="button" class="btn" id="nuevo-producto">Registrar producto</button>' : ''}</div>${pestanas()}</div>
     <div class="pr-chips" role="group" aria-label="Filtros">
       <button type="button" data-todos aria-pressed="${!marca && !rota}">Todos <b>${num(buscados.filter(p => pasa.bodega(p) && pasa.cat(p)).length)}</b></button>
       ${conCuantos('marca', marcas, v => paraMarca.filter(cumple[v]).length, marca)}
@@ -233,12 +232,20 @@ export function movimiento(productoId = '', bodega = '', tipo = 'entrada') {
 // ---------- registrar un producto ----------
 /** Solo se pide el nombre. Lo demás es opcional y el QR sale solo. */
 function registrarProducto(seguir = false) {
-  const V = mia(), plata = puede('plata');
+  const V = mia(), plata = puede('plata'), cuenta = puede('mover'), avisa = L.puedeAvisar(S.E, yo());
   const campo = (nombre, rotulo, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" autocomplete="off" ${extra}></label>`;
-  let foto = '';
+  let foto = '', modo = cuenta ? 'ya' : 'llega';
+  // una fila por bodega: cuánto hay (o cuánto va a llegar) y en qué estante
+  const porBodega = `<div class="por-bodega"><div class="pb-cabeza"><p class="rotulo" id="pb-titulo"></p>
+      ${cuenta && avisa ? '<div class="seg" role="group" aria-label="Cuándo"><button type="button" data-modo="ya" aria-pressed="true">Ya lo tengo</button><button type="button" data-modo="llega" aria-pressed="false">Va a llegar</button></div>' : ''}</div>
+    <div class="pb-filas${cuenta || avisa ? '' : ' sin-cantidad'}"><span></span>${cuenta || avisa ? '<small>Cantidad</small>' : ''}<small>Estante o pasillo</small>
+      ${V.bodegas.map((b, i) => `<b>${esc(b)}</b>${cuenta || avisa ? `<input name="n${i}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Cantidad en ${esc(b)}">` : ''}<input name="l${i}" maxlength="40" autocomplete="off" placeholder="A-3" aria-label="Estante en ${esc(b)}">`).join('')}</div>
+    <div class="dos-campos" id="pb-llega" hidden>${campo('de', '¿De dónde viene?', 'maxlength="80" list="pb-de" placeholder="Proveedor, oficina…"')}${campo('llega', 'Llega el (opcional)', 'type="date"')}</div>
+    <datalist id="pb-de">${[...S.E.proveedores.map(v => v.nombre), 'Oficina'].map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   const d = dialogo(`<h2>Registrar producto</h2><p class="gris">Con el nombre basta. Al guardar sale su QR.</p>
     ${campo('nombre', 'Nombre del producto', 'maxlength="120" autofocus placeholder="Salsa picante 250 ml"')}
-    <div class="dos-campos">${puede('mover') ? `${campo('inicial', '¿Cuántos tienes?', 'inputmode="decimal" placeholder="0"')}<label class="campo">¿Dónde?<select name="inicialBodega">${V.bodegas.map(b => opcion(b, b)).join('')}</select></label>${campo('lugar', 'Estante o pasillo', 'maxlength="40" placeholder="A-3"')}` : ''}
+    ${porBodega}
+    <div class="dos-campos">
       ${verPrecio() ? campo('precio', 'Precio de venta', 'inputmode="decimal"') : ''}<label class="campo">Proveedor<select name="proveedorId">${opcion('', 'Sin proveedor', '')}${S.E.proveedores.map(v => opcion(v.id, v.nombre, '')).join('')}</select></label></div>
     <details class="mas"><summary>Más datos (opcional)</summary><div class="dos-campos">
       ${campo('codigo', 'Código propio')}${campo('unidad', 'Se cuenta por', 'value="unidad"')}${campo('empaque', 'Viene en', 'value="caja" maxlength="20"')}${campo('trae', '¿Cuántas trae?', 'inputmode="decimal" placeholder="12"')}${plata ? campo('costo', 'Costo', 'inputmode="decimal"') : ''}${campo('minimo', 'Avísame cuando queden', 'inputmode="decimal"')}
@@ -246,25 +253,33 @@ function registrarProducto(seguir = false) {
       ${campo('campoNombre', 'Otro dato (nombre)', 'maxlength="40" placeholder="Ingredientes, medida, talla…"')}${campo('campoValor', 'Otro dato (valor)', 'maxlength="120"')}</div></details>
     <label class="pr-foto-pon suelta">${CAMARA}<span>Foto (opcional)</span><input type="file" accept="image/*" data-foto-alta hidden></label>
     <label class="op-linea"><input type="checkbox" name="otro"${seguir ? ' checked' : ''}> Registrar otro después</label>`, 'Guardar', async f => {
-    const inicial = f.inicial?.value.trim() ?? '';
-    if (inicial && !(L.numero(inicial) >= 0)) return 'La cantidad no es un número.';
     const campos = Object.fromEntries(S.E.campos.map((c, i) => [c, f['c' + i].value]));
     if (f.campoNombre.value.trim()) campos[f.campoNombre.value.trim()] = f.campoValor.value;
-    const conFecha = { vence: f.vence.value, lote: f.lote.value.trim() };
-    if ((conFecha.vence || conFecha.lote) && !(L.numero(inicial) > 0)) return 'Para guardar la fecha o el lote, anota cuántos tienes.';
+    const existencias = Object.fromEntries(V.bodegas.map((b, i) => [b, f['n' + i]?.value.trim() ?? '']).filter(([, n]) => n !== ''));
+    const viene = modo === 'llega' && (cuenta || avisa) && Object.keys(existencias).length ? { de: f.de.value, llega: f.llega.value } : null;
     const r = await hacer('guardarProducto', { id: null, nombre: f.nombre.value, codigo: f.codigo.value, unidad: f.unidad.value, costo: f.costo?.value, precio: f.precio?.value, minimo: f.minimo.value,
-      proveedorId: f.proveedorId.value, campos, inicial, inicialBodega: f.inicialBodega?.value, ...conFecha, empaque: f.empaque.value, trae: f.trae.value,
-      lugares: f.lugar?.value.trim() ? { [f.inicialBodega.value]: f.lugar.value } : {} });
+      proveedorId: f.proveedorId.value, campos, existencias, viene, vence: f.vence.value, lote: f.lote.value.trim(), empaque: f.empaque.value, trae: f.trae.value,
+      lugares: Object.fromEntries(V.bodegas.map((b, i) => [b, f['l' + i].value.trim()]).filter(([, l]) => l)) });
     if (r.error) return r.error;
     if (foto) {
       const nombre = 'f' + Date.now().toString(36) + 'p';
       if (await guardarFoto(nombre, foto)) await hacer('ponerFoto', { id: r.id, foto: nombre });
     }
     const otro = f.otro.checked;
-    avisar(otro ? `Guardado: ${producto(r.id).nombre}. Ya tiene su QR.` : 'Guardado. Este es su QR.');
+    avisar(viene ? 'Guardado. Va en camino: se suma cuando lo reciban.' : otro ? `Guardado: ${producto(r.id).nombre}. Ya tiene su QR.` : 'Guardado. Este es su QR.');
     setTimeout(() => { if (otro) registrarProducto(true); else location.hash = 'p/' + producto(r.id).qr; }, 60);
     return null;
   }, 'ancha');
+  const f = $('form', d).elements;
+  const ponerModo = nuevo => {
+    modo = nuevo;
+    $('#pb-titulo', d).textContent = !cuenta && !avisa ? '¿Dónde está en cada bodega?' : modo === 'llega' ? '¿Cuánto va a llegar a cada bodega?' : '¿Cuánto hay en cada bodega?';
+    $('#pb-llega', d).hidden = modo !== 'llega' || (!cuenta && !avisa);
+    $$('[data-modo]', d).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+    if (modo === 'llega' && !f.de.value) f.de.value = S.E.proveedores.find(v => v.id === f.proveedorId.value)?.nombre ?? '';
+  };
+  al('[data-modo]', 'click', ev => ponerModo(ev.currentTarget.dataset.modo), d);
+  ponerModo(modo);
   al('[data-foto-alta]', 'change', async ev => {
     const archivo = ev.target.files[0], rotulo = ev.target.previousElementSibling;
     if (!archivo) return;

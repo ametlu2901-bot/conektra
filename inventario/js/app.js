@@ -1,25 +1,25 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=111';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=111';
-import { enLaWeb } from './nube.js?v=111';
-import { pantallaEntrada } from './entrada.js?v=111';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=111';
-import { vistaImportar, conectarImportar } from './importar.js?v=111';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=111';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=111';
-import { vistaClientes, conectarClientes } from './clientes.js?v=111';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=111';
-import { veBanco } from './dinero.js?v=111';
-import { vistaBancos, conectarBancos } from './bancos.js?v=111';
-import { vistaFicha, conectarFicha } from './ficha.js?v=111';
-import { vistaTablero, conectarTablero } from './tablero.js?v=111';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=111';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=111';
-import { vistaConexiones, conectarConexiones } from './conexiones.js?v=111';
-import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=111';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=111';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=111';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=111';
+import * as L from './logica.js?v=112';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=112';
+import { enLaWeb } from './nube.js?v=112';
+import { pantallaEntrada } from './entrada.js?v=112';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=112';
+import { vistaImportar, conectarImportar } from './importar.js?v=112';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=112';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=112';
+import { vistaClientes, conectarClientes } from './clientes.js?v=112';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=112';
+import { veBanco } from './dinero.js?v=112';
+import { vistaBancos, conectarBancos } from './bancos.js?v=112';
+import { vistaFicha, conectarFicha } from './ficha.js?v=112';
+import { vistaTablero, conectarTablero } from './tablero.js?v=112';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=112';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=112';
+import { vistaConexiones, conectarConexiones } from './conexiones.js?v=112';
+import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=112';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=112';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=112';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=112';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -262,6 +262,21 @@ S.pintar = () => {
   al('#deshacer', 'click', async () => { const r = await deshacerImportacion(d.copia); repintar(); avisar(r.error || 'Importación deshecha'); });
 };
 
+/** La pantalla sigue al día: a medianoche pasa sola a la fecha nueva, y el tablero de hoy se pone al corriente cada 5 minutos. */
+function seguirElDia() {
+  let dia = hoy(), vuelta = Date.now();
+  const revisar = () => {
+    // nunca mientras alguien está escribiendo o contando: se perdería lo escrito
+    if (document.hidden || document.querySelector('dialog[open]') || S.ver.conteo || S.ver.bAccion || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
+    const otroDia = hoy() !== dia, alCorriente = location.hash === '#tablero' && !S.ver.tDia && Date.now() - vuelta >= 300000;
+    if (!otroDia && !alCorriente) return;
+    dia = hoy(); vuelta = Date.now();
+    S.pintar();
+  };
+  setInterval(revisar, 60000);
+  document.addEventListener('visibilitychange', revisar);
+}
+
 addEventListener('hashchange', () => {
   if (/^#enlace=/.test(location.hash)) location.reload();          // pegaron la invitación en una pestaña ya abierta
   else if (S.E) S.pintar();
@@ -290,11 +305,23 @@ $('#reiniciar').addEventListener('click', () => { reiniciar(); location.hash = '
 // una invitación o una contraseña nueva; se guarda por si hay que ir a Google y volver
 const deEnlace = new URLSearchParams(location.search).has('demo') ? undefined
   : /^#enlace=([\w-]+)$/.exec(location.hash)?.[1] ?? sessionStorage.getItem('inventario-invitacion') ?? undefined;
-if (deEnlace || await cargar() === 'afuera') pantallaEntrada(deEnlace, S.afuera);
-else {
-  if (S.servidor) document.body.classList.add('nube');
+// quien escanea un QR sin haber entrado: al entrar (con correo o con Google) se le abre ese producto
+const escaneado = /^#p\/[A-Za-z0-9]+$/.exec(location.hash)?.[0];
+if (deEnlace || await cargar() === 'afuera') {
+  if (escaneado) try { sessionStorage.setItem('inventario-ficha', escaneado); } catch (_) { /* sin almacenamiento */ }
+  pantallaEntrada(deEnlace, S.afuera);
+} else {
+  if (S.servidor) {
+    document.body.classList.add('nube');
+    try {
+      const ficha = sessionStorage.getItem('inventario-ficha');
+      if (ficha && !escaneado) history.replaceState(null, '', location.pathname + location.search + ficha);
+      sessionStorage.removeItem('inventario-ficha');
+    } catch (_) { /* sin almacenamiento */ }
+  }
   conectarMenu();
   S.pintar();
+  seguirElDia();
 }
 // En la web, la demostración lleva a crear la cuenta de verdad.
 if (enLaWeb && !S.servidor) $('#empezar').textContent = 'Crear mi cuenta';

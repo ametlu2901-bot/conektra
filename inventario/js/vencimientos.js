@@ -1,6 +1,6 @@
 // Vencimientos: qué sale primero, qué ya venció y lo que se hace con cada lote.
-import * as L from './logica.js?v=111';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, hacer } from './ui.js?v=111';
+import * as L from './logica.js?v=112';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, hacer } from './ui.js?v=112';
 
 const num = n => Number(n || 0).toLocaleString('en-US');
 const FILTROS = [['', 'Todo'], ['vencido', 'Vencido'], ['30', 'Vence en 30 días'], ['90', 'En 90 días']];
@@ -86,7 +86,7 @@ export function vistaVencimientos(pestanas) {
   const cifra = (titulo, x, nota, clase = '') => `<div class="${clase}"><small>${titulo}</small><b>${plata ? dinero(x.valor) : num(x.n)}</b><span>${plata ? `${num(x.n)} unidades · ${nota}` : nota}</span></div>`;
   const nombre = id => S.E.productos.find(p => p.id === id)?.nombre ?? 'Producto borrado';
   return `<div class="pantalla vencer">
-    <div class="saludo"><div><h1>Productos</h1><p class="frase">Lo que vence primero, sale primero.</p></div><div class="filtros">${pestanas}</div></div>
+    <div class="saludo pr-cab"><div><h1>Productos</h1><p class="frase">Lo que vence primero, sale primero.</p></div>${pestanas}</div>
     <div class="r-cifras">${cifra('Vencido en bodega', junta(ENTRA.vencido), 'sácalo ya', junta(ENTRA.vencido).n ? 'debe' : '')}
       ${cifra('Vence en 30 días', junta(ENTRA[30]), 'véndelo o devuélvelo')}
       ${cifra('De 31 a 90 días', junta(d => d !== null && d > 30 && d <= 90), 'para tenerlo presente')}

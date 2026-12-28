@@ -1,8 +1,8 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=111';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=111';
-import { ejecutar } from './acciones.js?v=111';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=111';
+import * as L from './logica.js?v=112';
+import { ejemplo, vacio, completar } from './ejemplo.js?v=112';
+import { ejecutar } from './acciones.js?v=112';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=112';
 
 const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);
@@ -185,13 +185,13 @@ export async function copiar(texto) {
 
 /** Campo para elegir un producto escribiendo su nombre o código, o pasando el lector por su QR.
     Deja el id en un campo escondido `productoId`; `alElegir` se llama cuando cambia. */
-export const campoProducto = id => {
+export const campoProducto = (id, marca = 'elige-p') => {
   const p = producto(id);
-  return `<div class="campo elige"><label for="elige-p">Producto</label><input id="elige-p" type="text" autocomplete="off" placeholder="Escribe el nombre o código, o escanea su QR" value="${esc(p?.nombre ?? '')}">
+  return `<div class="campo elige"><label for="${marca}">Producto</label><input id="${marca}" type="text" autocomplete="off" placeholder="Escribe el nombre o código, o escanea su QR" value="${esc(p?.nombre ?? '')}">
     <input type="hidden" name="productoId" value="${esc(p?.id ?? '')}"><div class="elige-lista" hidden></div></div>`;
 };
 export function conectarProducto(en, alElegir) {
-  const texto = $('#elige-p', en), oculto = $('[name=productoId]', en), lista = $('.elige-lista', en);
+  const texto = $('.elige input[type=text]', en), oculto = $('[name=productoId]', en), lista = $('.elige-lista', en);
   const halla = () => {
     const t = L.paraBuscar(texto.value);
     const todos = [...S.E.productos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -205,6 +205,7 @@ export function conectarProducto(en, alElegir) {
     al('[data-p]', 'click', ev => elegir(producto(ev.currentTarget.dataset.p)), lista);
   };
   texto.addEventListener('focus', () => { texto.select(); mostrar(); });
+  texto.addEventListener('click', () => { if (lista.hidden) mostrar(); });     // al abrir la ventana ya está enfocado y «focus» no vuelve a salir
   texto.addEventListener('input', () => {
     const c = L.codigoLeido(S.E, texto.value);
     if (c) return elegir(S.E.productos.find(p => p.qr === c));
@@ -217,7 +218,7 @@ export function conectarProducto(en, alElegir) {
     const hay = halla();
     if (!lista.hidden && hay.length) elegir(hay[0]);
   });
-  texto.addEventListener('blur', () => setTimeout(() => { if (!lista.contains(document.activeElement)) lista.hidden = true; }, 180));
+  texto.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== texto && !lista.contains(document.activeElement)) lista.hidden = true; }, 180));
 }
 
 let reloj;
