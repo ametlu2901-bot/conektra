@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API de Enlaza Inventario · Documentación para conectar tu caja o sistema</title>
+<meta name="description" content="Conecta tu caja, tienda en línea o programa con Enlaza Inventario. Documentación de la API con ejemplos en PHP, JavaScript, Python, C# y cURL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css?v=1">
+</head>
+<body>
+<header class="arriba">
+  <a class="marca" href="/enlaza-inventario/"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#0C2D57"/><g transform="rotate(-35 24 24)" fill="none"><circle cx="19" cy="24" r="8.5" stroke="#fff" stroke-width="4"/><circle cx="29" cy="24" r="8.5" stroke="#5fe0b0" stroke-width="4"/></g></svg><span>Enlaza <b>Desarrolladores</b></span></a>
+  <button type="button" id="ver-menu" aria-expanded="false">Contenido</button>
+  <nav><a href="/enlaza-inventario/">Inventario</a><a href="/inventario/#conexiones" class="boton">Crear mi llave</a></nav>
+</header>
+
+<div class="marco">
+<aside class="indice" id="indice" aria-label="Contenido"></aside>
+
+<main>
+<section class="portada" id="inicio">
+  <p class="sobre">API de Enlaza Inventario</p>
+  <h1>Conecta tu caja y el inventario se mueve solo</h1>
+  <p class="entradilla">Lo que vendas en tu caja, tu tienda en línea o tu propio programa se descuenta en Enlaza al momento, por bodega. Funciona desde cualquier lenguaje que sepa mandar una petición web.</p>
+  <ol class="camino">
+    <li><i>1</i><b>Crea una llave</b><span>En Inventario → <em>Conexiones</em>. Solo el dueño.</span></li>
+    <li><i>2</i><b>Prueba la conexión</b><span>Una petición: responde el nombre de tu empresa.</span></li>
+    <li><i>3</i><b>Manda cada venta</b><span>Con el número de tu tiquete. Lo demás lo hace Enlaza.</span></li>
+  </ol>
+  <div class="direccion"><span>Dirección base</span><code id="base"></code><button type="button" class="copiar" data-copiar-de="base">Copiar</button></div>
+</section>
+
+<section class="texto" id="llaves">
+  <h2>Tu llave</h2>
+  <p>Cada petición lleva la llave en la cabecera <code>Authorization</code>:</p>
+  <pre class="bloque">Authorization: Bearer eni_tu_llave</pre>
+  <p>Una llave es como una contraseña de tu inventario:</p>
+  <ul>
+    <li><b>Se muestra una sola vez.</b> Si la pierdes, borra esa conexión y crea otra.</li>
+    <li><b>Va en tu servidor o en la caja</b>, nunca en una página web ni en una app que descargue el público.</li>
+    <li><b>Dale solo lo que necesita.</b> Una caja normalmente solo necesita <em>Registrar y anular ventas</em>.</li>
+    <li><b>Puedes amarrarla a una bodega.</b> Así la caja de una sucursal no puede tocar las otras.</li>
+    <li>Guárdala fuera del código. En los ejemplos está en la variable de entorno <code>ENLAZA_LLAVE</code>.</li>
+  </ul>
+  <p class="nota">Los ejemplos de cURL son para Linux o Mac. En PowerShell escribe <code>curl.exe</code>, usa <code>$env:ENLAZA_LLAVE</code> y pon todo en una línea.</p>
+</section>
+
+<section class="texto" id="ideas">
+  <h2>Cuatro cosas que conviene saber</h2>
+  <div class="ideas">
+    <article><h3>La referencia te protege</h3><p>Si se cae el internet y no sabes si la venta llegó, <b>vuelve a mandarla</b> con la misma <code>referencia</code>. Nunca se descuenta dos veces: responde <code>200</code> con <code>"repetida": true</code>.</p></article>
+    <article><h3>El código es el puente</h3><p>Tu caja y Enlaza se entienden por el <code>codigo</code> del producto. Que sea el mismo en los dos lados (el de barras sirve).</p></article>
+    <article><h3>Todo o nada</h3><p>Si una línea de un pedido está mal, no se anota ninguna y te dice cuál y por qué. No quedan ventas a medias.</p></article>
+    <article><h3>JSON y hora de Panamá</h3><p>Se manda y se recibe JSON en UTF-8. Las fechas van <code>AAAA-MM-DD</code> y los montos en dólares, sin símbolo.</p></article>
+  </div>
+</section>
+
+<div id="referencia"></div>
+
+<section class="texto" id="caja">
+  <h2>Cómo conectar una caja</h2>
+  <p>Esto es lo que recomendamos programar, en este orden:</p>
+  <ol class="pasos">
+    <li><b>Una sola vez:</b> sube tu catálogo con <a href="#guardar-productos">crear productos</a> y lo que hay con <a href="#entradas">entradas</a>. (O impórtalo desde Excel dentro de Inventario.)</li>
+    <li><b>Al cobrar:</b> guarda la venta en una lista de pendientes en la propia caja.</li>
+    <li><b>En segundo plano:</b> manda las pendientes <b>una por una</b> a <a href="#vender">ventas</a>. Con <code>201</code> o <code>200</code>, bórrala de la lista.</li>
+    <li><b>Sin internet:</b> déjalas en la lista y manda cada una con su <code>fecha</code> y <code>hora</code> cuando vuelva. La caja nunca se queda esperando.</li>
+    <li><b>Con <code>429</code> o <code>5xx</code>:</b> espera un momento y reintenta. Con <code>422</code> o <code>409 referencia_repetida</code>: apártala y avísale a alguien; reintentar no la va a arreglar.</li>
+    <li><b>Al anular un tiquete:</b> usa <a href="#anular">anular</a> con la misma referencia.</li>
+  </ol>
+  <p class="nota">¿Tu caja no deja programar, pero exporta un archivo? Puedes importar las ventas desde Inventario (<em>Importar → Ventas</em>). Esa importación guarda el historial y no descuenta existencias.</p>
+</section>
+
+<section class="texto" id="archivos">
+  <h2>Archivos listos para copiar</h2>
+  <p>Un archivo por lenguaje, sin librerías raras. Ya traen los reintentos: tú solo llamas <code>vender()</code>.</p>
+  <div class="archivos">
+    <a href="ejemplos/enlaza.php" download><b>PHP</b><span>enlaza.php</span></a>
+    <a href="ejemplos/enlaza.mjs" download><b>JavaScript</b><span>enlaza.mjs</span></a>
+    <a href="ejemplos/enlaza.py" download><b>Python</b><span>enlaza.py</span></a>
+    <a href="ejemplos/Enlaza.cs" download><b>C#</b><span>Enlaza.cs</span></a>
+  </div>
+  <div class="ejemplo-suelto" data-suelto></div>
+</section>
+
+<section class="texto" id="errores">
+  <h2>Errores</h2>
+  <p>Todos traen <code>error</code> (en español, para mostrarlo) y <code>tipo</code> (para tu programa). Si es por líneas, también <code>detalles</code>.</p>
+  <pre class="bloque">{ "error": "Hay líneas que no sirven. No se anotó nada.",
+  "tipo": "datos",
+  "detalles": [ { "linea": 2, "codigo": "BOLSA", "error": "No hay un producto con ese código." } ] }</pre>
+  <div class="tabla"><table>
+    <thead><tr><th>Estado</th><th>tipo</th><th>Qué pasó</th><th>Qué hacer</th></tr></thead>
+    <tbody>
+      <tr><td>400</td><td>—</td><td>El cuerpo no es un JSON válido.</td><td>Revisa cómo lo armas.</td></tr>
+      <tr><td>401</td><td>sin_llave, llave_invalida</td><td>Falta la llave, está mal o la borraron.</td><td>Crea otra en Conexiones.</td></tr>
+      <tr><td>403</td><td>sin_permiso</td><td>La llave no puede hacer eso, o esa bodega no es suya.</td><td>Crea una con ese permiso.</td></tr>
+      <tr><td>404, 405</td><td>no_existe</td><td>Dirección, método o referencia que no existen.</td><td>Revisa la dirección.</td></tr>
+      <tr><td>409</td><td>referencia_repetida</td><td>La misma referencia con otra venta.</td><td>Usa un número único por venta.</td></tr>
+      <tr><td>409</td><td>ocupado</td><td>Muchos cambios a la vez.</td><td>Reintenta.</td></tr>
+      <tr><td>415</td><td>—</td><td>Falta <code>Content-Type: application/json</code>.</td><td>Agrégalo.</td></tr>
+      <tr><td>422</td><td>datos</td><td>Algo del pedido no sirve.</td><td>Lee <code>error</code> y <code>detalles</code>.</td></tr>
+      <tr><td>429</td><td>demasiadas</td><td>Más de 120 peticiones en un minuto.</td><td>Espera un minuto.</td></tr>
+      <tr><td>5xx</td><td>lleno (507)</td><td>Problema de nuestro lado, o llegaste al espacio de la prueba.</td><td>Reintenta; con <code>lleno</code>, escríbenos.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="texto" id="limites">
+  <h2>Límites</h2>
+  <ul>
+    <li>120 peticiones por minuto por llave y hasta 10 llaves por empresa.</li>
+    <li>200 líneas por venta, entrada o salida; 100 productos por petición.</li>
+    <li>Mientras Inventario está en prueba, el espacio por empresa es limitado. Si tu caja vende mucho, <b>escríbenos antes de conectarla</b> y lo preparamos.</li>
+    <li>Todavía no hay avisos automáticos hacia tu sistema (<em>webhooks</em>): para saber existencias, consúltalas.</li>
+    <li>La dirección lleva <code>v1</code>. Si algún día cambia algo que rompa tu programa, saldrá como <code>v2</code> y <code>v1</code> seguirá igual.</li>
+  </ul>
+</section>
+
+<section class="cierre" id="ayuda">
+  <h2>¿No quieres programarlo tú?</h2>
+  <p>Nosotros conectamos tu caja o tu sistema, si permite conectarse. Dinos cuál usas y te decimos cómo quedaría.</p>
+  <a class="boton" href="https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20que%20conecten%20mi%20sistema.%20Uso%3A%20" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+</section>
+</main>
+</div>
+<script type="module" src="docs.js?v=1"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f73fd2eabb06473c89e649669961afca"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

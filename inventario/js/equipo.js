@@ -1,7 +1,7 @@
 // Equipo: personas, invitaciones, solicitudes y lo que puede hacer cada rango.
-import * as L from './logica.js?v=108';
-import { pedirServidor, enLaWeb } from './nube.js?v=108';
-import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=108';
+import * as L from './logica.js?v=109';
+import { pedirServidor, enLaWeb } from './nube.js?v=109';
+import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=109';
 
 const nombreRango = id => S.E.rangos.find(r => r.id === id)?.nombre ?? '';
 const lugares = bodegas => bodegas ? bodegas.join(', ') : 'Todas';

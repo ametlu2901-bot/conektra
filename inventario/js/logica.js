@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=108';
-export * from './lotes.js?v=108';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=109';
+export * from './lotes.js?v=109';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);

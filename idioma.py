@@ -25,7 +25,7 @@ import urllib.parse
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 DOMINIO = "https://enlazastudio.com"
 DIR_TR = os.path.join(RAIZ, "traducciones")
-SALTAR = {"app", "cuentas", "inventario", "c", "crm", "en", ".git", "__pycache__", "img", "css", "js", "docs", "traducciones"}
+SALTAR = {"desarrolladores", "app", "cuentas", "inventario", "c", "crm", "en", ".git", "__pycache__", "img", "css", "js", "docs", "traducciones"}
 
 # Páginas en español que ya tenían su versión en inglés en otra dirección (se conserva la dirección).
 RUTAS_FIJAS = {

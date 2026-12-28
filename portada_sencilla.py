@@ -9,12 +9,13 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "10"
+CSS_V = "14"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),
     ("Controlar inventario", "Existencias, bodegas y pedidos, en la computadora o el teléfono.", "/enlaza-inventario/", "Ver Enlaza Inventario"),
     ("Llevar cuentas", "Gastos, banco e ITBMS al día para tu contador.", "/enlaza-cuentas/", "Ver Enlaza Cuentas"),
+    ("Conectar tus sistemas", "Tu caja o tu programa, conectado con Enlaza por API.", "/integraciones/", "Ver cómo se conecta"),
     ("A tu medida", "El sistema que tu empresa necesita, como tú trabajas.", "/software-a-medida-panama/", "Ver software a medida"),
 ]
 FUNCIONES = [
@@ -109,12 +110,15 @@ REDES = """<span class="pie__redes"><style>.pie__redes{display:inline-flex;gap:1
 
 def aplicar(raiz, config, wa_link):
     import paginas_sencillas
+    import conexiones
     import inventario
     wa = wa_link("Hola Enlaza Studio, quiero saber más del sistema para mi empresa.")
     _cambiar(os.path.join(raiz, "index.html"), cuerpo(wa))
     for carpeta, pagina in paginas_sencillas.PAGINAS.items():
         _cambiar(os.path.join(raiz, carpeta, "index.html"), f"<main>\n{pagina(wa)}\n</main>")
     _cambiar(os.path.join(raiz, "enlaza-inventario", "index.html"), f"<main>\n{inventario.pagina(wa, wa_link)}\n</main>")
+    _cambiar(os.path.join(raiz, "integraciones", "index.html"), f"<main>\n{conexiones.pagina(wa)}\n</main>")
+    conexiones.titular(os.path.join(raiz, "integraciones", "index.html"))
     # enlaces del menú y del pie que apuntaban a partes de la portada: ahora van a su página
     cambios = {'href="/#empezar"': 'href="/como-trabajamos/"', 'href="/#precios"': 'href="/precios/"'}
     n = 0

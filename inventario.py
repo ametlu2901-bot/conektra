@@ -11,14 +11,12 @@ import os
 import re
 import shutil
 
-from iconos_sencillos import funciones
-
 PLANES = [
     ("Inicial", "Para ordenar una sola bodega.", 39, ["1 bodega", "Hasta 5 personas"], False),
     ("Negocio", "Para varias sucursales que se pasan mercancía.", 79, ["Hasta 3 bodegas", "Hasta 15 personas"], True),
     ("Empresa", "Para una operación grande.", 149, ["Hasta 10 bodegas", "Hasta 50 personas"], False),
 ]
-INCLUYE = ["Inventario completo", "Código QR por producto", "Modo bodega para el teléfono"]
+INCLUYE = ["Inventario completo", "Código QR por producto", "Modo bodega para el teléfono", "API para conectar tu caja"]
 DEMO = "/inventario/?demo"
 CUENTA = "/inventario/#registro"
 CSS_PLANES = ('<style>.planes--inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}'
@@ -39,24 +37,59 @@ def planes(wa_link):
             f'<p class="nota">¿Más bodegas o algo especial? Lo cotizamos a tu medida. <a href="{medida}" target="_blank" rel="noopener">Escríbenos</a></p>')
 
 
+VISTAS = [
+    ("productos", "Existencias", "Cuánto hay en cada bodega y para cuántos días alcanza.",
+     "Lista de productos con la existencia de cada bodega"),
+    ("tablero", "Ventas del día", "Cómo va cada sucursal contra su meta.", "Tablero con las ventas del día y la meta"),
+    ("pedidos", "Pedidos a proveedores", "Pides por correo y lees la respuesta en el mismo lugar.", "Pedido a un proveedor y su conversación por correo"),
+]
+
+
+def _por_dentro():
+    """Se elige en la lista y cambia la captura, solo con CSS."""
+    radios = "".join(f'<input type="radio" name="sn-ver" id="sn-ver{i}"{" checked" if i == 1 else ""}>' for i in range(1, len(VISTAS) + 1))
+    lista = "".join(f'<label for="sn-ver{i}"><b>{n}</b><span>{d}</span></label>' for i, (_, n, d, _a) in enumerate(VISTAS, 1))
+    fotos = "".join(f'<img src="/img/inventario-{c}.webp" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
+                    for c, _n, _d, a in VISTAS)
+    return ('<section class="sn-dentro" aria-labelledby="dentro-titulo"><h2 id="dentro-titulo">Míralo por dentro</h2>'
+            f'<div class="sn-dentro__caja">{radios}<div class="sn-dentro__lista">{lista}</div>'
+            f'<figure class="sn-dentro__fotos">{fotos}<figcaption>Datos de ejemplo</figcaption></figure></div></section>')
+
+
+def _en_bodega():
+    pasos = [("Escanea y anota", "La cámara lee el código QR del producto."),
+             ("Recibe y confirma", "Dice cuántos llegaron y la existencia sube sola."),
+             ("Avisa lo que llegó mal", "Con fotos, para reclamar al proveedor.")]
+    li = "".join(f"<li><h3>{n}</h3><p>{d}</p></li>" for n, d in pasos)
+    return ('<section class="sn-bodega" aria-labelledby="bodega-titulo">'
+            '<img src="/img/inventario-celular.webp" width="390" height="844" alt="Modo bodega en el teléfono, con datos de ejemplo" loading="lazy" decoding="async">'
+            f'<div><h2 id="bodega-titulo">En la bodega, con el teléfono</h2><ul>{li}</ul></div></section>')
+
+
+def _ademas():
+    cosas = [("Varias bodegas", "Traslados entre sucursales, con quién envió y quién recibió."),
+             ("Vence primero, sale primero", "Lotes con su fecha; lo vencido no se vende."),
+             ("Permisos por rango", "Cada quien ve y hace solo lo suyo."),
+             ("Desde tu Excel", "Cargas tus productos de una vez."),
+             ("Clientes", "Lo que te deben, a la vista."),
+             ("Historial", "Quién hizo qué y cuándo.")]
+    li = "".join(f"<li><b>{n}</b><span>{d}</span></li>" for n, d in cosas)
+    return f'<section class="sn-ademas" aria-labelledby="ademas-titulo"><h2 id="ademas-titulo">Y además</h2><ul>{li}</ul></section>'
+
+
 def pagina(wa, wa_link):
-    from paginas_sencillas import _fin, _hero, _tres
+    from conexiones import seccion_inventario
+    from paginas_sencillas import _fin, _hero
     visual = ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/inventario-resumen.webp" width="1440" height="900" '
               'alt="Resumen de Enlaza Inventario en la computadora, con datos de ejemplo" fetchpriority="high" decoding="async">'
               '<img class="sn-inv__cel" src="/img/inventario-celular.webp" width="390" height="844" '
               'alt="Enlaza Inventario en el teléfono, con datos de ejemplo" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure>')
     return (_hero("Tu inventario claro, <em>bodega por bodega</em>", "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.",
                   "Probar gratis", CUENTA, ("Ver demostración", DEMO), visual)
-            + _tres("Así de simple", [("Cargas tus productos", "Desde tu Excel o uno por uno, y cada uno queda con su código QR."),
-                                      ("Tu equipo anota", "Escanea y marca lo que llegó, salió o se vendió."),
-                                      ("Tú ves todo", "Existencias, ventas y lo que falta atender, en una pantalla.")])
-            + funciones("Todo en un solo lugar", "Lo que incluye Enlaza Inventario.", [
-                ("caja", "Bodegas y sucursales", "Existencias de cada una y traslados entre ellas."),
-                ("telefono", "En el teléfono", "Quien está en bodega recibe, cuenta y avisa lo que llegó mal, con fotos."),
-                ("factura", "Pedidos a proveedores", "Con aprobación y tope según el rango de cada persona."),
-                ("cierre", "Vence primero, sale primero", "Lotes con su fecha; lo vencido no se vende."),
-                ("reporte", "Tablero y metas", "Las ventas del día y del mes contra tu meta."),
-                ("personas", "Tu equipo", "Cada quien ve y hace solo lo suyo.")])
+            + _por_dentro()
+            + _en_bodega()
+            + seccion_inventario(wa)
+            + _ademas()
             + f'<section class="w sec" id="planes" aria-labelledby="planes-titulo"><h2 id="planes-titulo" class="sn-planes-titulo">Planes de Enlaza Inventario</h2>{planes(wa_link)}</section>'
             + _fin("¿Lo pruebas con tus productos?", "Crea tu cuenta y empieza. Si prefieres, la armamos contigo: escríbenos.", "Crear mi cuenta", CUENTA))
 

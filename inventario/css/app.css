@@ -1616,3 +1616,28 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
   input[type=checkbox] { width: 22px; height: 22px; }
   dialog input:not([type=checkbox]):not([type=radio]), dialog select { min-height: 48px; font-size: 16px; }
 }
+
+/* ---------- conexiones ---------- */
+.cx-camino { list-style: none; margin: 16px 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+.cx-camino li { position: relative; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 12px 14px; }
+.cx-camino li + li::before { content: "→"; position: absolute; left: -20px; top: 50%; translate: 0 -50%; color: var(--gris); }
+.cx-camino i { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fuerte); color: #fff; font-style: normal; font-weight: 700; }
+.cx-camino span { color: var(--gris); font-size: 13px; }
+.cx-dos { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.cx-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cx-caja { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; box-shadow: var(--sombra); padding: 14px 18px; }
+.cx-datos { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cx-datos small { color: var(--gris); }
+.cx-puede { display: flex; flex-wrap: wrap; gap: 5px; }
+.cx-puede em { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 20px; background: var(--fondo); border: 1px solid var(--linea); }
+.cx-puede em.cx-donde { background: none; border-style: dashed; }
+.cx-estado { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 13px; }
+.cx-viva::before, .cx-nueva::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--linea-2); }
+.cx-viva::before { background: #12a06a; }
+.cx-lado { display: flex; flex-direction: column; gap: 12px; }
+.cx-lado .hoja h2 { font-size: 15px; margin: 0 0 4px; }
+.cx-mono, .cx-prueba { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+.cx-prueba { white-space: pre-wrap; word-break: break-all; background: var(--fondo); border: 1px solid var(--linea); border-radius: 6px; padding: 10px; }
+.cx-nueva-d .casilla { display: flex; }
+@media (max-width: 900px) { .cx-dos { grid-template-columns: minmax(0, 1fr); } .cx-camino { grid-template-columns: minmax(0, 1fr); gap: 8px; } .cx-camino li + li::before { display: none; } .cx-estado { align-items: flex-start; } }
+.cx-lado .hoja p + p { margin-top: 12px; }

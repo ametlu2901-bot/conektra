@@ -535,6 +535,8 @@ if __name__ == "__main__":
     print("ok portada sencilla; enlaces ajustados en", portada_sencilla.aplicar(RAIZ, CONFIG, wa_link), "páginas")
     import inventario  # Enlaza Inventario: planes en /precios/ y enlace en el pie (dueño, 2026-12-27)
     print("ok Inventario en el pie de", inventario.aplicar(RAIZ, CONFIG, wa_link), "páginas y sus planes en /precios/")
+    import conexiones  # la API y el servicio de conexión (dueño, 2026-12-27)
+    print("ok Desarrolladores en el pie de", conexiones.pie(RAIZ), "páginas")
     import idioma  # versión en inglés de todas las páginas de presentación (dic 2026); la app (/app, /cuentas) sigue en español
     paginas_en, sin_traducir = idioma.aplicar(RAIZ)
     print("ok versión en inglés:", paginas_en, "páginas;", len(sin_traducir), "textos sin traducir")
@@ -546,4 +548,6 @@ if __name__ == "__main__":
         print("ok portal -> app/")
     if inventario.copiar_demo(RAIZ):
         print("ok demostración de Inventario -> inventario/")
+    if conexiones.copiar_documentacion(RAIZ):
+        print("ok documentación de la API -> desarrolladores/")
     print("ok medidor de visitas (Cloudflare) en", medir_visitas(), "páginas")

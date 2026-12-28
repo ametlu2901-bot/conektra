@@ -1,6 +1,6 @@
 // Lo que habla con el servidor: el de la oficina (node servidor.js) o el de la web (función «inventario» de Supabase,
 // con la misma cuenta de Enlaza Canales). Si la app se abre sin ninguno, queda como demostración.
-import { NUBE } from './config.js?v=108';
+import { NUBE } from './config.js?v=109';
 
 export const CLIENTE = Math.random().toString(36).slice(2);   // para no avisarme de mis propios cambios
 export const enLaWeb = !!NUBE;
@@ -16,6 +16,9 @@ export async function quienSoy() {
   const { data } = await (await cuentas()).auth.getSession();
   return data.session?.user ?? null;
 }
+
+/** Adonde apunta la caja u otro sistema que se conecte (ver «Conexiones»). */
+export const direccionApi = () => enLaWeb ? `${NUBE.url}/functions/v1/inventario/v1` : `${location.origin}/api/v1`;
 
 export async function pedirServidor(ruta, cuerpo) {
   const cabeceras = cuerpo === undefined ? {} : { 'content-type': 'application/json' };

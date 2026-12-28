@@ -61,7 +61,7 @@ def _soluciones(wa):
     servicios = _col("Servicios", [
         _a("/software-a-medida-panama/", "codigo", "Software a medida", "Un sistema hecho para tu forma de trabajar."),
         _a("/paginas-web-panama/", "plano", "Páginas web", "Para que te encuentren y te escriban."),
-        _a("/integraciones/", "enlace", "Integraciones", "Conecta las herramientas que ya usas."),
+        _a("/integraciones/", "enlace", "Integraciones", "Tu caja y tus programas, conectados."),
         _a("/automatizacion-whatsapp/", "rayo", "Automatización de WhatsApp", "Tareas repetitivas que salen solas."),
         _a("/tienda-en-linea-panama/", "tienda", "Tienda en línea", "Catálogo y pedidos en tu página."),
     ], " nv__col--grande")
