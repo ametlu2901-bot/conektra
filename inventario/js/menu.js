@@ -1,5 +1,5 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo } from './ui.js?v=100';
+import { S, $, $$, al, esc, yo, puede, dialogo } from './ui.js?v=101';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 const REGISTRAR = [
@@ -57,7 +57,7 @@ function miCuenta() {
   const d = dialogo(`<div class="mi-cuenta"><i aria-hidden="true">${esc($('#avatar').textContent)}</i><div><h2>${esc(yo().nombre)}</h2><p class="gris">${esc($('#mi-rango').textContent)}</p></div></div>
     <p class="gris">${bodegas ? `Tus bodegas: ${esc(bodegas.join(', '))}` : 'Ves todas las bodegas.'}</p>
     ${nube ? '' : `<label class="campo">Ver como<select name="como">${$('#como').innerHTML}</select></label>`}
-    <div class="cuenta-opciones">${boton('tema')}${nube ? boton('salir') : boton('empezar') + boton('reiniciar') + '<a class="btn-linea volver" href="/enlaza-inventario/">Volver a enlazastudio.com</a>'}</div>`, null);
+    <div class="cuenta-opciones">${boton('tema')}${nube ? boton('salir') : boton('empezar') + boton('reiniciar')}${document.body.classList.contains('web') ? '<a class="btn-linea a-la-web" href="/enlaza-inventario/">Volver a enlazastudio.com</a>' : ''}</div>`, null);
   if (!nube) {
     const como = $('[name="como"]', d);
     como.value = $('#como').value;

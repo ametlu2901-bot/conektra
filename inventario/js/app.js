@@ -1,22 +1,23 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=100';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=100';
-import { pantallaEntrada } from './entrada.js?v=100';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=100';
-import { vistaImportar, conectarImportar } from './importar.js?v=100';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=100';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=100';
-import { vistaClientes, conectarClientes } from './clientes.js?v=100';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=100';
-import { veBanco } from './dinero.js?v=100';
-import { vistaBancos, conectarBancos } from './bancos.js?v=100';
-import { vistaFicha, conectarFicha } from './ficha.js?v=100';
-import { vistaTablero, conectarTablero } from './tablero.js?v=100';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=100';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=100';
-import { vistaBodega, conectarBodega } from './bodega.js?v=100';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=100';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=100';
+import * as L from './logica.js?v=101';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=101';
+import { enLaWeb } from './nube.js?v=101';
+import { pantallaEntrada } from './entrada.js?v=101';
+import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=101';
+import { vistaImportar, conectarImportar } from './importar.js?v=101';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=101';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=101';
+import { vistaClientes, conectarClientes } from './clientes.js?v=101';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=101';
+import { veBanco } from './dinero.js?v=101';
+import { vistaBancos, conectarBancos } from './bancos.js?v=101';
+import { vistaFicha, conectarFicha } from './ficha.js?v=101';
+import { vistaTablero, conectarTablero } from './tablero.js?v=101';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=101';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=101';
+import { vistaBodega, conectarBodega } from './bodega.js?v=101';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=101';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=101';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -233,7 +234,7 @@ addEventListener('keydown', ev => {
   if (c) { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = (location.hash.startsWith('#bodega') ? 'bodega/' : 'p/') + c; }
 }, true);
 $('#como').addEventListener('change', ev => { S.como = ev.target.value; limpiarVer(); S.pintar(); });
-$('#empezar').addEventListener('click', () => dialogo(`<h2>Empezar con mi empresa</h2><p class="gris">Se borra lo que hay en esta computadora y la app queda vacía, lista para tus datos.</p>
+$('#empezar').addEventListener('click', () => enLaWeb ? location.assign(location.pathname + '#registro') : dialogo(`<h2>Empezar con mi empresa</h2><p class="gris">Se borra lo que hay en esta computadora y la app queda vacía, lista para tus datos.</p>
   <label class="campo">Nombre de la empresa<input name="empresa" maxlength="60" autocomplete="off"></label>
   <div class="dos-campos"><label class="campo">Tu nombre<input name="dueno" maxlength="60" autocomplete="off"></label><label class="campo">Tu correo<input name="correo" type="email" maxlength="80" autocomplete="off"></label></div>
   <label class="campo">Tus bodegas o sucursales (una por línea)<textarea name="bodegas" rows="3" placeholder="Central&#10;Chitré"></textarea></label>`, 'Borrar y empezar', f => {
@@ -247,10 +248,15 @@ $('#empezar').addEventListener('click', () => dialogo(`<h2>Empezar con mi empres
 }));
 $('#salir').addEventListener('click', salir);
 $('#reiniciar').addEventListener('click', () => { reiniciar(); location.hash = 'resumen'; S.pintar(); avisar('Demostración reiniciada'); });
-const deEnlace = /^#enlace=([\w-]+)$/.exec(location.hash)?.[1];      // una invitación o una contraseña nueva
-if (deEnlace || await cargar() === 'afuera') pantallaEntrada(deEnlace);
+// una invitación o una contraseña nueva; se guarda por si hay que ir a Google y volver
+const deEnlace = new URLSearchParams(location.search).has('demo') ? undefined
+  : /^#enlace=([\w-]+)$/.exec(location.hash)?.[1] ?? sessionStorage.getItem('inventario-invitacion') ?? undefined;
+if (deEnlace || await cargar() === 'afuera') pantallaEntrada(deEnlace, S.afuera);
 else {
   if (S.servidor) document.body.classList.add('nube');
   conectarMenu();
   S.pintar();
 }
+// En la web, la demostración lleva a crear la cuenta de verdad.
+if (enLaWeb && !S.servidor) $('#empezar').textContent = 'Crear mi cuenta';
+if (enLaWeb) document.body.classList.add('web');

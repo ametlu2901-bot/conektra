@@ -1300,6 +1300,9 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
 /* ---------- con cuenta: la puerta y lo que solo es de la demostración ---------- */
 #salir, .nube #empezar, .nube #reiniciar, .nube .cuenta-menu label { display: none; }
 .nube #salir { display: block; }
+.a-la-web { display: none; padding: 8px 10px; color: inherit; text-decoration: none; }
+.web .cuenta-menu .a-la-web { display: block; }
+.cuenta-opciones .a-la-web { display: block; text-align: center; padding: 11px; }
 .afuera .lado, .afuera .barra-movil, .afuera .pestanas, .afuera #velo { display: none; }
 .afuera { display: block; }
 .afuera main { margin: 0; padding: 16px; max-width: none; }
@@ -1313,6 +1316,9 @@ dialog fieldset.ent-estado { display: grid; grid-template-columns: 1fr 1fr; gap:
 .puerta-marca { margin: 0; color: var(--gris, #64748b); }
 .puerta-pie { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .puerta-pie .enlace, .puerta-pie a { margin: 0; padding: 0; }
+.puerta .google { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.puerta .google svg { width: 18px; height: 18px; }
+.puerta-o { margin: 0; text-align: center; font-size: 12.5px; color: var(--gris, #64748b); }
 
 /* ---------- bancos ---------- */
 .bancos .r-cifras button { font: inherit; text-align: left; border: 0; cursor: pointer; }

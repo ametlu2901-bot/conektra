@@ -2,7 +2,7 @@
   "name": "Enlaza Inventario",
   "short_name": "Inventario",
   "lang": "es",
-  "start_url": "/inventario/?demo",
+  "start_url": "/inventario/",
   "scope": "/inventario/",
   "display": "standalone",
   "background_color": "#f4f6f8",

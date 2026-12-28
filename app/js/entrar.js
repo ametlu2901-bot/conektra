@@ -3,14 +3,14 @@
    A un lado, una muestra del sistema elegido; al otro, la entrada (o, con la sesión iniciada, a dónde ir). */
 import * as db from './datos.js?v=95';
 
-const DESTINO = { canales: '/app/', cuentas: '/cuentas/' };
-const NOMBRE = { canales: 'Enlaza Canales', cuentas: 'Enlaza Cuentas' };
+const DESTINO = { canales: '/app/', inventario: '/inventario/', cuentas: '/cuentas/' };
+const NOMBRE = { canales: 'Enlaza Canales', inventario: 'Enlaza Inventario', cuentas: 'Enlaza Cuentas' };
 // Enlaza Cuentas en pausa (dueño, 2026-12-27): la ventana no lo ofrece. Para mostrarlo otra vez, deja OCULTOS vacío.
 const OCULTOS = ['cuentas'];
 const VISIBLES = Object.keys(DESTINO).filter(k => !OCULTOS.includes(k));
 const ULTIMO = 'enlaza-ultimo-sistema';   // a cuál entró la última vez en este equipo, para marcarlo
-const CORTO = { canales: 'Tus chats y tus ventas', cuentas: 'Tus gastos, banco y reportes' };
-const PRUEBA = { canales: '1 día gratis', cuentas: '7 días gratis' };
+const CORTO = { canales: 'Tus chats y tus ventas', inventario: 'Tus bodegas y existencias', cuentas: 'Tus gastos, banco y reportes' };
+const PRUEBA = { canales: '1 día gratis', inventario: 'Prueba gratis', cuentas: '7 días gratis' };
 // la marca de «estoy en la demostración» de cada sistema: al entrar de verdad se olvida, o se abriría la demostración
 const DEMOS = ['conektra-portal-sesion', 'enlaza-cuadre-sesion'];
 const SESION = /^sb-.+-auth-token$/;
@@ -28,6 +28,7 @@ const GOOGLE ='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" 
 // el logo propio de cada sistema (los mismos anillos, cada uno con sus colores: el de su pestaña)
 const LOGO = {
   canales: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><g transform="translate(16 16) scale(.9) translate(-16 -16)"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5"><path d="M5.5 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" stroke="#08271e"/><path d="M18.53 9.07A7 7 0 1 1 14.10 11.55" stroke="#36c98a"/></g></g></svg>',
+  inventario: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0C2D57"/><g transform="rotate(-35 24 24)" fill="none"><circle cx="19" cy="24" r="8.5" stroke="#fff" stroke-width="4.4"/><circle cx="29" cy="24" r="8.5" stroke="#5DCAA5" stroke-width="4.4"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#0C2D57" stroke-width="7.6"/><path d="M26.5 28A8.5 8.5 0 0 1 20.5 32.4" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></g></svg>',
   cuentas: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0C2D57"/><path d="M12 0h24a12 12 0 0 1 12 12v6H0v-6A12 12 0 0 1 12 0z" fill="#123A6C"/><g transform="rotate(-30 24 24)" fill="none"><circle cx="19" cy="24" r="7.6" stroke="#fff" stroke-width="4"/><circle cx="29" cy="24" r="7.6" stroke="#5DCAA5" stroke-width="4"/><path d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#0C2D57" stroke-width="7"/><path d="M25.6 27.8A7.6 7.6 0 0 1 22.1 31" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>',
 };
 
@@ -42,6 +43,15 @@ const VISTA = {
       + paso(2.9, 'en-de', 'Sí, apártelas.')
       + paso(3.7, 'en-hecho', `${ICONO.visto}<span><b>Pedido anotado</b>10 cajas · $250</span>`),
     puntos: ['WhatsApp, chat web y correo en una sola bandeja', 'Un bot que contesta a cualquier hora', 'Cotizaciones y pedidos desde el chat'],
+  },
+  inventario: {
+    lema: 'Tu inventario, <br>claro.',
+    muestra: paso(.25, 'en-bal', '<p>Caja mediana<b>615 unidades</b></p>'
+        + '<div><span>Central</span><i style="--w:100%"></i><b>420</b></div>'
+        + '<div><span>Este</span><i style="--w:43%"></i><b>180</b></div>'
+        + '<div class="en-gasto"><span>Oeste</span><i style="--w:6%"></i><b>15</b></div>')
+      + paso(1.4, 'en-hecho', `${ICONO.visto}<span><b>Oeste: por agotarse</b>Pídela antes de que falte</span>`),
+    puntos: ['Existencias de todas tus bodegas', 'Tu equipo anota desde el teléfono', 'Pedidos a proveedores y vencimientos'],
   },
   cuentas: {
     lema: 'Tus números, <br>claros.',
@@ -64,6 +74,12 @@ const olvidar = lista => lista.forEach(k => { try { localStorage.removeItem(k); 
 const recordar = () => { try { localStorage.setItem(ULTIMO, sistema); } catch { /* sin almacenamiento */ } };
 const ultimo = () => { try { return VISIBLES.includes(localStorage.getItem(ULTIMO)) ? localStorage.getItem(ULTIMO) : 'canales'; } catch { return 'canales'; } };
 const ir = () => { olvidar(DEMOS); recordar(); location.assign(DESTINO[sistema]); };
+// Google solo devuelve a /app/: para Inventario se anota a dónde iba y el portal lo reenvía (js/volver.js)
+const vueltaDeGoogle = () => {
+  if (sistema !== 'inventario') return DESTINO[sistema];
+  try { localStorage.setItem('enlaza-volver', JSON.stringify({ a: DESTINO.inventario, t: Date.now() })); } catch { /* sin almacenamiento */ }
+  return DESTINO.canales;
+};
 
 /** Quién tiene la sesión iniciada en este equipo (para saludar por su nombre). No pregunta al servidor. */
 function quien() {
@@ -177,7 +193,7 @@ function enlazar() {
   $('[data-google]')?.addEventListener('click', e => ocupado(e.currentTarget, 'Abriendo Google…', async () => {
     olvidar(DEMOS); recordar();
     const aqui = location.pathname + location.search + location.hash;
-    history.replaceState(null, '', DESTINO[sistema]);   // Google devuelve a la dirección de ahora: que sea su cuenta
+    history.replaceState(null, '', vueltaDeGoogle());   // Google devuelve a la dirección de ahora: que sea su cuenta
     const mal = await db.entrarConGoogle();
     history.replaceState(null, '', aqui);
     if (mal) fallo(mal);

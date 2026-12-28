@@ -1,11 +1,11 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=100';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=100';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=100';
-import { anularConMotivo } from './historial.js?v=100';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=100';
-import { svgQr } from './qr.js?v=100';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=100';
+import * as L from './logica.js?v=101';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=101';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=101';
+import { anularConMotivo } from './historial.js?v=101';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=101';
+import { svgQr } from './qr.js?v=101';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=101';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');

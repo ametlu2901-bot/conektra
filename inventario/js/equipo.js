@@ -1,7 +1,7 @@
 // Equipo: personas, invitaciones, solicitudes y lo que puede hacer cada rango.
-import * as L from './logica.js?v=100';
-import { pedirServidor } from './nube.js?v=100';
-import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=100';
+import * as L from './logica.js?v=101';
+import { pedirServidor, enLaWeb } from './nube.js?v=101';
+import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=101';
 
 const nombreRango = id => S.E.rangos.find(r => r.id === id)?.nombre ?? '';
 const lugares = bodegas => bodegas ? bodegas.join(', ') : 'Todas';
@@ -73,7 +73,7 @@ export function conectarEquipo() {
   al('[data-editar]', 'click', ev => {
     const p = E.personas.find(p => p.correo === ev.currentTarget.dataset.editar);
     const d = dialogo(`<h2>${esc(p.nombre)}</h2><p class="gris">${esc(p.correo)}</p>${camposAcceso(p.rango, p.bodegas)}<p><button type="button" class="enlace peligro" data-quitar>Quitar del equipo</button></p>
-      ${S.servidor && L.puedeEditar(E, yo(), p) ? '<p><button type="button" class="enlace" data-clave>Darle un enlace para cambiar su contraseña</button></p>' : ''}`, 'Guardar', async () => (await hacer('editarPersona', { correo: p.correo, ...acceso() })).error);
+      ${S.servidor && !enLaWeb && L.puedeEditar(E, yo(), p) ? '<p><button type="button" class="enlace" data-clave>Darle un enlace para cambiar su contraseña</button></p>' : ''}`, 'Guardar', async () => (await hacer('editarPersona', { correo: p.correo, ...acceso() })).error);
     al('[data-clave]', 'click', () => pedirEnlace(p.correo, p.nombre), d);
     al('[data-quitar]', 'click', ev => {
       if (ev.currentTarget.dataset.seguro !== '1') { ev.currentTarget.dataset.seguro = '1'; ev.currentTarget.textContent = 'Toca otra vez para quitar a ' + p.nombre; return; }

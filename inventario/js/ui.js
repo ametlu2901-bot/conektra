@@ -1,8 +1,8 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=100';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=100';
-import { ejecutar } from './acciones.js?v=100';
-import { CLIENTE, pedirServidor, preguntarEstado } from './nube.js?v=100';
+import * as L from './logica.js?v=101';
+import { ejemplo, vacio, completar } from './ejemplo.js?v=101';
+import { ejecutar } from './acciones.js?v=101';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=101';
 
 const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);
@@ -46,7 +46,7 @@ const borrarFotos = () => enBase('readwrite', t => t.delete(IDBKeyRange.bound('f
 export async function cargar() {
   const s = await preguntarEstado();
   if (s) {
-    if (s.estado !== 200) return 'afuera';
+    if (s.estado !== 200) { S.afuera = s; return 'afuera'; }
     S.servidor = true;
     aplicar(s);
     limpiarVer();
@@ -98,11 +98,26 @@ async function traer() {
   if (s?.E && s.version > S.version) { aplicar(s); S.ver.deshacer = null; refrescar(); }
 }
 function escuchar() {
+  if (enLaWeb) return vigilar();
   const fuente = new EventSource('api/eventos?c=' + CLIENTE);
   let cortado = false;
   fuente.onmessage = ev => { if (Number(ev.data) > S.version) traer(); };
   fuente.onopen = () => { if (cortado) traer(); cortado = false; };
   fuente.onerror = () => { cortado = true; if (fuente.readyState === EventSource.CLOSED) traer(); };
+}
+/** En la web no hay aviso al instante: se pregunta cada medio minuto y al volver a la pestaña. */
+function vigilar() {
+  let yendo = false;
+  const revisar = async () => {
+    if (document.hidden || yendo) return;
+    yendo = true;
+    const s = await pedirServidor('version').catch(() => null);
+    if (s?.estado === 401 || s?.sinEmpresa) location.reload();
+    else if (s?.version > S.version) await traer();
+    yendo = false;
+  };
+  setInterval(revisar, 30000);
+  document.addEventListener('visibilitychange', revisar);
 }
 async function enServidor(ruta, cuerpo) {
   try {
@@ -123,7 +138,8 @@ export async function deshacerImportacion(copia) {
   return {};
 }
 export async function salir() {
-  await pedirServidor('salir', {}).catch(() => {});
+  if (enLaWeb) await (await cuentas()).auth.signOut({ scope: 'local' }).catch(() => {});
+  else await pedirServidor('salir', {}).catch(() => {});
   location.hash = '';
   location.reload();
 }

@@ -1,6 +1,7 @@
 // La puerta: entrar, crear la empresa o usar el enlace de una invitación.
-import { pedirServidor } from './nube.js?v=100';
-import { $, al, esc } from './ui.js?v=100';
+import { pedirServidor, enLaWeb } from './nube.js?v=101';
+import { puertaWeb } from './entrada-web.js?v=101';
+import { $, al, esc } from './ui.js?v=101';
 
 const campo = (rotulo, nombre, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" ${extra}></label>`;
 const CLAVE_NUEVA = 'type="password" autocomplete="new-password" minlength="8" maxlength="200" placeholder="Al menos 8"';
@@ -40,8 +41,9 @@ function pintar(forma, aviso = '') {
   $('.puerta input:not([readonly])')?.focus();
 }
 
-export async function pantallaEntrada(token = '') {
+export async function pantallaEntrada(token = '', estado = null) {
   document.body.classList.add('afuera');
+  if (enLaWeb) return puertaWeb(token, estado);
   if (!token) return pintar(FORMAS.entrar);
   const e = await pedirServidor('enlace?t=' + encodeURIComponent(token)).catch(() => ({ error: 'No hay conexión con el servidor.' }));
   if (e.error) return pintar({ titulo: 'Este enlace no sirve', boton: '', campos: () => '', pie: '<button type="button" class="enlace" data-ir="entrar">Ir a entrar</button>' }, e.error);
