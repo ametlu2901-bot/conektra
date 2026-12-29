@@ -1097,18 +1097,8 @@ let notaDeChat = null;       // el chat donde se está escribiendo una nota inte
 const plegadas = new Set();  // secciones de la ficha que cerró: siguen cerradas al redibujar
 const FICHA_OCULTA = 'enlaza-ficha-oculta';
 const fichaOculta = () => { try { return localStorage.getItem(FICHA_OCULTA) === '1'; } catch { return false; } };
-const pospuestos = {};       // «Ahora no» del aviso para responder: hasta cuándo se calla cada chat
-let calladoHasta = 0;        // y cuándo puede salir otro aviso: al atender o cerrar uno no salta el siguiente enseguida
-let recordado = { id: null, reloj: null };   // el aviso en pantalla y el reloj que lo recoge
-const ESPERA_MIN = 5;        // minutos sin respuesta para avisar
 /** El bot está callado en este chat: lo atiende una persona. */
 const atiendeUno = c => !!c.bot_pausado_hasta && new Date(c.bot_pausado_hasta) > new Date();
-/** Minutos que lleva el cliente esperando respuesta (0 si no espera, si es muy poco o si ya pasó un día). */
-function esperando(c) {
-  const desde = porResponder(c) ? esperaDesde(c.mensajes) : null; if (!desde) return 0;
-  const min = Math.floor((Date.now() - new Date(desde)) / 6e4);
-  return min >= ESPERA_MIN && min < 24 * 60 ? min : 0;
-}
 const CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>';
 const CHISPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 const VARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11M13.5 6.5l4 4M7 4v4M5 6h4M19 14v4M17 16h4"/></svg>';
@@ -1422,9 +1412,6 @@ V.conversaciones = (abierta) => {
   const x = db.contacto(actual.contacto_id);
   if (notaDeChat && notaDeChat !== actual.id) notaDeChat = null;
   const nota = notaDeChat === actual.id;
-  // el que más lleva esperando (sin contar el que ya se está viendo ni los pospuestos)
-  const urgente = Date.now() < calladoHasta ? null : convs.filter(c => c !== actual && esperando(c) && !(pospuestos[c.id] > Date.now()))
-    .sort((a, b) => esperando(b) - esperando(a))[0];
   const { canal, esWa, conVentana, abierto24, quedan, chatModo, pista, retomar } = datosDeEnvio(actual, x);
 
   // estado del chat: ventana de 24 h de Meta y bot de este chat
@@ -1451,7 +1438,6 @@ V.conversaciones = (abierta) => {
   return `<div class="cab-chat${N.whatsapp_conectado ? ' cab-chat--conectado' : ''}"><h1>Conversaciones</h1>${estadoWa}</div>
     <div class="bandeja2${movil ? ' bandeja2--chat' : ''}${fichaOculta() ? ' bj--sin-ficha' : ''}">
       ${listaChats(convs, actual)}
-      ${urgente ? avisoResponder(urgente) : ''}
       <section class="chat2">
         <header class="chat2__cab">${movil ? `<a class="icono-btn chat2__volver" href="#/conversaciones" data-volver aria-label="Volver a los chats" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>` : ''}${avatar(x.nombre, 'av--md')}
           <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal"${canal.id === 'web' ? ' title="Le llega en la burbuja de chat de tu página. Si ya cerró la página, lo verá cuando vuelva a entrar"' : ''}>${marcaCanal(canal, 'canal-marca--suelta')}<span>${esWa && x.telefono ? `<span class="chat2__red">${esc(canal.nombre)} · </span><span class="mono">${esc(telTexto(x.telefono))}</span>` : esc(canal.nombre)}</span></small></span>
@@ -1493,46 +1479,6 @@ V.conversaciones = (abierta) => {
       ${fichaCliente(x, canal, { conv: actual, conBot: B.activo })}
       </div>`;
 };
-
-/** «Recuerda responder»: el chat que más lleva esperando, como notificación arriba a la derecha. */
-function avisoResponder(c) {
-  const x = db.contacto(c.contacto_id), min = esperando(c), k = canalInfo(c);
-  const rato = min < 60 ? `${min} minutos` : `${Math.floor(min / 60)} ${min < 120 ? 'hora' : 'horas'}`;
-  const dijo = String(ultimoDe(c).texto || '').split('\n')[0].trim();
-  return `<aside class="recordar" role="status" data-id="${esc(c.id)}">
-      <span class="recordar__quien">${avatar(x.nombre, 'av--md')}${marcaCanal(k)}</span>
-      <div class="recordar__txt"><span class="recordar__sup">${I.reloj} Lleva ${rato} esperando</span><b>${esc(x.nombre)}</b>
-        ${dijo ? `<p>«${esc(dijo.length > 90 ? `${dijo.slice(0, 90).trimEnd()}…` : dijo)}»</p>` : ''}
-        <span class="recordar__acc"><a class="btn btn--mini recordar__abrir" href="#/conversaciones/${encodeURIComponent(c.id)}">Responder</a><button type="button" class="btn btn--mini btn--suave" data-posponer="${esc(c.id)}">Ahora no</button></span></div>
-      <button type="button" class="icono-btn recordar__x" data-posponer="${esc(c.id)}" aria-label="Cerrar el aviso">${I.cerrar}</button>
-    </aside>`;
-}
-
-/** Como cualquier notificación: entra una sola vez (no en cada redibujo) y a los 12 s se recoge sola,
- *  salvo que tenga el mouse o el foco encima o la pestaña no se esté viendo. */
-function cuidarRecordatorio() {
-  const a = $('.recordar');
-  if (!a || (a.dataset.id === recordado.id && recordado.reloj)) return;
-  if (a.dataset.id !== recordado.id) a.classList.add('recordar--entra');
-  clearTimeout(recordado.reloj);
-  recordado.id = a.dataset.id;
-  const recoger = () => {
-    const v = $('.recordar');
-    if (!v) { recordado.reloj = null; return; }
-    if (document.visibilityState !== 'visible' || v.matches(':hover') || v.contains(document.activeElement)) { recordado.reloj = setTimeout(recoger, 4000); return; }
-    callarRecordatorio(v.dataset.id);
-    v.classList.add('recordar--sale');
-    setTimeout(() => v.remove(), 300);
-  };
-  recordado.reloj = setTimeout(recoger, 12000);
-}
-/** Ese chat no vuelve a avisar en 30 minutos, y ningún otro en los próximos 10. */
-function callarRecordatorio(id) {
-  pospuestos[id] = Date.now() + 30 * 6e4;
-  calladoHasta = Date.now() + 10 * 6e4;
-  clearTimeout(recordado.reloj);
-  recordado.reloj = null;
-}
 
 /** Lo que no está en las pestañas: canal, estado, de quién, etiqueta y los pendientes. */
 function filtrosMas(convs, equipo) {
@@ -4349,9 +4295,6 @@ function enlazar(vista) {
     const c = $('#escribir textarea'); c.value = db.textoPagos(); c.dispatchEvent(new Event('input', { bubbles: true }));
     document.body.classList.remove('ficha-abierta'); c.focus();
   });
-  cuidarRecordatorio();
-  $('.recordar__abrir')?.addEventListener('click', () => callarRecordatorio($('.recordar').dataset.id));
-  $$('[data-posponer]').forEach(b => b.addEventListener('click', () => { callarRecordatorio(b.dataset.posponer); redibujar(); }));
   $('#chat-estado')?.addEventListener('change', e => {
     db.ponerEstado($('#chat-id').value, e.target.value);
     aviso(e.target.value === 'resuelta' ? 'Chat resuelto. Si el cliente vuelve a escribir, se abre solo.' : `Chat ${ESTADOS_CHAT[e.target.value].toLowerCase()}`);
