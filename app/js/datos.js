@@ -6,6 +6,7 @@
 import { SUPABASE } from './config.js?v=10';
 import { unaALaVez, yaLlego } from './envios.js?v=1';
 import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=4';
+import { entradas, entrado, saldo, abonado, abonosDe } from './cobros-lista.js?v=2';
 
 const CLAVE = 'conektra-portal-demo-v1';
 const DIA = 864e5;
@@ -280,6 +281,7 @@ function semilla() {
   ejemploEquipo(datos);
   ejemploVentas(datos);
   ejemploReportes(datos);
+  ejemploPagos(datos);
   ejemploProductos(datos);
   return datos;
 }
@@ -359,6 +361,27 @@ function ejemploProductos(datos) {
   for (const cb of datos.cobros) if (cb.estado === 'pagado' && !cb.cotizacion_id) cb.lineas ??= partir(cb.concepto, cb.monto);
 }
 
+/** Demostración: cómo pagó cada quien, a quién se le recordó y un abono a medias. */
+function ejemploPagos(datos) {
+  datos.ejemplo_pagos = true;
+  const formas = ['yappy', 'transferencia', 'efectivo', 'yappy', 'tarjeta', 'yappy', 'transferencia'];
+  let n = 0;   // se reparten del pago más nuevo al más viejo: en el mes se ven las cuatro formas
+  const demora = [0, 2, 3, 1, 5, 0, 8, 2];
+  const antes = (fecha, dias) => new Date(new Date(fecha) - dias * DIA).toISOString();
+  [...datos.cobros].sort((a, b) => String(b.pagado_el ?? '').localeCompare(String(a.pagado_el ?? ''))).forEach((cb, j) => {
+    if (cb.estado === 'pagado' && cb.pagado_el) {
+      cb.creado ??= antes(cb.pagado_el, demora[j % demora.length] + .1);
+      cb.abonos ??= [{ monto: cb.monto, metodo: formas[n++ % formas.length], fecha: cb.pagado_el }];
+      if (j % 3 === 0) cb.recordado_el ??= antes(cb.pagado_el, .05);
+    } else {
+      cb.creado ??= antes(new Date().toISOString(), 3 + (j % 5));
+      cb.abonos ??= [];
+    }
+  });
+  const conAbono = datos.cobros.find(cb => cb.estado === 'pendiente' && cb.concepto === 'Traslado de equipo' && !cb.abonos.length);
+  if (conAbono) conAbono.abonos = [{ monto: 200, metodo: 'yappy', fecha: hace(1), nota: 'Primer abono' }];
+}
+
 /** Demostración: un chat que llegó por Instagram y otro por Messenger (con el bot y respuestas rápidas). */
 function ejemploMeta(datos) {
   datos.ejemplo_meta = true;
@@ -431,10 +454,11 @@ function ejemploCanales(datos) {
 }
 
 /* ---------- comprobantes de pago (mismos textos que el servidor: supabase/functions/_compartido/comprobantes.ts) ---------- */
-export const textoPedirComprobante = cb => `¡Gracias! Envíanos aquí la foto o captura del comprobante del pago de ${dineroExacto(cb.monto)} (cobro ${numFactura(cb.numero)}).`;
+const porPagar = cb => saldo(cb) || cb.monto;   // lo que falta; si ya quedó pagado, el total
+export const textoPedirComprobante = cb => `¡Gracias! Envíanos aquí la foto o captura del comprobante del pago de ${dineroExacto(porPagar(cb))} (cobro ${numFactura(cb.numero)}).`;
 const COMPROBANTE_RECIBIDO = '¡Recibido! Lo revisamos y te confirmamos por aquí.';
-const textoPagoRecibido = cb => `Recibimos tu pago de ${dineroExacto(cb.monto)} (cobro ${numFactura(cb.numero)}). ¡Gracias por tu confianza!`;
-export const textoOtraFoto = cb => `No pudimos confirmar ese comprobante. ¿Nos envías otra foto del pago de ${dineroExacto(cb.monto)}?`;
+const textoPagoRecibido = cb => `Recibimos tu pago de ${dineroExacto(porPagar(cb))} (cobro ${numFactura(cb.numero)}). ¡Gracias por tu confianza!`;
+export const textoOtraFoto = cb => `No pudimos confirmar ese comprobante. ¿Nos envías otra foto del pago de ${dineroExacto(porPagar(cb))}?`;
 
 /** Demostración: una captura de Yappy dibujada (SVG) como comprobante de ejemplo. */
 function imagenComprobante(monto, negocio, ref = '847261') {
@@ -554,6 +578,7 @@ function cargarDemo() {
   if (!D.ejemplo_equipo) { ejemploEquipo(D); guardar(); }
   if (!D.ejemplo_ventas) { ejemploVentas(D); guardar(); }
   if (!D.ejemplo_reportes) { ejemploReportes(D); guardar(); }
+  if (!D.ejemplo_pagos) { ejemploPagos(D); guardar(); }
   if (!D.ejemplo_productos) { ejemploProductos(D); guardar(); }
   // los archivos grandes de la demostración no sobreviven a recargar la página
   D.conversaciones.forEach(c => c.mensajes.forEach(m => { if (m.archivo?.ruta.startsWith('blob:') && !INCRUSTADA) delete m.archivo; }));
@@ -825,7 +850,7 @@ async function sinColumnasNuevas(hacer, datos, nuevas) {
 async function leerConOpcionales(leer, columnas, ...nuevas) {
   for (let k = nuevas.length; k > 0; k--) {
     const r = await leer([columnas, ...nuevas.slice(0, k)].join(', '));
-    if (!faltaColumna(r.error)) return r;
+    if (!faltaColumna(r.error)) return Object.assign(r, { usadas: nuevas.slice(0, k) });
   }
   return leer(columnas);
 }
@@ -857,7 +882,7 @@ async function cargarReal() {
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cotizaciones').select(cols).eq('negocio_id', n).order('creada').order('id').range(a, b)),
       'id, numero, contacto_id, servicio, monto, etapa, creada, ultimo_contacto, ganada_el', 'perdida_el', 'lineas'),   // lineas: 022
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('cobros').select(cols).eq('negocio_id', n).neq('estado', 'anulado').order('numero').order('id').range(a, b)),
-      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido', 'lineas', 'recordado_el'),   // recordado_el: 024
+      'id, numero, contacto_id, concepto, monto, vence, estado, pagado_el, creado', 'cotizacion_id', 'comprobante_ruta, comprobante_recibido', 'lineas', 'recordado_el', 'abonos'),   // recordado_el: 024 · abonos: 027
     sb.from('actividad').select('id, tipo, titulo, detalle, fecha').eq('negocio_id', n).order('fecha', { ascending: false }).limit(100),
     leerConOpcionales(cols => traerTodo((a, b) => sb.from('conversaciones').select(cols).eq('negocio_id', n).order('id').range(a, b)),
       'id, contacto_id, ultimo_mensaje, ultimo_entrante, no_leidos, bot_pausado_hasta', 'espera_comprobante, espera_desde', 'canal, canal_id', 'pide_atencion', 'estado, asignado_a'),
@@ -893,7 +918,9 @@ async function cargarReal() {
       plan: neg.data.plan ?? null, prueba_hasta: neg.data.prueba_hasta ?? null, pagado_hasta: neg.data.pagado_hasta ?? null },
     contactos: con.data.map(x => ({ ...x, telefono: x.telefono ?? '', nota: x.nota ?? '', origen: x.origen ?? 'WhatsApp' })),
     cotizaciones: cot.data.map(q => ({ ...q, monto: num(q.monto), ganada_el: q.ganada_el ?? (q.etapa === 'ganado' ? q.ultimo_contacto : null), perdida_el: q.perdida_el ?? null })),
-    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null, comprobante_ruta: cb.comprobante_ruta ?? null, comprobante_recibido: cb.comprobante_recibido ?? null })),
+    cobros: cob.data.map(cb => ({ ...cb, monto: num(cb.monto), cotizacion_id: cb.cotizacion_id ?? null, comprobante_ruta: cb.comprobante_ruta ?? null, comprobante_recibido: cb.comprobante_recibido ?? null, abonos: abonosDe(cb) })),
+    // sin la migración 027 no se pueden guardar abonos ni la forma de pago: «Pagado» queda como antes
+    conAbonos: !!cob.usadas?.includes('abonos'),
     actividad: act.data.map(a => ({ ...a, detalle: a.detalle ?? '' })),
     // todos los chats, aunque sus mensajes no hayan entrado en la carga (se traen al abrirlos)
     conversaciones: conv.data.map(c => {
@@ -1220,7 +1247,7 @@ export function mensajeParaCliente(tipo, ref) {
   }
   if (tipo === 'cobro') {
     const cb = D.cobros.find(x => x.id === ref); if (!cb) return null;
-    return { texto: `Hola ${pila(contacto(cb.contacto_id).nombre)}, te saluda ${N.nombre}. Te compartimos el cobro ${numFactura(cb.numero)}: ${cb.concepto}, por ${dineroExacto(cb.monto)}, que vence el ${fechaLarga(cb.vence)}. Abajo puedes ver las formas de pago.`, botones: BOTONES.cobro };
+    return { texto: `Hola ${pila(contacto(cb.contacto_id).nombre)}, te saluda ${N.nombre}. Te compartimos el cobro ${numFactura(cb.numero)}: ${cb.concepto}, por ${dineroExacto(cb.monto)}${abonado(cb) ? ` (ya abonaste ${dineroExacto(abonado(cb))}; faltan ${dineroExacto(porPagar(cb))})` : ''}, que vence el ${fechaLarga(cb.vence)}. Abajo puedes ver las formas de pago.`, botones: BOTONES.cobro };
   }
   const q = D.cotizaciones.find(x => x.id === ref); if (!q) return null;
   const x = contacto(q.contacto_id);
@@ -1918,10 +1945,10 @@ export function resumen() {
     clientesNuevos: D.contactos.filter(x => x.creado >= inicioMes).length,
     clientesHoy: D.contactos.filter(x => x.creado >= inicioHoy).length,
     abiertas: abiertas.length, porSeguir: porSeguir.length,
-    porCobrar: pendientes.reduce((s, cb) => s + cb.monto, 0), venceSemana: semana.length,
+    porCobrar: pendientes.reduce((s, cb) => s + saldo(cb), 0), venceSemana: semana.length,
     porConfirmar: pendientes.filter(cb => cb.estado === 'por_confirmar').length,
     vencidos: pendientes.filter(cb => estadoCobro(cb).id === 'vencido'),
-    cobradoMes: D.cobros.filter(cb => cb.estado === 'pagado' && cb.pagado_el >= inicioMes).reduce((s, cb) => s + cb.monto, 0),
+    cobradoMes: entrado(D.cobros, inicioMes),
     ganadoMes: D.cotizaciones.filter(q => q.etapa === 'ganado' && (q.ganada_el || '') >= inicioMes).reduce((s, q) => s + q.monto, 0),
     nuevasMes: D.cotizaciones.filter(q => q.creada >= inicioMes).length,
   };
@@ -1938,7 +1965,7 @@ function desdePeriodo(p) {
 }
 export function reporte(periodo = 'mes') {
   const desde = desdePeriodo(periodo).toISOString();
-  const pagados = D.cobros.filter(cb => cb.estado === 'pagado' && (cb.pagado_el || '') >= desde);
+  const pagos = entradas(D.cobros).filter(e => e.fecha >= desde);   // pagos completos y abonos
   const ganadas = D.cotizaciones.filter(q => q.etapa === 'ganado' && (q.ganada_el || '') >= desde);
   // perdidas por la fecha en que se perdieron (las de antes de guardar esa fecha, por su último contacto)
   const perdidas = D.cotizaciones.filter(q => q.etapa === 'perdido' && (q.perdida_el || q.ultimo_contacto || '') >= desde);
@@ -1948,19 +1975,19 @@ export function reporte(periodo = 'mes') {
   const nuevos = D.contactos.filter(x => (x.creado || '') >= desde);
   const grupos = {};
   for (const x of nuevos) { const o = (x.origen || '').trim() || 'Sin origen'; (grupos[o] ??= { origen: o, clientes: 0, cobrado: 0 }).clientes++; }
-  for (const cb of pagados) { const x = D.contactos.find(c => c.id === cb.contacto_id); const o = (x?.origen || '').trim() || 'Sin origen'; if (grupos[o]) grupos[o].cobrado += cb.monto; }
+  for (const e of pagos) { const x = D.contactos.find(c => c.id === e.contacto_id); const o = (x?.origen || '').trim() || 'Sin origen'; if (grupos[o]) grupos[o].cobrado += e.monto; }
   const origenes = Object.values(grupos).sort((a, b) => b.clientes - a.clientes);
   // mejores clientes: los que más pagaron en el periodo
   const porCliente = {};
-  for (const cb of pagados) porCliente[cb.contacto_id] = (porCliente[cb.contacto_id] || 0) + cb.monto;
+  for (const e of pagos) porCliente[e.contacto_id] = (porCliente[e.contacto_id] || 0) + e.monto;
   const mejores = Object.entries(porCliente).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([cid, total]) => ({ cliente: contacto(cid), total }));
   return {
-    cobrado: pagados.reduce((s, cb) => s + cb.monto, 0), pagos: pagados.length,
+    cobrado: entrado(D.cobros, desde), pagos: pagos.length,
     ganado: ganadas.reduce((s, q) => s + q.monto, 0), ganadas: ganadas.length, perdidas: perdidas.length,
     tasa: ganadas.length + perdidas.length ? Math.round(ganadas.length / (ganadas.length + perdidas.length) * 100) : null,
     ticket: conMonto.length ? conMonto.reduce((s, q) => s + q.monto, 0) / conMonto.length : null,
-    porCobrar: pendientes.reduce((s, cb) => s + cb.monto, 0), pendientes: pendientes.length,
-    vencido: pendientes.filter(cb => estadoCobro(cb).id === 'vencido').reduce((s, cb) => s + cb.monto, 0),
+    porCobrar: pendientes.reduce((s, cb) => s + saldo(cb), 0), pendientes: pendientes.length,
+    vencido: pendientes.filter(cb => estadoCobro(cb).id === 'vencido').reduce((s, cb) => s + saldo(cb), 0),
     clientesNuevos: nuevos.length, origenes, mejores,
     etapas: ETAPAS.map(e => { const qs = D.cotizaciones.filter(q => q.etapa === e.id); return { ...e, cantidad: qs.length, monto: qs.reduce((s, q) => s + q.monto, 0) }; }),
   };
@@ -2012,7 +2039,7 @@ export function tablero(periodo = 'mes') {
   // lo cobrado por el canal del cliente (su chat más reciente)
   const canalCliente = {};
   for (const c of D.conversaciones) canalCliente[c.contacto_id] ??= canalDe(c);
-  for (const cb of D.cobros) if (cb.estado === 'pagado' && (cb.pagado_el || '') >= desde && canalCliente[cb.contacto_id]) fila(canalCliente[cb.contacto_id]).cobrado += cb.monto;
+  for (const e of entradas(D.cobros)) if (e.fecha >= desde && canalCliente[e.contacto_id]) fila(canalCliente[e.contacto_id]).cobrado += e.monto;
   const mediana = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), k = Math.floor(s.length / 2); return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
   const lista = Object.values(canales).filter(f => f.chats || f.cobrado).map(f => ({ ...f, clientes: f.clientes.size })).sort((a, b) => b.chats - a.chats);
   return {
@@ -2028,7 +2055,7 @@ export function tablero(periodo = 'mes') {
 export function consejos(periodo = 'mes') {
   const R = reporte(periodo), T = tablero(periodo), S = resumen(), sal = [];
   const plata = n => '$' + Math.round(n).toLocaleString('es-PA');
-  if (S.vencidos.length) sal.push({ tono: 'rojo', texto: `Tienes ${plata(S.vencidos.reduce((t, cb) => t + cb.monto, 0))} vencido en ${S.vencidos.length} ${S.vencidos.length === 1 ? 'cobro' : 'cobros'}. Mándales un recordatorio hoy.`, accion: ['Ver cobros', '#/cobros'] });
+  if (S.vencidos.length) sal.push({ tono: 'rojo', texto: `Tienes ${plata(S.vencidos.reduce((t, cb) => t + saldo(cb), 0))} vencido en ${S.vencidos.length} ${S.vencidos.length === 1 ? 'cobro' : 'cobros'}. Mándales un recordatorio hoy.`, accion: ['Ver cobros', '#/cobros'] });
   if (S.porConfirmar) sal.push({ tono: 'ambar', texto: `${S.porConfirmar} ${S.porConfirmar === 1 ? 'cliente dice que ya pagó' : 'clientes dicen que ya pagaron'}: confirma los comprobantes para no dejarlos esperando.`, accion: ['Confirmar', '#/cobros'] });
   if (T.sinRespuesta) sal.push({ tono: 'ambar', texto: `${T.sinRespuesta} ${T.sinRespuesta === 1 ? 'chat espera' : 'chats esperan'} respuesta. Cada hora que pasa baja la probabilidad de venta.`, accion: ['Responder', '#/conversaciones'] });
   if (S.porSeguir) sal.push({ tono: 'ambar', texto: `${S.porSeguir} ${S.porSeguir === 1 ? 'cotización lleva' : 'cotizaciones llevan'} días sin respuesta del cliente. Un mensaje de seguimiento suele cerrar la venta.`, accion: ['Ver cotizaciones', '#/presupuestos'] });
@@ -2058,7 +2085,7 @@ export function ventasPorMes(n = 6) {
   for (let k = n - 1; k >= 0; k--) {
     const d = new Date(hoy().getFullYear(), hoy().getMonth() - k, 1);
     const desde = d.toISOString(), hasta = new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString();
-    const total = D.cobros.filter(cb => cb.estado === 'pagado' && cb.pagado_el >= desde && cb.pagado_el < hasta).reduce((s, cb) => s + cb.monto, 0);
+    const total = entrado(D.cobros, desde, hasta);
     meses.push([d.toLocaleDateString('es-PA', { month: 'short' }).replace('.', ''), total]);
   }
   // En la demostración los meses anteriores llevan cifras de ejemplo (la pantalla lo avisa).
@@ -2230,7 +2257,7 @@ export const cotizacionesAbiertas = contacto_id => D.cotizaciones.filter(q => q.
  */
 export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id, lineas }) {
   const q = cotizacion_id ? D.cotizaciones.find(x => x.id === cotizacion_id && x.contacto_id === contacto_id) : null;
-  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null, cotizacion_id: q?.id ?? null, ...conLineas(lineas) };
+  const cb = { id: uuid(), numero: siguienteFactura(), contacto_id, concepto, monto: +monto || 0, vence, estado: 'pendiente', pagado_el: null, creado: new Date().toISOString(), abonos: [], cotizacion_id: q?.id ?? null, ...conLineas(lineas) };
   D.cobros.push(cb);
   D.negocio.ultimo_cobro = Math.max(D.negocio.ultimo_cobro || 0, cb.numero);
   const anotar = () => registrar('cobro', `Nuevo cobro · factura ${numFactura(cb.numero)}`, `${contacto(contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
@@ -2254,17 +2281,32 @@ export function crearCobro({ contacto_id, concepto, monto, vence, cotizacion_id,
   else if (vaAntes(q, 'agendado')) moverSola(q, 'agendado', `registraste la factura ${numFactura(cb.numero)}`);
   guardar(); return cb;
 }
+/** ¿Se pueden guardar abonos y la forma de pago? (en una cuenta real, desde la migración 027) */
+export const puedeAbonar = () => modo !== 'real' || !!D.conAbonos;
+/** El pago se guarda con una función de la base: suma el abono sin pisar otro que llegue a la vez y, si ya cubre el total, lo marca pagado. */
+function guardarAbono(cb, abono) {
+  if (modo !== 'real') return;
+  enSupabase(Promise.resolve(guardando.get(cb.id)).then(() => sb.rpc('registrar_abono', { p_cobro: cb.id, p_abono: abono })));
+}
+const nuevoAbono = (monto, metodo, fecha, nota) => ({ monto, metodo, fecha, ...(nota ? { nota: String(nota).trim().slice(0, 200) } : {}) });
+const soltarComprobante = cid => D.conversaciones.forEach(c => { if (c.espera_comprobante === cid) { c.espera_comprobante = null; c.espera_desde = null; } });
+
 /** Marcar pagado. Devuelve true si además una cotización del cliente pasó sola a «Ganado».
- *  pagado_el: el servidor ya guardó el pago («Confirmar pago», función whatsapp-enviar): aquí solo se anota. */
-let ultimoPago = null;   // para «Deshacer»: el cobro y cómo estaban las cotizaciones del cliente
-export function marcarPagado(cid, { pagado_el = null } = {}) {
+ *  pagado_el: el servidor ya guardó el pago («Confirmar pago», función whatsapp-enviar): aquí solo se anota.
+ *  metodo, nota y fecha: cómo y cuándo pagó (quedan como el último pago del cobro). */
+let ultimoPago = null;   // para «Deshacer»: el cobro, sus pagos y cómo estaban las cotizaciones del cliente
+export function marcarPagado(cid, { pagado_el = null, metodo = '', nota = '', fecha = '' } = {}) {
   const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado === 'pagado') return false;
-  ultimoPago = { cid, cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
-  cb.estado = 'pagado'; cb.pagado_el = pagado_el || new Date().toISOString();
-  if (!pagado_el) enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
+  ultimoPago = { cid, abonos: abonosDe(cb).slice(), cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
+  const resto = saldo(cb), cuando = pagado_el || fecha || new Date().toISOString();
+  const abono = puedeAbonar() && resto > 0 && (metodo || nota || abonosDe(cb).length) ? nuevoAbono(resto, metodo, cuando, nota) : null;
+  if (abono) cb.abonos = [...abonosDe(cb), abono];
+  cb.estado = 'pagado'; cb.pagado_el = cuando;
+  if (abono) guardarAbono(cb, abono);
+  else if (!pagado_el) enSupabase(sb?.from('cobros').update({ estado: 'pagado', pagado_el: cb.pagado_el }).eq('id', cid));
   // el chat ya no espera el comprobante de este cobro
-  D.conversaciones.forEach(c => { if (c.espera_comprobante === cid) { c.espera_comprobante = null; c.espera_desde = null; } });
-  registrar('pago', `Pago registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(cb.monto)}`);
+  soltarComprobante(cid);
+  registrar('pago', `Pago registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(resto || cb.monto)}`);
   // con su cotización elegida, esa pasa a Ganado; si no, la abierta más reciente del cliente
   const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
   let movio;
@@ -2272,17 +2314,40 @@ export function marcarPagado(cid, { pagado_el = null } = {}) {
   else movio = avanzarCliente(cb.contacto_id, 'ganado', `pagó ${dineroTexto(cb.monto)}`);
   guardar(); return movio;
 }
-/** El cobro vuelve a pendiente (en pantalla y en la base). */
-function volverAPendiente(cb, detalle) {
-  cb.estado = 'pendiente'; cb.pagado_el = null;
-  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null }).eq('id', cb.id));
+/** Un abono: entra una parte y el cobro sigue abierto. Si cubre lo que falta, es un pago completo. */
+export function registrarAbono(cid, { monto, metodo = '', nota = '', fecha = '' }) {
+  const cb = D.cobros.find(x => x.id === cid);
+  if (!cb || cb.estado === 'pagado') return { error: 'Ese cobro ya no está por cobrar.' };
+  if (!puedeAbonar()) return { error: 'Todavía no se pueden guardar abonos en tu cuenta.' };
+  const n = Math.round(Number(monto) * 100) / 100;
+  if (!(n > 0)) return { error: 'Escribe cuánto te abonó.' };
+  if (n > saldo(cb)) return { error: `Solo faltan ${dineroTexto(saldo(cb))} de este cobro.` };
+  if (n === saldo(cb)) return { completo: true, movio: marcarPagado(cid, { metodo, nota, fecha }) };
+  ultimoPago = { cid, abonos: abonosDe(cb).slice(), cotizaciones: [] };
+  const abono = nuevoAbono(n, metodo, fecha || new Date().toISOString(), nota);
+  cb.abonos = [...abonosDe(cb), abono];
+  if (cb.estado === 'por_confirmar') Object.assign(cb, { estado: 'pendiente', comprobante_recibido: null });
+  soltarComprobante(cid);
+  guardarAbono(cb, abono);
+  registrar('pago', `Abono registrado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${dineroTexto(n)} · restan ${dineroTexto(saldo(cb))}`);
+  guardar(); return { ok: true, resto: saldo(cb) };
+}
+/** El cobro vuelve a pendiente (en pantalla y en la base), con los pagos que le quedan. */
+function volverAPendiente(cb, detalle, abonos) {
+  cb.estado = 'pendiente'; cb.pagado_el = null; cb.abonos = abonos;
+  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null, ...(puedeAbonar() ? { abonos } : {}) }).eq('id', cb.id));
   registrar('cobro', `Pago deshecho · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${detalle}`);
 }
-/** Deshace el último «Pagado»: el cobro vuelve a pendiente y sus cotizaciones a la etapa que tenían. */
+/** Deshace el último «Pagado» o abono: el cobro queda como estaba y sus cotizaciones en la etapa que tenían. */
 export function deshacerPago() {
   const u = ultimoPago; ultimoPago = null; if (!u) return;
-  const cb = D.cobros.find(x => x.id === u.cid); if (!cb || cb.estado !== 'pagado') return;
-  volverAPendiente(cb, 'vuelve a pendiente');
+  const cb = D.cobros.find(x => x.id === u.cid); if (!cb) return;
+  if (cb.estado === 'pagado') volverAPendiente(cb, 'vuelve a pendiente', u.abonos);
+  else {   // era un abono
+    cb.abonos = u.abonos;
+    enSupabase(Promise.resolve(guardando.get(cb.id)).then(() => sb?.from('cobros').update({ abonos: u.abonos }).eq('id', cb.id)));
+    registrar('cobro', `Abono deshecho · factura ${numFactura(cb.numero)}`, contacto(cb.contacto_id).nombre);
+  }
   u.cotizaciones.forEach(antes => {
     const q = D.cotizaciones.find(x => x.id === antes.id); if (!q || q.etapa === antes.etapa) return;
     Object.assign(q, antes);
@@ -2298,7 +2363,9 @@ export function deshacerPago() {
 export function marcarPendiente(cid) {
   if (ultimoPago?.cid === cid) return deshacerPago();
   const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado !== 'pagado') return;
-  volverAPendiente(cb, 'se marcó pendiente');
+  // se quita el pago que lo cerró; los abonos de antes se quedan
+  const pagos = abonosDe(cb);
+  volverAPendiente(cb, 'se marcó pendiente', abonado(cb) >= cb.monto ? pagos.slice(0, -1) : pagos);
   const q = cb.cotizacion_id && D.cotizaciones.find(x => x.id === cb.cotizacion_id);
   if (q && q.etapa === 'ganado' && !D.cobros.some(x => x.cotizacion_id === q.id && x.estado === 'pagado')) moverSola(q, 'agendado', `su factura ${numFactura(cb.numero)} volvió a pendiente`);
   guardar();
@@ -2322,13 +2389,14 @@ export function anularCobro(cid) {
  * el pago queda confirmado igual. En la demostración se simula en el chat.
  * Devuelve { ok, movio, avisado, plantilla, aviso, conversacion_id } o { error }.
  */
-export async function confirmarPago(cid) {
+export async function confirmarPago(cid, pago = {}) {
   const cb = D.cobros.find(x => x.id === cid);
   if (!cb) return { error: 'No encontramos ese cobro.' };
   if (cb.estado === 'pagado') return { error: 'Ese cobro ya está pagado.' };
+  const gracias = textoPagoRecibido(cb);   // antes de marcarlo: lo que faltaba por pagar
   if (modo === 'demo') {
-    const movio = marcarPagado(cid);
-    const conv = anotarEnChat(null, cb.contacto_id, { texto: textoPagoRecibido(cb), tipo: 'text' });
+    const movio = marcarPagado(cid, pago);
+    const conv = anotarEnChat(null, cb.contacto_id, { texto: gracias, tipo: 'text' });
     guardar();
     return { ok: true, movio, avisado: true, conversacion_id: conv.id };
   }
@@ -2337,8 +2405,8 @@ export async function confirmarPago(cid) {
   if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo confirmar el pago. Inténtalo otra vez.') };
   // ya estaba pagado (otra persona o pestaña): se trae lo que hay en la base
   if (r.ya_pagado) { await cargarReal(); return { ok: true, ya_pagado: true, avisado: false, aviso: r.aviso }; }
-  const movio = marcarPagado(cid, { pagado_el: r.pagado_el || new Date().toISOString() });
-  if (r.avisado) anotarEnChat(r.conversacion_id, cb.contacto_id, { texto: r.texto ?? textoPagoRecibido(cb), tipo: r.plantilla ? 'template' : 'text' });
+  const movio = marcarPagado(cid, { ...pago, pagado_el: r.pagado_el || new Date().toISOString() });
+  if (r.avisado) anotarEnChat(r.conversacion_id, cb.contacto_id, { texto: r.texto ?? gracias, tipo: r.plantilla ? 'template' : 'text' });
   return { ok: true, movio, avisado: !!r.avisado, plantilla: !!r.plantilla, conversacion_id: r.conversacion_id,
     aviso: r.avisado ? '' : (ERRORES_META[r.meta_code] || r.aviso || 'No se pudo enviar el mensaje por WhatsApp.') };
 }

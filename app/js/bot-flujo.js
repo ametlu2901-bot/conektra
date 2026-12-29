@@ -223,7 +223,7 @@ function barra() {
 }
 function selectorModo() {
   const ia = !!enGuia(), sinIA = !ia && !C.db.permiteIA();
-  return `<div class="modo-bot modo-bot--barra" role="radiogroup" aria-label="Cómo contesta el bot">
+  return `<div class="modo-bot modo-bot--barra seg" role="radiogroup" aria-label="Cómo contesta el bot">
       <button type="button" class="modo-bot__op" role="radio" aria-checked="${!ia}" data-modo="menu"><b>Con menú</b></button>
       <button type="button" class="modo-bot__op" role="radio" aria-checked="${ia}" data-modo="ia"${sinIA ? ' disabled title="Desde el plan Inicial"' : ''}><b>Con IA</b></button>
     </div>`;

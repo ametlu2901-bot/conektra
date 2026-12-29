@@ -1,5 +1,7 @@
 // Las cuentas de Reportes: cuánto se vendió, qué se escapó y cómo se atendió. Todo sale de lo que el negocio registró.
 // Sin pantalla ni red, para probarlo solo; app.js las dibuja. D = { cobros, cotizaciones, contactos, conversaciones }.
+import { entradas, entrado, saldo, diasEnPagar, METODOS_COBRO } from './cobros-lista.js?v=2';
+
 const DIA = 864e5;
 export const DIAS_SIN_VOLVER = 60, DIAS_SIN_RESPUESTA = 2;
 
@@ -26,7 +28,7 @@ export function rangos(periodo, ahora = new Date()) {
   return { desde: iso(new Date(0)), antes: null, contra: '' };
 }
 
-export const cobrado = (D, desde, hasta) => suma(D.cobros.filter(cb => pagado(cb) && entre(cb.pagado_el, desde, hasta)), cb => cb.monto);
+export const cobrado = (D, desde, hasta) => entrado(D.cobros, desde, hasta);
 
 /** Quién escribió en el periodo y, de esos mismos, a cuántos se les cotizó y cuántos compraron. */
 export function camino(D, desde, hasta) {
@@ -185,7 +187,7 @@ export function escapo(D, desde, ahora = new Date()) {
   const pendientes = D.cobros.filter(cb => cb.estado !== 'pagado');
   const tramos = [['Aún no vence', -Infinity, 0], ['1 a 7 días', 1, 7], ['8 a 30 días', 8, 30], ['Más de 30 días', 31, Infinity]].map(([nombre, a, b]) => {
     const suyos = pendientes.filter(cb => { const d = cb.estado === 'por_confirmar' ? 0 : atraso(cb, ahora); return d >= a && d <= b; });
-    return { nombre, monto: suma(suyos, cb => cb.monto), n: suyos.length, vencido: a > 0 };
+    return { nombre, monto: suma(suyos, saldo), n: suyos.length, vencido: a > 0 };
   });
   const vencidos = pendientes.filter(cb => cb.estado !== 'por_confirmar' && atraso(cb, ahora) > 0)
     .map(cb => ({ cb, dias: atraso(cb, ahora) })).sort((a, b) => b.dias - a.dias);
@@ -201,7 +203,7 @@ export function escapo(D, desde, ahora = new Date()) {
   return {
     perdidas: { n: perdidas.length, monto: suma(perdidas, q => q.monto) },
     calladas: { n: calladas.length, monto: suma(calladas, q => q.monto) },
-    vencido: { n: vencidos.length, monto: suma(vencidos, v => v.cb.monto) },
+    vencido: { n: vencidos.length, monto: suma(vencidos, v => saldo(v.cb)) },
     enfrian, tramos, vencidos, noVuelven,
   };
 }
@@ -247,7 +249,7 @@ export function filasDeVista(vista, D, periodo, ahora = new Date()) {
     const E = escapo(D, desde, ahora);
     return [['Qué pasa', 'Cliente', 'Detalle', 'Monto (USD)', 'Días'],
       ...E.enfrian.map(x => [x.perdida ? 'Venta perdida' : 'Sin respuesta', nombre(x.q.contacto_id), x.q.servicio, plata(x.q.monto), x.dias]),
-      ...E.vencidos.map(x => ['Cobro vencido', nombre(x.cb.contacto_id), x.cb.concepto, plata(x.cb.monto), x.dias]),
+      ...E.vencidos.map(x => ['Cobro vencido', nombre(x.cb.contacto_id), x.cb.concepto, plata(saldo(x.cb)), x.dias]),
       ...E.noVuelven.map(x => ['No ha vuelto', nombre(x.contacto_id), 'Total que ha comprado', plata(x.total), x.dias])];
   }
   if (vista === 'atencion') {
@@ -256,7 +258,43 @@ export function filasDeVista(vista, D, periodo, ahora = new Date()) {
       ['Sin contestar', A.sinContestar], ['Mensajes recibidos', A.recibidos], ['Recibidos fuera de horario', A.fuera],
       ['Respuestas del bot', A.delBot], ['Respuestas de personas', A.dePersonas]];
   }
-  return [['Fecha', 'Cliente', 'Concepto', 'Cobrado (USD)'],
-    ...D.cobros.filter(cb => pagado(cb) && entre(cb.pagado_el, desde)).sort((a, b) => a.pagado_el.localeCompare(b.pagado_el))
-      .map(cb => [new Date(cb.pagado_el).toLocaleDateString('es-PA'), nombre(cb.contacto_id), cb.concepto, plata(cb.monto)])];
+  const pagos = entradas(D.cobros).filter(e => entre(e.fecha, desde)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const dia = f => new Date(f).toLocaleDateString('es-PA');
+  if (vista === 'caja') {
+    return [['Fecha', 'Cliente', 'Concepto', 'Forma de pago', 'Entró (USD)'],
+      ...pagos.map(e => [dia(e.fecha), nombre(e.contacto_id), e.cb.concepto, nombreMetodo(e.metodo), plata(e.monto)])];
+  }
+  return [['Fecha', 'Cliente', 'Concepto', 'Cobrado (USD)'], ...pagos.map(e => [dia(e.fecha), nombre(e.contacto_id), e.cb.concepto, plata(e.monto)])];
+}
+
+// ---------- cobros y caja ----------
+const nombreMetodo = m => METODOS_COBRO.find(x => x[0] === m)?.[1] ?? 'Sin anotar';
+/** Cómo está la cartera: lo que entró en el periodo y lo que sigue en la calle (hoy). */
+export function cartera(D, desde, ahora = new Date()) {
+  const abiertos = D.cobros.filter(cb => cb.estado === 'pendiente' || cb.estado === 'por_confirmar');
+  const vencidos = abiertos.filter(cb => cb.estado === 'pendiente' && atraso(cb, ahora) > 0);
+  const confirmar = plata(suma(abiertos.filter(cb => cb.estado === 'por_confirmar'), saldo));
+  const vencido = plata(suma(vencidos, saldo));
+  const porVencer = plata(suma(abiertos, saldo) - vencido - confirmar);
+  return { cobrado: cobrado(D, desde), porVencer, vencido, confirmar };
+}
+/** Cuánto entró por cada forma de pago (las sin anotar van al final). */
+export function porMetodo(D, desde) {
+  const de = entradas(D.cobros).filter(e => entre(e.fecha, desde));
+  const filas = [...METODOS_COBRO, ['', 'Sin anotar']].map(([id, nombre]) => {
+    const suyas = de.filter(e => (METODOS_COBRO.some(m => m[0] === e.metodo) ? e.metodo : '') === id);
+    return { id, nombre, monto: plata(suma(suyas, e => e.monto)), pagos: suyas.length };
+  });
+  return { filas: filas.filter(f => f.pagos), total: plata(suma(de, e => e.monto)) };
+}
+/** Cuánto tardan en pagar y cuántos de los cobros que se enviaron o recordaron terminaron pagados. */
+export function velocidad(D, desde) {
+  const dias = D.cobros.filter(cb => entre(cb.pagado_el, desde)).map(diasEnPagar).filter(d => d != null);
+  const recordados = D.cobros.filter(cb => cb.estado !== 'anulado' && entre(cb.recordado_el, desde));
+  const recuperados = recordados.filter(cb => cb.estado === 'pagado' && cb.pagado_el >= cb.recordado_el);
+  return {
+    dias: dias.length ? dias.reduce((a, b) => a + b, 0) / dias.length : null, pagados: dias.length,
+    recordados: recordados.length, recuperados: recuperados.length, monto: plata(suma(recuperados, cb => cb.monto)),
+    pct: recordados.length ? Math.round(recuperados.length / recordados.length * 100) : null,
+  };
 }
