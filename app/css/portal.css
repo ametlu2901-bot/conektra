@@ -5023,3 +5023,25 @@ body .portal .vista .rsec { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 640px) { .meses__barras, .meses__etq { gap: 6px; } }
 .rlista--corta small { white-space: normal; }
 .rlista--corta .rojo { color: var(--error-t); }
+
+
+/* Ventanas angostas de computadora (861–1100 px): las tres cifras siguen en una fila */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .kpis.kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Cobros en tabla: el avatar siempre al lado del nombre y, si no caben, los botones bajan de línea */
+@media (min-width: 701px) {
+  .tabla.tabla--cobros td:first-child { position: relative; padding-left: 64px; }
+  .tabla--cobros td:first-child > .mini-av { position: absolute; left: 16px; top: 50%; margin: -18px 0 0; }
+  .tabla--cobros td:first-child > span:last-child { display: block; min-width: 150px; }
+}
+@media (min-width: 701px) and (max-width: 1280px) {
+  .tabla.tabla--cobros .acciones { white-space: normal; }
+  .tabla--cobros .acciones > * { margin-block: 3px; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .tabla.tabla--cobros th, .tabla.tabla--cobros thead tr th:first-child, .tabla.tabla--cobros thead tr th:last-child, .tabla.tabla--cobros td { padding-left: 8px; padding-right: 8px; }
+  .tabla.tabla--cobros td:first-child { padding-left: 54px; }
+  .tabla--cobros td:first-child > .mini-av { left: 8px; }
+  .tabla--cobros td.tenue, .tabla--cobros .cob__aviso, .tabla--cobros .pill { white-space: normal; }
+}
