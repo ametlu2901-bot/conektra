@@ -56,19 +56,22 @@ def _por_dentro():
             f'<figure class="sn-dentro__fotos">{fotos}<figcaption>Datos de ejemplo</figcaption></figure></div></section>')
 
 
-CSS_BODEGA = ('<style>.sn-bodega--tablet{grid-template-columns:minmax(0,660px) minmax(0,420px);gap:64px}'
+CSS_BODEGA = ('<style>.sn-tablets{margin:20px 0 14px;font-weight:600;color:var(--t)}.sn-bodega--tablet{grid-template-columns:minmax(0,660px) minmax(0,420px);gap:64px}'
               '.sn-bodega--tablet>img{width:100%;border-width:10px;border-radius:24px}'
               '@media (max-width:900px){.sn-bodega--tablet{grid-template-columns:minmax(0,1fr)}.sn-bodega--tablet>img{width:100%;border-width:6px;border-radius:14px}}</style>')
 
 
-def _en_bodega():
+def _en_bodega(wa_link):
     pasos = [("Cada quien con su PIN", "Toca su nombre, marca el PIN y hace solo lo que le toca."),
              ("Recibe, cuenta y traslada", "Botones grandes para lo de todos los días. Lo que falta queda pendiente."),
              ("Sin internet sigue", "Se guarda en la tablet y sube solo cuando vuelve la señal.")]
     li = "".join(f"<li><h3>{n}</h3><p>{d}</p></li>" for n, d in pasos)
+    tablets = wa_link("Hola Enlaza Studio, quiero cotizar tablets con Enlaza Inventario ya instalado.")
     return (f'{CSS_BODEGA}<section class="sn-bodega sn-bodega--tablet" aria-labelledby="bodega-titulo">'
             '<img src="/img/inventario-pos.webp?v=3" width="1280" height="800" alt="POS de bodega en una tablet, con datos de ejemplo" loading="lazy" decoding="async">'
-            f'<div><h2 id="bodega-titulo">En la bodega, con una tablet</h2><ul>{li}</ul></div></section>')
+            f'<div><h2 id="bodega-titulo">En la bodega, con una tablet</h2><ul>{li}</ul>'
+            '<p class="sn-tablets">¿No tienes tablets? Te las entregamos con el sistema ya listo.</p>'
+            f'<a class="btn btn--o" href="{tablets}" target="_blank" rel="noopener">Cotizar tablets</a></div></section>')
 
 
 def _ademas():
@@ -93,7 +96,7 @@ def pagina(wa, wa_link):
     return (_hero("Tu inventario claro, <em>bodega por bodega</em>", "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.",
                   "Probar gratis", CUENTA, ("Ver demostración", DEMO), visual)
             + _por_dentro()
-            + _en_bodega()
+            + _en_bodega(wa_link)
             + seccion_inventario(wa)
             + _ademas()
             + f'<section class="w sec" id="planes" aria-labelledby="planes-titulo"><h2 id="planes-titulo" class="sn-planes-titulo">Planes de Enlaza Inventario</h2>{planes(wa_link)}</section>'

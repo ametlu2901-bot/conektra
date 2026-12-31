@@ -32,5 +32,8 @@
  "Sin internet sigue": "Works without internet",
  "Se guarda en la tablet y sube solo cuando vuelve la señal.": "It is saved on the tablet and uploads by itself when the signal returns.",
  "POS de bodega en una tablet, con datos de ejemplo": "Warehouse POS on a tablet, with sample data",
- "En la bodega, con una tablet": "In the warehouse, with a tablet"
+ "En la bodega, con una tablet": "In the warehouse, with a tablet",
+ "¿No tienes tablets? Te las entregamos con el sistema ya listo.": "No tablets? We deliver them with the system already set up.",
+ "Cotizar tablets": "Get a tablet quote",
+ "Hola Enlaza Studio, quiero cotizar tablets con Enlaza Inventario ya instalado.": "Hi Enlaza Studio, I want a quote for tablets with Enlaza Inventario already installed."
 }
