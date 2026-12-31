@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=115';
+import * as L from './logica.js?v=116';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -12,7 +12,8 @@ export const buscarCliente = (E, nombre) => {
 
 export const METODOS = ['Efectivo', 'Transferencia', 'Yappy', 'Tarjeta'];
 /** Los pagos de una cuenta. Las que se marcaron pagadas antes de haber abonos cuentan como un solo pago. */
-export const abonosDe = c => c.abonos ?? (c.pagado ? [{ id: c.id, monto: c.monto, metodo: '', nota: '', ...c.pagado }] : []);
+const todosLosAbonos = c => c.abonos ?? (c.pagado ? [{ id: c.id, monto: c.monto, metodo: '', nota: '', ...c.pagado }] : []);
+export const abonosDe = c => todosLosAbonos(c).filter(a => !a.anulado);
 /** Lo que falta por entrar de una cuenta. */
 export const saldo = c => c.pagado ? 0 : redondo(c.monto - abonosDe(c).reduce((s, a) => s + a.monto, 0));
 
@@ -58,7 +59,7 @@ export function marcarPago(E, cuentaId, quien = '', cuando = {}, { monto, metodo
   const falta = saldo(c), entra = monto === undefined ? falta : redondo(L.numero(monto) ?? 0);
   if (!(entra > 0)) return 'Escribe cuánto entró.';
   if (entra > falta) return `De ese pedido solo faltan ${plata(falta)}.`;
-  const previos = abonosDe(c), n = 1 + Math.max(0, ...previos.map(a => Number(a.id.split('.')[1]) || 0));
+  const previos = todosLosAbonos(c), n = 1 + Math.max(0, ...previos.map(a => Number(a.id.split('.')[1]) || 0));
   const abono = { id: `${c.id}.${n}`, monto: entra, metodo: METODOS.includes(metodo) ? metodo : '', nota: String(nota).trim().slice(0, 120), quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '' };
   c.abonos = [...previos, abono];
   if (entra === falta) c.pagado = { quien, fecha: abono.fecha, hora: abono.hora };
@@ -72,7 +73,8 @@ export function deshacerPago(E, cuentaId, quien = '', cuando = {}, abonoId = '')
   const c = E.cuentas.find(c => c.id === cuentaId && !c.anulada);
   const pagos = c ? abonosDe(c) : [], abono = abonoId ? pagos.find(a => a.id === abonoId) : pagos.at(-1);
   if (!abono) return 'Ese pago ya no está.';
-  c.abonos = pagos.filter(a => a !== abono);
+  // no se borra: queda escrito quién lo deshizo y cuándo
+  c.abonos = todosLosAbonos(c).map(a => a.id === abono.id ? { ...a, anulado: { quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '' } } : a);
   c.pagado = null;
   L.registrar(E, { tipo: 'cobro', bodega: c.bodega, frase: `deshizo el pago de ${plata(abono.monto)} de ${clienteDe(E, c.clienteId).nombre} (pedido ${c.numero})` }, quien, cuando);
   return null;

@@ -8,7 +8,7 @@ let zxing = null;
 /** Carga ZXing la primera vez que hace falta. */
 const cargarZxing = () => zxing ??= new Promise((ok, no) => {
   const s = document.createElement('script');
-  s.src = 'vendor/zxing/index.min.js?v=0.23.0';
+  s.src = new URL('../vendor/zxing/index.min.js?v=0.23.0', import.meta.url).href;   // sirve también desde pos/
   s.onload = () => ok(globalThis.ZXing);
   s.onerror = () => { zxing = null; s.remove(); no(new Error('No cargó el lector.')); };
   document.head.append(s);

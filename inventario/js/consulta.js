@@ -1,6 +1,6 @@
 // Consulta de productos: cuántas unidades se vendieron, de qué, cuándo y dónde.
-import * as L from './logica.js?v=115';
-import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=116';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const n0 = x => Math.round(x).toLocaleString('en-US');
@@ -90,7 +90,7 @@ function elegidor(V) {
           return !lista.length ? '' : `<label class="c-grupo"><input type="checkbox" data-cat="${esc(g.nombre)}"${g.van === g.lista.length ? ' checked' : ''}${g.van && g.van < g.lista.length ? ' data-parte' : ''}> ${esc(g.nombre)} <small>${g.van}/${g.lista.length}</small></label>
             ${lista.map(p => `<label><input type="checkbox" data-prod="${esc(p.id)}"${fuera.has(p.id) ? '' : ' checked'}> ${esc(p.nombre)}</label>`).join('')}`;
         }).join('') || '<p class="gris">Nada con ese nombre.</p>'}</div></div></details>
-    <div class="c-fichas">${grupos.filter(g => g.van).map(g => `<span>${esc(g.nombre)}${g.van < g.lista.length ? ` (${g.van})` : ''}<button type="button" data-quitar="${esc(g.nombre)}" aria-label="Quitar ${esc(g.nombre)}">×</button></span>`).join('') || '<small>No elegiste ninguno.</small>'}</div>`;
+    <div class="c-fichas">${grupos.every(g => g.van === g.lista.length) ? '<small>Entran todos los productos</small>' : grupos.filter(g => g.van).map(g => `<span>${esc(g.nombre)}${g.van < g.lista.length ? ` (${g.van})` : ''}<button type="button" data-quitar="${esc(g.nombre)}" aria-label="Quitar ${esc(g.nombre)}">×</button></span>`).join('') || '<small>No elegiste ninguno.</small>'}</div>`;
 }
 /** Solo se redibuja la caja de productos: el panel sigue abierto mientras se marca. */
 function conectarElegidor(V) {
@@ -145,8 +145,7 @@ export function vistaConsulta(pestanas) {
   const nombres = [...new Set(c.r.porProducto.filter(p => p.unidades).map(p => p.categoria))];
   const cifra = (t, n, nota, clase = '') => `<div><small>${t}</small><p><b class="${clase}">${n}</b><span>${nota}</span></p></div>`;
   return `<div class="pantalla consulta">
-    <div class="c-cab pr-cab"><span class="c-icono">${ICONO.caja}</span><div><small class="ceja">Unidades vendidas por producto</small><h1>Consulta de productos</h1></div>
-      <p class="frase">Elige fechas y productos o categorías completas, y consulta cuántas unidades se vendieron.</p>${pestanas}</div>
+    <div class="c-cab pr-cab"><span class="c-icono">${ICONO.caja}</span><div><small class="ceja">Unidades vendidas por producto</small><h1>Consulta de ventas</h1></div>${pestanas}</div>
 
     <div class="c-filtros">
       <fieldset><legend>${ICONO.fechas}Fechas</legend>

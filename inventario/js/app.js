@@ -1,25 +1,28 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=115';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir, esTelefono } from './ui.js?v=115';
-import { enLaWeb } from './nube.js?v=115';
-import { pantallaEntrada } from './entrada.js?v=115';
-import { conectarMenu, pintarMenu, pintarPestanas } from './menu.js?v=115';
-import { vistaImportar, conectarImportar } from './importar.js?v=115';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=115';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=115';
-import { vistaClientes, conectarClientes } from './clientes.js?v=115';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=115';
-import { veBanco } from './dinero.js?v=115';
-import { vistaBancos, conectarBancos } from './bancos.js?v=115';
-import { vistaFicha, conectarFicha } from './ficha.js?v=115';
-import { vistaTablero, conectarTablero } from './tablero.js?v=115';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=115';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=115';
-import { vistaConexiones, conectarConexiones } from './conexiones.js?v=115';
-import { vistaBodega, conectarBodega, escribirAlEncargado } from './bodega.js?v=115';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=115';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=115';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=115';
+import * as L from './logica.js?v=116';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=116';
+import { enLaWeb } from './nube.js?v=116';
+import { pantallaEntrada } from './entrada.js?v=116';
+import { conectarMenu, pintarMenu, pintarPestanas, ir } from './menu.js?v=116';
+import { vistaImportar, conectarImportar } from './importar.js?v=116';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=116';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=116';
+import { vistaClientes, conectarClientes } from './clientes.js?v=116';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=116';
+import { veBanco } from './dinero.js?v=116';
+import { vistaBancos, conectarBancos } from './bancos.js?v=116';
+import { vistaFicha, conectarFicha } from './ficha.js?v=116';
+import { vistaTablero, conectarTablero } from './tablero.js?v=116';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=116';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=116';
+import { vistaConexiones, conectarConexiones } from './conexiones.js?v=116';
+import { escribirAlEncargado } from './bodega.js?v=116';
+import { vistaDocumentos, conectarDocumentos } from './documentos-panel.js?v=116';
+import { vistaBodegas, conectarBodegas } from './bodegas.js?v=116';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=116';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=116';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=116';
+import { agrupar, linea, enRiesgo, deBodega } from './resumen.js?v=116';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -32,30 +35,47 @@ function contestar(q) {
   return `${p.nombre}: ${Object.entries(p.stock).map(([b, n]) => `${b} ${n}`).join(' · ') || 'sin existencia'} · total ${L.total(p)}`;
 }
 
-/** Lo más urgente de cada producto, para ordenar la tabla y ponerle su etiqueta. */
-const URGENCIA = { diferencia: [0, 'r', 'No cuadra'], aviso: [1, 'a', 'Te avisaron'], corregido: [4, '', 'Corregido'], vence: [1, 'r', 'Vence pronto'], apartado: [1, 'r', 'Sin mercancía'], precio: [2, 'r', 'Cambió el precio'], incidente: [1, 'r', 'Incidente'], traslado: [3, '', 'En traslado'], bajo: [4, 'a', 'Por agotarse'], parado: [5, 'r', 'Parado'] };
-const TOPE = 5;
 const num = n => n.toLocaleString('en-US');
 const enlace = (a, texto, extra = '') => `<a class="enlace" href="#${a}"${extra}>${texto} →</a>`;
 
-/** Solo los productos con alguna alerta, los más urgentes primero. El catálogo completo está en Productos. */
-function existencias(V, pend, plata) {
-  const dia = hoy(), marcas = new Map();
-  const marcar = (id, tipo) => { const m = URGENCIA[tipo]; if (id && m && m[0] < (marcas.get(id)?.[0] ?? 9)) marcas.set(id, m); };
-  for (const x of pend) marcar(x.productoId ?? S.E.traslados.find(t => t.id === x.trasladoId)?.productoId, x.tipo);
-  if (plata) for (const p of V.productos) if (L.rotacion(p, dia) === 'parado' && L.total(p)) marcar(p.id, 'parado');
-  const visibles = V.productos.filter(p => !yo().bodegas || Object.keys(p.stock).length);
-  const orden = visibles.filter(p => marcas.has(p.id)).map(p => [marcas.get(p.id), p]).sort((x, y) => x[0][0] - y[0][0] || x[1].nombre.localeCompare(y[1].nombre, 'es'));
-  const etiqueta = m => `<span class="est ${m[1]}">${m[2]}</span>`;
-  const celda = (p, b, tope) => {
-    const n = p.stock[b];
-    return n === undefined ? '<td class="n"><span class="niv sin">—<i></i></span></td>'
-      : `<td class="n"><span class="niv ${n === 0 || L.estaBajo(p, b, S.E) ? 'bajo' : ''}">${num(n)}<i><s style="width:${tope ? Math.max(0, Math.round(n / tope * 100)) : 0}%"></s></i></span></td>`;
+/** El color de la rayita de cada cosa pendiente. */
+const TONO = { diferencia: 'r', aviso: 'a', vence: 'r', apartado: 'r', precio: 'r', incidente: 'r', bajo: 'a' };
+
+/** Una cosa pendiente, con su botón. */
+function cosa(t) {
+  const detalle = t.tipo === 'bajo' ? `Quedan ${t.cifra} · ${t.pedidoId ? t.detalle.replace(/ · pedido(,| sin| por) [^·]*$/, '') : t.detalle}`
+    : t.tipo === 'traslado' ? `${t.cifra} unidades · ${t.detalle}` : t.tipo === 'vence' && !t.vencidos ? `${t.cifra} en total · ${t.detalle}` : t.detalle;
+  // Si lo que falta ya está en un pedido, se avisa para no pedirlo dos veces.
+  const o = t.tipo === 'bajo' && t.pedidoId && S.E.pedidos.find(o => o.id === t.pedidoId);
+  return `<li class="${TONO[t.tipo] ?? ''}"><i></i><div><p>${esc(t.titulo)}</p><small>${esc(detalle)}</small>${o ? `<span class="est ya">${o.estado === 'enviado' || o.estado === 'confirmado' ? 'Ya pedido' : 'Pedido sin enviar'}</span>` : ''}</div>${t.puede ? botonDe(t) : '<span></span>'}</li>`;
+}
+const botonDe = t => `<button type="button" class="btn-linea mini" data-accion="${t.accion}" data-producto="${esc(t.productoId ?? '')}" data-pedido="${esc(t.pedidoId ?? '')}" data-traslado="${esc(t.trasladoId ?? '')}" data-incidente="${esc(t.incidenteId ?? '')}" data-aviso="${esc(t.avisoId ?? '')}" data-en="${esc(t.bodega)}">${t.accion}</button>`;
+
+/** «Qué hacer hoy»: un renglón por cada cosa que hay que hacer, con un solo botón; al tocarlo se ve el detalle. */
+function queHacer(pend) {
+  const botonGrupo = g => {
+    if (g.cosas.length === 1) return g.cosas[0].puede ? botonDe(g.cosas[0]) : '';
+    if (g.k === 'sacar' || g.k === 'vender') return '<button type="button" class="btn-linea mini" data-accion="Ver">Ver lotes</button>';
+    const faltan = g.k === 'pedir' ? g.cosas.filter(t => t.puede && t.accion === 'Pedir') : [];
+    if (faltan.length > 1) return `<button type="button" class="btn-linea mini" data-pedir-todo>Pedir los ${faltan.length}</button>`;
+    return `<button type="button" class="btn-linea mini" data-abrir="${g.k}">Ver los ${g.cosas.length}</button>`;
   };
-  const irA = (b, texto) => `<a href="#productos" data-ver-bodega="${esc(b)}" title="Ver los productos de ${esc(b)}">${texto}</a>`;
-  return { cuantos: visibles.length, tabla: `<table class="t-exist"><thead><tr><th class="extra">Código</th><th>Producto</th>${V.bodegas.map(b => `<th class="n">${irA(b, esc(b))}</th>`).join('')}<th class="n">Total</th><th class="extra">Estado</th></tr></thead>
-    <tbody>${orden.slice(0, TOPE).map(([m, p]) => { const tope = Math.max(...V.bodegas.map(b => p.stock[b] || 0)); return `<tr data-fila="${esc(p.id)}"><td class="extra">${p.codigo ? `<span class="cod">${esc(p.codigo)}</span>` : ''}</td><td class="p-nom"><button type="button">${esc(p.nombre)}</button><span class="solo-movil">${etiqueta(m)}</span></td>${V.bodegas.map(b => celda(p, b, tope)).join('')}<td class="n"><b>${num(L.total(p))}</b></td><td class="extra">${etiqueta(m)}</td></tr>`; }).join('') || `<tr><td colspan="${V.bodegas.length + 4}" class="gris">${visibles.length ? 'Ningún producto con alertas.' : 'Todavía no hay productos aquí.'}</td></tr>`}</tbody>
-    ${plata ? `<tfoot><tr><td class="extra"></td><td>Valor</td>${V.bodegas.map(b => `<td class="n">${irA(b, dinero(L.valorBodega(V, b)))}</td>`).join('')}<td class="n">${dinero(V.bodegas.reduce((s, b) => s + L.valorBodega(V, b), 0))}</td><td class="extra"></td></tr></tfoot>` : ''}</table>` };
+  return agrupar(pend).map(g => {
+    const abierto = S.ver.rAbre === g.k;
+    return `<li class="gr ${g.tono}"><div class="g-fila">
+        <button type="button" class="g-abre" data-grupo="${g.k}" aria-expanded="${abierto}"><i aria-hidden="true"></i><span><b>${g.titulo} <em>${g.cosas.length}</em></b><small>${esc(linea(g.cosas))}</small></span></button>
+        ${botonGrupo(g)}</div>
+      <ul class="r-tareas g-lista"${abierto ? '' : ' hidden'}>${g.cosas.slice(0, 50).map(cosa).join('')}${g.cosas.length > 50 ? `<li class="nada gris">y ${g.cosas.length - 50} más</li>` : ''}</ul></li>`;
+  }).join('') || '<li class="nada gris">Todo en orden.</li>';
+}
+
+function tarjetaBodega(b, plata) {
+  return `<li><a href="#productos" data-ver-bodega="${esc(b.nombre)}" title="Ver los productos de ${esc(b.nombre)}"><b>${esc(b.nombre)}</b>
+    <span>${plata ? `${dinero(b.valor)} en inventario` : `${num(b.productos)} ${L.plural(b.productos, 'producto')}`}</span>
+    ${plata ? `<i class="medida"><s style="width:${b.parte}%"></s></i><span>${b.parte} % de tu mercancía</span>
+    <span class="hoy">${b.hoy ? `Vendió <strong>${dinero(b.hoy)}</strong> hoy` : 'Sin ventas hoy'}</span>` : ''}
+    ${b.mejor ? `<span class="mejor">Lo más vendido: ${esc(b.mejor)}</span>` : ''}
+    <small>${b.alertas.map(a => `<em class="${a.tono}">${a.texto}</em>`).join('') || '<em class="ok">Todo en orden</em>'}</small></a></li>`;
 }
 
 // ---------- las demás áreas, en corto ----------
@@ -70,10 +90,11 @@ const fila = (atributos, titulo, detalle) => `<li><button type="button" ${atribu
 
 function tarjetaPedidos(V, plata) {
   const abiertos = V.pedidos.filter(o => !['recibido', 'cancelado'].includes(o.estado));
+  if (!abiertos.length) return '';
   const camino = abiertos.filter(o => o.tipo !== 'consulta' && (o.estado === 'enviado' || o.estado === 'confirmado'));
   const esperan = abiertos.filter(o => o.estado === 'enviado').length;
   const proximo = camino.find(o => o.llega) ?? camino.at(-1);
-  const porLlegar = camino.reduce((s, o) => s + L.totalPedido(o), 0);
+  const porLlegar = camino.reduce((s, o) => s + L.porLlegarDe(o), 0);
   const prov = o => L.elProveedor(S.E, o.proveedorId)?.nombre ?? 'Sin proveedor';
   const como = o => o.llega ? `llega ${esc(o.llega)}` : { borrador: 'sin enviar', aprobar: 'por aprobar', enviado: 'sin respuesta todavía', confirmado: 'respondido, sin fecha' }[o.estado];
   const orden = [...(proximo ? [proximo] : []), ...abiertos.filter(o => o !== proximo)];
@@ -84,6 +105,7 @@ function tarjetaPedidos(V, plata) {
 
 function tarjetaClientes(V) {
   const dia = hoy(), deben = aQuienCobrar(S.E, dia).filter(x => x.vencido), salen = porDespachar(V);
+  if (!deben.length && !salen.length) return '';
   const vencido = deben.reduce((s, x) => s + x.vencido, 0);
   // Se reparten los tres renglones: lo más atrasado y, si hay, lo que falta por entregar.
   const cobrar = deben.slice(0, salen.length ? 2 : 3).map(x => fila('data-ir-clientes="cobrar"', esc(x.cliente.nombre), `<span class="malo">Debe ${dinero(x.vencido)}</span> · vencido hace ${x.dias} ${L.plural(x.dias, 'día')}`));
@@ -96,6 +118,7 @@ function tarjetaEquipo(V) {
   const cobros = puede('vender') || puede('plata');
   const lista = L.registro(V, hoy(), hoy()).filter(x => x.tipo !== 'venta' && (cobros || (x.tipo !== 'cobro' && x.tipo !== 'cotizacion')) && (x.tipo !== 'banco' || veBanco(S.E, yo()))).slice(0, 4);
   const sinNombre = x => { const t = x.texto.replace(new RegExp(`^${x.quien}:? `), ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  if (!lista.length) return '';
   return tarjeta('Actividad del equipo', puedeVer('historial') ? enlace('historial', 'Historial') : '', '', '',
     lista.map(x => `<li class="r-mov"><time>${esc(x.hora)}</time><div><b>${esc(x.quien)}</b><small title="${esc(sinNombre(x))}">${esc(sinNombre(x))}</small></div></li>`), 'Sin movimientos todavía hoy.');
 }
@@ -115,38 +138,34 @@ function vistaResumen() {
   const conPasos = faltanPasos();
   if (conPasos && !S.E.productos.length) return `<div class="resumen nuevo"><div class="saludo"><div><h1>Bienvenido, ${esc(yo().nombre.split(' ')[0])}</h1><p class="frase">${esc(S.E.empresa)} ya está lista. Empieza por aquí.</p></div></div>${vistaPasos()}</div>`;
   const pend = L.tareas(S.E, yo(), hoy(), null), r = L.reparto(V.productos, hoy());
-  const pct = n => r.total ? Math.round(n / r.total * 100) : 0;
-  const cifra = (titulo, valor, nota, extra = '') => `<div><small>${titulo}</small><b>${valor}</b>${extra}<span>${nota}</span></div>`;
-  const deRotacion = (clase, titulo, clave) => `<a class="r-${clase}" href="#productos" data-rota="${clave}" title="Ver cuáles"><small>${titulo}</small><b>${dinero(r[clave])}</b><i class="medida"><s style="width:${pct(r[clave])}%"></s></i><span>${pct(r[clave])} % de la mercancía</span></a>`;
+  const cifra = (clase, titulo, valor, nota) => `<div class="${clase}"><small>${titulo}</small><b>${valor}</b><span>${nota}</span></div>`;
+  const riesgo = enRiesgo(V.productos, V.bodegas, hoy());
+  const ver = (clave, texto) => `<a href="#productos" data-rota="${clave}">${texto} ${dinero(r[clave])}</a>`;
   const cifras = plata
     ? vendidoHoy(V)
-      + cifra('Valor en inventario', dinero(r.total), `<a href="#productos" data-inventario>${num(V.productos.length)} ${L.plural(V.productos.length, 'producto')} en ${V.bodegas.length} ${L.plural(V.bodegas.length, 'bodega')} →</a>`)
-      + deRotacion('bien', 'Se vende bien', 'bien') + deRotacion('lento', 'Va lento', 'lento') + deRotacion('parado', 'Parado hace 90 días', 'parado')
-      + (r.sin ? deRotacion('sin', 'Sin ventas todavía', 'sin') : '')
+      + cifra('r-valor', 'Valor en inventario', dinero(r.total), `<a href="#productos" data-inventario>${num(V.productos.length)} ${L.plural(V.productos.length, 'producto')} en ${V.bodegas.length} ${L.plural(V.bodegas.length, 'bodega')} →</a>`)
+      + cifra(`r-riesgo${riesgo.total ? ' hay' : ''}`, 'Puedes perder', dinero(riesgo.total), riesgo.total
+        ? `<button type="button" class="enlace" data-accion="Ver">${[riesgo.vencido ? `vencido ${dinero(riesgo.vencido)}` : '', riesgo.porVencer ? `por vencer ${dinero(riesgo.porVencer)}` : ''].filter(Boolean).join(' · ')}</button>`
+        : 'nada vence en 30 días')
+      + cifra('r-parado', 'Dinero parado', dinero(r.lento + r.parado), r.lento + r.parado ? [r.lento ? ver('lento', 'lento') : '', r.parado ? ver('parado', 'sin moverse') : ''].filter(Boolean).join(' · ') : 'todo se está moviendo')
     : sinPlata(V, pend);
-  const x = existencias(V, pend, plata);
+  const bodegas = V.bodegas.map(b => deBodega(V, pend, b, hoy()));
+  const cuantos = V.productos.filter(p => !yo().bodegas || Object.keys(p.stock).length).length;
+  const negocio = (puedeVer('pedidos') ? tarjetaPedidos(V, plata) : '') + (puedeVer('clientes') ? tarjetaClientes(V) : '') + tarjetaEquipo(V);
   const dia = new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'long' });
-  const detalle = t => `${t.tipo === 'bajo' ? `Quedan ${t.cifra} · ` : t.tipo === 'traslado' ? `${t.cifra} unidades · ` : t.tipo === 'vence' && !t.vencidos ? `${t.cifra} en total · ` : ''}${t.pedidoId && t.tipo === 'bajo' ? t.detalle.replace(/ · pedido(,| sin| por) [^·]*$/, '') : t.detalle}`;
-  // Si lo que falta ya está en un pedido, se avisa para no pedirlo dos veces.
-  const yaPedido = t => {
-    const o = t.tipo === 'bajo' && t.pedidoId && S.E.pedidos.find(o => o.id === t.pedidoId);
-    return o ? `<span class="est ya">${o.estado === 'enviado' || o.estado === 'confirmado' ? 'Ya pedido' : 'Pedido sin enviar'}</span>` : '';
-  };
   return `<div class="resumen">
     <div class="saludo"><div><h1>Resumen</h1><p class="frase">${dia} · ${esc(yo().bodegas ? V.bodegas.join(', ') : 'todo el negocio')}</p></div>
       <div class="preguntar"><input id="pregunta" type="search" placeholder="Buscar o escanear un producto" aria-label="Buscar un producto"><p class="respuesta" id="respuesta" aria-live="polite"></p></div></div>
     ${conPasos ? vistaPasos() : ''}
     <div class="r-cifras">${cifras}</div>
-    <div class="cambia"><button type="button" data-movil="atender" aria-pressed="${S.ver.movil !== 'bodegas'}">Por atender (${pend.length})</button><button type="button" data-movil="bodegas" aria-pressed="${S.ver.movil === 'bodegas'}">Existencias</button></div>
+    <div class="cambia"><button type="button" data-movil="atender" aria-pressed="${S.ver.movil !== 'bodegas'}">Qué hacer (${pend.length})</button><button type="button" data-movil="bodegas" aria-pressed="${S.ver.movil === 'bodegas'}">Bodegas</button></div>
     <div class="dos${S.ver.movil === 'bodegas' ? ' ver-bodegas' : ''}">
       <div class="r-izq">
-        <section class="caja lado-bodegas"><header><h2>Existencias por bodega</h2><span>Lo que necesita atención</span></header><div class="ancho">${x.tabla}</div>
-          <p class="r-pie">${enlace('productos', x.cuantos === 1 ? 'Ver el producto' : `Ver los ${num(x.cuantos)} productos`, ' data-inventario')}</p></section>
-        <div class="r-negocio">${puedeVer('pedidos') ? tarjetaPedidos(V, plata) : ''}${puedeVer('clientes') ? tarjetaClientes(V) : ''}${tarjetaEquipo(V)}</div>
+        <section class="caja lado-atender"><header><h2>Qué hacer hoy</h2><span>${pend.length ? 'De lo más urgente a lo que espera' : ''}</span></header><ul class="r-grupos rueda">${queHacer(pend)}</ul></section>
+        ${negocio ? `<div class="r-negocio">${negocio}</div>` : ''}
       </div>
-      <section class="caja lado-atender"><header><h2>Por atender</h2><span>${pend.length}</span></header><ul class="r-tareas rueda">${pend.slice(0, 100).map(t => `
-        <li class="${URGENCIA[t.tipo]?.[1] ?? ''}"><i></i><div><p>${esc(t.titulo)}</p><small>${esc(detalle(t))}</small>${yaPedido(t)}</div>
-          ${t.puede ? `<button type="button" class="btn-linea mini" data-accion="${t.accion}" data-producto="${esc(t.productoId ?? '')}" data-pedido="${esc(t.pedidoId ?? '')}"  data-traslado="${esc(t.trasladoId ?? '')}" data-incidente="${esc(t.incidenteId ?? '')}" data-aviso="${esc(t.avisoId ?? '')}" data-en="${esc(t.bodega)}">${t.accion}</button>` : '<span></span>'}</li>`).join('') || '<li class="nada gris">Todo en orden.</li>'}${pend.length > 100 ? `<li class="nada gris">y ${pend.length - 100} más</li>` : ''}</ul></section>
+      <section class="caja lado-bodegas"><header><h2>Tus bodegas</h2><span>${V.bodegas.length}</span></header><ul class="r-bodegas rueda">${bodegas.map(b => tarjetaBodega(b, plata)).join('')}</ul>
+        <p class="r-pie">${enlace('productos', cuantos === 1 ? 'Ver el producto' : cuantos ? `Ver los ${num(cuantos)} productos` : 'Ir a productos', ' data-inventario')}</p></section>
     </div>
   </div>`;
 }
@@ -169,7 +188,7 @@ function atender(d) {
   if (d.accion === 'Pedir') {
     hacer('pedir', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); S.ver.pedido = r.id; S.ver.pTab = null; repintar(); location.hash = 'pedidos'; });
   } else if (d.accion === 'Avisar') escribirAlEncargado({ productoId: d.producto, bodega: d.en });
-  else if (d.accion === 'Contar') { S.ver.bBodega = d.en; location.hash = 'bodega/' + producto(d.producto).qr; }
+  else if (d.accion === 'Contar') ir('productos', '#contar');
   else if (d.accion === 'Visto') hacer('ajustar', { productoId: d.producto, bodega: d.en }).then(r => { if (r.error) return avisar(r.error); repintar(); });
   else if (d.accion === 'Ver aviso') verAviso(d.aviso);
   else if (d.accion === 'Ver apartado') fichaDatos(d.producto);
@@ -196,7 +215,27 @@ function conectarResumen() {
   al('[data-tablero]', 'click', () => { Object.assign(S.ver, { tModo: 'dia', tDia: '' }); });
   al('[data-ir-pedido]', 'click', ev => { S.ver.pedido = ev.currentTarget.dataset.irPedido; S.ver.pTab = null; location.hash = 'pedidos'; });
   al('[data-ir-clientes]', 'click', ev => { S.ver.cliTab = ev.currentTarget.dataset.irClientes; location.hash = 'clientes'; });
-  al('[data-fila]', 'click', ev => fichaDatos(ev.currentTarget.dataset.fila));
+  // abrir un grupo cierra el otro, sin volver a pintar (la lista no salta)
+  const abrir = k => {
+    S.ver.rAbre = S.ver.rAbre === k ? '' : k;
+    for (const b of $$('.g-abre')) { const si = b.dataset.grupo === S.ver.rAbre; b.setAttribute('aria-expanded', si); b.closest('.gr').querySelector('.g-lista').hidden = !si; }
+    $(`.g-abre[data-grupo="${S.ver.rAbre}"]`)?.closest('.gr').scrollIntoView({ block: 'nearest' });
+  };
+  al('[data-grupo]', 'click', ev => abrir(ev.currentTarget.dataset.grupo));
+  al('[data-abrir]', 'click', ev => abrir(ev.currentTarget.dataset.abrir));
+  al('[data-pedir-todo]', 'click', async ev => {
+    ev.currentTarget.disabled = true;
+    // uno por uno: lo de un mismo proveedor y bodega cae en el mismo pedido. Quedan sin enviar, para revisarlos.
+    const faltan = L.tareas(S.E, yo(), hoy(), null).filter(t => t.tipo === 'bajo' && t.accion === 'Pedir' && t.puede);
+    let primero = null;
+    for (const t of faltan) {
+      const r = await hacer('pedir', { productoId: t.productoId, bodega: t.bodega });
+      if (r.error) { avisar(r.error); break; }
+      primero ??= r.id;
+    }
+    if (primero) { S.ver.pedido = primero; S.ver.pTab = null; location.hash = 'pedidos'; }
+    repintar();
+  });
   al('[data-movil]', 'click', ev => { S.ver.movil = ev.currentTarget.dataset.movil; S.pintar(); });
   al('[data-accion]', 'click', ev => atender(ev.currentTarget.dataset));
   al('#pregunta', 'input', ev => { $('#respuesta').textContent = contestar(ev.target.value); });
@@ -214,7 +253,8 @@ const PANTALLAS = {
   historial: { ver: vistaHistorial, conectar: conectarHistorial, permisos: ['plata', 'ajustar'] },
   equipo: { ver: vistaEquipo, conectar: conectarEquipo, permisos: ['equipo'] },
   conexiones: { ver: vistaConexiones, conectar: conectarConexiones, si: () => L.rangoDe(S.E, yo())?.dueno === true },
-  bodega: { ver: vistaBodega, conectar: conectarBodega },
+  documentos: { ver: vistaDocumentos, conectar: conectarDocumentos },
+  bodegas: { ver: vistaBodegas, conectar: conectarBodegas, permisos: ['productos', 'equipo'] },
   incidentes: { ver: vistaIncidentes, conectar: conectarIncidentes },
   entregas: { ver: vistaEntregas, conectar: conectarEntregas, permisos: ['mover', 'enviar', 'equipo'] },
 };
@@ -223,17 +263,15 @@ const puedeVer = nombre => PANTALLAS[nombre] && (!PANTALLAS[nombre].permisos || 
 let antes = '';
 S.pintar = () => {
   const pedida = location.hash.slice(1), qr = /^p\/([A-Za-z0-9]+)$/.exec(pedida)?.[1].toUpperCase();
-  const enBodega = /^bodega\/([A-Za-z0-9]+)$/.exec(pedida)?.[1].toUpperCase();
-  // En el teléfono, quien no ve el dinero entra directo al modo bodega.
-  const inicio = !pedida && esTelefono() && !puede('plata') ? 'bodega' : 'resumen';
-  const nombre = qr ? 'ficha' : enBodega ? 'bodega' : puedeVer(pedida) ? pedida : inicio;
-  if (!enBodega) Object.assign(S.ver, { bAccion: '', bHecho: '' });
+  const nombre = qr ? 'ficha' : puedeVer(pedida) ? pedida : 'resumen';
+  // la demostración del POS usa los mismos datos que este navegador; con servidor, la tablet se conecta con su cuenta
+  for (const a of $$('[data-pos]')) a.href = S.servidor ? 'pos/' : 'pos/?demo';
   if (nombre !== 'productos') S.ver.conteo = null;
   document.body.classList.toggle('en-resumen', nombre === 'resumen');
   document.body.classList.toggle('llena', nombre === 'tablero' || nombre === 'historial' || nombre === 'incidentes' || nombre === 'entregas' || (nombre === 'productos' && !S.ver.conteo) );
   const importando = S.ver.importa?.seccion === nombre;
   if (importando) document.body.classList.toggle('llena', !!S.ver.archivo);
-  $$('nav a').forEach(a => { a.hidden = !puedeVer(a.hash.slice(1)); a.toggleAttribute('aria-current', a.hash === '#' + (qr ? 'productos' : nombre)); });
+  $$('nav a:not([data-pos])').forEach(a => { a.hidden = !puedeVer(a.hash.slice(1)); a.toggleAttribute('aria-current', a.hash === '#' + (qr ? 'productos' : nombre)); });
   pintarMenu(L.rangoDe(S.E, yo())?.nombre ?? '', L.tareas(S.E, yo(), hoy(), null).length);
   $('#por-revisar').textContent = (mia().incidentes ?? []).filter(i => i.estado === 'nuevo').length || '';
   $('#por-recibir').textContent = (puede('mover') ? L.porRecibir(S.E, mia().bodegas).filter(x => !x.vistos.includes(yo().correo)).length : 0) || '';
@@ -242,12 +280,6 @@ S.pintar = () => {
   document.body.dataset.p = actual;
   pintarPestanas(actual);
   $('#como').innerHTML = S.E.personas.map(p => `<option value="${esc(p.correo)}"${p.correo === yo().correo ? ' selected' : ''}>${esc(p.nombre.split(' ')[0])} · ${esc(L.rangoDe(S.E, p)?.nombre ?? '')}</option>`).join('');
-  if (nombre === 'bodega') {
-    $('#vista').innerHTML = vistaBodega(enBodega);
-    if (antes !== nombre + enBodega) scrollTo(0, 0);
-    antes = nombre + enBodega;
-    return conectarBodega(enBodega);
-  }
   if (antes !== nombre) { const m = $('#vista'); m.classList.remove('entra'); void m.offsetWidth; m.classList.add('entra'); antes = nombre; scrollTo(0, 0); }
   if (qr) { $('#vista').innerHTML = vistaFicha(qr); return conectarFicha(qr); }
   if (importando) { $('#vista').innerHTML = vistaImportar(); return conectarImportar(); }
@@ -267,7 +299,7 @@ function seguirElDia() {
   let dia = hoy(), vuelta = Date.now();
   const revisar = () => {
     // nunca mientras alguien está escribiendo o contando: se perdería lo escrito
-    if (document.hidden || document.querySelector('dialog[open]') || S.ver.conteo || S.ver.bAccion || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
+    if (document.hidden || document.querySelector('dialog[open]') || S.ver.conteo || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
     const otroDia = hoy() !== dia, alCorriente = location.hash === '#tablero' && !S.ver.tDia && Date.now() - vuelta >= 300000;
     if (!otroDia && !alCorriente) return;
     dia = hoy(); vuelta = Date.now();
@@ -285,7 +317,7 @@ addEventListener('hashchange', () => {
 addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.target.type !== 'search') return;
   const c = L.codigoLeido(S.E, ev.target.value);
-  if (c) { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = (location.hash.startsWith('#bodega') ? 'bodega/' : 'p/') + c; }
+  if (c) { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = 'p/' + c; }
 }, true);
 $('#como').addEventListener('change', ev => { S.como = ev.target.value; limpiarVer(); S.pintar(); });
 $('#empezar').addEventListener('click', () => enLaWeb ? location.assign(location.pathname + '#registro') : dialogo(`<h2>Empezar con mi empresa</h2><p class="gris">Se borra lo que hay en esta computadora y la app queda vacía, lista para tus datos.</p>

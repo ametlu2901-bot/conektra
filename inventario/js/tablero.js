@@ -1,7 +1,7 @@
 // Tablero: en una sola pantalla, cuánto se vende, qué, cuándo, quién y qué se le compra a cada proveedor.
-import * as L from './logica.js?v=115';
-import { vistaDia, conectarDia } from './dia.js?v=115';
-import { S, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, proveedor, dialogo, conectarTips } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { vistaDia, conectarDia } from './dia.js?v=116';
+import { S, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, proveedor, dialogo, conectarTips } from './ui.js?v=116';
 
 export const PERIODOS = [['30', 'Últimos 30 días'], ['mes', 'Este mes'], ['pasado', 'El mes pasado'], ['6m', 'Últimos 6 meses']];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -62,7 +62,7 @@ function panelCompras(V, c, bodega) {
       ${c.porProveedor.map(g => `<tr><td>${esc(proveedor(g.proveedorId)?.nombre ?? 'Sin proveedor')}</td><td class="n">${plata(g.recibido)}</td><td class="n">${plata(g.porLlegar)}</td></tr>`).join('') || '<tr><td colspan="3" class="gris">Sin compras en este período.</td></tr>'}</tbody></table>
     <h3>Últimos pedidos: quién hizo qué</h3>
     <table class="apretada"><thead><tr><th>Pedido</th><th class="n">Total</th><th>Lo pidió</th><th>En qué quedó</th></tr></thead><tbody>
-      ${pedidos.map(o => `<tr><td><button type="button" class="nombre" data-ver-pedido="${o.id}">${o.numero}</button></td><td class="n">${plata(L.totalPedido(o))}</td><td>${esc(ultimo(o, 'pidió')?.quien ?? '—')}</td><td>${comoQuedo(o)}</td></tr>`).join('') || '<tr><td colspan="4" class="gris">Sin pedidos.</td></tr>'}</tbody></table></div>`;
+      ${pedidos.map(o => `<tr><td><button type="button" class="nombre" data-ver-pedido="${esc(o.id)}">${esc(o.numero)}</button></td><td class="n">${plata(L.totalPedido(o))}</td><td>${esc(ultimo(o, 'pidió')?.quien ?? '—')}</td><td>${comoQuedo(o)}</td></tr>`).join('') || '<tr><td colspan="4" class="gris">Sin pedidos.</td></tr>'}</tbody></table></div>`;
 }
 
 const pestanas = () => `<span class="seg">${[['dia', 'Día'], ['analisis', 'Análisis']].map(([v, t]) => `<button type="button" data-modo="${v}" aria-pressed="${(S.ver.tModo === 'analisis') === (v === 'analisis')}">${t}</button>`).join('')}</span>`;

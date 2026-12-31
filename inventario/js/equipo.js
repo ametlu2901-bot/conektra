@@ -1,7 +1,12 @@
 // Equipo: personas, invitaciones, solicitudes y lo que puede hacer cada rango.
-import * as L from './logica.js?v=115';
-import { pedirServidor, enLaWeb } from './nube.js?v=115';
-import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { pedirServidor, enLaWeb } from './nube.js?v=116';
+import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=116';
+import { vistaEquipoPos, conectarEquipoPos } from './equipo-pos.js?v=116';
+
+const PESTANAS = [['panel', 'Acceso al panel'], ['rangos', 'Permisos del panel'], ['gente', 'Gente de bodega'], ['roles', 'Permisos del POS'], ['tablets', 'Tablets']];
+const cual = () => PESTANAS.some(([v]) => v === S.ver.eqTab) ? S.ver.eqTab : 'panel';
+const pestanas = () => `<span class="seg eq-pest" role="group" aria-label="Qué ver">${PESTANAS.map(([v, t]) => `<button type="button" data-eq="${v}" aria-pressed="${cual() === v}">${t}</button>`).join('')}</span>`;
 
 const nombreRango = id => S.E.rangos.find(r => r.id === id)?.nombre ?? '';
 const lugares = bodegas => bodegas ? bodegas.join(', ') : 'Todas';
@@ -40,26 +45,33 @@ async function pedirEnlace(correo, nombre) {
 }
 
 export function vistaEquipo() {
+  if (!['panel', 'rangos'].includes(cual())) {
+    const v = vistaEquipoPos(cual());
+    return `<div class="saludo"><div><h1>${v.titulo}</h1><p class="frase">${v.frase}</p></div><div class="filtros">${v.boton}</div></div>${pestanas()}${v.cuerpo}`;
+  }
   const E = S.E, manda = dueno(), primero = E.rangos.find(r => L.puedeAsignar(E, yo(), r));
-  return `<div class="saludo"><div><h1>Equipo</h1><p class="frase">Quién entra y qué puede hacer cada quien.</p></div>${primero ? '<div class="filtros"><button type="button" class="btn-linea" data-importar="equipo">Importar lista</button><button type="button" class="btn" id="invitar">Invitar persona</button></div>' : ''}</div>
-    <p class="gris">${S.servidor ? 'Se entra solo con tu invitación: cada quien crea su contraseña con el enlace.' : E.dominio ? `Quien tenga un correo <b>@${esc(E.dominio)}</b> puede pedir entrar y alguien del equipo lo aprueba.` : 'Sin dominio de empresa: solo se entra con invitación.'}
-      ${manda && !S.servidor ? '<button type="button" class="enlace" id="dominio">Cambiar dominio</button>' : ''}
-      ${E.dominio && !S.servidor ? '<button type="button" class="enlace" id="simular-solicitud">Simular una solicitud</button>' : ''}</p>
-    ${E.solicitudes.map(s => `<div class="solicitud"><span><b>${esc(s.nombre)}</b> pide entrar · ${esc(s.correo)}</span><span><button type="button" class="btn" data-aprobar="${esc(s.correo)}">Aprobar</button> <button type="button" class="btn-linea" data-rechazar="${esc(s.correo)}">No</button></span></div>`).join('')}
-    <div class="equipo-dos"><section>
-    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th>Rango</th><th>Bodegas</th><th></th></tr></thead><tbody>
-      ${E.personas.map(p => `<tr><td><b>${esc(p.nombre)}</b>${p.correo === yo().correo ? ' <span class="gris">(tú)</span>' : ''}<span class="bajo-nombre">${esc(p.correo)}</span></td><td>${esc(nombreRango(p.rango))}</td><td>${esc(lugares(p.bodegas))}</td><td class="n">${L.puedeEditar(E, yo(), p) ? `<button type="button" class="enlace" data-editar="${esc(p.correo)}">Cambiar</button>` : ''}</td></tr>`).join('')}
-      ${E.invitaciones.map(i => `<tr><td>${i.nombre ? `<b>${esc(i.nombre)}</b>` : ''}<span class="ojo pendiente">Invitación pendiente</span><span class="bajo-nombre">${esc(i.correo)}</span></td><td>${esc(nombreRango(i.rango))}</td><td>${esc(lugares(i.bodegas))}</td><td class="n"><button type="button" class="enlace" data-${S.servidor ? 'enlace' : 'aceptar'}="${esc(i.correo)}">${S.servidor ? 'Ver enlace' : 'Simular que acepta'}</button> <button type="button" class="enlace" data-cancelar="${esc(i.correo)}">Cancelar</button></td></tr>`).join('')}
-    </tbody></table></div></section><section>
+  const cabeza = frase => `<div class="saludo"><div><h1>Equipo</h1><p class="frase">${frase}</p></div>${primero ? '<div class="filtros"><button type="button" class="btn-linea" data-importar="equipo">Importar lista</button><button type="button" class="btn" id="invitar">Invitar persona</button></div>' : ''}</div>${pestanas()}`;
+  if (cual() === 'rangos') return `${cabeza('Qué puede hacer en el panel cada rango. Se guarda al marcar la casilla.')}
     <div class="saludo rangos-cab"><h2>Qué puede cada rango</h2>${manda ? '<button type="button" class="enlace" id="nuevo-rango">+ Nuevo rango</button>' : '<small>Solo el dueño lo cambia.</small>'}</div>
     <div class="ancho"><table class="rangos"><thead><tr><th>Puede</th>${E.rangos.map(r => `<th>${esc(r.nombre)}${manda && !r.dueno ? ` <button type="button" class="enlace" data-borrar-rango="${r.id}" title="Borrar rango" aria-label="Borrar el rango ${esc(r.nombre)}">×</button>` : ''}</th>`).join('')}</tr></thead><tbody>
       ${L.PERMISOS.map(([id, texto]) => `<tr><td>${texto}</td>${E.rangos.map(r => `<td><input type="checkbox" data-rango="${r.id}" data-permiso="${id}" aria-label="${esc(r.nombre)}: ${texto}"${r.dueno || r.permisos.includes(id) ? ' checked' : ''}${manda && !r.dueno ? '' : ' disabled'}></td>`).join('')}</tr>`).join('')}
       <tr><td>Envía sin aprobación hasta ($)</td>${E.rangos.map(r => `<td>${r.dueno ? 'Sin límite' : !r.permisos.includes('enviar') ? '—' : `<input class="tope" data-tope="${r.id}" inputmode="decimal" value="${r.tope ?? ''}" placeholder="Sin límite" aria-label="Tope de ${esc(r.nombre)}"${manda ? '' : ' disabled'}>`}</td>`).join('')}</tr>
     </tbody></table></div>
-    <p class="gris">Importar inventario y ventas solo funciona para quien tiene todas las bodegas.</p></section></div>`;
+    <p class="gris">Importar inventario y ventas solo funciona para quien tiene todas las bodegas.</p>`;
+  return `${cabeza('Quienes entran al panel con su correo. Los que usan la tablet están en «Gente de bodega».')}
+    <p class="gris">${S.servidor ? 'Se entra solo con tu invitación: cada quien crea su contraseña con el enlace.' : E.dominio ? `Quien tenga un correo <b>@${esc(E.dominio)}</b> puede pedir entrar y alguien del equipo lo aprueba.` : 'Sin dominio de empresa: solo se entra con invitación.'}
+      ${manda && !S.servidor ? '<button type="button" class="enlace" id="dominio">Cambiar dominio</button>' : ''}
+      ${E.dominio && !S.servidor ? '<button type="button" class="enlace" id="simular-solicitud">Simular una solicitud</button>' : ''}</p>
+    ${E.solicitudes.map(s => `<div class="solicitud"><span><b>${esc(s.nombre)}</b> pide entrar · ${esc(s.correo)}</span><span><button type="button" class="btn" data-aprobar="${esc(s.correo)}">Aprobar</button> <button type="button" class="btn-linea" data-rechazar="${esc(s.correo)}">No</button></span></div>`).join('')}
+    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th>Rango</th><th>Bodegas</th><th></th></tr></thead><tbody>
+      ${E.personas.map(p => `<tr><td><b>${esc(p.nombre)}</b>${p.correo === yo().correo ? ' <span class="gris">(tú)</span>' : ''}<span class="bajo-nombre">${esc(p.correo)}</span></td><td>${esc(nombreRango(p.rango))}</td><td>${esc(lugares(p.bodegas))}</td><td class="n">${L.puedeEditar(E, yo(), p) ? `<button type="button" class="enlace" data-editar="${esc(p.correo)}">Cambiar</button>` : ''}</td></tr>`).join('')}
+      ${E.invitaciones.map(i => `<tr><td>${i.nombre ? `<b>${esc(i.nombre)}</b>` : ''}<span class="ojo pendiente">Invitación pendiente</span><span class="bajo-nombre">${esc(i.correo)}</span></td><td>${esc(nombreRango(i.rango))}</td><td>${esc(lugares(i.bodegas))}</td><td class="n"><button type="button" class="enlace" data-${S.servidor ? 'enlace' : 'aceptar'}="${esc(i.correo)}">${S.servidor ? 'Ver enlace' : 'Simular que acepta'}</button> <button type="button" class="enlace" data-cancelar="${esc(i.correo)}">Cancelar</button></td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 
 export function conectarEquipo() {
+  al('[data-eq]', 'click', ev => { S.ver.eqTab = ev.currentTarget.dataset.eq; S.pintar(); });
+  if (!['panel', 'rangos'].includes(cual())) return conectarEquipoPos();
   const E = S.E;
   const hecho = async (nombre, datos, bien) => { const { error } = await hacer(nombre, datos); if (error) avisar(error); else if (bien) avisar(bien); repintar(); };
   const acceso = () => { const [rango, bodegas] = leerAcceso(formulario()); return { rango, bodegas }; };

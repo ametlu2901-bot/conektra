@@ -4,7 +4,7 @@ export const BASE = 'https://rwbgrlpelywslphswcfd.supabase.co/functions/v1/inven
 export const LENGUAJES = [['curl', 'cURL'], ['php', 'PHP'], ['js', 'JavaScript'], ['python', 'Python'], ['cs', 'C#']];
 export const PERMISO = { leer: 'Ver (toda llave)', vender: 'Registrar y anular ventas', mover: 'Anotar entradas y salidas', productos: 'Crear y actualizar productos' };
 
-const REFERENCIA = ['referencia', 'texto', 'sí', 'El número de tu documento (factura, tiquete, orden). Si vuelves a mandar la misma, no se anota dos veces. Hasta 60 caracteres.'];
+const REFERENCIA = ['referencia', 'texto', 'sí', 'El número de tu documento (factura, tiquete, orden). Si vuelves a mandar la misma, no se anota dos veces. Hasta 60 caracteres; si vuelve con otro contenido, se rechaza.'];
 const BODEGA = ['bodega', 'texto', 'a veces', 'Nombre de la bodega. No hace falta si la llave ya está amarrada a una, o si la empresa tiene una sola.'];
 const CUANDO = ['fecha, hora', 'texto', 'no', 'Para lo que pasó antes (la caja estaba sin internet): <code>2026-12-27</code> y <code>14:05</code>. Si no van, es ahora, hora de Panamá.'];
 
@@ -14,7 +14,7 @@ export const ENDPOINTS = [
     respuesta: { empresa: 'Ferretería Ejemplo', conexion: 'Caja principal', permisos: ['leer', 'vender', 'mover', 'productos'], bodegas: ['Casa Matriz', 'Chorrera'], fecha: '2026-12-27', hora: '14:05' } },
 
   { id: 'guardar-productos', grupo: 'Productos', titulo: 'Crear y actualizar productos', metodo: 'POST', ruta: '/productos', permiso: 'productos', estado: 200,
-    texto: 'Manda tu catálogo desde tu sistema. El <code>codigo</code> decide: si ya existe, se actualiza <b>solo lo que mandes</b>; si no existe, se crea. Si una línea está mal, no se guarda ninguna.',
+    texto: 'Manda tu catálogo desde tu sistema. El <code>codigo</code> decide: si ya existe, se actualiza <b>solo lo que mandes</b>; si no existe, se crea. Si una línea está mal, no se guarda ninguna. Cada cambio de precio o costo queda en el historial. Las llaves amarradas a una bodega no pueden usarlo.',
     campos: [['productos', 'lista', 'sí', 'De 1 a 100 productos.'], ['productos[].codigo', 'texto', 'sí', 'El mismo código que usa tu caja (o el de barras).'],
       ['productos[].nombre', 'texto', 'al crear', 'Nombre del producto.'], ['productos[].unidad', 'texto', 'no', '<code>unidad</code>, <code>caja</code>, <code>lb</code>… Solo lo que se pesa o mide acepta decimales.'],
       ['productos[].precio', 'número', 'no', 'Precio de venta.'], ['productos[].costo', 'número', 'no', 'Lo que te cuesta. Se puede mandar; la API nunca lo devuelve.'],

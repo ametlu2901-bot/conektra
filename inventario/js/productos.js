@@ -1,14 +1,14 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=115';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=115';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=115';
-import { anularConMotivo } from './historial.js?v=115';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=115';
-import { svgQr } from './qr.js?v=115';
-import { escribirAlEncargado } from './bodega.js?v=115';
-import { reducir, CAMARA } from './camara.js?v=115';
-import { ponerFotos } from './incidentes.js?v=115';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=116';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=116';
+import { anularConMotivo } from './historial.js?v=116';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=116';
+import { svgQr } from './qr.js?v=116';
+import { escribirAlEncargado } from './bodega.js?v=116';
+import { reducir, CAMARA } from './camara.js?v=116';
+import { ponerFotos } from './incidentes.js?v=116';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=116';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');
@@ -345,29 +345,6 @@ function borrarProducto(id) {
   });
 }
 
-function bodegas() {
-  const d = dialogo(`<h2>Bodegas y sucursales</h2><ul class="bodegas-lista">${S.E.bodegas.map(b => `<li><b>${esc(b)}</b>
-      <button type="button" class="enlace" data-renombrar="${esc(b)}">Cambiar nombre</button><button type="button" class="enlace peligro" data-borrar-bodega="${esc(b)}">Borrar</button></li>`).join('')}</ul>
-    <label class="campo">Agregar otra<input name="nombre" maxlength="40" autocomplete="off" placeholder="Bodega Norte, Obra 3, Camión…"></label>`, 'Agregar',
-    async f => (await hacer('agregarBodega', { nombre: f.nombre.value })).error);
-  al('[data-renombrar]', 'click', ev => {
-    const bodega = ev.currentTarget.dataset.renombrar;
-    dialogo(`<h2>Cambiar el nombre de ${esc(bodega)}</h2><label class="campo">Nombre nuevo<input name="nombre" maxlength="40" autocomplete="off" value="${esc(bodega)}"></label>`, 'Guardar', async f => {
-      const { error } = await hacer('renombrarBodega', { bodega, nombre: f.nombre.value });
-      if (!error) avisar('Nombre cambiado');
-      return error;
-    });
-  }, d);
-  al('[data-borrar-bodega]', 'click', ev => {
-    const bodega = ev.currentTarget.dataset.borrarBodega;
-    dialogo(`<h2>Borrar ${esc(bodega)}</h2><p>Solo se puede si está vacía, sin ventas y sin nadie asignado.</p>`, 'Borrar', async () => {
-      const { error } = await hacer('borrarBodega', { bodega });
-      if (!error) avisar('Bodega borrada');
-      return error;
-    });
-  }, d);
-}
-
 function entregar(apartadoId, productoId) {
   const a = S.E.apartados.find(a => a.id === apartadoId), p = producto(productoId);
   dialogo(`<h2>Entregar a ${esc(a.para)}</h2><p>${a.cantidad} de ${esc(p.nombre)} desde ${esc(a.bodega)}.</p>
@@ -427,7 +404,7 @@ export function conectarProductos() {
     const vistos = $$('.productos [data-ficha-producto]').map(b => producto(b.dataset.fichaProducto));   // las que se están viendo
     if (vistos.length) pedirCopias(vistos); else avisar('No hay productos en la lista.');
   });
-  al('#nueva-bodega', 'click', bodegas);
+  al('#nueva-bodega', 'click', () => { location.hash = 'bodegas'; });
   al('#historial', 'click', () => {
     if (puede('plata') || puede('ajustar')) { location.hash = 'historial'; return; }
     dialogo(`<h2>Historial</h2><ul class="lista">${mia().movimientos.slice(-100).reverse().map(filaMovimiento).join('') || '<li class="gris">Sin movimientos.</li>'}</ul>`, null, null, 'ancha');

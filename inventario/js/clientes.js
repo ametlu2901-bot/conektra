@@ -1,10 +1,10 @@
 // Clientes: a quién cobrar primero, los pedidos por despachar y el aviso de que alguien debe.
-import * as L from './logica.js?v=115';
-import * as C from './cobros.js?v=115';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=115';
-import { CHARLA } from './pedidos.js?v=115';
-import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=115';
-import * as Q from './cotizar.js?v=115';
+import * as L from './logica.js?v=116';
+import * as C from './cobros.js?v=116';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=116';
+import { CHARLA } from './pedidos.js?v=116';
+import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=116';
+import * as Q from './cotizar.js?v=116';
 
 const PLAZOS = [8, 15, 30, 60];
 const hace = n => n === 1 ? 'hace 1 día' : `hace ${n} días`;
@@ -190,7 +190,7 @@ function cobrar(dia) {
   const pagados = C.pagosRecientes(S.E, 4);
   return `<section class="caja"><header><h2>A quién cobrar primero</h2><span>Del más atrasado al más reciente · el recordatorio lo envías tú</span>${buscador()}</header>
     <ul class="cobros">${lista.map(tarjeta).join('') || '<li class="nada gris">Nadie te debe.</li>'}</ul>${sinResultado}</section>
-    ${pagados.length ? `<section class="caja"><header><h2>Pagos anotados</h2></header><ul class="pagos">${pagados.map(({ cuenta: c, abono: a }) => `<li><span>${dinero(a.monto)} de <b>${esc(C.clienteDe(S.E, c.clienteId).nombre)}</b>${a.metodo ? ` · ${esc(a.metodo)}` : ''}<small>${C.saldo(c) ? 'Abono al' : 'Pedido'} ${esc(c.numero)} · lo anotó ${esc(a.quien)}${a.fecha ? ` · ${esc(L.fechaLegible(a.fecha, dia))}` : ''}${a.nota ? ` · «${esc(a.nota)}»` : ''}</small>${c.anulada ? '<span class="est r">La venta se anuló: hay que devolverlo</span>' : ''}</span>${c.anulada ? '' : `<button type="button" class="enlace" data-deshacer-pago="${esc(c.id)}" data-abono="${esc(a.id)}">Deshacer</button>`}</li>`).join('')}</ul></section>` : ''}`;
+    ${pagados.length ? `<section class="caja"><header><h2>Pagos anotados</h2></header><ul class="pagos">${pagados.map(({ cuenta: c, abono: a }) => `<li><span>${dinero(a.monto)} de <b>${esc(C.clienteDe(S.E, c.clienteId).nombre)}</b>${a.metodo ? ` · ${esc(a.metodo)}` : ''}<small>${C.saldo(c) ? 'Abono al' : 'Pedido'} ${esc(c.numero)} · lo anotó ${esc(a.quien)}${a.fecha ? ` · ${esc(L.fechaLegible(a.fecha, dia))}` : ''}${a.nota ? ` · «${esc(a.nota)}»` : ''}</small>${c.anulada ? '<span class="est r">La venta se anuló: hay que devolverlo</span>' : ''}</span>${c.anulada || !(puede('vender') || puede('plata')) ? '' : `<button type="button" class="enlace" data-deshacer-pago="${esc(c.id)}" data-abono="${esc(a.id)}">Deshacer</button>`}</li>`).join('')}</ul></section>` : ''}`;
 }
 
 function salidas(dia) {

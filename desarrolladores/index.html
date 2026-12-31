@@ -42,7 +42,7 @@
     <li><b>Se muestra una sola vez.</b> Si la pierdes, borra esa conexión y crea otra.</li>
     <li><b>Va en tu servidor o en la caja</b>, nunca en una página web ni en una app que descargue el público.</li>
     <li><b>Dale solo lo que necesita.</b> Una caja normalmente solo necesita <em>Registrar y anular ventas</em>.</li>
-    <li><b>Puedes amarrarla a una bodega.</b> Así la caja de una sucursal no puede tocar las otras.</li>
+    <li><b>Puedes amarrarla a una bodega.</b> Así la caja de una sucursal no puede tocar las otras. Una llave con bodega tampoco cambia el catálogo, que es de toda la empresa.</li>
     <li>Guárdala fuera del código. En los ejemplos está en la variable de entorno <code>ENLAZA_LLAVE</code>.</li>
   </ul>
   <p class="nota">Los ejemplos de cURL son para Linux o Mac. En PowerShell escribe <code>curl.exe</code>, usa <code>$env:ENLAZA_LLAVE</code> y pon todo en una línea.</p>
@@ -51,7 +51,7 @@
 <section class="texto" id="ideas">
   <h2>Cuatro cosas que conviene saber</h2>
   <div class="ideas">
-    <article><h3>La referencia te protege</h3><p>Si se cae el internet y no sabes si la venta llegó, <b>vuelve a mandarla</b> con la misma <code>referencia</code>. Nunca se descuenta dos veces: responde <code>200</code> con <code>"repetida": true</code>.</p></article>
+    <article><h3>La referencia te protege</h3><p>Si se cae el internet y no sabes si la venta llegó, <b>vuelve a mandarla</b> con la misma <code>referencia</code>. Nunca se descuenta dos veces: responde <code>200</code> con <code>"repetida": true</code>. Si la misma referencia llega con otro contenido, responde <code>409</code>.</p></article>
     <article><h3>El código es el puente</h3><p>Tu caja y Enlaza se entienden por el <code>codigo</code> del producto. Que sea el mismo en los dos lados (el de barras sirve).</p></article>
     <article><h3>Todo o nada</h3><p>Si una línea de un pedido está mal, no se anota ninguna y te dice cuál y por qué. No quedan ventas a medias.</p></article>
     <article><h3>JSON y hora de Panamá</h3><p>Se manda y se recibe JSON en UTF-8. Las fechas van <code>AAAA-MM-DD</code> y los montos en dólares, sin símbolo.</p></article>
@@ -99,7 +99,9 @@
       <tr><td>401</td><td>sin_llave, llave_invalida</td><td>Falta la llave, está mal o la borraron.</td><td>Crea otra en Conexiones.</td></tr>
       <tr><td>403</td><td>sin_permiso</td><td>La llave no puede hacer eso, o esa bodega no es suya.</td><td>Crea una con ese permiso.</td></tr>
       <tr><td>404, 405</td><td>no_existe</td><td>Dirección, método o referencia que no existen.</td><td>Revisa la dirección.</td></tr>
-      <tr><td>409</td><td>referencia_repetida</td><td>La misma referencia con otra venta.</td><td>Usa un número único por venta.</td></tr>
+      <tr><td>409</td><td>referencia_repetida</td><td>La misma referencia con otro contenido (venta, entrada o salida).</td><td>Usa un número único por documento.</td></tr>
+      <tr><td>409</td><td>datos</td><td>La bodega de la llave ya no existe.</td><td>Crea otra llave.</td></tr>
+      <tr><td>410</td><td>version_retirada</td><td>Esa versión de la API ya se borró.</td><td>Pasa a la que dice <code>error</code>.</td></tr>
       <tr><td>409</td><td>ocupado</td><td>Muchos cambios a la vez.</td><td>Reintenta.</td></tr>
       <tr><td>415</td><td>—</td><td>Falta <code>Content-Type: application/json</code>.</td><td>Agrégalo.</td></tr>
       <tr><td>422</td><td>datos</td><td>Algo del pedido no sirve.</td><td>Lee <code>error</code> y <code>detalles</code>.</td></tr>
@@ -113,10 +115,10 @@
   <h2>Límites</h2>
   <ul>
     <li>120 peticiones por minuto por llave y hasta 10 llaves por empresa.</li>
-    <li>200 líneas por venta, entrada o salida; 100 productos por petición.</li>
+    <li>200 líneas por venta, entrada o salida; 100 productos por petición. La <code>referencia</code> lleva hasta 60 caracteres.</li>
     <li>Mientras Inventario está en prueba, cada empresa guarda unas 70,000 líneas de venta. Si tu caja vende más de 100 líneas al día, <b>escríbenos</b> y ampliamos el espacio antes de que se llene.</li>
     <li>Todavía no hay avisos automáticos hacia tu sistema (<em>webhooks</em>): para saber existencias, consúltalas.</li>
-    <li>La dirección lleva <code>v1</code>. Si algún día cambia algo que rompa tu programa, saldrá como <code>v2</code> y <code>v1</code> seguirá igual.</li>
+    <li>La dirección lleva la versión: <code>v1</code>. Lo nuevo que no rompa tu programa se agrega a la misma versión. Un cambio que sí lo rompa saldrá como <code>v2</code>, y te avisaremos al menos 90 días antes de retirar <code>v1</code>.</li>
   </ul>
 </section>
 

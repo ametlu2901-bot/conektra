@@ -1,14 +1,11 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=115';
-import { ejemplo, vacio, completar } from './ejemplo.js?v=115';
-import { ejecutar } from './acciones.js?v=115';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=115';
+import * as L from './logica.js?v=116';
+import { ejemplo, vacio, completar, CLAVE_DEMO as CLAVE } from './ejemplo.js?v=116';
+import { ejecutar } from './acciones.js?v=116';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=116';
 
-const CLAVE = 'enlaza-inventario-demo-3';
 export const $ = (s, en = document) => en.querySelector(s);
 export const $$ = (s, en = document) => [...en.querySelectorAll(s)];
-/** Un teléfono, parado o acostado. Una tablet no lo es: trabaja con la misma interfaz que la computadora. */
-export const esTelefono = () => Math.min(innerWidth, innerHeight) <= 500;
 export const al = (s, evento, fn, en = document) => $$(s, en).forEach(e => e.addEventListener(evento, fn));
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const dinero = (n, dec = 2) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });

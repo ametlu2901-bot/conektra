@@ -9,20 +9,20 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="img/app.webmanifest">
   <link rel="apple-touch-icon" href="img/icono-180.png">
-  <meta name="theme-color" content="#0C2D57">
+  <meta name="theme-color" content="#0D3A2D">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Inventario">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="js/tema.js?v=115"></script>
-  <link rel="stylesheet" href="css/app.css?v=115">
-  <link rel="stylesheet" href="css/panel.css?v=115">
-  <script type="module" src="js/app.js?v=115"></script>
+  <script src="js/tema.js?v=116"></script>
+  <link rel="stylesheet" href="css/app.css?v=116">
+  <link rel="stylesheet" href="css/panel.css?v=116">
+  <script type="module" src="js/app.js?v=116"></script>
 </head>
 <body>
   <div class="barra-movil">
     <a class="marca" href="#resumen" aria-label="Inicio"><svg class="logo" viewBox="9 9 30 30" aria-hidden="true" shape-rendering="geometricPrecision"><mask id="cruce-1" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M27.5 24A8.5 8.5 0 0 1 19 32.5" fill="none" stroke="#000" stroke-width="7.6"/></mask><g transform="rotate(-35 24 24)" fill="none" stroke-width="4.4"><circle class="anillo-1" cx="19" cy="24" r="8.5"/><circle class="anillo-2" cx="29" cy="24" r="8.5" mask="url(#cruce-1)"/></g></svg></a>
     <b id="titulo-movil"></b>
-    <a class="escanear-movil" href="#bodega" aria-label="Modo bodega: escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg></a>
+    <a class="escanear-movil" data-pos href="pos/" target="_blank" rel="noopener" aria-label="Abrir el POS de bodega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM7 9h5v6H7zM15 9h2M15 12h2M15 15h2"/></svg></a>
     <button type="button" id="yo-movil" aria-label="Mi cuenta"></button>
   </div>
   <aside class="lado" aria-label="Menú">
@@ -40,8 +40,8 @@
           <a href="#productos" data-k="pModo" data-v="inventario" title="Productos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="l-menu">Productos</span><span class="l-movil">Productos</span></a>
           <button type="button" data-de="productos" data-k="pModo" data-v="vencimientos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Vencimientos</span></button>
           <button type="button" data-de="productos" data-k="pModo" data-v="consulta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Consulta de ventas</span></button>
-          <a href="#bodega" title="Modo bodega, para el teléfono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2"/></svg><span>Modo bodega</span><em id="por-recibir"></em></a>
-          <a href="#entregas" title="Entregas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 17v3h16v-3"/></svg><span>Entregas</span></a>
+          <a href="#documentos" title="Documentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span>Documentos</span></a>
+          <a href="#entregas" title="Entregas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 17v3h16v-3"/></svg><span>Entregas</span><em id="por-recibir"></em></a>
         </div></section>
       <section class="g" data-g="pedidos"><button type="button" class="g-cab" aria-expanded="false" title="Proveedores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/></svg><span>Proveedores</span><em></em><svg class="g-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="g-hijos">
@@ -63,7 +63,9 @@
           <button type="button" data-de="bancos" data-k="bTab" data-v="cuadre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Cuadrar con el banco</span></button>
           <button type="button" data-de="bancos" data-k="bTab" data-v="mes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg><span>El mes</span></button>
         </div></section>
+      <a data-pos href="pos/" target="_blank" rel="noopener" title="Abrir el POS de bodega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM7 9h5v6H7zM15 9h2M15 12h2M15 15h2"/></svg><span>POS de bodega</span></a>
       <a href="#incidentes" title="Incidentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20zM12 9v5M12 17v.5"/></svg><span>Incidentes</span><em id="por-revisar"></em></a>
+      <a href="#bodegas" title="Bodegas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13M7 21v-9h10v9M7 16h10"/></svg><span>Bodegas</span></a>
       <a href="#equipo" title="Equipo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-1.5-5-4-5.6"/></svg><span>Equipo</span></a>
       <a href="#conexiones" title="Conexiones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10.5 6.5l1-1a4.5 4.5 0 016.4 6.4l-1.9 1.9M13.500 17.500l-1 1a4.500 4.500 0 01-6.400-6.400l1.900-1.900"/></svg><span>Conexiones</span></a>
       <a href="#historial" title="Historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5M12 8v4l3 2"/></svg><span>Historial</span></a>
@@ -72,7 +74,7 @@
       <summary><i id="avatar" aria-hidden="true"></i><span><b id="mi-nombre"></b><small id="mi-rango"></small></span></summary>
       <div class="cuenta-menu">
         <label>Ver como <select id="como"></select></label>
-        <button type="button" id="tema">☾ Oscuro</button>
+        <div class="temas" data-temas role="radiogroup" aria-label="Apariencia"></div>
         <button type="button" id="empezar">Empezar con mi empresa</button>
         <button type="button" id="reiniciar">Reiniciar demostración</button>
         <a class="a-la-web" href="/enlaza-inventario/">← Volver a enlazastudio.com</a>
@@ -84,8 +86,9 @@
   <div id="velo"></div>
   <header class="barra-arriba">
     <p><b id="barra-empresa"></b><span>/ <span id="barra-pantalla">Resumen</span></span></p>
-    <a href="#bodega" title="Modo bodega: escanear" aria-label="Modo bodega: escanear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg></a>
-    <button type="button" id="tema-barra" title="Claro u oscuro" aria-label="Claro u oscuro"><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></svg></button>
+    <a data-pos href="pos/" target="_blank" rel="noopener" title="Abrir el POS de bodega" aria-label="Abrir el POS de bodega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM7 9h5v6H7zM15 9h2M15 12h2M15 15h2"/></svg></a>
+    <button type="button" id="tema-barra" title="Apariencia" aria-label="Apariencia" aria-expanded="false" aria-controls="temas-barra"><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></svg></button>
+    <div id="temas-barra" class="temas temas-pop" data-temas role="radiogroup" aria-label="Apariencia" hidden></div>
     <button type="button" id="yo-barra" title="Mi cuenta" aria-label="Mi cuenta"></button>
   </header>
   <main id="vista"></main>

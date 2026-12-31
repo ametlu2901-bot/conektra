@@ -1,11 +1,11 @@
 // Historial: quién hizo qué (ventas, movimientos y pedidos) y anular ventas.
-import * as L from './logica.js?v=115';
-import { abonosDe } from './cobros.js?v=115';
-import { PERIODOS, opcion } from './tablero.js?v=115';
-import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, avisar, hacer } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { abonosDe } from './cobros.js?v=116';
+import { PERIODOS, opcion } from './tablero.js?v=116';
+import { S, al, $, esc, dinero, hoy, puede, yo, mia, producto, dialogo, avisar, hacer } from './ui.js?v=116';
 
-const TIPOS = [['', 'Todo'], ['venta', 'Ventas'], ['movimiento', 'Movimientos de mercancía'], ['pedido', 'Pedidos'], ['cobro', 'Cobros'], ['banco', 'Dinero'], ['cotizacion', 'Cotizaciones'], ['incidente', 'Incidentes'], ['anulado', 'Cancelado o anulado']];
-const NOMBRES = { venta: 'Venta', movimiento: 'Mercancía', pedido: 'Pedido', cobro: 'Cobro', banco: 'Dinero', cotizacion: 'Cotización', incidente: 'Incidente', anulado: 'Anulado' };
+const TIPOS = [['', 'Todo'], ['venta', 'Ventas'], ['movimiento', 'Movimientos de mercancía'], ['pedido', 'Pedidos'], ['cobro', 'Cobros'], ['banco', 'Dinero'], ['cotizacion', 'Cotizaciones'], ['incidente', 'Incidentes'], ['config', 'Equipo y configuración'], ['anulado', 'Cancelado o anulado']];
+const NOMBRES = { venta: 'Venta', movimiento: 'Mercancía', pedido: 'Pedido', cobro: 'Cobro', banco: 'Dinero', cotizacion: 'Cotización', incidente: 'Incidente', config: 'Cambio', anulado: 'Anulado' };
 const verPrecio = () => puede('plata') || puede('vender');
 const sinNombre = x => { const t = x.texto.replace(new RegExp(`^${x.quien}:? `), ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 

@@ -1,7 +1,7 @@
 // Enlaza Inventario: funciones puras (sin pantalla). Se prueban en pruebas/logica.test.js.
 
-import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=115';
-export * from './lotes.js?v=115';
+import { lotesDe, vencido, vencidas, plan, asegurar, sacar, meter, sincronizar, fechar } from './lotes.js?v=116';
+export * from './lotes.js?v=116';
 
 const DIA = 86400000;
 export const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA);
@@ -9,7 +9,7 @@ export const total = p => Object.values(p.stock).reduce((s, n) => s + n, 0);
 const redondo = n => Math.round(n * 100) / 100;
 const fino = n => Math.round(n * 1000) / 1000;
 const limpio = s => String(s ?? '').trim();
-const sinTildes = s => limpio(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const sinTildes = s => limpio(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const titulo = s => limpio(s).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 const borrados = (E, que) => E.borrados?.[que] ?? [];
 /** Lo borrado sale de las listas, pero lo que ya se vendió o se pidió sigue diciendo su nombre. */
@@ -32,19 +32,20 @@ export function numero(v) {
 export const apartado = (E, productoId, bodega) =>
   fino(E.apartados.filter(a => a.productoId === productoId && a.bodega === bodega).reduce((s, a) => s + a.cantidad, 0));
 export const disponible = (E, p, bodega) => fino((p.stock[bodega] || 0) - apartado(E, p.id, bodega));
+export const falta = x => fino(x.cantidad - (x.parcial ?? 0));
 export const enCamino = (E, productoId, bodega) =>
-  fino(E.traslados.filter(t => !t.recibido && t.productoId === productoId && t.a === bodega).reduce((s, t) => s + t.cantidad, 0));
+  fino(E.traslados.filter(t => !t.recibido && t.productoId === productoId && t.a === bodega).reduce((s, t) => s + falta(t), 0));
 
 /** Anota en el historial. */
-export function registrar(E, { tipo, productoId = null, producto = null, bodega = '', delta = 0, frase }, quien = '', cuando = {}) {
+export function registrar(E, { tipo, productoId = null, producto = null, bodega = '', delta = 0, frase, plata }, quien = '', cuando = {}) {
   const p = producto ?? (productoId ? buscar(E, productoId) : null);
   const texto = quien ? `${quien}: ${frase}` : frase.charAt(0).toUpperCase() + frase.slice(1);
-  E.movimientos.push({ fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, tipo, productoId, bodega, delta, saldo: p ? p.stock[bodega] ?? 0 : null, texto });
+  E.movimientos.push({ fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', quien, tipo, productoId, bodega, delta, saldo: p ? p.stock[bodega] ?? 0 : null, texto, ...(plata && { plata: true }) });
 }
 const DE_VENTA = ['venta', 'traslado', 'entrega'];     // lo vencido nunca sale por estas vías
 const nombresDeLote = partes => { const n = [...new Set(partes.map(x => x.lote).filter(Boolean))]; return n.length ? ` · lote ${n.join(', ')}` : ''; };
 /** El único lugar donde cambia una existencia: así todo queda en el historial. `entran` trae los lotes de lo que llega. */
-function cambiar(E, p, bodega, delta, tipo, frase, quien, cuando, entran = []) {
+export function cambiar(E, p, bodega, delta, tipo, frase, quien, cuando, entran = []) {
   asegurar(p);
   const salio = delta < 0 && p.lotes ? sacar(p, bodega, -delta, cuando.fecha, !DE_VENTA.includes(tipo)) : [];
   p.stock[bodega] = fino((p.stock[bodega] || 0) + delta);
@@ -57,7 +58,6 @@ function cambiar(E, p, bodega, delta, tipo, frase, quien, cuando, entran = []) {
 /** Lo que se puede vender: ni lo apartado ni lo vencido. */
 export const vendible = (E, p, bodega, hoy) => Math.max(0, fino(disponible(E, p, bodega) - vencidas(p, bodega, hoy)));
 /** El precio al que toca vender: el rebajado, si lo primero que sale tiene uno. */
-export const precioDeSalida = (p, bodega, hoy) => plan(p, bodega, 1, hoy)[0]?.lote?.rebaja || p.precio;
 /** «Saca primero: 20 del lote L-18 (vence 8 ene)». Vacío si ese producto no lleva lotes en la bodega. */
 export function textoSacar(p, bodega, cantidad, hoy, conVencidos = false) {
   if (!(cantidad > 0) || !lotesDe(p, bodega).length) return '';
@@ -183,6 +183,7 @@ function devolverSalida(E, p, fecha) {
 export function anularVenta(E, id, motivo = '', quien = '', cuando = {}) {
   const v = E.ventas.find(v => v.id === id && !v.anulada);
   if (!v) return 'Esa venta ya está anulada.';
+  if (!E.bodegas.includes(v.bodega)) return `${v.bodega} está archivada: reactívala en Bodegas antes de anular.`;
   const p = buscar(E, v.productoId), porque = limpio(motivo).slice(0, 80);
   v.anulada = { quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '', motivo: porque };
   for (const c of E.cuentas ?? []) if (c.ventaId === id && !c.pagado) c.anulada = true;
@@ -196,11 +197,12 @@ export function anularVenta(E, id, motivo = '', quien = '', cuando = {}) {
 export function recibirTraslado(E, id, quien = '', cuando = {}, llego) {
   const t = E.traslados.find(t => t.id === id && !t.recibido);
   if (!t) return 'Ese traslado ya se recibió.';
-  const p = buscar(E, t.productoId), n = llego ?? t.cantidad;
+  const p = buscar(E, t.productoId), n = llego ?? falta(t);
   let resto = n;                                         // si llegó menos, se reparte entre los lotes enviados
   const lotes = (t.lotes ?? []).map(l => { const c = Math.min(l.cantidad, resto); resto = fino(resto - c); return { ...l, cantidad: c }; }).filter(l => l.cantidad > 0);
   cambiar(E, p, t.a, n, 'recibido', `recibió ${n} ${p.nombre} en ${t.a}`, quien, cuando, lotes);
-  if (n !== t.cantidad) t.llego = n;
+  const juntos = fino((t.parcial ?? 0) + n);
+  if (juntos !== t.cantidad) t.llego = juntos;
   Object.assign(t, { recibido: true, recibio: quien, recibidoEn: cuando.fecha ?? '' });
   return null;
 }
@@ -242,6 +244,7 @@ export function contar(E, bodega, conteos, quien = '', cuando = {}, corrige = fa
   const dados = Object.entries(conteos).filter(([, v]) => limpio(v) !== '').map(([id, v]) => [buscar(E, id), numero(v)]);
   if (!dados.length) return { error: 'No anotaste ningún conteo.' };
   if (dados.some(([p, n]) => !p || n === null)) return { error: 'Hay una cantidad que no es un número.' };
+  if (dados.some(([, n]) => n < 0 || n > TOPE)) return { error: DEMASIADO };
   const partido = dados.find(([p, n]) => sinPedazos(p.unidad, n));
   if (partido) return { error: `${partido[0].nombre}. ${sinPedazos(partido[0].unidad, partido[1])}` };
   let distintos = 0;
@@ -317,6 +320,7 @@ export function agregarBodega(E, nombre) {
   if (!n) return 'Escribe el nombre.';
   if (reservado(n)) return 'Ese nombre no se puede usar. Ponle otro.';
   if (E.bodegas.some(b => sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
+  if (E.archivadas?.some(b => sinTildes(b) === sinTildes(n))) return 'Hay una bodega archivada con ese nombre. Reactívala en Bodegas.';
   E.bodegas.push(n);
   return null;
 }
@@ -338,7 +342,7 @@ export function borrarProducto(E, id, quien = '', cuando = {}) {
   (E.borrados.productos ??= []).push({ id, nombre: p.nombre, codigo: p.codigo, unidad: p.unidad, campos: p.campos, stock: {} });
   E.productos = E.productos.filter(x => x !== p);
   E.diferencias = E.diferencias.filter(d => d.productoId !== id);
-  registrar(E, { tipo: 'ajuste', productoId: id, frase: `borró ${p.nombre}${habia ? ` (había ${habia})` : ''}` }, quien, cuando);
+  registrar(E, { tipo: 'ajuste', productoId: id, frase: `borró ${p.nombre}${habia ? ` (había ${Object.entries(p.stock).filter(([, n]) => n).map(([b, n]) => `${n} en ${b}`).join(', ')})` : ''}` }, quien, cuando);
   return null;
 }
 
@@ -363,6 +367,7 @@ export function renombrarBodega(E, vieja, nueva, quien = '', cuando = {}) {
   if (n === vieja) return null;
   if (reservado(n)) return 'Ese nombre no se puede usar. Ponle otro.';
   if (E.bodegas.some(b => b !== vieja && sinTildes(b) === sinTildes(n))) return 'Ya hay una bodega con ese nombre.';
+  if (E.archivadas?.some(b => sinTildes(b) === sinTildes(n))) return 'Hay una bodega archivada con ese nombre.';
   const clave = o => { if (o && Object.hasOwn(o, vieja)) { o[n] = o[vieja]; delete o[vieja]; } };
   const cambiarEn = x => {
     if (!x || typeof x !== 'object') return;
@@ -374,8 +379,10 @@ export function renombrarBodega(E, vieja, nueva, quien = '', cuando = {}) {
   cambiarEn(E);
   for (const t of E.traslados) { if (t.de === vieja) t.de = n; if (t.a === vieja) t.a = n; }
   for (const a of E.entregas ?? []) if (a.de === vieja) a.de = n;
+  for (const d of E.documentos ?? []) if (d.destino === vieja) d.destino = n;
+  clave(E.areas); clave(E.fichas);
   clave(E.metas?.dia); clave(E.metas?.mes);
-  registrar(E, { tipo: 'ajuste', bodega: n, frase: `cambió el nombre de ${vieja} a ${n}` }, quien, cuando);
+  registrar(E, { tipo: 'config', bodega: n, frase: `cambió el nombre de ${vieja} a ${n}` }, quien, cuando);
   return null;
 }
 
@@ -387,13 +394,70 @@ export function borrarBodega(E, b, quien = '', cuando = {}) {
   if (E.pedidos.some(o => o.bodega === b && pedidoVivo(o)) || E.traslados.some(t => !t.recibido && (t.de === b || t.a === b)) || E.apartados.some(a => a.bodega === b)
     || (E.entregas ?? []).some(a => a.bodega === b && a.estado === 'pendiente') || (E.cotizaciones ?? []).some(q => q.bodega === b && q.estado === 'abierta'))
     return `${b} tiene algo pendiente: un pedido, traslado, apartado o cotización.`;
-  const suyo = [...E.personas, ...E.invitaciones].find(x => x.bodegas?.includes(b));
+  if ((E.tablets ?? []).some(t => t.activa && t.bodega === b)) return `Hay una tablet conectada a ${b}. Desconéctala en Equipo primero.`;
+  const suyo = [...E.personas, ...E.invitaciones, ...(E.empleados ?? []).filter(e => e.activo !== false)].find(x => x.bodegas?.includes(b));
   if (suyo) return `${suyo.nombre || suyo.correo} trabaja en ${b}. Cámbiale la bodega en Equipo primero.`;
   E.bodegas = E.bodegas.filter(x => x !== b);
   for (const p of E.productos) { delete p.stock[b]; delete p.lugar?.[b]; }
   E.diferencias = E.diferencias.filter(d => d.bodega !== b);
+  for (const e of E.empleados ?? []) if (e.bodegas) e.bodegas = e.bodegas.filter(x => x !== b);
+  delete E.areas?.[b]; delete E.fichas?.[b];
   delete E.metas?.dia?.[b]; delete E.metas?.mes?.[b];
-  registrar(E, { tipo: 'ajuste', frase: `borró la bodega ${b}` }, quien, cuando);
+  registrar(E, { tipo: 'config', frase: `borró la bodega ${b}` }, quien, cuando);
+  return null;
+}
+
+// ---------- ficha y archivo de bodegas ----------
+export function guardarFicha(E, b, { codigo, direccion, contacto, telefono }) {
+  if (!E.bodegas.includes(b)) return 'Esa bodega ya no está.';
+  const c = limpio(codigo).slice(0, 12).toUpperCase();
+  if (c && Object.entries(E.fichas ?? {}).some(([otra, f]) => otra !== b && f.codigo === c)) return 'Ese código ya lo tiene otra bodega.';
+  E.fichas ??= {};
+  E.fichas[b] = { codigo: c, direccion: limpio(direccion).slice(0, 160), contacto: limpio(contacto).slice(0, 60), telefono: limpio(telefono).slice(0, 30) };
+  return null;
+}
+
+/** Lo que hay que resolver antes de archivar una bodega. `donde` es la página donde se resuelve. */
+export function pendientesBodega(E, b) {
+  const lista = [], si = (n, texto, donde) => { if (n) lista.push({ texto, donde }); };
+  const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  if (E.bodegas.length < 2) lista.push({ texto: 'Es tu única bodega activa: crea otra primero.', donde: 'bodegas' });
+  const con = E.productos.filter(p => p.stock[b]).length;
+  si(con, `Todavía tiene mercancía de ${cuantos(con, 'producto', 'productos')}: trasládala o sácala.`, 'productos');
+  const abiertos = E.pedidos.filter(o => o.bodega === b && pedidoVivo(o)).length;
+  si(abiertos, `${cuantos(abiertos, 'pedido abierto', 'pedidos abiertos')} a proveedores.`, 'pedidos');
+  const viajan = E.traslados.filter(t => !t.recibido && (t.de === b || t.a === b)).length;
+  si(viajan, `${cuantos(viajan, 'traslado sin recibir', 'traslados sin recibir')}.`, 'entregas');
+  const vienen = (E.entregas ?? []).filter(a => a.bodega === b && a.estado === 'pendiente').length;
+  si(vienen, `${cuantos(vienen, 'entrega por recibir', 'entregas por recibir')}.`, 'entregas');
+  const apartados = E.apartados.filter(a => a.bodega === b).length;
+  si(apartados, `${cuantos(apartados, 'apartado para un cliente', 'apartados para clientes')}.`, 'clientes');
+  const cotizaciones = (E.cotizaciones ?? []).filter(q => q.bodega === b && q.estado === 'abierta').length;
+  si(cotizaciones, `${cuantos(cotizaciones, 'cotización abierta', 'cotizaciones abiertas')}.`, 'clientes');
+  const sinCuadrar = E.diferencias.filter(d => d.bodega === b).length;
+  si(sinCuadrar, `${cuantos(sinCuadrar, 'conteo sin cuadrar', 'conteos sin cuadrar')}.`, 'resumen');
+  const tablets = (E.tablets ?? []).filter(t => t.activa && t.bodega === b).length;
+  si(tablets, `${cuantos(tablets, 'tablet conectada', 'tablets conectadas')}: desconéctala.`, 'bodegas');
+  for (const x of [...E.personas, ...E.invitaciones]) if (x.bodegas?.includes(b)) si(1, `${x.nombre || x.correo} tiene acceso desde el panel: cámbiale las bodegas.`, 'equipo');
+  for (const e of E.empleados ?? []) if (e.activo !== false && e.bodegas?.includes(b)) si(1, `${e.nombre} trabaja aquí con PIN: pásalo a otra o desactívalo.`, 'equipo');
+  return lista;
+}
+
+/** No se borra: sale de las listas de trabajo y todo lo que pasó en ella se queda como está. */
+export function archivarBodega(E, b) {
+  if (!E.bodegas.includes(b)) return 'Esa bodega ya no está.';
+  const falta = pendientesBodega(E, b);
+  if (falta.length) return falta[0].texto;
+  E.bodegas = E.bodegas.filter(x => x !== b);
+  (E.archivadas ??= []).push(b);
+  for (const e of E.empleados ?? []) if (e.bodegas) e.bodegas = e.bodegas.filter(x => x !== b);
+  return null;
+}
+
+export function reactivarBodega(E, b) {
+  if (!E.archivadas?.includes(b)) return 'Esa bodega no está archivada.';
+  E.archivadas = E.archivadas.filter(x => x !== b);
+  E.bodegas.push(b);
   return null;
 }
 
@@ -434,14 +498,6 @@ export const pedidoVivo = o => !['recibido', 'cancelado', 'cerrado'].includes(o.
 export const pedidoAbierto = (E, productoId, bodega) =>
   E.pedidos.find(o => pedidoVivo(o) && o.bodega === bodega && o.lineas.some(l => l.productoId === productoId));
 
-/** Un bloque de estantería por producto que hay en la bodega: alto según lo que queda, tono según su estado. */
-export function estanteria(E, bodega, hoy) {
-  return E.productos.filter(p => bodega in p.stock).map(p => {
-    const n = p.stock[bodega], lleno = p.minimo ? Math.min(1, n / (p.minimo * 4)) : n ? .7 : 0;
-    return { id: p.id, nombre: p.nombre, cantidad: n, lleno, tono: n === 0 ? 'rojo' : estaBajo(p, bodega, E) || porVencer(p, hoy) ? 'ambar' : 'verde' };
-  });
-}
-
 export const valorBodega = (E, b) => redondo(E.productos.reduce((s, p) => s + (p.stock[b] || 0) * p.costo, 0));
 
 export function porAtender(E, hoy, bodega = null) {
@@ -471,7 +527,7 @@ export function porAtender(E, hoy, bodega = null) {
   }
   for (const t of E.traslados.filter(t => !t.recibido)) {
     const p = buscar(E, t.productoId);
-    lista.push({ tipo: 'traslado', cifra: t.cantidad, titulo: `Traslado sin recibir: ${p.nombre}`, detalle: `${t.de} → ${t.a}`, accion: 'Confirmar', bodega: t.a, trasladoId: t.id });
+    lista.push({ tipo: 'traslado', cifra: falta(t), titulo: `Traslado sin recibir: ${p.nombre}`, detalle: `${t.de} → ${t.a}`, accion: 'Confirmar', bodega: t.a, trasladoId: t.id });
   }
   for (const a of E.entregas ?? []) if (a.estado === 'pendiente' && (!bodega || a.bodega === bodega))
     lista.push({ tipo: 'entrega', cifra: a.lineas.length, titulo: `Por recibir: ${a.numero} de ${a.de}`, detalle: `${a.bodega} · avisó ${a.quien}`, accion: 'Ver entrega', bodega: a.bodega });
@@ -686,7 +742,10 @@ export function vistaDe(E, persona) {
     traslados: E.traslados.filter(t => mias.has(t.a)), diferencias: E.diferencias.filter(d => mias.has(d.bodega)),
     pedidos: E.pedidos.filter(o => mias.has(o.bodega)), apartados: E.apartados.filter(a => mias.has(a.bodega)), ventas: E.ventas.filter(v => mias.has(v.bodega)),
     movimientos: E.movimientos.filter(m => mias.has(m.bodega)), incidentes: (E.incidentes ?? []).filter(i => mias.has(i.bodega)), entregas: (E.entregas ?? []).filter(a => mias.has(a.bodega)),
-    cotizaciones: (E.cotizaciones ?? []).filter(q => mias.has(q.bodega)), avisos: (E.avisos ?? []).filter(a => mias.has(a.bodega)) };
+    cotizaciones: (E.cotizaciones ?? []).filter(q => mias.has(q.bodega)), avisos: (E.avisos ?? []).filter(a => mias.has(a.bodega)),
+    cuentas: (E.cuentas ?? []).filter(c => !c.bodega || mias.has(c.bodega)), ...(E.bajas && { bajas: E.bajas.filter(b => mias.has(b.bodega)) }),
+    documentos: (E.documentos ?? []).filter(d => mias.has(d.bodega) || mias.has(d.destino)), tablets: (E.tablets ?? []).filter(t => mias.has(t.bodega)),
+    empleados: (E.empleados ?? []).filter(e => !e.bodegas || e.bodegas.some(b => mias.has(b))) };
 }
 
 /** «Por atender» de una persona: sus bodegas, con `puede` en lo que le toca hacer, y lo que espera su aprobación. */
@@ -761,6 +820,8 @@ export const sugerido = (p, bodega) => {
   return Math.ceil(falta / 10) * 10;
 };
 export const totalPedido = o => redondo(o.lineas.reduce((s, l) => s + l.cantidad * l.costo, 0));
+/** Lo que todavía no ha llegado de un pedido, en dinero. */
+export const porLlegarDe = o => redondo(o.lineas.reduce((s, l) => s + Math.max(0, falta(l)) * l.costo, 0));
 
 // ---------- el código del QR ----------
 const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';     // sin 0, O, 1, I ni L: se pueden dictar
@@ -856,10 +917,11 @@ export function leerRespuesta(texto) {
 export function recibir(E, o, quien = '', cuando = {}, lotes = {}) {
   if (!pedidoVivo(o)) return;
   for (const l of o.lineas) {
-    if (!l.cantidad) continue;                          // de eso no llegó nada
+    const n = falta(l);                                 // lo que ya se había recibido no entra otra vez
+    if (!(n > 0)) continue;
     const p = buscar(E, l.productoId);
     const { lote = '', vence = '' } = lotes[l.productoId] ?? {};
-    cambiar(E, p, o.bodega, l.cantidad, 'compra', `llegaron ${l.cantidad} ${p.nombre} a ${o.bodega} (pedido ${o.numero})`, quien, cuando, lote || vence ? [{ lote, vence, cantidad: l.cantidad }] : []);
+    cambiar(E, p, o.bodega, n, 'compra', `llegaron ${n} ${p.nombre} a ${o.bodega} (pedido ${o.numero})`, quien, cuando, lote || vence ? [{ lote, vence, cantidad: n }] : []);
     p.costo = l.costo;
   }
   o.estado = 'recibido';
@@ -936,6 +998,8 @@ export function adivinar(encabezados, bodegas) {
     else if (/^(codigo|cod\b|sku|ref)|barras|barcode|\bean\b|\bupc\b/.test(s)) destino = 'codigo';
     else if (/cost/.test(s) && !total) destino = 'costo';
     else if (/precio|pvp|p ?venta/.test(s) && !total) destino = 'precio';
+    // un total de dinero no se guarda: se calcula, y como dato suelto lo vería quien no ve costos
+    else if (/cost|precio/.test(s) || (total && /valor|importe/.test(s))) destino = '';
     else if (/venc|caduc|expira/.test(s)) destino = 'vence';
     else if (cuenta && !/valor|importe|cost|precio/.test(s)) {
       const resto = s.replace(/exist(encias?)?|cant(idad)?\b|stock|saldo|disponibles?|actual(es)?|fisic[ao]|inventario|unidad(es)?|sistema|bodega|sucursal|\b(en|de|del|la|el)\b/g, '')
@@ -946,7 +1010,7 @@ export function adivinar(encabezados, bodegas) {
     } else if (/descrip|nombre|producto|articulo|item/.test(s)) destino = 'nombre';
     else if (/^(unidad|um$|u\/m|medida)/.test(s)) destino = 'unidad';
     else destino = 'campo:' + titulo(h);
-    if (usados.has(destino)) destino = 'campo:' + titulo(h);
+    if (destino && usados.has(destino)) destino = 'campo:' + titulo(h);
     usados.add(destino);
     return destino;
   });
@@ -1264,8 +1328,13 @@ export function compras(E, desde, hasta, bodega = '') {
     const clave = o.estado === 'recibido' ? (o.recibidoEn >= desde && o.recibidoEn <= hasta ? 'recibido' : null)
       : o.estado === 'enviado' || o.estado === 'confirmado' ? 'porLlegar' : o.estado === 'cancelado' ? null : 'sinEnviar';
     if (!clave) continue;
-    const t = totalPedido(o), g = prov.get(o.proveedorId) ?? { proveedorId: o.proveedorId, recibido: 0, porLlegar: 0, sinEnviar: 0 };
+    const t = clave === 'recibido' ? totalPedido(o) : porLlegarDe(o), g = prov.get(o.proveedorId) ?? { proveedorId: o.proveedorId, recibido: 0, porLlegar: 0, sinEnviar: 0 };
     r[clave] = redondo(r[clave] + t); g[clave] = redondo(g[clave] + t);
+    // lo que ya llegó de un pedido a medias cuenta como recibido desde su última entrega
+    if (clave !== 'recibido' && o.parcialEn >= desde && o.parcialEn <= hasta) {
+      const llego = redondo(totalPedido(o) - porLlegarDe(o));
+      r.recibido = redondo(r.recibido + llego); g.recibido = redondo(g.recibido + llego);
+    }
     prov.set(o.proveedorId, g);
   }
   r.porProveedor = [...prov.values()].sort((a, b) => b.recibido + b.porLlegar - a.recibido - a.porLlegar);
@@ -1440,7 +1509,7 @@ export function registro(E, desde, hasta, { bodega = '' } = {}) {
     lista.push({ fecha: v.fecha, hora: v.hora, quien: v.quien, tipo: v.anulada ? 'anulado' : 'venta', ventaId: v.id, anulada: v.anulada,
       texto: `${v.quien} vendió ${v.cantidad} ${nombre(v.productoId)} en ${v.bodega}`, monto: redondo(v.cantidad * v.precio) });
   for (const m of E.movimientos) if (dentro(m) && (!bodega || m.bodega === bodega) && !['venta', 'pedido'].includes(m.tipo) && !(m.tipo === 'importar' && m.productoId))   // de una importación basta el resumen
-    lista.push({ fecha: m.fecha, hora: m.hora, quien: m.quien, tipo: m.tipo === 'anular' ? 'anulado' : m.tipo === 'cobro' ? 'cobro' : m.tipo === 'banco' ? 'banco' : m.tipo === 'incidente' ? 'incidente' : m.tipo === 'cotizacion' ? 'cotizacion' : 'movimiento', texto: m.texto });
+    lista.push({ fecha: m.fecha, hora: m.hora, quien: m.quien, tipo: m.tipo === 'anular' ? 'anulado' : m.tipo === 'cobro' ? 'cobro' : m.tipo === 'banco' ? 'banco' : m.tipo === 'config' ? 'config' : m.tipo === 'incidente' ? 'incidente' : m.tipo === 'cotizacion' ? 'cotizacion' : 'movimiento', texto: m.texto });
   for (const o of E.pedidos) if (!bodega || o.bodega === bodega) for (const h of o.historia ?? []) if (dentro(h))
     lista.push({ fecha: h.fecha, hora: h.hora, quien: h.quien, tipo: h.accion === 'canceló' ? 'anulado' : 'pedido',
       texto: `${h.quien} ${h.accion} ${o.tipo === 'consulta' ? 'la consulta' : 'el pedido'} ${o.numero}${h.nota ? ` (${h.nota})` : ''}`.replace('pidió aprobación el', 'pidió aprobación del').replace('pidió aprobación la', 'pidió aprobación de la') });
@@ -1528,14 +1597,14 @@ export function recibirRevisado(E, o, llegaron, quien = '', cuando = {}) {
   if (!pedidoVivo(o)) return { error: 'Ese pedido ya no está por recibir.' };
   const nuevas = [], distintas = [];
   for (const l of o.lineas) {
-    const p = buscar(E, l.productoId), escrito = llegaron[l.productoId], n = limpio(escrito) === '' ? l.cantidad : numero(escrito);
+    const p = buscar(E, l.productoId), escrito = llegaron[l.productoId], n = limpio(escrito) === '' ? falta(l) : numero(escrito);
     if (n === null || n < 0 || n > TOPE) return { error: `${p.nombre}: la cantidad no es un número.` };
     if (sinPedazos(p.unidad, n)) return { error: `${p.nombre}. ${sinPedazos(p.unidad, n)}` };
     nuevas.push(n);
-    if (n !== l.cantidad) distintas.push({ p, pedida: l.cantidad, llego: n });
+    if (n !== falta(l)) distintas.push({ p, pedida: falta(l), llego: n });
   }
   if (!nuevas.some(n => n > 0)) return { error: 'Si no llegó nada, no lo recibas: repórtalo.' };
-  o.lineas.forEach((l, i) => { if (nuevas[i] !== l.cantidad) { l.pedida = l.cantidad; l.cantidad = nuevas[i]; } });
+  o.lineas.forEach((l, i) => { if (nuevas[i] !== falta(l)) { l.pedida = l.cantidad; l.cantidad = fino((l.parcial ?? 0) + nuevas[i]); } });
   recibir(E, o, quien, cuando);
   if (!distintas.length) return { incidente: null };
   const { incidente } = reportarIncidente(E, { tipo: distintas.some(d => d.llego < d.pedida) ? 'Llegó incompleto' : 'Llegó equivocado', bodega: o.bodega,
@@ -1616,15 +1685,15 @@ export function recibirEntrega(E, id, llegaron, quien = '', cuando = {}) {
   if (!a) return { error: 'Esa entrega ya no está por recibir.' };
   const nuevas = [], distintas = [];
   for (const l of a.lineas) {
-    const p = buscar(E, l.productoId), escrito = llegaron[l.productoId], n = limpio(escrito) === '' ? l.cantidad : numero(escrito);
+    const p = buscar(E, l.productoId), escrito = llegaron[l.productoId], n = limpio(escrito) === '' ? falta(l) : numero(escrito);
     if (n === null || n < 0 || n > TOPE) return { error: `${p.nombre}: la cantidad no es un número.` };
     if (sinPedazos(p.unidad, n)) return { error: `${p.nombre}. ${sinPedazos(p.unidad, n)}` };
     nuevas.push(n);
-    if (n !== l.cantidad) distintas.push({ p, pedida: l.cantidad, llego: n });
+    if (n !== falta(l)) distintas.push({ p, pedida: falta(l), llego: n });
   }
   if (!nuevas.some(n => n > 0)) return { error: 'Si no llegó nada, no lo recibas: repórtalo.' };
   a.lineas.forEach((l, i) => {
-    l.llego = nuevas[i];
+    l.llego = fino((l.parcial ?? 0) + nuevas[i]);
     if (nuevas[i] > 0) cambiar(E, buscar(E, l.productoId), a.bodega, nuevas[i], 'entrada', `recibió ${nuevas[i]} ${buscar(E, l.productoId).nombre} en ${a.bodega} (${a.numero})`, quien, cuando);
   });
   Object.assign(a, { estado: 'recibida', recibio: quien, recibidaEn: cuando.fecha ?? '' });
@@ -1652,9 +1721,9 @@ const proveedorDe = (E, o) => elProveedor(E, o.proveedorId)?.nombre ?? 'proveedo
 export function porRecibir(E, bodegas) {
   const base = (clase, x, bodega, mas) => ({ clase, id: x.id, bodega, quien: '', fecha: '', llega: '', nota: '', vistos: x.vistos ?? [], ...mas });
   return [
-    ...(E.entregas ?? []).filter(a => a.estado === 'pendiente').map(a => base('entrega', a, a.bodega, { numero: a.numero, de: a.de, quien: a.quien, fecha: a.fecha, llega: a.llega, nota: a.nota, lineas: a.lineas.map(l => linea(E, l.productoId, l.cantidad, l.detalle, l.codigos)) })),
-    ...E.pedidos.filter(porLlegar).map(o => base('pedido', o, o.bodega, { numero: o.numero, de: proveedorDe(E, o), quien: paso(o, 'envió', 'pidió')?.quien ?? '', fecha: paso(o, 'envió', 'pidió')?.fecha ?? '', llega: o.llega ?? '', lineas: o.lineas.map(l => linea(E, l.productoId, l.cantidad)) })),
-    ...E.traslados.filter(t => !t.recibido).map(t => base('traslado', t, t.a, { numero: '', de: t.de, quien: t.quien ?? '', fecha: t.fecha ?? '', lineas: [linea(E, t.productoId, t.cantidad)] })),
+    ...(E.entregas ?? []).filter(a => a.estado === 'pendiente').map(a => base('entrega', a, a.bodega, { numero: a.numero, de: a.de, quien: a.quien, fecha: a.fecha, llega: a.llega, nota: a.nota, lineas: a.lineas.filter(l => falta(l) > 0).map(l => linea(E, l.productoId, falta(l), l.detalle, l.codigos)) })),
+    ...E.pedidos.filter(porLlegar).map(o => base('pedido', o, o.bodega, { numero: o.numero, de: proveedorDe(E, o), quien: paso(o, 'envió', 'pidió')?.quien ?? '', fecha: paso(o, 'envió', 'pidió')?.fecha ?? '', llega: o.llega ?? '', lineas: o.lineas.filter(l => falta(l) > 0).map(l => linea(E, l.productoId, falta(l))) })),
+    ...E.traslados.filter(t => !t.recibido).map(t => base('traslado', t, t.a, { numero: '', de: t.de, quien: t.quien ?? '', fecha: t.fecha ?? '', lineas: [linea(E, t.productoId, falta(t))] })),
   ].filter(x => bodegas.includes(x.bodega));
 }
 

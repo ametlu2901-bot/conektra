@@ -1,6 +1,6 @@
 // Lo que habla con el servidor: el de la oficina (node servidor.js) o el de la web (función «inventario» de Supabase,
 // con la misma cuenta de Enlaza Canales). Si la app se abre sin ninguno, queda como demostración.
-import { NUBE } from './config.js?v=115';
+import { NUBE } from './config.js?v=116';
 
 export const CLIENTE = Math.random().toString(36).slice(2);   // para no avisarme de mis propios cambios
 export const enLaWeb = !!NUBE;
@@ -22,8 +22,8 @@ export const direccionApi = () => enLaWeb ? `${NUBE.url}/functions/v1/inventario
 
 // Las ventas y movimientos llegan por bloques y los que ya se bajaron se quedan aquí: si la caja vende, solo
 // viaja lo nuevo.
-const TIPOS = ['ventas', 'movimientos'];
-let guardados = { clave: '', ventas: new Map(), movimientos: new Map() };
+const TIPOS = ['ventas', 'movimientos', 'documentos'];
+let guardados = { clave: '', ventas: new Map(), movimientos: new Map(), documentos: new Map() };
 const tengo = () => [guardados.clave, ...TIPOS.map(t => [...guardados[t]].map(([n, b]) => `${n}.${b.v}`).join(','))].join('|');
 
 /** Arma las listas completas con lo que llegó y lo que ya había; `false` si falta algo y hay que pedir todo. */
@@ -43,7 +43,7 @@ export function armarHistoria(r) {
   delete r.historia;
   return true;
 }
-const olvidar = () => { guardados = { clave: '', ventas: new Map(), movimientos: new Map() }; };
+const olvidar = () => { guardados = { clave: '', ventas: new Map(), movimientos: new Map(), documentos: new Map() }; };
 
 export async function pedirServidor(ruta, cuerpo) {
   const porBloques = enLaWeb && (ruta === 'estado' || ruta === 'accion' || ruta === 'deshacer');

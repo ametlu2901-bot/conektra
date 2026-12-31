@@ -1,9 +1,9 @@
 // Importar desde cada sección: se suelta lo que haya, se revisa en una hoja tipo Excel y solo entonces se guarda.
-import * as L from './logica.js?v=115';
-import * as D from './dinero.js?v=115';
-import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=115';
-import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=115';
-import { fichaCuenta } from './bancos.js?v=115';
+import * as L from './logica.js?v=116';
+import * as D from './dinero.js?v=116';
+import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=116';
+import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=116';
+import { fichaCuenta } from './bancos.js?v=116';
 
 const MAXIMO = 20000, ALTO = 31;
 const lista = texto => texto.split('\n').map(l => l.split('\t'));
@@ -331,7 +331,7 @@ function conectarHoja() {
     boton.disabled = true; boton.textContent = 'La IA está revisando…';
     try {
       const r = await pedirIA({ modo: 'columnas', columnas: a.titulos, muestra: a.filas.slice(0, 25), bodegas: S.E.bodegas });
-      const vale = /^(|nombre|bodega|codigo|costo|precio|minimo|unidad|vence|lugar|trae|cantidad:.{1,40}|campo:.{1,40})$/;
+      const vale = /^(|nombre|bodega|codigo|proveedor|costo|precio|minimo|unidad|vence|lugar|trae|cantidad:.{1,40}|campo:.{1,40})$/;
       if (r.mapa?.length !== a.titulos.length || !r.mapa.every(d => vale.test(d))) throw new Error('La IA respondió algo que no entendí. Las columnas quedan como estaban.');
       a.mapa = r.mapa; S.pintar(); avisar('Columnas revisadas por la IA');
     } catch (e) { boton.disabled = false; boton.textContent = 'Que la IA revise las columnas'; avisar(e.message); }

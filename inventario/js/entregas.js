@@ -1,8 +1,8 @@
 // Entregas: el gerente avisa lo que va para cada bodega y la gente de esa bodega lo recibe.
 // También salen aquí los pedidos a proveedores ya enviados y los traslados: todo lo que va en camino.
-import * as L from './logica.js?v=115';
-import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=115';
-import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { CAMPO_FOTOS, conectarFotos, nombresDeFotos, guardarFotos, miniaturas, verFotos, ponerFotos } from './incidentes.js?v=116';
+import { S, $, al, esc, hoy, puede, quien, yo, mia, producto, dialogo, avisar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=116';
 
 const cifra = n => Number(n || 0).toLocaleString('en-US');
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -55,7 +55,7 @@ export function avisarEntrega() {
     if (r.error) return r.error;
     setTimeout(() => {
       const xs = r.entregas.map(a => hallar('entrega', a.id));
-      if (xs.length === 1) return dialogo(`<h2>Aviso ${esc(xs[0].numero)} listo</h2><p>Ya le aparece a la gente de ${esc(xs[0].bodega)} en su pantalla de bodega.</p><p class="p-botones">${botonWhatsApp(xs[0], 'Avisar también por WhatsApp')}</p>`, null);
+      if (xs.length === 1) return dialogo(`<h2>Aviso ${esc(xs[0].numero)} listo</h2><p>Ya le aparece a la gente de ${esc(xs[0].bodega)} en el POS de su bodega.</p><p class="p-botones">${botonWhatsApp(xs[0], 'Avisar también por WhatsApp')}</p>`, null);
       dialogo(`<h2>${xs.length} avisos listos</h2><p>Cada bodega ve lo suyo en su pantalla.</p>
         <ul class="lista">${xs.map(x => `<li><b>${esc(x.bodega)}</b> · ${esc(x.numero)} · de ${esc(x.de)}<br><small>${esc(contenido(x))}</small> ${botonWhatsApp(x, 'Avisar por WhatsApp')}</li>`).join('')}</ul>`, null);
     });
@@ -247,7 +247,7 @@ export function vistaEntregas() {
   const lista = (hechas ? ya : camino).filter(x => !bodega || x.bodega === bodega);
   const pie = x => hechas
     ? `<span class="est ${x.cancelada ? '' : x.incidenteId ? 'r' : x.faltas ? 'a' : ''}">${x.cancelada ? 'Cancelada' : x.incidenteId ? 'Con problema' : x.faltas ? 'Llegó distinto' : x.revisado ? 'Llegó bien' : 'Recibido'}</span><small>${x.cancelada ? 'por' : 'recibió'} ${esc(x.recibio || '—')}${x.recibidaEn ? ' · ' + esc(fecha(x.recibidaEn)) : ''}</small>`
-    : `<span class="est ${x.vistos.length ? '' : 'a'}">${x.vistos.length ? 'Visto por ' + esc(vistoPor(x)) : 'Sin ver'}</span>
+    : `<span class="est ${x.vistos.length ? '' : 'a'}">${x.vistos.length ? 'Visto por ' + esc(vistoPor(x)) : 'La bodega no lo ha visto'}</span>
        <button type="button" class="btn-linea mini" data-entrega="${x.clase}:${esc(x.id)}">${puede('mover') && V.bodegas.includes(x.bodega) ? 'Recibir' : 'Ver'}</button>
        ${x.clase === 'entrega' && L.puedeAvisar(S.E, yo()) ? `<button type="button" class="enlace" data-cancelar-entrega="${esc(x.id)}">Cancelar</button>` : ''}`;
   return `<div class="pantalla entregas">

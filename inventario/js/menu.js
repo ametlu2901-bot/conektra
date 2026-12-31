@@ -1,5 +1,6 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=115';
+import { S, $, $$, al, esc, yo, puede, dialogo } from './ui.js?v=116';
+import { escribirAlEncargado } from './bodega.js?v=116';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 /** «avisa»: quien no pide al proveedor, y por eso le escribe al encargado. */
@@ -18,7 +19,7 @@ const REGISTRAR = [
   ]],
   ['Avisar', [
     ['Avisar una entrega', 'Dile a una bodega lo que va en camino.', 'entregas', '#avisar-entrega', 'enviar'],
-    ['Mensaje al encargado', 'Se está acabando algo, o lo que quieras avisar.', 'bodega', '#b-mensaje', 'avisa'],
+    ['Mensaje al encargado', 'Se está acabando algo, o lo que quieras avisar.', 'resumen', 'mensaje', 'avisa'],
     ['Reportar un problema', 'Algo dañado, que falta o que pasó en bodega. Con fotos.', 'incidentes', '#reportar', null],
   ]],
   ['Agregar', [
@@ -36,6 +37,7 @@ const REGISTRAR = [
 export function ir(seccion, boton) {
   const apretar = () => $(boton, $('#vista'))?.click();
   S.ver.importa = null;
+  if (boton === '#invitar') S.ver.eqTab = 'panel';
   if (seccion === 'productos') S.ver.pModo = 'inventario';
   if (seccion === 'pedidos') S.ver.pTab = 'proveedores';
   if (location.hash === '#' + seccion) { S.pintar(); apretar(); }
@@ -47,7 +49,7 @@ function registrar() {
   const grupos = REGISTRAR.map(([grupo, cosas]) => [grupo, cosas.filter(c => le(c[4]) && !enlace(c[2])?.hidden)]).filter(([, cosas]) => cosas.length);
   const d = dialogo(`<h2>Registrar</h2>${grupos.length ? `<div class="grupos">${grupos.map(([grupo, cosas]) => `<section><h3>${grupo}</h3><div class="opciones">${cosas.map(([t, linea, seccion, boton]) =>
     `<button type="button" data-ir="${seccion}" data-boton='${boton}'><b>${t}</b><span>${linea}</span></button>`).join('')}</div></section>`).join('')}</div>` : '<p class="gris">Tu rango solo deja ver.</p>'}`, null, null, grupos.length > 1 ? 'grupos-dialogo' : '');
-  al('[data-ir]', 'click', ev => { const { ir: seccion, boton } = ev.currentTarget.dataset; d.close(); ir(seccion, boton); });
+  al('[data-ir]', 'click', ev => { const { ir: seccion, boton } = ev.currentTarget.dataset; d.close(); if (boton === 'mensaje') escribirAlEncargado(); else ir(seccion, boton); });
 }
 
 const cerrar = () => { document.body.classList.remove('menu-abierto'); for (const d of $$('.cuenta, .mas-menu')) d.open = false; };
@@ -61,7 +63,8 @@ function miCuenta() {
   const d = dialogo(`<div class="mi-cuenta"><i aria-hidden="true">${esc($('#avatar').textContent)}</i><div><h2>${esc(yo().nombre)}</h2><p class="gris">${esc($('#mi-rango').textContent)}</p></div></div>
     <p class="gris">${bodegas ? `Tus bodegas: ${esc(bodegas.join(', '))}` : 'Ves todas las bodegas.'}</p>
     ${nube ? '' : `<label class="campo">Ver como<select name="como">${$('#como').innerHTML}</select></label>`}
-    <div class="cuenta-opciones">${boton('tema')}${nube ? boton('salir') : boton('empezar') + boton('reiniciar')}${document.body.classList.contains('web') ? '<a class="btn-linea a-la-web" href="/enlaza-inventario/">Volver a enlazastudio.com</a>' : ''}</div>`, null);
+    <div class="temas" role="radiogroup" aria-label="Apariencia">${window.temasHTML()}</div>
+    <div class="cuenta-opciones">${nube ? boton('salir') : boton('empezar') + boton('reiniciar')}${document.body.classList.contains('web') ? '<a class="btn-linea a-la-web" href="/enlaza-inventario/">Volver a enlazastudio.com</a>' : ''}</div>`, null);
   if (!nube) {
     const como = $('[name="como"]', d);
     como.value = $('#como').value;
@@ -71,23 +74,21 @@ function miCuenta() {
     const id = ev.currentTarget.dataset.cuentaDe;
     if (id === 'reiniciar') d.close();
     $('#' + id).click();
-    if (id === 'tema') ev.currentTarget.textContent = $('#tema').textContent;
   }, d);
 }
 
 // ---------- celular: barra de abajo con lo que más se usa ----------
-const CORTOS = { resumen: 'Inicio', bodega: 'Bodega', productos: 'Productos', pedidos: 'Pedidos', entregas: 'Entregas', clientes: 'Cobros', incidentes: 'Reportes' };
+const CORTOS = { resumen: 'Inicio', documentos: 'Documentos', productos: 'Productos', pedidos: 'Pedidos', entregas: 'Entregas', clientes: 'Cobros', incidentes: 'Reportes' };
 const enlace = n => $(`.lado nav a[href="#${n}"]`);
 
 /** Se arma con los mismos enlaces del menú, así los permisos, los dibujos y los avisos son uno solo. */
 export function pintarPestanas(actual) {
   const hay = n => n && enlace(n) && !enlace(n).hidden;
-  // quien trabaja en bodega tiene su modo a un toque: en el teléfono es su inicio; en la tableta, junto al Resumen
-  const fijas = puede('plata') ? ['resumen', 'productos'] : esTelefono() ? ['bodega', 'productos'] : ['resumen', 'bodega'];
+  const fijas = ['resumen', 'productos'];
   const tercera = [puede('plata') || puede('enviar') ? 'pedidos' : '', 'entregas', 'clientes', 'incidentes'].find(hay);
   const usadas = [...fijas, tercera];
   const tab = n => `<a href="#${n}"${n === actual ? ' aria-current="page"' : ''}>${$('svg', enlace(n)).outerHTML}<span>${CORTOS[n]}</span><em>${$('em', enlace(n))?.textContent ?? ''}</em></a>`;
-  const quedanAvisos = $$('.lado nav a').some(a => !a.hidden && !usadas.includes(a.hash.slice(1)) && $('em', a)?.textContent);
+  const quedanAvisos = $$('.lado nav a:not([data-pos])').some(a => !a.hidden && !usadas.includes(a.hash.slice(1)) && $('em', a)?.textContent);
   const anota = !$('.lado .registrar').hidden;
   $('.pestanas').innerHTML = fijas.map(tab).join('')
     + (anota ? '<button type="button" class="mas-grande" data-anotar-movil aria-label="Registrar"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i></button>' : '')

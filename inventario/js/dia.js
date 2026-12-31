@@ -1,6 +1,6 @@
 // Tablero del día: cuánto va, a qué ritmo, contra qué meta, en qué bodega y venta por venta.
-import * as L from './logica.js?v=115';
-import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=115';
+import * as L from './logica.js?v=116';
+import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=116';
 
 const PERIODOS = [['dia', 'Hoy'], ['ayer', 'Ayer'], ['7', '7 días'], ['30', '30 días'], ['mes', 'Mes'], ['pasado', 'Mes ant.'], ['rango', 'Rango']];
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
@@ -78,7 +78,7 @@ function ranking(c) {
   const filas = c.bodegas.map(b => ({ nombre: b, ...fila([b]) })).sort((a, b) => b.facturado - a.facturado);
   const tope = Math.max(1, ...filas.map(f => Math.max(f.facturado, f.meta)));
   const una = (f, puesto, max) => `<li><span class="puesto">${puesto}</span>
-    <div class="quien"><b>${esc(f.nombre)}</b><small>${n0(f.n)} ${L.plural(f.n, 'venta')} · ${dinero(f.n ? f.facturado / f.n : 0)} promedio</small></div>
+    <div class="quien"><b>${esc(f.nombre)}</b><small>${n0(f.n)} ${L.plural(f.n, 'venta')} · ${dinero(f.n ? f.facturado / f.n : 0)} prom.</small></div>
     <div class="doble" tabindex="0" data-tip="${esc(f.nombre)}: costó ${plata(f.costo)} · ganancia ${plata(f.ganancia)} · meta ${plata(f.meta)}">
       <span class="pista"><i class="costo" style="width:${f.costo / max * 100}%"></i><i class="gana" style="width:${f.ganancia / max * 100}%"></i>${f.meta ? `<em style="left:${Math.min(100, f.meta / max * 100)}%"></em>` : ''}</span>
       <small><i class="costo"></i>${plata(f.costo)} <i class="gana"></i>${plata(f.ganancia)}</small></div>
@@ -102,7 +102,7 @@ function ventasDelDia(c) {
   const ultima = [...c.ventas].sort((a, b) => parseInt(b.hora, 10) - parseInt(a.hora, 10) || b.hora.localeCompare(a.hora))[0];
   return `<section class="ventas-d"><div class="cab"><div><h2>Ventas ${c.esHoy ? 'de hoy' : 'del día'}</h2><small>${n0(t.n)} ${L.plural(t.n, 'venta')} · ${dinero(t.facturado)} · promedio ${dinero(t.n ? t.facturado / t.n : 0)}</small></div>
       ${ultima ? `<p class="ultima"><span>Última venta</span> <b>${esc(ultima.hora)}</b> <em>${esc(ultima.bodega)} · ${esc(producto(ultima.productoId)?.nombre ?? '')}</em> <b>${dinero(ultima.cantidad * ultima.precio)}</b></p>` : ''}</div>
-    <div class="herramientas"><input id="v-busca" type="search" value="${esc(S.ver.vBusca ?? '')}" placeholder="Buscar producto o vendedor" aria-label="Buscar producto o vendedor">
+    <div class="herramientas"><input id="v-busca" type="search" value="${esc(S.ver.vBusca ?? '')}" placeholder="Buscar" aria-label="Buscar producto o vendedor">
       ${c.bodegas.length > 1 ? `<select id="v-bodega" aria-label="Bodega de la venta">${opcion('', 'Todas las bodegas', S.ver.vBodega)}${c.bodegas.map(b => opcion(b, b, S.ver.vBodega)).join('')}</select>` : ''}
       <select id="v-quien" aria-label="Vendedor">${opcion('', 'Todos', S.ver.vQuien)}${gente.map(g => opcion(g, g, S.ver.vQuien)).join('')}</select>
       <select id="v-orden" aria-label="Orden">${opcion('monto', 'Mayor monto', S.ver.vOrden)}${opcion('hora', 'Más reciente', S.ver.vOrden)}</select>

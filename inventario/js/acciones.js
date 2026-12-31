@@ -1,9 +1,12 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=115';
-import * as C from './cobros.js?v=115';
-import * as D from './dinero.js?v=115';
-import * as Q from './cotizar.js?v=115';
+import * as L from './logica.js?v=116';
+import * as B from './bitacora.js?v=116';
+import * as C from './cobros.js?v=116';
+import * as D from './dinero.js?v=116';
+import * as Q from './cotizar.js?v=116';
+import * as G from './empleados.js?v=116';
+import * as P from './documentos.js?v=116';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -22,10 +25,25 @@ function pedido(E, c, id, estados) {
   return o && (!estados || estados.includes(o.estado)) ? o : null;
 }
 const apartadoMio = (E, c, id) => E.apartados.find(a => a.id === id && c.mias.includes(a.bodega));
+const cuentaMia = (E, c, id) => E.cuentas.find(x => x.id === id && (!x.bodega || c.mias.includes(x.bodega)));
+// Quien puede autorizar en el POS puede cambiar existencias: a esa gente solo la maneja quien también puede.
+const DE_ENCARGADO = 'A quien puede autorizar o ajustar en el POS lo maneja alguien con permiso para ajustar el inventario.';
+const puedeConEse = (E, c, empleadoId, rolNuevo = '') => L.puede(E, c.yo, 'ajustar') || ![rolNuevo, G.completarPos(E).empleados.find(e => e.id === empleadoId)?.rol]
+  .some(id => E.rolesPos.find(r => r.id === id)?.permisos.some(p => ['ajustar', 'anular', 'sinExistencia'].includes(p)));
+
+// Lo que puede ser una columna. Cualquier otro nombre se ignora: si no, quien importa podría escribir el id o los lotes.
+const DESTINOS = {
+  productos: ['nombre', 'codigo', 'bodega', 'proveedor', 'costo', 'precio', 'minimo', 'unidad', 'vence', 'lugar', 'trae'],
+  proveedores: ['nombre', 'contacto', 'correo', 'telefono', 'dias', 'notas'],
+  equipo: ['correo', 'nombre', 'rango', 'bodegas'],
+  ventas: ['fecha', 'hora', 'codigo', 'nombre', 'cantidad', 'precio', 'vendedor', 'bodega'],
+  extracto: ['fecha', 'texto', 'monto', 'debito', 'credito'],
+};
 
 /** Revisa de nuevo las filas en el servidor: nunca se guarda una lista ya armada por el navegador. */
 function filasLimpias(d) {
-  const filas = Array.isArray(d.filas) ? d.filas : [], mapa = Array.isArray(d.mapa) ? d.mapa.map(x => txt(x, 60)) : [];
+  const filas = Array.isArray(d.filas) ? d.filas : [], destinos = Object.hasOwn(DESTINOS, d.tipo) ? DESTINOS[d.tipo] : [];
+  const mapa = Array.isArray(d.mapa) ? d.mapa.map(x => txt(x, 60)).map(x => destinos.includes(x) || (d.tipo === 'productos' && /^(cantidad|campo):./.test(x)) ? x : '') : [];
   if (filas.length > 50000 || mapa.length > 100 || mapa.some(x => /__proto__|constructor|prototype/.test(x))) return null;
   return { mapa, titulos: (Array.isArray(d.titulos) ? d.titulos : []).map(x => txt(x, 60)),
     filas: filas.map(f => mapa.map((_, i) => txt(Array.isArray(f) ? f[i] : '', 600))) };
@@ -119,6 +137,9 @@ const ACCIONES = {
     return { id: r.id };
   }],
   agregarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? 'Solo quien ve todas las bodegas puede crear una.' : L.agregarBodega(E, txt(d.nombre, 40))],
+  guardarFicha: [['productos'], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA : L.guardarFicha(E, d.bodega, { codigo: txt(d.codigo, 12), direccion: txt(d.direccion, 160), contacto: txt(d.contacto, 60), telefono: txt(d.telefono, 30) })],
+  archivarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.archivarBodega(E, txt(d.bodega, 40))],
+  reactivarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.reactivarBodega(E, txt(d.bodega, 40))],
   renombrarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.renombrarBodega(E, txt(d.bodega, 40), txt(d.nombre, 40), c.quien, c.cuando)],
   borrarBodega: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.borrarBodega(E, txt(d.bodega, 40), c.quien, c.cuando)],
   borrarProducto: [['productos'], (E, d, c) => c.yo.bodegas ? SOLO_TODAS : L.borrarProducto(E, d.id, c.quien, c.cuando)],
@@ -150,9 +171,9 @@ const ACCIONES = {
     return L.entregarApartado(E, d.id, c.quien, c.cuando, d.precio == null ? null : L.numero(txt(d.precio, 30)));
   }],
   liberarApartado: [['mover', 'vender'], (E, d, c) => apartadoMio(E, c, d.id) ? L.liberarApartado(E, d.id, c.quien, c.cuando) : NO_ESTA],
-  marcarPago: [['vender', 'mover'], (E, d, c) => C.marcarPago(E, d.cuentaId, c.quien, c.cuando,
+  marcarPago: [['vender', 'mover'], (E, d, c) => !cuentaMia(E, c, d.cuentaId) ? NO_ESTA : C.marcarPago(E, d.cuentaId, c.quien, c.cuando,
     { monto: d.monto === undefined ? undefined : txt(d.monto, 30), metodo: txt(d.metodo, 30), nota: txt(d.nota, 120) })],
-  deshacerPago: [['vender', 'mover', 'plata'], (E, d, c) => C.deshacerPago(E, d.cuentaId, c.quien, c.cuando, txt(d.abono, 40))],
+  deshacerPago: [['vender', 'plata'], (E, d, c) => cuentaMia(E, c, d.cuentaId) ? C.deshacerPago(E, d.cuentaId, c.quien, c.cuando, txt(d.abono, 40)) : NO_ESTA],
   nuevoCliente: [['vender'], (E, d) => C.nuevoCliente(E, { nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 30), correo: txt(d.correo, 80) })],
   editarCliente: [['vender'], (E, d) => E.clientes.some(x => x.id === d.clienteId) ? C.editarCliente(E, d.clienteId, d) : NO_ESTA],
   anotarAviso: [[], (E, d, c) => E.clientes.some(x => x.id === d.clienteId) ? C.anotarAviso(E, d.clienteId, c.quien, c.cuando) : NO_ESTA],
@@ -204,7 +225,7 @@ const ACCIONES = {
     return { id: o.id, enviado: sale };
   }],
   cambiarLinea: [['pedir', 'enviar'], (E, d, c) => {
-    const l = pedido(E, c, d.pedidoId, ['borrador', 'aprobar'])?.lineas[d.linea];
+    const l = Number.isInteger(d.linea) ? pedido(E, c, d.pedidoId, ['borrador', 'aprobar'])?.lineas[d.linea] : null;
     if (!l) return NO_ESTA;
     l.cantidad = Math.min(1e7, Math.max(1, Math.round(Number(d.cantidad) || 0)));
     pedido(E, c, d.pedidoId).texto = '';
@@ -319,7 +340,12 @@ const ACCIONES = {
     const llegaron = Object.fromEntries(Object.entries(d.llegaron ?? {}).filter(([id]) => E.productos.some(p => p.id === id)).map(([id, n]) => [id, txt(n, 30)]));
     return L.recibirConRevision(E, d.clase, d.id, { llegaron, estado: d.estado, tipo: txt(d.tipo, 60), detalle: txt(d.detalle, 500), fotos: fotosDe(d.fotos) }, c.quien, c.cuando);
   }],
-  cancelarEntrega: [[], (E, d, c) => L.puedeAvisar(E, c.yo) ? L.cancelarEntrega(E, d.id, c.quien, c.cuando) : 'No tienes permiso para eso.'],
+  cancelarEntrega: [[], (E, d, c) => {
+    if (!L.puedeAvisar(E, c.yo)) return 'No tienes permiso para eso.';
+    const a = (E.entregas ?? []).find(a => a.id === d.id);
+    if (a && !c.mias.includes(a.bodega) && a.quien !== c.quien) return AJENA;
+    return L.cancelarEntrega(E, d.id, c.quien, c.cuando);
+  }],
 
   // ---------- avisos al encargado ----------
   avisarEncargado: [[], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA
@@ -394,6 +420,29 @@ const ACCIONES = {
   borrarRango: [[], (E, d, c) => L.borrarRango(E, c.yo, d.rango)],
   cambiarDominio: [[], (E, d, c) => L.cambiarDominio(E, c.yo, txt(d.dominio, 100))],
 
+  // ---------- POS de bodega: su gente, sus tablets y sus documentos ----------
+  guardarEmpleado: [['equipo'], (E, d, c) => !puedeConEse(E, c, txt(d.id, 30), txt(d.rol, 10)) ? DE_ENCARGADO
+    : G.guardarEmpleado(E, c.yo, { id: txt(d.id, 30) || null, nombre: txt(d.nombre, 60), puesto: txt(d.puesto, 40), rol: txt(d.rol, 10),
+      bodegas: Array.isArray(d.bodegas) ? d.bodegas.map(b => txt(b, 40)) : null, pin: txt(d.pin, 12) })],
+  activarEmpleado: [['equipo'], (E, d, c) => puedeConEse(E, c, txt(d.id, 30)) ? G.activarEmpleado(E, c.yo, txt(d.id, 30), d.activo === true) : DE_ENCARGADO],
+  asignarBodega: [['equipo'], (E, d, c) => puedeConEse(E, c, txt(d.id, 30)) ? G.asignarBodega(E, c.yo, txt(d.id, 30), txt(d.bodega, 40), d.dentro === true) : DE_ENCARGADO],
+  permisoPos: [['equipo'], (E, d, c) => !L.puede(E, c.yo, 'ajustar') ? 'Los roles del POS los cambia quien puede ajustar el inventario.' : G.permisoPos(E, c.yo, txt(d.rol, 10), txt(d.permiso, 20), d.activo === true)],
+  desconectarTablet: [['equipo'], (E, d, c) => G.desconectarTablet(E, c.yo, txt(d.id, 30))],
+  guardarArea: [['productos', 'equipo'], (E, d, c) => {
+    const bodega = txt(d.bodega, 40), area = txt(d.area, 40).trim();
+    if (!c.mias.includes(bodega)) return AJENA;
+    if (!area) return 'Escribe el nombre del área.';
+    const lista = (G.completarPos(E).areas[bodega] ?? []);
+    if (d.quitar === true) { E.areas[bodega] = lista.filter(x => x !== area); return; }
+    if (!lista.includes(area)) E.areas[bodega] = [...lista, area].slice(0, 200);
+  }],
+  anularDocumento: [['ajustar'], (E, d, c) => {
+    const doc = G.completarPos(E).documentos.find(x => x.id === d.id && c.mias.includes(x.bodega));
+    return doc ? P.anular(E, doc, txt(d.motivo, 80), c.quien, c.cuando) : NO_ESTA;
+  }],
+  cerrarPendiente: [['pedir', 'enviar', 'ajustar'], (E, d, c) => !c.mias.includes(d.bodega) ? AJENA
+    : P.cerrarPendiente(G.completarPos(E), txt(d.clase, 20), txt(d.id, 60), d.bodega, c.quien, c.cuando)],
+
   // ---------- importar ----------
   importar: [[], (E, d, c) => {
     const tipo = Object.hasOwn(IMPORTA, d.tipo) ? IMPORTA[d.tipo] : null, x = filasLimpias(d);
@@ -415,6 +464,14 @@ export function ejecutar(E, persona, nombre, datos, cuando) {
   if (!Object.hasOwn(ACCIONES, nombre)) return { error: 'Eso no se puede hacer.' };
   const [permisos, hacer] = ACCIONES[nombre];
   if (permisos.length && !permisos.some(p => L.puede(E, persona, p))) return { error: 'No tienes permiso para eso.' };
-  const r = hacer(E, datos ?? {}, { yo: persona, quien: L.firma(E, persona), cuando, mias: L.bodegasDe(E, persona) });
-  return typeof r === 'string' ? { error: r } : r?.error ? { error: r.error } : { ...r };
+  const quien = L.firma(E, persona), antes = B.seAnota(nombre) ? B.fotoDe(E, nombre, datos) : null;
+  const r = hacer(E, datos ?? {}, { yo: persona, quien, cuando, mias: L.bodegasDe(E, persona) });
+  if (typeof r === 'string') return { error: r };
+  if (r?.error) return { error: r.error };
+  if (antes) {
+    const bodega = E.bodegas.includes(datos?.bodega) ? datos.bodega : '';
+    for (const { texto, tipo = 'config', plata } of B.anotaciones(nombre, antes, E, datos, { PERMISOS: L.PERMISOS, PERMISOS_POS: G.PERMISOS_POS }, r))
+      L.registrar(E, { tipo, bodega, frase: texto, plata }, quien, cuando);
+  }
+  return { ...r };
 }
