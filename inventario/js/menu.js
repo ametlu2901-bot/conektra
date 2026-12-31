@@ -1,5 +1,5 @@
 // La barra lateral: contraer, cajón en el celular, cuenta y el botón «+ Registrar».
-import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=113';
+import { S, $, $$, al, esc, yo, puede, dialogo, esTelefono } from './ui.js?v=114';
 
 // [grupo, [título, una línea, sección, botón de esa sección que hace el trabajo, permiso]]
 /** «avisa»: quien no pide al proveedor, y por eso le escribe al encargado. */
@@ -94,8 +94,56 @@ export function pintarPestanas(actual) {
     + (tercera ? tab(tercera) : '')
     + `<button type="button" data-mas${usadas.includes(actual) ? '' : ' aria-current="page"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Más</span><em class="punto">${quedanAvisos ? ' ' : ''}</em></button>`;
   const a = enlace(actual);
-  $('#titulo-movil').textContent = a ? $('span', a).textContent : actual === 'ficha' ? 'Producto' : 'Importar';
+  $('#titulo-movil').textContent = a ? ($('.l-movil', a) ?? $('span', a)).textContent : actual === 'ficha' ? 'Producto' : 'Importar';
   $('#yo-movil').textContent = $('#avatar').textContent;
+  $('#barra-pantalla').textContent = $('#titulo-movil').textContent;
+}
+
+// ---------- menú en grupos: cada sección con sus vistas debajo ----------
+let abierto = '', ultimo = null;
+const vista = b => S.ver[b.dataset.k] ?? '';
+
+/** Corre después de pintar: marca la vista en la que se está, suma los avisos del grupo y abre el que toca. */
+function pintarGrupos() {
+  const seccion = $('.lado nav a[aria-current]')?.hash.slice(1);
+  for (const b of $$('.lado nav button[data-de]')) {
+    const a = enlace(b.dataset.de), esta = b.dataset.de === seccion && vista(b) === b.dataset.v;
+    b.hidden = a.hidden;
+    b.toggleAttribute('aria-current', esta);
+    if (esta) a.removeAttribute('aria-current');
+  }
+  const grupos = $$('.lado nav .g');
+  for (const g of grupos) {
+    const enlaces = $$('a', g), avisos = enlaces.reduce((t, a) => t + (a.hidden ? 0 : parseInt($('em', a)?.textContent, 10) || 0), 0);
+    g.hidden = enlaces.every(a => a.hidden);
+    $('.g-cab em', g).textContent = avisos || '';
+    g.classList.toggle('actual', !!$('[aria-current]', g));
+  }
+  const actual = grupos.find(g => g.classList.contains('actual'))?.dataset.g ?? '';
+  if (actual !== ultimo) abierto = ultimo = actual;
+  abrirGrupo(abierto);
+}
+
+function abrirGrupo(cual) {
+  abierto = cual;
+  for (const g of $$('.lado nav .g')) {
+    g.classList.toggle('abierto', g.dataset.g === cual);
+    $('.g-cab', g).setAttribute('aria-expanded', g.dataset.g === cual);
+  }
+}
+
+/** Ir a una vista: la deja escogida y abre su sección (o la vuelve a pintar si ya se está en ella). */
+function irAVista(ev) {
+  const el = ev.currentTarget, boton = el.tagName === 'BUTTON', seccion = el.dataset.de ?? el.hash.slice(1);
+  const aqui = location.hash === '#' + seccion;
+  // contando o revisando un archivo, apretar la misma sección no debe borrar lo escrito
+  if (!boton && aqui && (S.ver.conteo || S.ver.importa?.seccion === seccion)) return;
+  if (boton) { S.ver.importa = null; S.ver.conteo = null; }
+  S.ver[el.dataset.k] = el.dataset.v;
+  if (seccion === 'pedidos') { S.ver.pedido = null; S.ver.pVer = false; }
+  cerrar();
+  if (aqui) { ev.preventDefault(); S.pintar(); }
+  else if (boton) location.hash = seccion;
 }
 
 /** Lo que cambia con quien mira: su nombre, sus iniciales y cuántas cosas tiene por atender. */
@@ -104,8 +152,11 @@ export function pintarMenu(rango, pendientes) {
   $('#mi-nombre').textContent = nombre.split(' ')[0];
   $('#mi-rango').textContent = `${rango} · ${S.E.empresa || 'demostración'}`;
   $('#avatar').textContent = nombre.split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase();
+  $('#yo-barra').textContent = $('#avatar').textContent;
+  $('#barra-empresa').textContent = S.E.empresa || 'Demostración';
   $('#por-atender').textContent = pendientes > 99 ? '99+' : pendientes || '';
   for (const b of $$('[data-registrar]')) b.hidden = !REGISTRAR.some(([, cosas]) => cosas.some(c => le(c[4])));
+  queueMicrotask(pintarGrupos);
 }
 
 export function conectarMenu() {
@@ -126,12 +177,15 @@ export function conectarMenu() {
   al('[data-registrar]', 'click', registrar);
   const abrir = () => document.body.classList.toggle('menu-abierto');
   $('#yo-movil').addEventListener('click', miCuenta);
+  $('#yo-barra').addEventListener('click', miCuenta);
   $('.pestanas').addEventListener('click', ev => {
     if (ev.target.closest('[data-anotar-movil]')) return registrar();
     if (ev.target.closest('[data-mas]')) return abrir();
     cerrar();
   });
   al('.lado nav a', 'click', cerrar);
+  al('.lado nav [data-k]', 'click', irAVista);
+  al('.lado nav .g-cab', 'click', ev => { const g = ev.currentTarget.parentElement.dataset.g; abrirGrupo(abierto === g ? '' : g); });
   $('#velo').addEventListener('click', cerrar);
   addEventListener('hashchange', cerrar);
   addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
