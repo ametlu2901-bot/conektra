@@ -1,6 +1,6 @@
 // Conexiones: las llaves con las que la caja u otro sistema entran a Enlaza. Solo las maneja el dueño.
-import { pedirServidor, direccionApi, enLaWeb } from './nube.js?v=117';
-import { S, $, al, esc, dialogo, avisar, repintar, copiar } from './ui.js?v=117';
+import { pedirServidor, direccionApi, enLaWeb } from './nube.js?v=118';
+import { S, $, al, esc, dialogo, avisar, repintar, copiar } from './ui.js?v=118';
 
 const PUEDE = [['vender', 'Registrar y anular ventas'], ['mover', 'Anotar entradas y salidas'], ['productos', 'Crear y actualizar productos']];
 const CORTO = { leer: 'Ver', vender: 'Ventas', mover: 'Entradas y salidas', productos: 'Productos' };

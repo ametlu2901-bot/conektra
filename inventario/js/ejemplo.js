@@ -1,9 +1,9 @@
 // Datos de ejemplo de la demostración. Las fechas se calculan desde hoy para que siempre haya algo por atender.
-import { completarDinero } from './dinero.js?v=117';
-import { completarCotizaciones } from './cotizar.js?v=117';
-import { sinFecha, meter, sincronizar } from './lotes.js?v=117';
-import { textoPedido, asignarQr } from './logica.js?v=117';
-import { completarPos, guardarEmpleado } from './empleados.js?v=117';
+import { completarDinero } from './dinero.js?v=118';
+import { completarCotizaciones } from './cotizar.js?v=118';
+import { sinFecha, meter, sincronizar } from './lotes.js?v=118';
+import { textoPedido, asignarQr } from './logica.js?v=118';
+import { completarPos, guardarEmpleado } from './empleados.js?v=118';
 
 const hace = (hoy, n) => new Date(Date.parse(hoy) - n * 86400000).toISOString().slice(0, 10);
 const PRECIOS = { p1: .75, p2: 1.35, p3: 7.5, p4: 32, p5: 115, p6: 24.5, p7: 79, p8: 14.5 };

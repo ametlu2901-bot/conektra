@@ -1,7 +1,7 @@
 // Equipo, lo del POS de bodega: la gente con PIN, sus roles y las tablets. Las áreas y la asignación van en Bodegas.
-import * as L from './logica.js?v=117';
-import * as G from './empleados.js?v=117';
-import { S, $, $$, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=117';
+import * as L from './logica.js?v=118';
+import * as G from './empleados.js?v=118';
+import { S, $, $$, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=118';
 
 const mias = () => L.bodegasDe(S.E, yo());
 const pos = () => G.completarPos(S.E);

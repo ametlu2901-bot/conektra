@@ -1,10 +1,10 @@
 // Lo que la tablet guarda y cómo habla con el servidor. Trabaja sobre la última copia que le mandaron más lo que
 // todavía no ha subido, así que sin internet sigue funcionando igual.
-import { NUBE } from '../config.js?v=117';
-import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=117';
-import * as P from '../documentos.js?v=117';
-import * as G from '../empleados.js?v=117';
-import * as L from '../logica.js?v=117';
+import { NUBE } from '../config.js?v=118';
+import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=118';
+import * as P from '../documentos.js?v=118';
+import * as G from '../empleados.js?v=118';
+import * as L from '../logica.js?v=118';
 
 export const DEMO = new URLSearchParams(location.search).has('demo');
 const TOPE_SUBIDA = 20;
@@ -202,6 +202,7 @@ export async function entrar(usuario, clave, bodega = '') {
   S.enLinea = true;
   await guardar();
   await sincronizar();
+  if (!S.vista) await sincronizar();          // la primera pudo ser una vuelta que ya iba en camino
   if (!S.vista) return { error: 'Entraste, pero no llegaron los datos. Revisa el internet e inténtalo otra vez.' };
   await recordar(u, clave, r.persona);
   return { persona: r.persona };
@@ -216,28 +217,31 @@ function cortar() {
 let enCurso = null;
 /** Sube lo pendiente y trae lo nuevo. No se corre dos veces a la vez. */
 export function sincronizar() {
+  // Sin conexión no se empieza nada: una vuelta que termina de inmediato dejaba `enCurso` puesto para siempre.
+  if (!S.conexion || S.cortada) return Promise.resolve();
   return enCurso ??= (async () => {
     try {
-      if (!S.conexion || S.cortada) return;
       if (DEMO) { await vistaDemo(); await guardar(); return; }
       const token = S.conexion.token;
+      const vieja = () => S.conexion?.token !== token;       // mientras tanto entró otra persona: esto ya no sirve
       let r;
       S.cola = (await leer('cola')) ?? [];
       const pendientes = (await leer('fotos-pendientes')) ?? {};
       if (Object.keys(pendientes).length) {
         const faltan = await subirFotos(pendientes, token);
-        if (!faltan) return cortar();
+        if (!faltan) return vieja() ? undefined : cortar();
         await poner('fotos-pendientes', faltan);
       }
       if (S.cola.length) {
         const tanda = S.cola.slice(0, TOPE_SUBIDA);
         for (const x of tanda) {
           const faltan = await subirFotos(x.fotos ?? {}, token);
-          if (!faltan) return cortar();
+          if (!faltan) return vieja() ? undefined : cortar();
           // si la foto no cabe, el documento sube sin ella y la foto se queda esperando
           if (Object.keys(faltan).length) await poner('fotos-pendientes', { ...(await leer('fotos-pendientes')), ...faltan });
         }
         r = await pedir('pos/subir', { cuerpo: { documentos: tanda.map(x => x.doc) }, token });
+        if (vieja()) return;
         if (r.estado === 401) return cortar();
         if (r.estado !== 200) throw new Error(r.error);
         const hechos = new Map(r.resultados.map(x => [x.id, x]));
@@ -249,6 +253,7 @@ export function sincronizar() {
         await cambiarCola(cola => cola.filter(x => !hechos.has(x.doc.id)));
       } else {
         r = await pedir(`pos/estado?v=${S.vista ? S.version : 0}`, { token });
+        if (vieja()) return;
         if (r.estado === 401) return cortar();
         if (r.estado !== 200) throw new Error(r.error);
       }
@@ -260,11 +265,10 @@ export function sincronizar() {
       S.enLinea = false;
       console.warn('sin conexión:', e.message);
     } finally {
-      enCurso = null;
       S.alCambiar();
     }
     if (S.enLinea && S.cola.length && !S.cortada) setTimeout(sincronizar, 50);
-  })();
+  })().finally(() => { enCurso = null; });
 }
 
 /**

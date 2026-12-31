@@ -1,7 +1,7 @@
 // «Primeros pasos»: lo que ve quien acaba de crear su empresa, para no quedarse mirando cifras en cero.
 // Se quita solo cuando las tres cosas están hechas, o con «Ocultar».
-import { S, al, esc, yo, puede } from './ui.js?v=117';
-import { ir } from './menu.js?v=117';
+import { S, al, esc, yo, puede } from './ui.js?v=118';
+import { ir } from './menu.js?v=118';
 
 const clave = () => 'inventario-pasos:' + (S.E.empresa ?? '');
 const oculto = () => { try { return localStorage.getItem(clave()) === '1'; } catch (_) { return false; } };

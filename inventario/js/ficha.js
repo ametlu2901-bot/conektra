@@ -1,12 +1,12 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=117';
-import { svgQr, matrizQr } from './qr.js?v=117';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=117';
-import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=117';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=117';
-import { nuevoEnvio } from './pedidos.js?v=117';
-import { reportar } from './incidentes.js?v=117';
-import { escribirAlEncargado } from './bodega.js?v=117';
+import * as L from './logica.js?v=118';
+import { svgQr, matrizQr } from './qr.js?v=118';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=118';
+import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=118';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=118';
+import { nuevoEnvio } from './pedidos.js?v=118';
+import { reportar } from './incidentes.js?v=118';
+import { escribirAlEncargado } from './bodega.js?v=118';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */

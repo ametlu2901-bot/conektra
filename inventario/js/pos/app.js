@@ -1,12 +1,12 @@
 // El POS de bodega: pantallas. Lo que se guarda y lo que viaja está en datos.js; las reglas, en documentos.js.
-import * as D from './datos.js?v=117';
-import { S } from './datos.js?v=117';
-import * as P from '../documentos.js?v=117';
-import * as G from '../empleados.js?v=117';
-import * as L from '../logica.js?v=117';
-import { PINES_DEMO } from '../ejemplo.js?v=117';
-import { abrirCamara, reducir, CAMARA } from '../camara.js?v=117';
-import { TAMANOS, etiqueta, imprimirQr } from './etiqueta.js?v=117';
+import * as D from './datos.js?v=118';
+import { S } from './datos.js?v=118';
+import * as P from '../documentos.js?v=118';
+import * as G from '../empleados.js?v=118';
+import * as L from '../logica.js?v=118';
+import { PINES_DEMO } from '../ejemplo.js?v=118';
+import { abrirCamara, reducir, CAMARA } from '../camara.js?v=118';
+import { TAMANOS, etiqueta, imprimirQr } from './etiqueta.js?v=118';
 
 const $ = (s, en = document) => en.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -744,6 +744,7 @@ async function arrancar() {
   S.alCambiar = () => {
     // mientras alguien escribe no se le mueve la pantalla
     if (document.activeElement?.matches('input, textarea, select')) { if (ui.pantalla !== 'trabajo') return; }
+    if (!ui.yo && (document.getElementById('usuario')?.value || document.getElementById('clave')?.value)) return;
     pintar();
   };
   pintar();
