@@ -260,3 +260,34 @@ html:not([data-tema="claro"]) .sn-franja { margin: 0; background: #feeed2 url(/i
   .sn-ademas li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .sn-bodega > img { justify-self: center; width: min(250px, 70vw); }
 }
+
+/* Portada oscura: un sistema a la vez, con capturas de verdad (dic 2026) */
+.bz { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: 48px; align-items: center; min-height: calc(100svh - 72px); padding: 32px max(24px, calc((100% - 1440px) / 2)); background: #05170f; color: #eafaf2; }
+.bz::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(143,230,181,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(143,230,181,.07) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(70% 75% at 68% 45%, #000, transparent); mask-image: radial-gradient(70% 75% at 68% 45%, #000, transparent); }
+.bz::after { content: ""; position: absolute; width: 900px; height: 700px; right: -120px; top: 0; background: radial-gradient(closest-side, rgba(27,190,122,.28), transparent); pointer-events: none; }
+.bz-izq, .bz-der { position: relative; z-index: 1; min-width: 0; }
+html:not(#z) body .bz h1 { margin: 0; text-align: left; font-size: clamp(34px, 3.1vw, 52px); line-height: 1.1; letter-spacing: -.035em; font-weight: 600; color: #f2fdf7; }
+html:not(#z) body .bz h1 em { font-style: normal; color: #43e39b; }
+.bz-elegir { display: inline-flex; gap: 4px; margin-top: 30px; padding: 5px; border: 1px solid rgba(143,230,181,.25); border-radius: 999px; background: rgba(255,255,255,.03); }
+.bz-elegir button { padding: 10px 18px; border: 0; border-radius: 999px; background: none; color: #a9c9ba; font: 600 14.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.bz-elegir button[aria-selected=true] { background: #2fe08f; color: #04130c; }
+html:not(#z) body .bz-texto p { margin: 20px 0 0; max-width: 42ch; font-size: 17px; line-height: 1.55; color: #a9c9ba; text-align: left; }
+.bz-texto { display: none; }
+.bz-texto.ver { display: block; }
+html:not(#z) body .bz a.bz-boton { display: inline-block; margin: 22px 22px 0 0; padding: 13px 22px; border-radius: 10px; background: #2fe08f; color: #04130c; font-weight: 600; text-decoration: none; }
+html:not(#z) body .bz a.bz-mas { color: #cdeadb; font-weight: 500; text-decoration: none; }
+.bz-der { display: grid; }
+.bz-escena { grid-area: 1 / 1; position: relative; aspect-ratio: 1.5 / 1; width: 100%; max-width: max(420px, calc((100svh - 190px) * 1.5)); justify-self: end; opacity: 0; transform: translateY(12px); visibility: hidden; transition: opacity .6s, transform .6s, visibility .6s; }
+.bz-escena.ver { opacity: 1; transform: none; visibility: visible; }
+.bz-pc, .bz-chica { position: absolute; display: block; background: #0c2419; border: 1px solid rgba(190,255,220,.2); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8); }
+.bz-escena img { display: block; width: 100%; height: auto; }
+.bz-pc { left: 0; top: 2%; width: 92%; padding: 6px; border-radius: 14px; }
+.bz-pc img { border-radius: 9px; }
+.bz-canales .bz-chica { right: 0; bottom: 0; width: 22%; padding: 6px; border-radius: 26px; }
+.bz-canales .bz-chica img { border-radius: 20px; }
+.bz-inventario .bz-chica { right: 0; bottom: 0; width: 44%; padding: 8px; border-radius: 18px; }
+.bz-inventario .bz-chica img { border-radius: 10px; }
+html:not(#z) body .bz-aviso { position: absolute; z-index: 2; left: -2%; bottom: 8%; display: flex; align-items: center; gap: 11px; margin: 0; padding: 11px 15px; border-radius: 12px; background: rgba(8,36,24,.95); border: 1px solid rgba(143,230,181,.35); font-size: 13.5px; line-height: 1.3; color: #eafaf2; text-align: left; white-space: nowrap; }
+.bz-aviso i { width: 8px; height: 8px; border-radius: 50%; background: #2fe08f; }
+.bz-aviso small { display: block; font-size: 11.5px; color: #8fb5a4; }
+@media (max-width: 1000px) { .bz { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 32px; padding-inline: 20px; } .bz-escena { max-width: none; } }

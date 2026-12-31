@@ -9,7 +9,7 @@ import re
 
 from iconos_sencillos import funciones
 
-CSS_V = "14"
+CSS_V = "15"
 
 SERVICIOS = [
     ("Atender clientes", "WhatsApp, chat web y correo en una sola bandeja.", "/enlaza-canales/", "Ver Enlaza Canales"),
@@ -45,24 +45,32 @@ def cuerpo(wa):
     servicios = "".join(f'<li><h3>{t}</h3><p>{d}</p><a href="{u}">{a} <span aria-hidden="true">→</span></a></li>'
                         for t, d, u, a in SERVICIOS)
     return f"""<main>
-<section class="sn-portada sn-portada--papel" aria-labelledby="portada-titulo">
-  <img class="sn-portada__foto" src="/img/portada-papel.webp" width="1054" height="872" alt="Un chat en el celular que termina en un pedido en la bodega" fetchpriority="high" decoding="async">
-  <div class="sn-portada__texto">
+<section class="bz" aria-labelledby="portada-titulo">
+  <div class="bz-izq">
     <h1 id="portada-titulo">Sistemas que le hacen <em>más fácil</em> el trabajo a tu empresa</h1>
-    <p>Atiende a tus clientes y lleva tus cuentas en un solo lugar.</p>
-    <div class="sn-demos"><p>Mira una demostración</p>
-      <a class="sn-demo" href="/app/#demo">{ICONO_CHAT}<span><b>Enlaza Canales</b><small>Demo · Chats y bot con IA</small></span></a>
-      <a class="sn-demo" href="/inventario/?demo">{ICONO_CAJA}<span><b>Enlaza Inventario</b><small>Demo · Bodegas y existencias</small></span></a>
-      <a class="sn-demo sn-demo--cuentas" href="/cuentas/#demo">{ICONO_NUMEROS}<span><b>Enlaza Cuentas</b><small>Demo · Gastos, cobros y reportes</small></span></a>
+    <div class="bz-elegir" role="tablist" aria-label="Sistemas">
+      <button type="button" role="tab" aria-selected="true" data-ver="canales">Enlaza Canales</button>
+      <button type="button" role="tab" aria-selected="false" data-ver="inventario">Enlaza Inventario</button>
     </div>
-    <div class="sn-mas">
-      <a href="{wa}" target="_blank" rel="noopener">¿Prefieres que te asesoremos? Escríbenos</a>
-      <span><span>¿Ya tienes cuenta?</span> <a href="/app/" data-entrar>Entrar a mis sistemas →</a></span>
+    <div class="bz-texto ver" data-de="canales"><p>WhatsApp y el chat de tu web en una sola bandeja, con un bot que responde.</p>
+      <a class="bz-boton" href="/app/#demo">Ver demostración</a><a class="bz-mas" href="/enlaza-canales/">Conocer Canales →</a></div>
+    <div class="bz-texto" data-de="inventario"><p>Existencias por bodega y ventas del día, en la computadora y en la tablet de la bodega.</p>
+      <a class="bz-boton" href="/inventario/?demo">Ver demostración</a><a class="bz-mas" href="/enlaza-inventario/">Conocer Inventario →</a></div>
+  </div>
+  <div class="bz-der">
+    <div class="bz-escena bz-canales ver" data-de="canales">
+      <span class="bz-pc"><img src="/img/canales-chats.webp" alt="La bandeja de Enlaza Canales con los chats de los clientes" fetchpriority="high"></span>
+      <span class="bz-chica"><img src="/img/canales-celular.webp" alt=""></span>
+      <p class="bz-aviso"><i></i><span>Nuevo mensaje de un cliente<small>WhatsApp · respondido por el bot</small></span></p>
+    </div>
+    <div class="bz-escena bz-inventario" data-de="inventario">
+      <span class="bz-pc"><img src="/img/inventario-tablero.webp" alt="El tablero de Enlaza Inventario con las ventas por bodega"></span>
+      <span class="bz-chica"><img src="/img/inventario-pos.webp" alt="La pantalla de la tablet de bodega"></span>
+      <p class="bz-aviso"><i></i><span>Traslado por recibir<small>Este · 10 baterías</small></span></p>
     </div>
   </div>
 </section>
-
-<div class="sn-franja" aria-hidden="true"></div>
+<script src="/js/portada-bz.js?v=1" defer></script>
 
 <section class="sn-ayuda" id="servicios" aria-labelledby="servicios-titulo">
   <h2 id="servicios-titulo">¿Cómo ayudamos a tu empresa?</h2>

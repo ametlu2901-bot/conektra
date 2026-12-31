@@ -837,7 +837,7 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
 <link rel="stylesheet" href="/css/empresa.css?v=12">
 <link rel="stylesheet" href="/css/inicio.css?v=a7090acf">
 <link rel="stylesheet" href="/css/menu.css?v=a4f65867">
-<link rel="stylesheet" href="/css/sencilla.css?v=14">
+<link rel="stylesheet" href="/css/sencilla.css?v=15">
 
   <link rel="canonical" href="https://enlazastudio.com/en/">
   <link rel="alternate" hreflang="es" href="https://enlazastudio.com/">
@@ -861,24 +861,32 @@ html[data-tema="claro"] .pg-inc__i>span{color:var(--vd);background:#e4f6ec}
 </header>
 
 <main>
-<section class="sn-portada sn-portada--papel" aria-labelledby="portada-titulo">
-  <img class="sn-portada__foto" src="/img/portada-papel.webp" width="1054" height="872" alt="A chat on a phone that ends up as an order in the warehouse" fetchpriority="high" decoding="async">
-  <div class="sn-portada__texto">
+<section class="bz" aria-labelledby="portada-titulo">
+  <div class="bz-izq">
     <h1 id="portada-titulo">Systems that make work <em>easier</em> for your company</h1>
-    <p>Serve your customers and keep your stock under control.</p>
-    <div class="sn-demos"><p>See a demo</p>
-      <a class="sn-demo" href="/app/#demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg><span><b>Enlaza Channels</b><small>Demo · Chats and AI bot</small></span></a>
-      <a class="sn-demo" href="/inventario/?demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span><b>Enlaza Inventory</b><small>Demo · Warehouses and stock</small></span></a>
-      
+    <div class="bz-elegir" role="tablist" aria-label="Systems">
+      <button type="button" role="tab" aria-selected="true" data-ver="canales">Enlaza Channels</button>
+      <button type="button" role="tab" aria-selected="false" data-ver="inventario">Enlaza Inventory</button>
     </div>
-    <div class="sn-mas">
-      <a href="https://wa.me/50765523134?text=Hi%20Enlaza%20Studio%2C%20I%20want%20to%20know%20more%20about%20the%20system%20for%20my%20company." target="_blank" rel="noopener">Want some advice? Message us</a>
-      <span><span>Already have an account?</span> <a href="/app/" data-entrar>Go to my account →</a></span>
+    <div class="bz-texto ver" data-de="canales"><p>WhatsApp and your website chat in one inbox, with a bot that replies.</p>
+      <a class="bz-boton" href="/app/#demo">See the demo</a><a class="bz-mas" href="/en/enlaza-canales/">Meet Canales →</a></div>
+    <div class="bz-texto" data-de="inventario"><p>Stock per warehouse and today's sales, on your computer and on the warehouse tablet.</p>
+      <a class="bz-boton" href="/inventario/?demo">See the demo</a><a class="bz-mas" href="/en/enlaza-inventario/">Meet Inventario →</a></div>
+  </div>
+  <div class="bz-der">
+    <div class="bz-escena bz-canales ver" data-de="canales">
+      <span class="bz-pc"><img src="/img/canales-chats.webp" alt="The Enlaza Canales inbox with customer chats" fetchpriority="high"></span>
+      <span class="bz-chica"><img src="/img/canales-celular.webp" alt=""></span>
+      <p class="bz-aviso"><i></i><span>New message from a customer<small>WhatsApp · answered by the bot</small></span></p>
+    </div>
+    <div class="bz-escena bz-inventario" data-de="inventario">
+      <span class="bz-pc"><img src="/img/inventario-tablero.webp" alt="The Enlaza Inventario dashboard with sales per warehouse"></span>
+      <span class="bz-chica"><img src="/img/inventario-pos.webp" alt="The warehouse tablet screen"></span>
+      <p class="bz-aviso"><i></i><span>Transfer to receive<small>East · 10 batteries</small></span></p>
     </div>
   </div>
 </section>
-
-<div class="sn-franja" aria-hidden="true"></div>
+<script src="/js/portada-bz.js?v=1" defer></script>
 
 <section class="sn-ayuda" id="servicios" aria-labelledby="servicios-titulo">
   <h2 id="servicios-titulo">How do we help your company?</h2>
