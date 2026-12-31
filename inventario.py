@@ -49,7 +49,7 @@ def _por_dentro():
     """Se elige en la lista y cambia la captura, solo con CSS."""
     radios = "".join(f'<input type="radio" name="sn-ver" id="sn-ver{i}"{" checked" if i == 1 else ""}>' for i in range(1, len(VISTAS) + 1))
     lista = "".join(f'<label for="sn-ver{i}"><b>{n}</b><span>{d}</span></label>' for i, (_, n, d, _a) in enumerate(VISTAS, 1))
-    fotos = "".join(f'<img src="/img/inventario-{c}.webp" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
+    fotos = "".join(f'<img src="/img/inventario-{c}.webp?v=2" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
                     for c, _n, _d, a in VISTAS)
     return ('<section class="sn-dentro" aria-labelledby="dentro-titulo"><h2 id="dentro-titulo">Míralo por dentro</h2>'
             f'<div class="sn-dentro__caja">{radios}<div class="sn-dentro__lista">{lista}</div>'
@@ -62,7 +62,7 @@ def _en_bodega():
              ("Avisa lo que llegó mal", "Con fotos, para reclamar al proveedor.")]
     li = "".join(f"<li><h3>{n}</h3><p>{d}</p></li>" for n, d in pasos)
     return ('<section class="sn-bodega" aria-labelledby="bodega-titulo">'
-            '<img src="/img/inventario-celular.webp" width="390" height="844" alt="Modo bodega en el teléfono, con datos de ejemplo" loading="lazy" decoding="async">'
+            '<img src="/img/inventario-celular.webp?v=2" width="390" height="844" alt="Modo bodega en el teléfono, con datos de ejemplo" loading="lazy" decoding="async">'
             f'<div><h2 id="bodega-titulo">En la bodega, con el teléfono</h2><ul>{li}</ul></div></section>')
 
 
@@ -80,9 +80,9 @@ def _ademas():
 def pagina(wa, wa_link):
     from conexiones import seccion_inventario
     from paginas_sencillas import _fin, _hero
-    visual = ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/inventario-resumen.webp" width="1440" height="900" '
+    visual = ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/inventario-resumen.webp?v=2" width="1440" height="900" '
               'alt="Resumen de Enlaza Inventario en la computadora, con datos de ejemplo" fetchpriority="high" decoding="async">'
-              '<img class="sn-inv__cel" src="/img/inventario-celular.webp" width="390" height="844" '
+              '<img class="sn-inv__cel" src="/img/inventario-celular.webp?v=2" width="390" height="844" '
               'alt="Enlaza Inventario en el teléfono, con datos de ejemplo" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure>')
     return (_hero("Tu inventario claro, <em>bodega por bodega</em>", "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.",
                   "Probar gratis", CUENTA, ("Ver demostración", DEMO), visual)
