@@ -6,7 +6,6 @@
  "Ver Enlaza Inventario": "See Enlaza Inventory",
  "Demo · Bodegas y existencias": "Demo · Warehouses and stock",
  "Enlaza Inventario | Control de inventario y bodegas para empresas en Panamá": "Enlaza Inventory | Stock and warehouse control for businesses in Panama",
- "Existencias por bodega, código QR por producto, pedidos a proveedores y modo bodega en el teléfono. Planes desde $39 al mes. Hecho en Panamá.": "Stock per warehouse, a QR code for every product, supplier orders and a warehouse mode on the phone. Plans from $39 a month. Made in Panama.",
  "Tu inventario claro,": "Your inventory, clear",
  "bodega por bodega": "warehouse by warehouse",
  "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.": "Know what you have, where it is and what is missing, from your computer or your phone.",
@@ -41,7 +40,6 @@
  "Hasta 50 personas": "Up to 50 people",
  "Inventario completo": "Full inventory",
  "Código QR por producto": "QR code for every product",
- "Modo bodega para el teléfono": "Warehouse mode for the phone",
  "¿Más bodegas o algo especial? Lo cotizamos a tu medida.": "More warehouses or something special? We quote it for you.",
  "Ver qué incluye": "See what's included",
  "Sin contratos. Elige el plan de cada sistema y empieza cuando quieras.": "No contracts. Pick the plan for each system and start whenever you like.",
@@ -54,5 +52,7 @@
  "Crea tu cuenta y empieza. Si prefieres, la armamos contigo: escríbenos.": "Create your account and get started. If you prefer, we'll set it up with you: message us.",
  "Crear mi cuenta": "Create my account",
  "Si tu empresa usa Enlaza Inventario (enlazastudio.com/inventario), guardamos el correo de cada persona de tu equipo y lo que tu empresa anota: productos, bodegas, existencias, movimientos, proveedores, pedidos, clientes, ventas, cobros, cuentas y las fotos que suban. Cada empresa ve solo lo suyo, y cada persona solo lo que su rango le permite. La demostración no guarda nada en nuestros servidores: se queda en tu navegador. Para que borremos tu empresa y sus datos, escríbenos.": "If your company uses Enlaza Inventario (enlazastudio.com/inventario), we store the email of each person on your team and what your company records: products, warehouses, stock, movements, suppliers, orders, customers, sales, collections, accounts and the photos you upload. Each company only sees its own data, and each person only what their role allows. The demo stores nothing on our servers: it stays in your browser. To have your company and its data deleted, write to us.",
- "Última actualización: 27 de diciembre de 2026": "Last updated: December 27, 2026"
+ "Última actualización: 27 de diciembre de 2026": "Last updated: December 27, 2026",
+ "Existencias por bodega, código QR por producto, pedidos a proveedores y POS de bodega para tablet. Planes desde $39 al mes. Hecho en Panamá.": "Stock per warehouse, a QR code for every product, supplier orders and a a warehouse POS for tablets. Plans from $39 a month. Made in Panama.",
+ "POS de bodega para tablet": "Warehouse POS for tablets"
 }

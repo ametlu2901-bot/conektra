@@ -16,7 +16,7 @@ PLANES = [
     ("Negocio", "Para varias sucursales que se pasan mercancía.", 79, ["Hasta 3 bodegas", "Hasta 15 personas"], True),
     ("Empresa", "Para una operación grande.", 149, ["Hasta 10 bodegas", "Hasta 50 personas"], False),
 ]
-INCLUYE = ["Inventario completo", "Código QR por producto", "Modo bodega para el teléfono", "API para conectar tu caja"]
+INCLUYE = ["Inventario completo", "Código QR por producto", "POS de bodega para tablet", "API para conectar tu caja"]
 DEMO = "/inventario/?demo"
 CUENTA = "/inventario/#registro"
 CSS_PLANES = ('<style>.planes--inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}'
@@ -40,7 +40,7 @@ def planes(wa_link):
 VISTAS = [
     ("productos", "Existencias", "Cuánto hay en cada bodega y para cuántos días alcanza.",
      "Lista de productos con la existencia de cada bodega"),
-    ("tablero", "Ventas del día", "Cómo va cada sucursal contra su meta.", "Tablero con las ventas del día y la meta"),
+    ("resumen", "Resumen del negocio", "Lo vendido, lo que puedes perder y qué hacer hoy.", "Resumen con las cifras del día y los pendientes"),
     ("pedidos", "Pedidos a proveedores", "Pides por correo y lees la respuesta en el mismo lugar.", "Pedido a un proveedor y su conversación por correo"),
 ]
 
@@ -49,21 +49,26 @@ def _por_dentro():
     """Se elige en la lista y cambia la captura, solo con CSS."""
     radios = "".join(f'<input type="radio" name="sn-ver" id="sn-ver{i}"{" checked" if i == 1 else ""}>' for i in range(1, len(VISTAS) + 1))
     lista = "".join(f'<label for="sn-ver{i}"><b>{n}</b><span>{d}</span></label>' for i, (_, n, d, _a) in enumerate(VISTAS, 1))
-    fotos = "".join(f'<img src="/img/inventario-{c}.webp?v=2" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
+    fotos = "".join(f'<img src="/img/inventario-{c}.webp?v=3" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
                     for c, _n, _d, a in VISTAS)
     return ('<section class="sn-dentro" aria-labelledby="dentro-titulo"><h2 id="dentro-titulo">Míralo por dentro</h2>'
             f'<div class="sn-dentro__caja">{radios}<div class="sn-dentro__lista">{lista}</div>'
             f'<figure class="sn-dentro__fotos">{fotos}<figcaption>Datos de ejemplo</figcaption></figure></div></section>')
 
 
+CSS_BODEGA = ('<style>.sn-bodega--tablet{grid-template-columns:minmax(0,660px) minmax(0,420px);gap:64px}'
+              '.sn-bodega--tablet>img{width:100%;border-width:10px;border-radius:24px}'
+              '@media (max-width:900px){.sn-bodega--tablet{grid-template-columns:minmax(0,1fr)}.sn-bodega--tablet>img{width:100%;border-width:6px;border-radius:14px}}</style>')
+
+
 def _en_bodega():
-    pasos = [("Escanea y anota", "La cámara lee el código QR del producto."),
-             ("Recibe y confirma", "Dice cuántos llegaron y la existencia sube sola."),
-             ("Avisa lo que llegó mal", "Con fotos, para reclamar al proveedor.")]
+    pasos = [("Cada quien con su PIN", "Toca su nombre, marca el PIN y hace solo lo que le toca."),
+             ("Recibe, cuenta y traslada", "Botones grandes para lo de todos los días. Lo que falta queda pendiente."),
+             ("Sin internet sigue", "Se guarda en la tablet y sube solo cuando vuelve la señal.")]
     li = "".join(f"<li><h3>{n}</h3><p>{d}</p></li>" for n, d in pasos)
-    return ('<section class="sn-bodega" aria-labelledby="bodega-titulo">'
-            '<img src="/img/inventario-celular.webp?v=2" width="390" height="844" alt="Modo bodega en el teléfono, con datos de ejemplo" loading="lazy" decoding="async">'
-            f'<div><h2 id="bodega-titulo">En la bodega, con el teléfono</h2><ul>{li}</ul></div></section>')
+    return (f'{CSS_BODEGA}<section class="sn-bodega sn-bodega--tablet" aria-labelledby="bodega-titulo">'
+            '<img src="/img/inventario-pos.webp?v=3" width="1280" height="800" alt="POS de bodega en una tablet, con datos de ejemplo" loading="lazy" decoding="async">'
+            f'<div><h2 id="bodega-titulo">En la bodega, con una tablet</h2><ul>{li}</ul></div></section>')
 
 
 def _ademas():
@@ -80,9 +85,10 @@ def _ademas():
 def pagina(wa, wa_link):
     from conexiones import seccion_inventario
     from paginas_sencillas import _fin, _hero
-    visual = ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/inventario-resumen.webp?v=2" width="1440" height="900" '
-              'alt="Resumen de Enlaza Inventario en la computadora, con datos de ejemplo" fetchpriority="high" decoding="async">'
-              '<img class="sn-inv__cel" src="/img/inventario-celular.webp?v=2" width="390" height="844" '
+    # el teléfono se corre hacia afuera para que no tape el tablero
+    visual = ('<style>@media (min-width:1280px){.sn-inv__cel{width:22%;right:-56px}}</style><figure class="sn-inv"><img class="sn-inv__grande" src="/img/inventario-tablero.webp?v=3" width="1440" height="900" '
+              'alt="Ventas del día en Enlaza Inventario, en la computadora, con datos de ejemplo" fetchpriority="high" decoding="async">'
+              '<img class="sn-inv__cel" src="/img/inventario-celular.webp?v=3" width="390" height="844" '
               'alt="Enlaza Inventario en el teléfono, con datos de ejemplo" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure>')
     return (_hero("Tu inventario claro, <em>bodega por bodega</em>", "Sabe qué hay, dónde está y qué falta, desde la computadora o el teléfono.",
                   "Probar gratis", CUENTA, ("Ver demostración", DEMO), visual)
@@ -154,7 +160,7 @@ def copiar_demo(raiz):
     destino = os.path.join(raiz, "inventario")
     shutil.rmtree(destino, ignore_errors=True)
     os.makedirs(destino)
-    for carpeta in ("css", "js", "img", "vendor"):
+    for carpeta in ("css", "js", "img", "vendor", "pos"):
         shutil.copytree(os.path.join(origen, carpeta), os.path.join(destino, carpeta))
     portal = _leer(os.path.join(os.path.dirname(raiz), "conektra-portal", "js", "config.js"))
     bloque = portal[portal.index("export const SUPABASE"):]
@@ -164,10 +170,11 @@ def copiar_demo(raiz):
     t = _leer(config)
     assert "export const NUBE = null;" in t
     _escribir(config, t.replace("export const NUBE = null;", f"export const NUBE = {{ url: '{url}', anonKey: '{anon}' }};"))
-    html = _leer(os.path.join(origen, "index.html"))
-    assert "script-src 'self';" in html, "cambió la política de la app"
-    _escribir(os.path.join(destino, "index.html"),
-              html.replace("script-src 'self';", f"script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' {url};"))
+    for pagina_app in ("index.html", os.path.join("pos", "index.html")):
+        html = _leer(os.path.join(origen, pagina_app))
+        assert "script-src 'self';" in html, "cambió la política de la app"
+        _escribir(os.path.join(destino, pagina_app),
+                  html.replace("script-src 'self';", f"script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' {url};"))
     ficha = os.path.join(destino, "img", "app.webmanifest")
     _escribir(ficha, _leer(ficha).replace('"start_url": "/"', '"start_url": "/inventario/"').replace('"scope": "/"', '"scope": "/inventario/"'))
     return True

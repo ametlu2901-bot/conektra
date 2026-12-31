@@ -221,7 +221,7 @@ def generar(raiz, portada, prefijo=""):
     canales = _canales(portada)
     # Inventario usa la misma barra y el mismo pie; su contenido lo pone portada_sencilla (inventario.pagina)
     inv = _cabeza(canales, "Enlaza Inventario | Control de inventario y bodegas para empresas en Panamá",
-                  "Existencias por bodega, código QR por producto, pedidos a proveedores y modo bodega en el teléfono. Planes desde $39 al mes. Hecho en Panamá.",
+                  "Existencias por bodega, código QR por producto, pedidos a proveedores y POS de bodega para tablet. Planes desde $39 al mes. Hecho en Panamá.",
                   "enlaza-inventario")
     for ruta, html in (("enlaza-canales", canales), ("enlaza-cuentas", _cuentas(portada)), ("enlaza-inventario", inv)):
         carpeta = os.path.join(raiz, prefijo + ruta)
