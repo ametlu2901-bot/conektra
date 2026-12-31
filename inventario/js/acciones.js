@@ -1,12 +1,12 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=116';
-import * as B from './bitacora.js?v=116';
-import * as C from './cobros.js?v=116';
-import * as D from './dinero.js?v=116';
-import * as Q from './cotizar.js?v=116';
-import * as G from './empleados.js?v=116';
-import * as P from './documentos.js?v=116';
+import * as L from './logica.js?v=117';
+import * as B from './bitacora.js?v=117';
+import * as C from './cobros.js?v=117';
+import * as D from './dinero.js?v=117';
+import * as Q from './cotizar.js?v=117';
+import * as G from './empleados.js?v=117';
+import * as P from './documentos.js?v=117';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -423,7 +423,7 @@ const ACCIONES = {
   // ---------- POS de bodega: su gente, sus tablets y sus documentos ----------
   guardarEmpleado: [['equipo'], (E, d, c) => !puedeConEse(E, c, txt(d.id, 30), txt(d.rol, 10)) ? DE_ENCARGADO
     : G.guardarEmpleado(E, c.yo, { id: txt(d.id, 30) || null, nombre: txt(d.nombre, 60), puesto: txt(d.puesto, 40), rol: txt(d.rol, 10),
-      bodegas: Array.isArray(d.bodegas) ? d.bodegas.map(b => txt(b, 40)) : null, pin: txt(d.pin, 12) })],
+      bodegas: Array.isArray(d.bodegas) ? d.bodegas.map(b => txt(b, 40)) : null, pin: txt(d.pin, 12), usuario: txt(d.usuario, 30) })],
   activarEmpleado: [['equipo'], (E, d, c) => puedeConEse(E, c, txt(d.id, 30)) ? G.activarEmpleado(E, c.yo, txt(d.id, 30), d.activo === true) : DE_ENCARGADO],
   asignarBodega: [['equipo'], (E, d, c) => puedeConEse(E, c, txt(d.id, 30)) ? G.asignarBodega(E, c.yo, txt(d.id, 30), txt(d.bodega, 40), d.dentro === true) : DE_ENCARGADO],
   permisoPos: [['equipo'], (E, d, c) => !L.puede(E, c.yo, 'ajustar') ? 'Los roles del POS los cambia quien puede ajustar el inventario.' : G.permisoPos(E, c.yo, txt(d.rol, 10), txt(d.permiso, 20), d.activo === true)],

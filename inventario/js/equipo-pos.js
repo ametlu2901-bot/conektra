@@ -1,7 +1,7 @@
 // Equipo, lo del POS de bodega: la gente con PIN, sus roles y las tablets. Las áreas y la asignación van en Bodegas.
-import * as L from './logica.js?v=116';
-import * as G from './empleados.js?v=116';
-import { S, $, $$, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=116';
+import * as L from './logica.js?v=117';
+import * as G from './empleados.js?v=117';
+import { S, $, $$, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=117';
 
 const mias = () => L.bodegasDe(S.E, yo());
 const pos = () => G.completarPos(S.E);
@@ -19,11 +19,11 @@ function gente() {
   const vistas = E.empleados.filter(e => (!e.bodegas || e.bodegas.some(b => bodegas.includes(b))) && (!bodega || G.entraEn(e, bodega) || (e.activo === false && e.bodegas?.includes(bodega))) && L.sinTildes(`${e.nombre} ${e.puesto}`).includes(busca));
   return `<div class="filtros eq-filtros"><input type="search" id="eq-busca" value="${esc(S.ver.eqBusca ?? '')}" placeholder="Buscar persona" aria-label="Buscar persona">
       <select id="eq-bodega" aria-label="Bodega"><option value="">Todas las bodegas</option>${bodegas.map(b => `<option${b === bodega ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></div>
-    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th>Rol en el POS</th><th>Bodegas</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${vistas.map(e => `<tr class="${e.activo === false ? 'apagada' : ''}"><td><b>${esc(e.nombre)}</b><span class="bajo-nombre">${esc(e.puesto)}</span></td><td>${esc(nombreRol(e.rol))}</td><td>${esc(lugares(e.bodegas))}</td><td>${e.activo === false ? 'Desactivada' : 'Puede entrar'}</td>
-        <td class="n">${G.manejaEmpleado(E, yo(), e) ? `<button type="button" class="enlace" data-empleado="${esc(e.id)}">Cambiar</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="5" class="gris">${E.empleados.length ? 'Nadie con esos filtros.' : 'Todavía no hay nadie. Agrega a la gente de bodega con su PIN.'}</td></tr>`}
+    <div class="ancho"><table class="gente"><thead><tr><th>Persona</th><th>Usuario</th><th>Rol en el POS</th><th>Bodegas</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${vistas.map(e => `<tr class="${e.activo === false ? 'apagada' : ''}"><td><b>${esc(e.nombre)}</b><span class="bajo-nombre">${esc(e.puesto)}</span></td><td>${e.usuario ? esc(e.usuario) : '<span class="gris">Sin usuario</span>'}</td><td>${esc(nombreRol(e.rol))}</td><td>${esc(lugares(e.bodegas))}</td><td>${e.activo === false ? 'Desactivada' : 'Puede entrar'}</td>
+        <td class="n">${G.manejaEmpleado(E, yo(), e) ? `<button type="button" class="enlace" data-empleado="${esc(e.id)}">Cambiar</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="gris">${E.empleados.length ? 'Nadie con esos filtros.' : 'Todavía no hay nadie. Agrega a la gente de bodega con su usuario y su PIN.'}</td></tr>`}
     </tbody></table></div>
-    <p class="gris">El PIN no se puede ver: si alguien lo olvida, toca «Cambiar» y ponle uno nuevo.</p>`;
+    <p class="gris">La contraseña y el PIN no se pueden ver: si alguien los olvida, toca «Cambiar» y ponle unos nuevos.</p>`;
 }
 
 function roles() {
@@ -41,13 +41,13 @@ function tablets() {
       <td class="n"><button type="button" class="enlace peligro" data-desconectar="${esc(t.id)}">Desconectar</button></td></tr>`).join('') || '<tr><td colspan="4" class="gris">Ninguna tablet conectada.</td></tr>'}
   </tbody></table></div>
   <div class="conectar-tablet"><h2>Conectar una tablet</h2>
-    <p>Abre esta dirección en la tablet, entra con tu cuenta y escoge la bodega. Después cada quien usa su PIN.</p>
+    <p>Abre esta dirección en la tablet. Cada persona entra con su usuario y contraseña, y confirma con su PIN.</p>
     <label class="campo">Dirección del POS<input id="url-pos" value="${esc(direccionPos())}" readonly></label>
     <p class="p-botones"><button type="button" class="btn-linea" id="copiar-pos">Copiar</button>${enlacePos()}</p></div>`;
 }
 
 export function vistaEquipoPos(cual) {
-  const [titulo, frase, boton] = { gente: ['Equipo', 'La gente de bodega entra al POS con su nombre y un PIN.', '<button type="button" class="btn" id="nuevo-empleado">Nueva persona</button>'],
+  const [titulo, frase, boton] = { gente: ['Equipo', 'La gente de bodega entra en la tablet con su usuario y confirma con su PIN.', '<button type="button" class="btn" id="nuevo-empleado">Nueva persona</button>'],
     roles: ['Equipo', 'Qué puede hacer cada quien en el POS.', ''], tablets: ['Equipo', 'Las tablets que están conectadas a tus bodegas.', ''] }[cual];
   return { titulo, frase, boton: boton + enlacePos(), cuerpo: { gente, roles, tablets }[cual]() };
 }
@@ -60,11 +60,16 @@ function editar(id) {
       <label class="campo">Rol en el POS<select name="rol">${E.rolesPos.map(r => `<option value="${r.id}"${r.id === (e?.rol ?? E.rolesPos[0].id) ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label></div>
     <fieldset><legend>Bodegas</legend>${yo().bodegas ? '' : `<label class="casilla"><input type="checkbox" name="todas"${e && e.bodegas === null ? ' checked' : ''}> Todas, también las nuevas</label>`}
       ${bodegas.map(b => `<label class="casilla"><input type="checkbox" name="bodega" value="${esc(b)}"${e?.bodegas?.includes(b) || (!e && bodegas.length === 1) ? ' checked' : ''}> ${esc(b)}</label>`).join('')}</fieldset>
+    <div class="dos-campos"><label class="campo">Usuario<input name="usuario" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="rosa" value="${esc(e?.usuario)}"></label>
+      <label class="campo">Contraseña<input name="clave" type="password" maxlength="100" autocomplete="new-password" placeholder="${e?.usuario ? 'Vacía: no cambia' : `Al menos ${G.LARGO_CLAVE}`}"></label></div>
     <label class="campo">PIN de ${G.LARGO_PIN} números<input name="pin" inputmode="numeric" autocomplete="off" maxlength="${G.LARGO_PIN}" placeholder="${e ? 'Déjalo vacío para no cambiarlo' : ''}"></label>
     ${e ? `<p><button type="button" class="enlace${e.activo === false ? '' : ' peligro'}" data-activar>${e.activo === false ? 'Activar otra vez' : 'Desactivar: ya no puede entrar'}</button></p>` : ''}`,
   'Guardar', async f => {
-    const todas = f.todas?.checked;
-    return (await hacer('guardarEmpleado', { id: e?.id, nombre: f.nombre.value, puesto: f.puesto.value, rol: f.rol.value, pin: f.pin.value.trim(),
+    const todas = f.todas?.checked, usuario = G.usuarioDe(f.usuario.value), clave = f.clave.value;
+    if (!e && !usuario) return 'Ponle un usuario para entrar en la tablet.';
+    if (usuario && !e?.usuario && !clave) return 'Ponle una contraseña.';
+    if (G.accesoMalo(usuario, clave)) return G.accesoMalo(usuario, clave);
+    return (await hacer('guardarEmpleado', { id: e?.id, nombre: f.nombre.value, puesto: f.puesto.value, rol: f.rol.value, pin: f.pin.value.trim(), usuario, ...(clave && { clave }),
       bodegas: todas ? null : $$('#dialogo [name=bodega]:checked').map(c => c.value) })).error;
   });
   al('[data-activar]', 'click', () => { d.close(); hecho('activarEmpleado', { id: e.id, activo: e.activo === false }); }, d);

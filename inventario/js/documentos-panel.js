@@ -1,7 +1,7 @@
 // Documentos: lo que la gente de bodega confirmó en el POS. Se busca, se filtra, se exporta y se anula.
-import * as L from './logica.js?v=116';
-import { TIPOS_DOC, sePuedeAnular } from './documentos.js?v=116';
-import { S, $, al, esc, hoy, puede, mia, dialogo, avisar, repintar, hacer, leerFoto } from './ui.js?v=116';
+import * as L from './logica.js?v=117';
+import { TIPOS_DOC, sePuedeAnular } from './documentos.js?v=117';
+import { S, $, al, esc, hoy, puede, mia, dialogo, avisar, repintar, hacer, leerFoto } from './ui.js?v=117';
 
 const ESTADOS = [['', 'Todos'], ['revisar', 'Por revisar'], ['pendiente', 'Con faltantes'], ['anulado', 'Anulados'], ['rechazado', 'No entraron']];
 const cifra = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });

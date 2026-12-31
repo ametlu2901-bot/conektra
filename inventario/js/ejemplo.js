@@ -1,9 +1,9 @@
 // Datos de ejemplo de la demostración. Las fechas se calculan desde hoy para que siempre haya algo por atender.
-import { completarDinero } from './dinero.js?v=116';
-import { completarCotizaciones } from './cotizar.js?v=116';
-import { sinFecha, meter, sincronizar } from './lotes.js?v=116';
-import { textoPedido, asignarQr } from './logica.js?v=116';
-import { completarPos, guardarEmpleado } from './empleados.js?v=116';
+import { completarDinero } from './dinero.js?v=117';
+import { completarCotizaciones } from './cotizar.js?v=117';
+import { sinFecha, meter, sincronizar } from './lotes.js?v=117';
+import { textoPedido, asignarQr } from './logica.js?v=117';
+import { completarPos, guardarEmpleado } from './empleados.js?v=117';
 
 const hace = (hoy, n) => new Date(Date.parse(hoy) - n * 86400000).toISOString().slice(0, 10);
 const PRECIOS = { p1: .75, p2: 1.35, p3: 7.5, p4: 32, p5: 115, p6: 24.5, p7: 79, p8: 14.5 };
@@ -91,12 +91,15 @@ function completarContactos(E) {
 /** Dónde guarda este navegador la demostración: la comparten el panel y el POS. */
 export const CLAVE_DEMO = 'enlaza-inventario-demo-3';
 export const PINES_DEMO = { 'Rosa Mena': '135790', 'Beto Díaz': '246801', 'Luis Pérez': '369258', 'Carlos Vega': '481516', 'Marta Sol': '592637' };
+export const USUARIOS_DEMO = { 'Rosa Mena': 'rosa', 'Beto Díaz': 'beto', 'Luis Pérez': 'luis', 'Carlos Vega': 'carlos', 'Marta Sol': 'marta' };
 function completarGente(E) {
-  if (E.empleados || E.personas?.[0]?.correo !== 'ana@tuempresa.com') return;
+  if (E.personas?.[0]?.correo !== 'ana@tuempresa.com') return;
+  for (const e of E.empleados ?? []) e.usuario ??= USUARIOS_DEMO[e.nombre];
+  if (E.empleados) return;
   completarPos(E);
   for (const [nombre, puesto, rol, bodegas] of [['Rosa Mena', 'Bodeguera', 'pb', ['Este']], ['Beto Díaz', 'Encargado', 'pe', ['Central', 'Este']], ['Luis Pérez', 'Ayudante', 'pc', ['Este']],
     ['Carlos Vega', 'Bodeguero', 'pb', ['Central', 'Oeste']], ['Marta Sol', 'Encargada', 'pe', ['Oeste']]])
-    guardarEmpleado(E, E.personas[0], { nombre, puesto, rol, bodegas: bodegas.filter(b => E.bodegas.includes(b)), pin: PINES_DEMO[nombre] });
+    guardarEmpleado(E, E.personas[0], { nombre, puesto, rol, bodegas: bodegas.filter(b => E.bodegas.includes(b)), pin: PINES_DEMO[nombre], usuario: USUARIOS_DEMO[nombre] });
 }
 
 export function completar(E) {

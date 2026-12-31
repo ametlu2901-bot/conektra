@@ -1,6 +1,6 @@
 // Etiquetas desde la tablet: una por hoja, del tamaño del rollo, para una impresora de etiquetas que Android
 // reconozca. «Hoja carta» sirve con cualquier impresora normal.
-import { svgQr } from '../qr.js?v=116';
+import { svgQr } from '../qr.js?v=117';
 
 export const TAMANOS = [['50x30', '50 × 30 mm'], ['40x30', '40 × 30 mm'], ['62x29', '62 × 29 mm'], ['carta', 'Hoja carta']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

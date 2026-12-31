@@ -1,14 +1,14 @@
 // Productos: la tabla, los movimientos, el conteo y la ficha de cada uno.
-import * as L from './logica.js?v=116';
-import { vistaConsulta, conectarConsulta } from './consulta.js?v=116';
-import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=116';
-import { anularConMotivo } from './historial.js?v=116';
-import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=116';
-import { svgQr } from './qr.js?v=116';
-import { escribirAlEncargado } from './bodega.js?v=116';
-import { reducir, CAMARA } from './camara.js?v=116';
-import { ponerFotos } from './incidentes.js?v=116';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=116';
+import * as L from './logica.js?v=117';
+import { vistaConsulta, conectarConsulta } from './consulta.js?v=117';
+import { vistaVencimientos, conectarVencimientos, bloqueLotes, conectarLotes } from './vencimientos.js?v=117';
+import { anularConMotivo } from './historial.js?v=117';
+import { pedirCopias, direccionQr, descargarQr } from './ficha.js?v=117';
+import { svgQr } from './qr.js?v=117';
+import { escribirAlEncargado } from './bodega.js?v=117';
+import { reducir, CAMARA } from './camara.js?v=117';
+import { ponerFotos } from './incidentes.js?v=117';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, yo, producto, dialogo, avisar, repintar, guardar, campoProducto, conectarProducto, hacer, guardarFoto } from './ui.js?v=117';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const verPrecio = () => puede('plata') || puede('vender');

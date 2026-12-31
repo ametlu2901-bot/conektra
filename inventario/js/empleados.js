@@ -1,4 +1,5 @@
-// La gente de bodega: entra al POS con su nombre y un PIN, no con correo. Sus roles van aparte de los rangos del panel.
+// La gente de bodega: entra al POS con un usuario y contraseña propios, no con correo, y confirma con su PIN. Sus roles
+// van aparte de los rangos del panel.
 // También las tablets vinculadas. Lo usan el panel, el POS y el servidor.
 const limpio = s => String(s ?? '').trim();
 
@@ -71,6 +72,23 @@ export const azar = (bytes = 16) => [...globalThis.crypto.getRandomValues(new Ui
 const huellaPin = (pin, sal) => { let h = sha256(`${sal}:${pin}`); for (let i = 0; i < 500; i++) h = sha256(h + sal); return h; };
 export const pinCoincide = (empleado, pin) => !!empleado?.pin && huellaPin(limpio(pin), empleado.pin.sal) === empleado.pin.huella;
 
+// ---------- usuario y contraseña de la tablet ----------
+export const LARGO_CLAVE = 6;
+export const usuarioDe = v => limpio(v).toLowerCase();
+/** '' si sirven; si no, por qué no. Lo vacío no se revisa: quien no cambia algo no lo manda. */
+export function accesoMalo(usuario, clave) {
+  if (usuario && !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(usuario)) return 'El usuario lleva de 3 a 30 letras o números, sin espacios ni tildes.';
+  if (clave && (clave.length < LARGO_CLAVE || clave.length > 100)) return `La contraseña lleva al menos ${LARGO_CLAVE} letras o números.`;
+  return '';
+}
+/** La contraseña nunca se guarda: se guarda esta huella, lenta a propósito. Pide una página segura (https o localhost). */
+export async function huellaClave(clave, sal) {
+  const texto = new TextEncoder();
+  const base = await globalThis.crypto.subtle.importKey('raw', texto.encode(String(clave)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: texto.encode(sal), iterations: 100000 }, base, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
 // ---------- quién puede qué ----------
 export const rolDe = (E, empleado) => E.rolesPos.find(r => r.id === empleado?.rol);
 export const puedePos = (E, empleado, permiso) => !!empleado && empleado.activo !== false && !!rolDe(E, empleado)?.permisos.includes(permiso);
@@ -87,13 +105,15 @@ const misBodegas = (E, yo) => yo.bodegas ? E.bodegas.filter(b => yo.bodegas.incl
 /** Quien solo tiene unas bodegas maneja solo a la gente que es enteramente de ellas. */
 export const manejaEmpleado = (E, yo, empleado) => !yo.bodegas || (Array.isArray(empleado.bodegas) && empleado.bodegas.every(b => yo.bodegas.includes(b)));
 
-export function guardarEmpleado(E, yo, { id, nombre, puesto, rol, bodegas, pin }) {
+export function guardarEmpleado(E, yo, { id, nombre, puesto, rol, bodegas, pin, usuario }) {
   completarPos(E);
   const actual = id ? E.empleados.find(e => e.id === id) : null;
   if (id && !actual) return 'Esa persona ya no está.';
   if (actual && !manejaEmpleado(E, yo, actual)) return 'Esa persona también trabaja en bodegas que no son tuyas.';
-  const n = limpio(nombre).slice(0, 60), clave = limpio(pin);
+  const n = limpio(nombre).slice(0, 60), clave = limpio(pin), u = usuarioDe(usuario);
   if (!n) return 'Escribe el nombre.';
+  if (accesoMalo(u)) return accesoMalo(u);
+  if (u && E.empleados.some(e => e !== actual && e.usuario === u)) return 'Ese usuario ya está ocupado. Prueba con otro.';
   if (!E.rolesPos.some(r => r.id === rol)) return 'Elige el rol.';
   const suyas = bodegas === null ? null : [...new Set(bodegas)].filter(b => E.bodegas.includes(b));
   if (suyas === null && yo.bodegas) return 'Solo puedes dar acceso a tus bodegas.';
@@ -106,7 +126,7 @@ export function guardarEmpleado(E, yo, { id, nombre, puesto, rol, bodegas, pin }
     // con el PIN se sabe quién autoriza: no puede haber dos iguales
     if (E.empleados.some(e => e !== actual && pinCoincide(e, clave))) return 'Ese PIN no se puede usar. Elige otro.';
   }
-  const datos = { nombre: n, puesto: limpio(puesto).slice(0, 40), rol, bodegas: suyas };
+  const datos = { nombre: n, puesto: limpio(puesto).slice(0, 40), rol, bodegas: suyas, ...(u && { usuario: u }) };
   if (clave) { const sal = azar(8); datos.pin = { sal, huella: huellaPin(clave, sal) }; }
   if (actual) { Object.assign(actual, datos); return { id: actual.id }; }
   const nuevo = { id: 'em' + azar(5), activo: true, ...datos };

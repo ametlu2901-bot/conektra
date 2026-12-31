@@ -1,12 +1,12 @@
 // El POS de bodega: pantallas. Lo que se guarda y lo que viaja está en datos.js; las reglas, en documentos.js.
-import * as D from './datos.js?v=116';
-import { S } from './datos.js?v=116';
-import * as P from '../documentos.js?v=116';
-import * as G from '../empleados.js?v=116';
-import * as L from '../logica.js?v=116';
-import { PINES_DEMO } from '../ejemplo.js?v=116';
-import { abrirCamara, reducir, CAMARA } from '../camara.js?v=116';
-import { TAMANOS, etiqueta, imprimirQr } from './etiqueta.js?v=116';
+import * as D from './datos.js?v=117';
+import { S } from './datos.js?v=117';
+import * as P from '../documentos.js?v=117';
+import * as G from '../empleados.js?v=117';
+import * as L from '../logica.js?v=117';
+import { PINES_DEMO } from '../ejemplo.js?v=117';
+import { abrirCamara, reducir, CAMARA } from '../camara.js?v=117';
+import { TAMANOS, etiqueta, imprimirQr } from './etiqueta.js?v=117';
 
 const $ = (s, en = document) => en.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +32,7 @@ const TAREAS = [['recibir', 'Recibir', 'Lo que llegó'], ['despachar', 'Despacha
 const NOMBRE_DE = { recibir: 'la recepción', despachar: 'el despacho', trasladar: 'el traslado', devolucion: 'la devolución', danado: 'lo dañado' };
 const CONFIRMAR = { recibir: 'Confirmar recepción', despachar: 'Confirmar despacho', trasladar: 'Enviar traslado', contar: 'Guardar conteo', devolucion: 'Confirmar devolución', danado: 'Sacar lo dañado' };
 
-const ui = { revinculando: false, pantalla: 'entrar', yo: '', quien: '', pin: '', aviso: '', pestana: 'hacer', borrador: null, buscar: '', categoria: '', encargado: null };
+const ui = { pantalla: 'inicio', yo: '', porConfirmar: '', pin: '', aviso: '', pestana: 'hacer', borrador: null, buscar: '', categoria: '', usuario: '', clave: '', bodegas: null, demo: [] };
 let E = null;            // la bodega con lo pendiente ya aplicado
 
 const persona = () => E?.empleados.find(e => e.id === ui.yo);
@@ -78,12 +78,13 @@ export function pintar() {
   const foco = document.activeElement?.id, valor = document.activeElement?.value, punto = document.activeElement?.selectionStart;
   const rodado = ['.lista-doc', '.tarjetas', '.cuerpo'].map(s => [s, $(s)?.scrollTop ?? 0]);
   E = S.vista && !S.cortada ? D.actual() : null;
-  if (S.cortada) app.innerHTML = ui.revinculando ? pantallaVincular() : pantallaCortada();
-  else if (!S.conexion) app.innerHTML = pantallaVincular();
+  if (!ui.yo && !ui.porConfirmar) app.innerHTML = pantallaAcceso();
   else if (!E) app.innerHTML = `<p class="cargando">Trayendo los datos de la bodega…<br><button class="btn-linea" data-a="reintentar">Reintentar</button></p>`;
   else {
     if (ui.yo && !G.entraEn(persona(), E.bodega)) ui.yo = '';
-    if (!ui.yo) app.innerHTML = pantallaEntrar();
+    if (ui.porConfirmar && !G.entraEn(E.empleados.find(e => e.id === ui.porConfirmar), E.bodega)) ui.porConfirmar = '';
+    if (ui.porConfirmar) app.innerHTML = pantallaPin();
+    else if (!ui.yo) app.innerHTML = pantallaAcceso();
     else if (ui.pantalla === 'trabajo' && ui.borrador) app.innerHTML = pantallaTrabajo();
     else if (ui.pantalla === 'cierre') app.innerHTML = pantallaCierre();
     else app.innerHTML = pantallaInicio();
@@ -108,32 +109,29 @@ function cabecera(titulo, atras = false) {
     ${estadoRed()}
     ${botonTema}
     <div class="quien"><b>${esc(p.nombre)}</b><span>${esc(G.rolDe(E, p)?.nombre ?? '')}</span></div>
-    <button class="btn-linea cambiar" data-a="cambiar">${icono('cambiar')}<span>Cambiar de persona</span></button>
+    <button class="btn-linea cambiar" data-a="cambiar">${icono('cambiar')}<span>Salir</span></button>
   </header>`;
 }
 
-// ---------- 1. vincular ----------
-function pantallaVincular() {
+// ---------- 1. entrar ----------
+function pantallaAcceso() {
   const marca = `<div class="marca-grande">${LOGO}<span><small>ENLAZA</small><b>Bodega<i>.</i></b></span></div>`;
-  if (ui.encargado) return `<main class="centro"><form class="tarjeta angosta" data-f="conectar">${marca}
-    <h1>¿En qué bodega se queda esta tablet?</h1>
-    <div class="fichas" role="radiogroup" aria-label="Bodega">${ui.encargado.bodegas.map((b, i) => `<label class="ficha"><input type="radio" name="bodega" value="${esc(b)}" ${i ? '' : 'checked'}><span>${esc(b)}</span></label>`).join('')}</div>
-    <label class="campo">Nombre de la tablet<input name="nombre" maxlength="40" placeholder="Andén, Nevera, Mostrador…" autocomplete="off"></label>
+  if (ui.bodegas) return `<main class="centro"><form class="tarjeta angosta" data-f="bodega">${marca}
+    <h1>¿En qué bodega vas a trabajar?</h1>
+    <div class="fichas" role="radiogroup" aria-label="Bodega">${ui.bodegas.map((b, i) => `<label class="ficha"><input type="radio" name="bodega" value="${esc(b)}" ${i ? '' : 'checked'}><span>${esc(b)}</span></label>`).join('')}</div>
     <p class="mal" role="alert">${esc(ui.aviso)}</p>
-    <button class="btn grande">Conectar</button></form></main>`;
-  return `<main class="centro"><form class="tarjeta angosta" data-f="encargado">${marca}
-    <h1>Conectar esta tablet</h1>
-    <p class="gris">Se hace una sola vez. Un encargado entra con su cuenta del panel; después cada quien usa su PIN.</p>
-    <label class="campo">Correo<input name="correo" type="email" autocomplete="username" required></label>
-    <label class="campo">Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
+    <button class="btn grande">Entrar</button><button type="button" class="btn-linea" data-a="otro">Entrar con otro usuario</button></form></main>`;
+  return `<main class="centro"><form class="tarjeta angosta" data-f="entrar">${marca}
+    <h1>${S.cortada ? 'Esta tablet fue desconectada' : 'Entrar'}</h1>
+    <p class="gris">${S.cortada ? 'La desconectaron desde el panel. Entra otra vez para seguir.' : 'Con el usuario y la contraseña que te crearon en el panel, en Equipo.'}</p>
+    ${S.cortada && S.cola.length ? `<p class="mal">Quedan ${S.cola.length} ${S.cola.length === 1 ? 'documento' : 'documentos'} sin subir. Se suben al entrar en la misma bodega.</p>` : ''}
+    <label class="campo">Usuario<input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+    <label class="campo">Contraseña<input id="clave" name="clave" type="password" autocomplete="current-password" maxlength="100" required></label>
     <p class="mal" role="alert">${esc(ui.aviso)}</p>
-    <button class="btn grande">Entrar</button></form></main>`;
+    <button class="btn grande">Entrar</button>
+    ${D.DEMO && ui.demo.length ? `<p class="gris">Demostración: cualquier contraseña sirve. Usuarios: ${ui.demo.map(u => `<button type="button" class="enlace" data-usuario="${esc(u.usuario)}">${esc(u.usuario)}</button>`).join(' · ')}</p>` : ''}
+  </form></main>`;
 }
-const pantallaCortada = () => `<main class="centro"><div class="tarjeta angosta">
-  <h1>Esta tablet fue desconectada</h1>
-  <p>La desconectaron desde el panel. Para seguir, un encargado la conecta otra vez.</p>
-  ${S.cola.length ? `<p class="mal">Quedan ${S.cola.length} ${S.cola.length === 1 ? 'documento' : 'documentos'} sin subir. Se suben al conectarla a la misma bodega.</p>` : ''}
-  <button class="btn grande" data-a="revincular">Conectar otra vez</button></div></main>`;
 
 // ---------- 2. entrar ----------
 const INTENTOS = 5, CASTIGO = 60000;
@@ -151,34 +149,27 @@ function probarPin(empleado, pin) {
 }
 const teclas = accion => `<div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '⌫'].map(k => `<button type="button" data-${accion}="${k}" aria-label="${k === 'C' ? 'Borrar todo' : k === '⌫' ? 'Borrar' : k}">${k}</button>`).join('')}</div>`;
 const puntos = n => `<div class="puntos" aria-label="${n} de ${G.LARGO_PIN} números">${Array.from({ length: G.LARGO_PIN }, (_, i) => `<i class="${i < n ? 'lleno' : ''}"></i>`).join('')}</div>`;
-function pantallaEntrar() {
-  const gente = G.gentePos(E, E.bodega), elegido = gente.find(e => e.id === ui.quien);
-  return `<main class="entrar">
-    <header><div class="marca-grande">${LOGO}<span><small>ENLAZA</small><b>Bodega<i>.</i></b></span></div>
-      <div class="donde"><b>${esc(E.bodega)}</b><span>${[E.empresa, S.conexion.tablet.nombre].filter(Boolean).map(esc).join(' · ')}</span></div>${estadoRed()}${botonTema}</header>
-    <section class="nombres">
-      <h1>¿Quién eres?</h1>
-      <div>${gente.map(e => `<button class="persona${e.id === ui.quien ? ' elegida' : ''}" data-persona="${e.id}"><i>${esc(e.nombre.split(' ').map(x => x[0]).slice(0, 2).join(''))}</i>
-        <b>${esc(e.nombre)}</b><span>${esc(e.puesto || G.rolDe(E, e)?.nombre || '')}${D.DEMO && PINES_DEMO[e.nombre] ? ` · PIN de prueba ${PINES_DEMO[e.nombre]}` : ''}</span></button>`).join('')
-      || '<p class="gris">No hay nadie anotado en esta bodega. Agrégalos en el panel, en Equipo.</p>'}</div>
-    </section>
-    <section class="pin">
-      <h2>${elegido ? `PIN de ${esc(elegido.nombre.split(' ')[0])}` : 'Toca tu nombre'}</h2>
-      ${puntos(ui.pin.length)}
-      <p class="mal" role="alert">${esc(ui.aviso)}</p>
-      ${teclas('tecla')}
-    </section></main>`;
+/** El PIN se pide una sola vez, al entrar: confirma que quien escribió el usuario es esa persona. */
+function pantallaPin() {
+  const e = E.empleados.find(x => x.id === ui.porConfirmar);
+  return `<main class="centro"><div class="tarjeta angosta pin">
+    <div class="marca-grande">${LOGO}<span><small>ENLAZA</small><b>Bodega<i>.</i></b></span></div>
+    <h2>${esc(e.nombre.split(' ')[0])}, escribe tu PIN${D.DEMO && PINES_DEMO[e.nombre] ? ` <small>(de prueba: ${PINES_DEMO[e.nombre]})</small>` : ''}</h2>
+    <p class="gris">${esc(E.bodega)} · ${esc(S.conexion.tablet.nombre)}</p>
+    ${puntos(ui.pin.length)}
+    <p class="mal" role="alert">${esc(ui.aviso)}</p>
+    ${teclas('tecla')}
+    <button type="button" class="btn-linea" data-a="cambiar">No soy yo</button></div></main>`;
 }
 function tecla(k) {
-  if (!ui.quien) { ui.aviso = 'Primero toca tu nombre.'; return pintar(); }
   ui.pin = k === 'C' ? '' : k === '⌫' ? ui.pin.slice(0, -1) : (ui.pin + k).slice(0, G.LARGO_PIN);
   ui.aviso = '';
   if (ui.pin.length === G.LARGO_PIN) {
-    const e = E.empleados.find(e => e.id === ui.quien), no = probarPin(e, ui.pin);
+    const e = E.empleados.find(x => x.id === ui.porConfirmar), no = probarPin(e, ui.pin);
     ui.pin = '';
     if (no) ui.aviso = no;
     else {
-      Object.assign(ui, { yo: e.id, quien: '', pantalla: 'inicio', pestana: 'hacer' });
+      Object.assign(ui, { yo: e.id, porConfirmar: '', pantalla: 'inicio', pestana: 'hacer' });
       pintar();
       return retomar();
     }
@@ -197,7 +188,7 @@ async function retomar() {
   pintar();
 }
 function salir() {
-  Object.assign(ui, { yo: '', quien: '', pin: '', aviso: '', pantalla: 'inicio', borrador: null });
+  Object.assign(ui, { yo: '', porConfirmar: '', pin: '', aviso: '', usuario: '', clave: '', bodegas: null, pantalla: 'inicio', borrador: null });
   pintar();
 }
 
@@ -679,17 +670,14 @@ const ACCIONES = {
   cierre: () => { ui.pantalla = 'cierre'; pintar(); },
   visto: () => D.olvidarRechazados().then(pintar),
   reintentar: () => D.sincronizar(),
-  revincular: async () => {
-    Object.assign(ui, { revinculando: true, aviso: '', yo: '', encargado: D.DEMO ? await encargadoDemo() : null });
-    pintar();
-  },
+  otro: () => { salir(); },
 };
 
 app.addEventListener('click', ev => {
   const t = ev.target.closest('button');
   if (!t || t.disabled) return;
   const d = t.dataset;
-  if (d.persona) { Object.assign(ui, { quien: d.persona, pin: '', aviso: '' }); pintar(); }
+  if (d.usuario) { $('#usuario').value = d.usuario; $('#clave').focus(); }
   else if (d.tecla !== undefined) tecla(d.tecla);
   else if (d.a) ACCIONES[d.a](t);
   else if (d.tarea) empezar(d.tarea);
@@ -726,7 +714,7 @@ app.addEventListener('keydown', ev => {
   tocar(p.id, true);
 });
 document.addEventListener('keydown', ev => {
-  if (!ui.yo && S.conexion && !document.querySelector('dialog[open]') && (/^\d$/.test(ev.key) || ev.key === 'Backspace')) tecla(ev.key === 'Backspace' ? '⌫' : ev.key);
+  if (ui.porConfirmar && E && !document.querySelector('dialog[open]') && (/^\d$/.test(ev.key) || ev.key === 'Backspace')) tecla(ev.key === 'Backspace' ? '⌫' : ev.key);
 });
 
 app.addEventListener('submit', async ev => {
@@ -740,25 +728,19 @@ app.addEventListener('submit', async ev => {
   }
   boton.disabled = true;
   try {
-    if (tipo === 'encargado') {
-      const r = await D.entrarEncargado(f.correo.value.trim(), f.clave.value);
-      ui.aviso = r.error ?? '';
-      ui.encargado = r.error ? null : r;
-    } else {
-      const no = await ui.encargado.conectar(f.bodega.value, f.nombre.value.trim());
-      ui.aviso = no;
-      if (!no) Object.assign(ui, { encargado: null, revinculando: false });
-    }
+    if (tipo === 'entrar') { ui.usuario = f.usuario.value.trim(); ui.clave = f.clave.value; }
+    const r = await D.entrar(ui.usuario, ui.clave, tipo === 'bodega' ? f.bodega.value : '');
+    ui.aviso = r.error ?? '';
+    if (r.elegir) ui.bodegas = r.elegir;
+    else if (r.persona) Object.assign(ui, { porConfirmar: r.persona, pin: '', usuario: '', clave: '', bodegas: null });
   } catch (_) { ui.aviso = 'No hay conexión con el servidor.'; }
   pintar();
 });
 
 // ---------- arrancar ----------
-/** En la demostración no hay cuenta que pedir: solo se elige la bodega. */
-const encargadoDemo = async () => ({ bodegas: await D.bodegasDemo(), conectar: (b, n) => D.vincularDemo(b, n).then(() => '') });
 async function arrancar() {
   await D.cargar();
-  if (D.DEMO && !S.conexion) ui.encargado = await encargadoDemo();
+  if (D.DEMO) ui.demo = await D.usuariosDemo();
   S.alCambiar = () => {
     // mientras alguien escribe no se le mueve la pantalla
     if (document.activeElement?.matches('input, textarea, select')) { if (ui.pantalla !== 'trabajo') return; }

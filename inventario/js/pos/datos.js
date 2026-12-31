@@ -1,10 +1,10 @@
 // Lo que la tablet guarda y cómo habla con el servidor. Trabaja sobre la última copia que le mandaron más lo que
 // todavía no ha subido, así que sin internet sigue funcionando igual.
-import { NUBE } from '../config.js?v=116';
-import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=116';
-import * as P from '../documentos.js?v=116';
-import * as G from '../empleados.js?v=116';
-import * as L from '../logica.js?v=116';
+import { NUBE } from '../config.js?v=117';
+import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=117';
+import * as P from '../documentos.js?v=117';
+import * as G from '../empleados.js?v=117';
+import * as L from '../logica.js?v=117';
 
 export const DEMO = new URLSearchParams(location.search).has('demo');
 const TOPE_SUBIDA = 20;
@@ -97,23 +97,6 @@ async function vistaDemo() {
   if (!t) { S.cortada = true; S.vista = null; return; }
   S.vista = P.vistaPos(E, t);
 }
-export async function bodegasDemo() {
-  const E = await datosDemo();
-  await guardarDemo(E);
-  return E.bodegas;
-}
-export async function vincularDemo(bodega, nombre) {
-  const E = await datosDemo();
-  const tablet = { id: 'tb' + G.azar(4), nombre: nombre || `Tablet de ${bodega}`, bodega, activa: true, vinculo: 'Demostración', fecha: hoy(), ultima: `${hoy()} ${hora()}` };
-  E.tablets.push(tablet);
-  L.registrar(E, { tipo: 'config', bodega, frase: `conectó la tablet «${tablet.nombre}» a ${bodega}` }, 'Demostración', { fecha: hoy(), hora: hora() });
-  await guardarDemo(E);
-  S.conexion = { demo: true, tablet: { id: tablet.id, nombre: tablet.nombre, bodega }, empresa: E.empresa };
-  S.cortada = false;
-  await vistaDemo();
-  await guardar();
-}
-
 // ---------- con servidor ----------
 const direccion = ruta => NUBE ? `${NUBE.url}/functions/v1/inventario/${ruta}` : `../api/${ruta}`;
 async function pedir(ruta, { cuerpo, token } = {}) {
@@ -123,62 +106,111 @@ async function pedir(ruta, { cuerpo, token } = {}) {
   return { ...await r.json(), estado: r.status };
 }
 
-/**
- * Un encargado entra con su cuenta solo para conectar la tablet. Devuelve sus bodegas y una función para terminar;
- * al final su sesión se cierra: la tablet se queda con su propio secreto, no con la cuenta de nadie.
- */
-export async function entrarEncargado(correo, clave) {
-  let sesion = '', salir;
-  if (NUBE) {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-    const cliente = createClient(NUBE.url, NUBE.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await cliente.auth.signInWithPassword({ email: correo, password: clave });
-    if (error) return { error: 'El correo o la contraseña no coinciden.' };
-    sesion = data.session.access_token;
-    salir = () => cliente.auth.signOut({ scope: 'local' }).catch(() => {});
-  } else {
-    const r = await pedir('entrar', { cuerpo: { correo, clave } });
-    if (r.estado !== 200) return { error: r.error || 'No se pudo entrar.' };
-    salir = () => pedir('salir', { cuerpo: {} }).catch(() => {});
+// ---------- entrar ----------
+// Cada quien entra con su usuario y contraseña. Con internet los comprueba el servidor. La tablet guarda una huella de
+// quien ya entró en ella, para que pueda volver a entrar cuando no haya internet.
+async function recordar(usuario, clave, persona) {
+  if (!globalThis.crypto?.subtle) return;          // en una página sin https no se puede, y no se guarda nada
+  const sal = G.azar(16), accesos = (await leer('accesos')) ?? {};
+  accesos[usuario] = { sal, huella: await G.huellaClave(clave, sal), persona };
+  await poner('accesos', accesos);
+}
+async function olvidar(usuario) {
+  const accesos = (await leer('accesos')) ?? {};
+  delete accesos[usuario];
+  await poner('accesos', accesos);
+}
+async function sinInternet(usuario, clave) {
+  const v = ((await leer('accesos')) ?? {})[usuario];
+  if (!v || !S.vista || S.cortada || !globalThis.crypto?.subtle || await G.huellaClave(clave, v.sal) !== v.huella || !S.vista.empleados.some(e => e.id === v.persona))
+    return { error: 'Sin internet solo puede entrar quien ya entró antes en esta tablet.' };
+  S.enLinea = false;
+  return { persona: v.persona };
+}
+
+/** En la demostración no hay contraseñas guardadas: cualquiera sirve. */
+async function entrarDemo(usuario, bodega) {
+  const E = await datosDemo(), e = E.empleados.find(x => x.usuario === usuario && x.activo !== false);
+  if (!e) return { error: 'En la demostración usa uno de los usuarios de abajo.' };
+  const actual = E.tablets.find(t => t.id === S.conexion?.tablet.id && t.activa);
+  const suyas = E.bodegas.filter(b => G.entraEn(e, b));
+  if (!(actual && suyas.includes(actual.bodega) && (!bodega || bodega === actual.bodega))) {
+    const b = bodega || (suyas.length === 1 ? suyas[0] : '');
+    if (!b) return { elegir: suyas };
+    const tablet = { id: 'tb' + G.azar(4), nombre: `Tablet de ${b}`, bodega: b, activa: true, vinculo: G.firmaPos(E, e), fecha: hoy(), ultima: `${hoy()} ${hora()}` };
+    if (actual) actual.activa = false;
+    E.tablets.push(tablet);
+    L.registrar(E, { tipo: 'config', bodega: b, frase: `conectó la tablet «${tablet.nombre}» a ${b}` }, tablet.vinculo, cuando());
+    S.conexion = { demo: true, tablet: { id: tablet.id, nombre: tablet.nombre, bodega: b }, empresa: E.empresa };
   }
-  const e = await pedir('pos/bodegas', { token: sesion });
-  if (!e.bodegas) { await salir(); return { error: e.error || 'Esa cuenta no tiene una empresa en Inventario.' }; }
-  return {
-    bodegas: e.bodegas,
-    cancelar: salir,
-    async conectar(bodega, nombre) {
-      // lo que no se ha subido es de su bodega: no se manda a otra ni se borra
-      const antes = S.conexion?.tablet.bodega;
-      if (S.cola.length && antes && antes !== bodega && this.bodegas.includes(antes)) return `Quedan documentos sin subir de ${antes}. Conéctala primero a esa bodega.`;
-      const r = await pedir('pos/vincular', { cuerpo: { bodega, nombre }, token: sesion });
-      if (r.estado !== 200) return r.error || 'No se pudo conectar.';
-      await salir();
-      // si ahora es otra empresa, lo pendiente de la anterior no le corresponde: se aparta, no se borra
-      const vieja = empresaDe(S.conexion?.token), nueva = empresaDe(r.token);
-      if (S.conexion && vieja !== nueva && S.cola.length) {
-        await poner('cola-de:' + vieja, S.cola);
-        for (const { doc } of S.cola) S.rechazados.push({ id: doc.id, tipo: doc.tipo, hora: doc.hora, error: `era de ${S.conexion.empresa} y no se ha subido; se sube si la tablet vuelve a esa empresa` });
-        await poner('rechazados', S.rechazados);
-        await cambiarCola(() => []);
-      }
-      const apartada = await leer('cola-de:' + nueva);
-      if (apartada?.length) {
-        await cambiarCola(cola => [...apartada, ...cola]);
-        await quitar('cola-de:' + nueva);
-      }
-      S.conexion = { token: r.token, tablet: r.tablet, empresa: r.empresa };
-      Object.assign(S, { cortada: false, version: 0, vista: null });
-      await guardar();
-      await sincronizar();
-      return S.vista ? '' : 'Se conectó, pero no llegaron los datos. Revisa el internet.';
-    },
-  };
+  await guardarDemo(E);
+  S.cortada = false;
+  await vistaDemo();
+  await guardar();
+  return { persona: e.id };
+}
+export const usuariosDemo = async () => (await datosDemo()).empleados.filter(e => e.usuario && e.activo !== false).map(e => ({ usuario: e.usuario, nombre: e.nombre }));
+
+/** Se queda con la conexión que dio el servidor. Lo que falte por subir no cambia de bodega ni de empresa. */
+async function quedarse({ token, tablet, empresa }) {
+  if (token === S.conexion?.token) return;
+  // si ahora es otra empresa, lo pendiente de la anterior no le corresponde: se aparta, no se borra
+  const vieja = empresaDe(S.conexion?.token), nueva = empresaDe(token);
+  if (S.conexion && vieja !== nueva) {
+    if (S.cola.length) {
+      await poner('cola-de:' + vieja, S.cola);
+      for (const { doc } of S.cola) S.rechazados.push({ id: doc.id, tipo: doc.tipo, hora: doc.hora, error: `era de ${S.conexion.empresa} y no se ha subido; se sube si la tablet vuelve a esa empresa` });
+      await poner('rechazados', S.rechazados);
+      await cambiarCola(() => []);
+    }
+    await quitar('accesos');
+    await quitar('borrador');
+  }
+  const apartada = await leer('cola-de:' + nueva);
+  if (apartada?.length) {
+    await cambiarCola(cola => [...apartada, ...cola]);
+    await quitar('cola-de:' + nueva);
+  }
+  S.conexion = { token, tablet, empresa };
+  Object.assign(S, { version: 0, vista: null });
+}
+
+/**
+ * Devuelve `{ persona }` si entró, `{ elegir }` si tiene que decir en qué bodega está la tablet, o `{ error }`.
+ */
+export async function entrar(usuario, clave, bodega = '') {
+  const u = G.usuarioDe(usuario);
+  if (DEMO) return entrarDemo(u, bodega);
+  if (!NUBE && S.cola.length) await sincronizar();
+  let r;
+  try {
+    r = await pedir('pos/entrar', { cuerpo: { usuario: u, clave, ...(bodega && { bodega }) }, token: S.cortada ? '' : S.conexion?.token });
+  } catch (_) { return sinInternet(u, clave); }
+  if (r.estado === 401 || r.estado === 429) {
+    if (r.estado === 401) await olvidar(u);
+    return { error: r.error };
+  }
+  if (r.estado >= 500) return sinInternet(u, clave);
+  if (r.estado !== 200) return { error: r.error || 'No se pudo entrar.' };
+  if (r.elegir) return { elegir: r.elegir };
+  S.cola = (await leer('cola')) ?? [];
+  const antes = S.conexion;
+  if (S.cola.length && antes && antes.tablet.bodega !== r.tablet.bodega && empresaDe(antes.token) === empresaDe(r.token))
+    return { error: `Quedan documentos sin subir de ${antes.tablet.bodega}. Súbelos antes de usar la tablet en ${r.tablet.bodega}.` };
+  await quedarse(r);
+  S.cortada = false;
+  S.enLinea = true;
+  await guardar();
+  await sincronizar();
+  if (!S.vista) return { error: 'Entraste, pero no llegaron los datos. Revisa el internet e inténtalo otra vez.' };
+  await recordar(u, clave, r.persona);
+  return { persona: r.persona };
 }
 
 function cortar() {
   S.cortada = true;
   S.vista = null;          // sin los PIN ni los productos; lo que faltaba por subir se guarda
-  return guardar();
+  return Promise.all([guardar(), quitar('accesos')]);
 }
 
 let enCurso = null;

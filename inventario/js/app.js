@@ -1,28 +1,28 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=116';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=116';
-import { enLaWeb } from './nube.js?v=116';
-import { pantallaEntrada } from './entrada.js?v=116';
-import { conectarMenu, pintarMenu, pintarPestanas, ir } from './menu.js?v=116';
-import { vistaImportar, conectarImportar } from './importar.js?v=116';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=116';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=116';
-import { vistaClientes, conectarClientes } from './clientes.js?v=116';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=116';
-import { veBanco } from './dinero.js?v=116';
-import { vistaBancos, conectarBancos } from './bancos.js?v=116';
-import { vistaFicha, conectarFicha } from './ficha.js?v=116';
-import { vistaTablero, conectarTablero } from './tablero.js?v=116';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=116';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=116';
-import { vistaConexiones, conectarConexiones } from './conexiones.js?v=116';
-import { escribirAlEncargado } from './bodega.js?v=116';
-import { vistaDocumentos, conectarDocumentos } from './documentos-panel.js?v=116';
-import { vistaBodegas, conectarBodegas } from './bodegas.js?v=116';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=116';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=116';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=116';
-import { agrupar, linea, enRiesgo, deBodega } from './resumen.js?v=116';
+import * as L from './logica.js?v=117';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=117';
+import { enLaWeb } from './nube.js?v=117';
+import { pantallaEntrada } from './entrada.js?v=117';
+import { conectarMenu, pintarMenu, pintarPestanas, ir } from './menu.js?v=117';
+import { vistaImportar, conectarImportar } from './importar.js?v=117';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=117';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=117';
+import { vistaClientes, conectarClientes } from './clientes.js?v=117';
+import { aQuienCobrar, porDespachar } from './cobros.js?v=117';
+import { veBanco } from './dinero.js?v=117';
+import { vistaBancos, conectarBancos } from './bancos.js?v=117';
+import { vistaFicha, conectarFicha } from './ficha.js?v=117';
+import { vistaTablero, conectarTablero } from './tablero.js?v=117';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=117';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=117';
+import { vistaConexiones, conectarConexiones } from './conexiones.js?v=117';
+import { escribirAlEncargado } from './bodega.js?v=117';
+import { vistaDocumentos, conectarDocumentos } from './documentos-panel.js?v=117';
+import { vistaBodegas, conectarBodegas } from './bodegas.js?v=117';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=117';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=117';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=117';
+import { agrupar, linea, enRiesgo, deBodega } from './resumen.js?v=117';
 
 // ---------- resumen ----------
 function contestar(q) {

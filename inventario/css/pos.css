@@ -75,7 +75,7 @@ html[data-tema=oscuro] .logo .anillo-1 { stroke: #fff; } html[data-tema=oscuro] 
 .marca-grande small { font-size: 11px; letter-spacing: .2em; color: var(--tenue); font-weight: 700; }
 .marca-grande b { font-size: 26px; font-weight: 800; color: var(--titulo); }
 .marca-grande i { font-style: normal; color: var(--primario); }
-.arriba, .entrar > header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--tarjeta); border-bottom: 1px solid var(--borde); flex: none; }
+.arriba { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--tarjeta); border-bottom: 1px solid var(--borde); flex: none; }
 .donde { display: grid; margin-right: auto; min-width: 0; }
 .donde b { color: var(--titulo); font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .donde span, .quien span { font-size: 13px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -85,22 +85,12 @@ html[data-tema=oscuro] .logo .anillo-1 { stroke: #fff; } html[data-tema=oscuro] 
 .red.buena { background: var(--bien-suave); color: var(--bien); }
 .red.mala { background: var(--ojo-suave); color: var(--ojo); }
 
-/* ---------------------------------------------------------------- vincular y entrar */
+/* ---------------------------------------------------------------- entrar */
 .centro { margin: auto; width: 100%; padding: 16px; overflow: auto; display: grid; justify-items: center; }
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra); padding: 22px; }
 .angosta { width: min(460px, 100%); display: grid; gap: 14px; }
-.entrar { flex: 1; min-height: 0; display: grid; grid-template: "cab cab" auto "nombres pin" minmax(0, 1fr) / minmax(0, 1fr) 380px; }
-.entrar > header { grid-area: cab; }
-.entrar > header .donde { margin-left: 14px; }
-.nombres { grid-area: nombres; padding: 24px; overflow: auto; }
-.nombres > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
-.persona { display: grid; justify-items: center; gap: 4px; padding: 18px 10px; border: 2px solid var(--borde); border-radius: 14px; background: var(--tarjeta); text-align: center; }
-.persona i { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--suave); color: var(--acento); font-style: normal; font-weight: 700; font-size: 21px; margin-bottom: 4px; }
-.persona b { color: var(--titulo); font-size: 17px; }
-.persona span { font-size: 13px; color: var(--tenue); }
-.persona.elegida { border-color: var(--primario); background: var(--suave); }
-.persona.elegida i { background: var(--primario); color: var(--sobre); }
-.pin { grid-area: pin; border-left: 1px solid var(--borde); background: var(--tarjeta); padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; overflow: auto; }
+.pin { justify-items: center; text-align: center; }
+.pin > .btn-linea { width: min(300px, 100%); }
 .puntos { display: flex; gap: 14px; justify-content: center; margin: 4px 0; }
 .puntos i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--borde-campo); }
 .puntos i.lleno { background: var(--primario); border-color: var(--primario); }
@@ -216,8 +206,6 @@ dialog.camara .cam-foto svg { width: 22px; height: 22px; }
   .cierre { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 820px) {
-  .entrar { grid-template: "cab" auto "nombres" auto "pin" auto / minmax(0, 1fr); overflow: auto; align-content: start; }
-  .pin { border-left: 0; border-top: 1px solid var(--borde); }
   .trabajo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .documento { order: 2; border-right: 0; border-top: 1px solid var(--borde); }
   .editor { grid-template-columns: minmax(0, 1fr); }
@@ -227,7 +215,7 @@ dialog.camara .cam-foto svg { width: 22px; height: 22px; }
   .datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tareas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tarea { padding: 14px 6px; }
-  .arriba .red, .entrar > header .donde span { display: none; }
+  .arriba .red { display: none; }
   .buscador .btn-linea span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

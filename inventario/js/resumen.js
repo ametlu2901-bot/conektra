@@ -1,7 +1,7 @@
 // Las cuentas del Resumen, sin pantalla (se prueban solas): lo pendiente agrupado por lo que hay que hacer,
 // la plata que se puede perder y cómo está cada bodega.
-import { dias, estaBajo, valorBodega } from './logica.js?v=116';
-import { lotesDe } from './lotes.js?v=116';
+import { dias, estaBajo, valorBodega } from './logica.js?v=117';
+import { lotesDe } from './lotes.js?v=117';
 
 const redondo = n => Math.round(n * 100) / 100;
 
