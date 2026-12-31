@@ -1,8 +1,8 @@
 // Pantalla Bancos: cuánta plata hay, qué entró y salió, qué falta hacer, el cuadre con el banco y el mes.
-import * as L from './logica.js?v=114';
-import * as C from './cobros.js?v=114';
-import * as D from './dinero.js?v=114';
-import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=114';
+import * as L from './logica.js?v=115';
+import * as C from './cobros.js?v=115';
+import * as D from './dinero.js?v=115';
+import { S, $, al, esc, dinero, hoy, dialogo, repintar, avisar, hacer } from './ui.js?v=115';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const fecha = f => L.fechaLegible(f, hoy());

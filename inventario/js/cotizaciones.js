@@ -1,9 +1,9 @@
 // Pantalla de cotizaciones (pestaña de Clientes): armarlas, mandarlas y pasarlas a venta con un toque.
-import * as L from './logica.js?v=114';
-import * as C from './cobros.js?v=114';
-import * as Q from './cotizar.js?v=114';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, campoProducto, conectarProducto, hacer } from './ui.js?v=114';
-import { CHARLA } from './pedidos.js?v=114';
+import * as L from './logica.js?v=115';
+import * as C from './cobros.js?v=115';
+import * as Q from './cotizar.js?v=115';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, dialogo, avisar, repintar, campoProducto, conectarProducto, hacer } from './ui.js?v=115';
+import { CHARLA } from './pedidos.js?v=115';
 
 const PLAZOS = [8, 15, 30, 60];
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${String(v) === String(actual) ? ' selected' : ''}>${esc(t)}</option>`;

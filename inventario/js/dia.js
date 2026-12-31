@@ -1,6 +1,6 @@
 // Tablero del día: cuánto va, a qué ritmo, contra qué meta, en qué bodega y venta por venta.
-import * as L from './logica.js?v=114';
-import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=114';
+import * as L from './logica.js?v=115';
+import { S, $, al, esc, dinero, dineroEje, hoy, puede, yo, mia, producto, dialogo, avisar, conectarTips, hacer } from './ui.js?v=115';
 
 const PERIODOS = [['dia', 'Hoy'], ['ayer', 'Ayer'], ['7', '7 días'], ['30', '30 días'], ['mes', 'Mes'], ['pasado', 'Mes ant.'], ['rango', 'Rango']];
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
