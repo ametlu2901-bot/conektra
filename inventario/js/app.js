@@ -1,28 +1,28 @@
 // Enlaza Inventario: menú y Resumen. Cada una de las demás pantallas tiene su archivo.
-import * as L from './logica.js?v=118';
-import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=118';
-import { enLaWeb } from './nube.js?v=118';
-import { pantallaEntrada } from './entrada.js?v=118';
-import { conectarMenu, pintarMenu, pintarPestanas, ir } from './menu.js?v=118';
-import { vistaImportar, conectarImportar } from './importar.js?v=118';
-import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=118';
-import { vistaPedidos, conectarPedidos } from './pedidos.js?v=118';
-import { vistaClientes, conectarClientes } from './clientes.js?v=118';
-import { aQuienCobrar, porDespachar } from './cobros.js?v=118';
-import { veBanco } from './dinero.js?v=118';
-import { vistaBancos, conectarBancos } from './bancos.js?v=118';
-import { vistaFicha, conectarFicha } from './ficha.js?v=118';
-import { vistaTablero, conectarTablero } from './tablero.js?v=118';
-import { vistaHistorial, conectarHistorial } from './historial.js?v=118';
-import { vistaEquipo, conectarEquipo } from './equipo.js?v=118';
-import { vistaConexiones, conectarConexiones } from './conexiones.js?v=118';
-import { escribirAlEncargado } from './bodega.js?v=118';
-import { vistaDocumentos, conectarDocumentos } from './documentos-panel.js?v=118';
-import { vistaBodegas, conectarBodegas } from './bodegas.js?v=118';
-import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=118';
-import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=118';
-import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=118';
-import { agrupar, linea, enRiesgo, deBodega } from './resumen.js?v=118';
+import * as L from './logica.js?v=119';
+import { S, $, $$, al, esc, dinero, hoy, cuando, puede, mia, yo, producto, dialogo, avisar, repintar, cargar, reiniciar, empezar, limpiarVer, hacer, deshacerImportacion, salir } from './ui.js?v=119';
+import { enLaWeb } from './nube.js?v=119';
+import { pantallaEntrada } from './entrada.js?v=119';
+import { conectarMenu, pintarMenu, pintarPestanas, ir } from './menu.js?v=119';
+import { vistaImportar, conectarImportar } from './importar.js?v=119';
+import { vistaProductos, conectarProductos, fichaDatos } from './productos.js?v=119';
+import { vistaPedidos, conectarPedidos } from './pedidos.js?v=119';
+import { vistaClientes, conectarClientes } from './clientes.js?v=119';
+import { aQuienCobrar, cobrosDeHoy, porDespachar } from './cobros.js?v=119';
+import { veBanco } from './dinero.js?v=119';
+import { vistaBancos, conectarBancos } from './bancos.js?v=119';
+import { vistaFicha, conectarFicha } from './ficha.js?v=119';
+import { vistaTablero, conectarTablero } from './tablero.js?v=119';
+import { vistaHistorial, conectarHistorial } from './historial.js?v=119';
+import { vistaEquipo, conectarEquipo } from './equipo.js?v=119';
+import { vistaConexiones, conectarConexiones } from './conexiones.js?v=119';
+import { escribirAlEncargado } from './bodega.js?v=119';
+import { vistaDocumentos, conectarDocumentos } from './documentos-panel.js?v=119';
+import { vistaBodegas, conectarBodegas } from './bodegas.js?v=119';
+import { vistaIncidentes, conectarIncidentes } from './incidentes.js?v=119';
+import { vistaEntregas, conectarEntregas, abrirEntrega } from './entregas.js?v=119';
+import { faltanPasos, vistaPasos, conectarPasos } from './inicio.js?v=119';
+import { agrupar, linea, enRiesgo, deBodega } from './resumen.js?v=119';
 
 // ---------- resumen ----------
 function contestar(q) {
@@ -275,7 +275,7 @@ S.pintar = () => {
   pintarMenu(L.rangoDe(S.E, yo())?.nombre ?? '', L.tareas(S.E, yo(), hoy(), null).length);
   $('#por-revisar').textContent = (mia().incidentes ?? []).filter(i => i.estado === 'nuevo').length || '';
   $('#por-recibir').textContent = (puede('mover') ? L.porRecibir(S.E, mia().bodegas).filter(x => !x.vistos.includes(yo().correo)).length : 0) || '';
-  $('#por-cobrar').textContent = aQuienCobrar(S.E, hoy()).filter(x => x.vencido).length || '';
+  $('#por-cobrar').textContent = cobrosDeHoy(S.E, hoy()).hoy.length || '';
   const actual = importando ? 'importar' : qr ? 'ficha' : nombre;
   document.body.dataset.p = actual;
   pintarPestanas(actual);

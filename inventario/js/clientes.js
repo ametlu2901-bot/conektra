@@ -1,10 +1,10 @@
 // Clientes: a quién cobrar primero, los pedidos por despachar y el aviso de que alguien debe.
-import * as L from './logica.js?v=118';
-import * as C from './cobros.js?v=118';
-import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=118';
-import { CHARLA } from './pedidos.js?v=118';
-import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=118';
-import * as Q from './cotizar.js?v=118';
+import * as L from './logica.js?v=119';
+import * as C from './cobros.js?v=119';
+import { S, $, $$, al, esc, dinero, hoy, puede, mia, producto, dialogo, datosViejos, avisar, repintar, guardar, campoProducto, conectarProducto, hacer } from './ui.js?v=119';
+import { CHARLA } from './pedidos.js?v=119';
+import { listaCotizaciones, conectarCotizaciones, nuevaCotizacion, mias as cotizaciones } from './cotizaciones.js?v=119';
+import * as Q from './cotizar.js?v=119';
 
 const PLAZOS = [8, 15, 30, 60];
 const hace = n => n === 1 ? 'hace 1 día' : `hace ${n} días`;
@@ -182,15 +182,91 @@ const sinResultado = '<p class="cli-nada gris" hidden>Ningún cliente ni pedido 
 const paraHallar = (cliente, ...otros) => esc(L.paraBuscar([cliente.nombre, cliente.contacto, cliente.telefono, cliente.correo, cliente.direccion, ...otros].join(' ')));
 const nombreBoton = c => `<button type="button" class="cli-nombre" data-ver-cliente="${esc(c.id)}" title="Ver sus datos y pedidos">${esc(c.nombre)}</button>`;
 
+/** Cuánto lleva vencido cada pedido: de ahí salen las cuatro cifras, que además sirven para filtrar. */
+const TRAMOS = [['corto', 'Vencido 1 a 15 días', n => n >= 1 && n <= 15], ['medio', 'Vencido 16 a 30 días', n => n >= 16 && n <= 30],
+  ['largo', 'Vencido más de 30 días', n => n > 30], ['porvencer', 'Por vencer', n => n <= 0]];
+const enTramo = (c, tramo, dia) => tramo[2](L.dias(c.vence, dia));
+
+function tramos(dia) {
+  const cuentas = C.aQuienCobrar(S.E, dia).flatMap(x => x.cuentas);
+  return `<div class="r-cifras cob-tramos" role="group" aria-label="Filtrar por atraso">${TRAMOS.map(t => {
+    const suyas = cuentas.filter(c => enTramo(c, t, dia)), total = suyas.reduce((s, c) => s + C.saldo(c), 0);
+    return `<button type="button" data-tramo="${t[0]}" aria-pressed="${S.ver.cobTramo === t[0]}" class="${total && t[0] !== 'porvencer' ? 'debe' : ''}"><small>${t[1]}</small><b>${dinero(total)}</b><span>${suyas.length} ${L.plural(suyas.length, 'pedido')}</span></button>`;
+  }).join('')}</div>`;
+}
+
+const fecha = (d, dia) => L.fechaLegible(d, dia);
+/** La línea de abajo del nombre: por qué está donde está. */
+function comoVa(x, dia) {
+  const r = x.respuesta;
+  if (r?.tipo === 'reclamo') return ['r', `No está de acuerdo: ${r.nota}`];
+  if (r?.tipo === 'promesa') return r.fecha < dia ? ['r', `No cumplió: quedó para el ${fecha(r.fecha, dia)}`] : ['a', r.fecha === dia ? 'Quedó en pagar hoy' : `Quedó en pagar el ${fecha(r.fecha, dia)}`];
+  if (r?.tipo === 'silencio') return ['a', r.anotada === dia ? 'No contestó: vuelve mañana' : 'No contestó la última vez'];
+  return x.vencido ? ['', `Vencido ${hace(x.dias)}`] : ['', `Vence el ${fecha(x.cuentas[0].vence, dia)}`];
+}
+
+const GRUPOS = [['hoy', 'Para hoy'], ['aclarar', 'Por aclarar'], ['espera', 'Quedaron para otro día'], ['porvencer', 'Todavía no vence']];
+
 function cobrar(dia) {
-  const lista = C.aQuienCobrar(S.E, dia);
-  const tarjeta = x => `<li class="${x.vencido ? 'atrasado' : ''}" data-busca="${paraHallar(x.cliente, ...x.cuentas.map(c => `#${c.numero} ${c.concepto}`))}"><div class="quien-debe">${nombreBoton(x.cliente)}<span class="est ${x.vencido ? 'r' : ''}">${x.vencido ? `Vencido ${hace(x.dias)}` : 'Todavía no vence'}</span></div>
-      <ul>${x.cuentas.map(c => lineaCuenta(c, true)).join('')}</ul>
-      <div class="cuanto"><p><b>${dinero(x.vencido || x.pendiente)}</b> <small>${x.vencido ? 'vencido' : 'por vencer'}</small></p>${x.vencido ? recordatorio(x.cliente, dia) : ''}</div></li>`;
+  const tramo = TRAMOS.find(t => t[0] === S.ver.cobTramo), todos = C.cobrosDeHoy(S.E, dia);
+  const grupos = GRUPOS.map(([id, titulo]) => [id, titulo, todos[id].filter(x => !tramo || x.cuentas.some(c => enTramo(c, tramo, dia)))]);
+  const lista = grupos.flatMap(g => g[2]);
+  const sel = (lista.find(x => x.cliente.id === S.ver.cobSel) ?? lista[0])?.cliente.id ?? '';
+  S.ver.cobSel = sel;
+  const fila = x => {
+    const [tono, texto] = comoVa(x, dia), avisado = x.cliente.aviso?.fecha === dia;
+    return `<li data-busca="${paraHallar(x.cliente, ...x.cuentas.map(c => `#${c.numero} ${c.concepto}`))}"><button type="button" data-cobro="${esc(x.cliente.id)}" aria-pressed="${x.cliente.id === sel}">
+      <span><b>${esc(x.cliente.nombre)}</b><small class="${tono}">${esc(texto)} · ${x.cuentas.length} ${L.plural(x.cuentas.length, 'pedido')}${avisado ? ' · avisado hoy' : ''}</small></span>
+      <b class="monto${x.vencido ? ' debe' : ''}">${dinero(x.vencido || x.pendiente)}</b></button></li>`;
+  };
   const pagados = C.pagosRecientes(S.E, 4);
-  return `<section class="caja"><header><h2>A quién cobrar primero</h2><span>Del más atrasado al más reciente · el recordatorio lo envías tú</span>${buscador()}</header>
-    <ul class="cobros">${lista.map(tarjeta).join('') || '<li class="nada gris">Nadie te debe.</li>'}</ul>${sinResultado}</section>
-    ${pagados.length ? `<section class="caja"><header><h2>Pagos anotados</h2></header><ul class="pagos">${pagados.map(({ cuenta: c, abono: a }) => `<li><span>${dinero(a.monto)} de <b>${esc(C.clienteDe(S.E, c.clienteId).nombre)}</b>${a.metodo ? ` · ${esc(a.metodo)}` : ''}<small>${C.saldo(c) ? 'Abono al' : 'Pedido'} ${esc(c.numero)} · lo anotó ${esc(a.quien)}${a.fecha ? ` · ${esc(L.fechaLegible(a.fecha, dia))}` : ''}${a.nota ? ` · «${esc(a.nota)}»` : ''}</small>${c.anulada ? '<span class="est r">La venta se anuló: hay que devolverlo</span>' : ''}</span>${c.anulada || !(puede('vender') || puede('plata')) ? '' : `<button type="button" class="enlace" data-deshacer-pago="${esc(c.id)}" data-abono="${esc(a.id)}">Deshacer</button>`}</li>`).join('')}</ul></section>` : ''}`;
+  const vacio = tramo ? 'Nada en ese atraso. Toca la cifra otra vez para ver todo.' : 'Nadie te debe.';
+  return `<div class="cli-dir cob-dir"><div class="cob-izq"><section class="caja"><header><h2>A quién cobrar</h2>${buscador()}</header>
+    ${grupos.filter(g => g[2].length).map(([id, titulo, filas]) => `<div class="cob-grupo ${id}"><h3>${titulo} <span>${filas.length}</span></h3><ul>${filas.map(fila).join('')}</ul></div>`).join('') || `<p class="cob-vacio gris">${vacio}</p>`}
+    ${lista.length && !todos.hoy.length && !tramo ? '<p class="cli-al-dia al-dia">Por hoy no hay a quién cobrar.</p>' : ''}${sinResultado}</section>
+    ${pagados.length ? `<details class="caja cob-pagados"${S.ver.verPagos ? ' open' : ''}><summary>Pagos anotados</summary><ul class="pagos">${pagados.map(({ cuenta: c, abono: a }) => `<li><span>${dinero(a.monto)} de <b>${esc(C.clienteDe(S.E, c.clienteId).nombre)}</b>${a.metodo ? ` · ${esc(a.metodo)}` : ''}<small>${C.saldo(c) ? 'Abono al' : 'Pedido'} ${esc(c.numero)} · lo anotó ${esc(a.quien)}${a.fecha ? ` · ${esc(L.fechaLegible(a.fecha, dia))}` : ''}${a.nota ? ` · «${esc(a.nota)}»` : ''}</small>${c.anulada ? '<span class="est r">La venta se anuló: hay que devolverlo</span>' : ''}</span>${c.anulada || !(puede('vender') || puede('plata')) ? '' : `<button type="button" class="enlace" data-deshacer-pago="${esc(c.id)}" data-abono="${esc(a.id)}">Deshacer</button>`}</li>`).join('')}</ul></details>` : ''}</div>
+    <aside class="caja cli-ficha cob-ficha">${sel ? cobro(C.clienteDe(S.E, sel), dia) : '<p class="gris">Aquí verás el detalle de quien te deba.</p>'}</aside></div>`;
+}
+
+/** El viernes que viene: es lo que más se contesta. */
+function viernes(dia) {
+  const faltan = (5 - new Date(`${dia}T12:00:00Z`).getUTCDay() + 7) % 7 || 7;
+  return { fecha: new Date(Date.parse(dia) + faltan * 864e5).toISOString().slice(0, 10), texto: faltan === 1 ? 'Paga mañana' : 'Paga el viernes' };
+}
+
+/** El detalle de a quién se le cobra, en el orden en que pasa: qué debe, avisarle, qué contestó y qué ha pasado. */
+function cobro(c, dia) {
+  const d = C.deuda(S.E, c.id, dia), r = C.respuestaDe(c, d), pasos = C.gestionesDe(S.E, c.id).slice(0, 4);
+  const anota = puede('vender') || puede('mover'), v = viernes(dia);
+  const boton = (que, texto, extra = '') => `<button type="button" class="btn-linea mini" data-resp="${que}" data-cliente-resp="${esc(c.id)}"${extra}>${texto}</button>`;
+  return `<div class="cli-cab"><h2>${nombreBoton(c)}</h2>${situacion(d)}</div>
+    ${d.cuentas.length ? `<ul class="cob-pedidos">${d.cuentas.map(x => lineaCuenta(x, anota)).join('')}</ul>` : '<p class="al-dia">No debe nada.</p>'}
+    ${d.vencido ? `<h3>Avisarle</h3><div class="cob-msj"><p>${esc(C.mensajeCobro(S.E, c.id, dia))}</p></div>
+      <div class="cli-botones cob-avisar">${recordatorio(c, dia)}${c.correo ? `<a class="btn-linea" href="${esc(enlaceCorreo(c.correo, 'Saldo pendiente', C.mensajeCobro(S.E, c.id, dia)))}">Por correo</a>` : ''}</div>
+      <h3>¿Qué te contestó?</h3>
+      ${r ? `<p class="cob-resp-hay"><b>${esc(C.RESPUESTAS[r.tipo])}${r.tipo === 'promesa' ? ` el ${esc(fecha(r.fecha, dia))}` : ''}</b>${r.nota ? ` · «${esc(r.nota)}»` : ''}<small>Lo anotó ${esc(r.quien)}${r.anotada ? ` · ${esc(fecha(r.anotada, dia))}` : ''}${anota ? ` · ${boton('quitar', 'Volver a hoy').replace('btn-linea mini', 'enlace')}` : ''}</small></p>` : ''}
+      ${anota ? `<div class="cob-resp">${boton('promesa', v.texto, ` data-fecha="${v.fecha}"`)}${boton('otra', 'Otra fecha')}${boton('silencio', 'No contestó')}${boton('reclamo', 'No está de acuerdo')}</div>` : ''}` : ''}
+    ${pasos.length ? `<h3>Qué ha pasado</h3><ul class="cob-pasos">${pasos.map(p => `<li><span>${esc(p.texto)}</span><small>${p.fecha ? esc(fecha(p.fecha, dia)) : ''}${p.quien ? ` · ${esc(p.quien)}` : ''}</small></li>`).join('')}</ul>` : ''}`;
+}
+
+async function contestar(clienteId, datos, despues) {
+  const { error } = await hacer('respuestaCobro', { clienteId, ...datos });
+  if (error) return avisar(error);
+  repintar(); despues?.();
+  avisar(datos.tipo === 'quitar' ? 'Vuelve a la lista de hoy.' : datos.tipo === 'reclamo' ? 'Anotado. Queda por aclarar.' : 'Anotado. Vuelve a la lista cuando toque.');
+}
+
+/** «Otra fecha» y «No está de acuerdo» necesitan que se escriba algo. */
+function preguntar(clienteId, tipo) {
+  const c = C.clienteDe(S.E, clienteId), otra = tipo === 'otra';
+  const manana = new Date(Date.parse(hoy()) + 864e5).toISOString().slice(0, 10);
+  dialogo(`<h2>${otra ? '¿Qué día quedó en pagar?' : '¿Con qué no está de acuerdo?'}</h2><p class="gris">${esc(c.nombre)}</p>
+    ${otra ? `<label class="campo">Día<input name="fecha" type="date" value="${manana}" min="${hoy()}"></label>` : ''}
+    <label class="campo">${otra ? 'Nota (opcional)' : 'Lo que dijo'}<input name="nota" maxlength="120" autocomplete="off"></label>`, 'Anotar', async f => {
+    const { error } = await hacer('respuestaCobro', { clienteId, tipo: otra ? 'promesa' : 'reclamo', fecha: f.fecha?.value, nota: f.nota.value });
+    if (!error) avisar(otra ? 'Anotado. Vuelve a la lista ese día.' : 'Anotado. Queda por aclarar.');
+    return error;
+  });
 }
 
 function salidas(dia) {
@@ -245,6 +321,11 @@ function conectarFicha(en, despues) {
     hacer('anotarAviso', { clienteId: id }).then(() => { guardar(); setTimeout(() => { S.pintar(); despues?.(); }); });   // después, para que el enlace alcance a abrir
     avisar('Se abre WhatsApp con el mensaje escrito. Revísalo y envíalo tú.');
   }, en);
+  al('[data-resp]', 'click', ev => {
+    const { resp, clienteResp, fecha: dia } = ev.currentTarget.dataset;
+    if (resp === 'otra' || resp === 'reclamo') return preguntar(clienteResp, resp);
+    contestar(clienteResp, { tipo: resp, fecha: dia }, despues);
+  }, en);
   al('[data-pedir-para]', 'click', ev => nuevoEncargo(ev.currentTarget.dataset.pedirPara), en);
   al('[data-cotizar-para]', 'click', ev => nuevaCotizacion(ev.currentTarget.dataset.cotizarPara), en);
   al('[data-editar-cliente]', 'click', ev => editarCliente(ev.currentTarget.dataset.editarCliente), en);
@@ -262,29 +343,40 @@ function verCliente(id) {
   pintar();
 }
 
+/** Tocar un nombre de la lista: se ve a la derecha, o en una ventana si no cabe. */
+function elegirCobro(id) {
+  S.ver.cobSel = id;
+  if (!cabeFicha()) {
+    const d = dialogo('<div class="cli-ficha cob-ficha"></div>', null, null, 'ancha');
+    const caja = $('.cob-ficha', d);
+    const pintar = () => { caja.innerHTML = cobro(C.clienteDe(S.E, id), hoy()); conectarFicha(caja, pintar); al('[data-ver-cliente]', 'click', () => { d.close(); verCliente(id); }, caja); };
+    return pintar();
+  }
+  for (const b of $$('#vista [data-cobro]')) b.setAttribute('aria-pressed', b.dataset.cobro === id);
+  const caja = $('#vista aside.cob-ficha');
+  caja.innerHTML = cobro(C.clienteDe(S.E, id), hoy());
+  conectarFicha(caja);
+  al('[data-ver-cliente]', 'click', ev => verCliente(ev.currentTarget.dataset.verCliente), caja);
+}
+
 function filtrar() {
   const busca = L.paraBuscar(S.ver.cliBusca), filas = $$('#vista [data-busca]');
   let quedan = 0;
   for (const f of filas) { f.hidden = !f.dataset.busca.includes(busca); if (!f.hidden) quedan++; }
+  for (const g of $$('#vista .cob-grupo')) g.hidden = !$('[data-busca]:not([hidden])', g);
   const nada = $('.cli-nada');
   if (nada) nada.hidden = quedan > 0 || !filas.length;
 }
 
 export function vistaClientes() {
-  const dia = hoy(), lista = C.aQuienCobrar(S.E, dia), salen = C.porDespachar(mia());
+  const dia = hoy(), salen = C.porDespachar(mia());
   const tab = ['despachar', 'cotizar', 'directorio'].includes(S.ver.cliTab) ? S.ver.cliTab : 'cobrar';
   const esperan = cotizaciones().filter(q => Q.estadoDe(q, dia) === 'abierta');
-  const vencidos = lista.filter(x => x.vencido), vencido = vencidos.reduce((s, x) => s + x.vencido, 0);
-  const porVencer = lista.reduce((s, x) => s + x.pendiente - x.vencido, 0);
-  const cifra = (titulo, valor, nota, clase = '') => `<div class="${clase}"><small>${titulo}</small><b>${valor}</b><span>${nota}</span></div>`;
   return `<div class="clientes">
     <div class="saludo"><div><h1>Clientes</h1><p class="frase">Quién te debe y qué pedidos faltan por salir.</p></div><div class="filtros">
       <span class="seg">${[['cobrar', 'A quién cobrar'], ['despachar', `Por despachar (${salen.length})`], ['cotizar', `Cotizaciones (${esperan.length})`], ['directorio', 'Directorio']].map(([v, t]) => `<button type="button" data-clitab="${v}" aria-pressed="${tab === v}">${t}</button>`).join('')}</span>
       ${puede('vender') ? '<button type="button" class="btn-linea" id="nuevo-cliente">Nuevo cliente</button><button type="button" class="btn-linea" id="nueva-cotizacion">Cotizar</button><button type="button" class="btn" id="nuevo-encargo">Anotar pedido</button>' : ''}</div></div>
-    <div class="r-cifras">${cifra('Vencido sin cobrar', dinero(vencido), `${vencidos.length} ${L.plural(vencidos.length, 'cliente')}`, vencido ? 'debe' : '')}
-      ${cifra('Por vencer', dinero(porVencer), 'todavía a tiempo')}
-      ${cifra('Por despachar', dinero(salen.reduce((s, a) => s + a.cantidad * a.precio, 0)), `${salen.length} ${L.plural(salen.length, 'pedido')}`)}
-      ${cifra('Cotizado sin cerrar', dinero(esperan.reduce((s, q) => s + Q.total(q), 0)), `${esperan.length} esperando respuesta`)}</div>
+    ${tab === 'cobrar' ? tramos(dia) : ''}
     ${tab === 'despachar' ? salidas(dia) : tab === 'cotizar' ? listaCotizaciones(buscador(), sinResultado, paraHallar) : tab === 'directorio' ? directorio(dia) : cobrar(dia)}
   </div>`;
 }
@@ -311,6 +403,9 @@ export function conectarClientes() {
     caja.innerHTML = ficha(C.clienteDe(S.E, id), hoy());
     conectarFicha(caja);
   });
+  al('[data-cobro]', 'click', ev => elegirCobro(ev.currentTarget.dataset.cobro));
+  al('[data-tramo]', 'click', ev => { const t = ev.currentTarget.dataset.tramo; S.ver.cobTramo = S.ver.cobTramo === t ? '' : t; S.pintar(); });
+  al('.cob-pagados', 'toggle', ev => { S.ver.verPagos = ev.currentTarget.open; });
   al('#cli-busca', 'input', ev => { S.ver.cliBusca = ev.target.value; filtrar(); });
   if ($('#cli-busca')) filtrar();
 }

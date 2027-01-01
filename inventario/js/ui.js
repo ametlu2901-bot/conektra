@@ -1,8 +1,8 @@
 // Lo que comparten las pantallas. Con servidor, los datos viven allá; sin él (demostración), en este navegador.
-import * as L from './logica.js?v=118';
-import { ejemplo, vacio, completar, CLAVE_DEMO as CLAVE } from './ejemplo.js?v=118';
-import { ejecutar } from './acciones.js?v=118';
-import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=118';
+import * as L from './logica.js?v=119';
+import { ejemplo, vacio, completar, CLAVE_DEMO as CLAVE } from './ejemplo.js?v=119';
+import { ejecutar } from './acciones.js?v=119';
+import { CLIENTE, enLaWeb, cuentas, pedirServidor, preguntarEstado } from './nube.js?v=119';
 
 export const $ = (s, en = document) => en.querySelector(s);
 export const $$ = (s, en = document) => [...en.querySelectorAll(s)];
@@ -17,7 +17,7 @@ export const cuando = () => ({ fecha: hoy(), hora: hora() });
 
 export const S = { E: null, como: '', pintar: () => {}, ver: {}, servidor: false, version: 0 };
 const limpiarVer = () => Object.assign(S.ver, { bodega: null, movil: 'atender', busca: '', filtroBodega: '', marca: '', rota: '', pVer: false, aEstado: '', aBusca: '', leyendo: null, pedido: null, pTab: null, archivo: null, importa: null, deshacer: null, conteo: null, periodo: '30', tBodega: '', rQuien: '', rTipo: '', rBusca: '', anteriores: false,
-  pModo: 'inventario', lFiltro: '', oCol: '', oDir: 1, cliTab: 'cobrar', cliBusca: '', cliSel: '', cat: '', sel: '', vProv: '', hEstado: '', hProv: '', hBusca: '', cq: null, cqa: null, cVista: 'producto', cGraf: 'producto', cFiltro: '', cBusca: '', cOrden: null, cAbierto: false,
+  pModo: 'inventario', lFiltro: '', oCol: '', oDir: 1, cliTab: 'cobrar', cliBusca: '', cliSel: '', cobSel: '', cobTramo: '', verPagos: false, cat: '', sel: '', vProv: '', hEstado: '', hProv: '', hBusca: '', cq: null, cqa: null, cVista: 'producto', cGraf: 'producto', cFiltro: '', cBusca: '', cOrden: null, cAbierto: false,
   tModo: 'dia', tDia: '', tPer: 'dia', tDesde: '', tHasta: '', metaVer: 'dia', bTab: '', bCuenta: '', bCuadre: '', bMes: '', vBusca: '', vBodega: '', vQuien: '', vOrden: 'monto', vPagina: 0, animado: '' });
 export { limpiarVer };
 

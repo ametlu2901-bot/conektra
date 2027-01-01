@@ -1,5 +1,5 @@
 // Mensaje al encargado, desde el panel. Lo de bodega (recibir, contar, trasladar…) se hace en el POS (pos/).
-import { dialogo, avisar, hacer, mia, producto, esc } from './ui.js?v=118';
+import { dialogo, avisar, hacer, mia, producto, esc } from './ui.js?v=119';
 
 /** Quien no pide al proveedor le escribe al encargado, con o sin un producto. */
 export function escribirAlEncargado({ productoId = '', bodega = mia().bodegas[0] } = {}) {

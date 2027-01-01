@@ -1,10 +1,10 @@
 // Lo que la tablet guarda y cómo habla con el servidor. Trabaja sobre la última copia que le mandaron más lo que
 // todavía no ha subido, así que sin internet sigue funcionando igual.
-import { NUBE } from '../config.js?v=118';
-import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=118';
-import * as P from '../documentos.js?v=118';
-import * as G from '../empleados.js?v=118';
-import * as L from '../logica.js?v=118';
+import { NUBE } from '../config.js?v=119';
+import { ejemplo, completar, CLAVE_DEMO } from '../ejemplo.js?v=119';
+import * as P from '../documentos.js?v=119';
+import * as G from '../empleados.js?v=119';
+import * as L from '../logica.js?v=119';
 
 export const DEMO = new URLSearchParams(location.search).has('demo');
 const TOPE_SUBIDA = 20;

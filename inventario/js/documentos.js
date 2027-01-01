@@ -1,9 +1,9 @@
 // Lo que se confirma en el POS: un documento por tarea. Se aplica igual en la tablet (también sin internet) y en el
 // servidor, que vuelve a revisar todo. La existencia solo cambia con movimientos, y cada documento recuerda los
 // suyos para poder anularlo sin borrarlo.
-import * as L from './logica.js?v=118';
-import { vencidas } from './lotes.js?v=118';
-import * as G from './empleados.js?v=118';
+import * as L from './logica.js?v=119';
+import { vencidas } from './lotes.js?v=119';
+import * as G from './empleados.js?v=119';
 
 /** tipo → [nombre, permiso del POS que pide]. */
 export const TIPOS_DOC = {

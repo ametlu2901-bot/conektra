@@ -1,8 +1,8 @@
 // Bodegas y sucursales: la ficha de cada lugar, quién trabaja ahí, con qué tablet y qué áreas tiene.
-import * as L from './logica.js?v=118';
-import * as G from './empleados.js?v=118';
-import { areasDe } from './documentos.js?v=118';
-import { S, $, al, esc, yo, mia, puede, dinero, hoy, dialogo, avisar, repintar, hacer } from './ui.js?v=118';
+import * as L from './logica.js?v=119';
+import * as G from './empleados.js?v=119';
+import { areasDe } from './documentos.js?v=119';
+import { S, $, al, esc, yo, mia, puede, dinero, hoy, dialogo, avisar, repintar, hacer } from './ui.js?v=119';
 
 const pos = () => G.completarPos(S.E);
 const todas = () => !yo().bodegas;

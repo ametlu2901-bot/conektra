@@ -1,12 +1,12 @@
 // El POS de bodega: pantallas. Lo que se guarda y lo que viaja está en datos.js; las reglas, en documentos.js.
-import * as D from './datos.js?v=118';
-import { S } from './datos.js?v=118';
-import * as P from '../documentos.js?v=118';
-import * as G from '../empleados.js?v=118';
-import * as L from '../logica.js?v=118';
-import { PINES_DEMO } from '../ejemplo.js?v=118';
-import { abrirCamara, reducir, CAMARA } from '../camara.js?v=118';
-import { TAMANOS, etiqueta, imprimirQr } from './etiqueta.js?v=118';
+import * as D from './datos.js?v=119';
+import { S } from './datos.js?v=119';
+import * as P from '../documentos.js?v=119';
+import * as G from '../empleados.js?v=119';
+import * as L from '../logica.js?v=119';
+import { PINES_DEMO } from '../ejemplo.js?v=119';
+import { abrirCamara, reducir, CAMARA } from '../camara.js?v=119';
+import { TAMANOS, etiqueta, imprimirEtiquetas } from '../etiqueta.js?v=119';
 
 const $ = (s, en = document) => en.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -566,10 +566,12 @@ function fichaProducto(id) {
 /** Tamaño y copias; la tablet recuerda el último tamaño, que es el del rollo que tenga puesto. */
 function pedirEtiqueta(p) {
   const guardado = localStorage.getItem('enlaza-pos-etiqueta');
-  let tamano = TAMANOS.some(([v]) => v === guardado) ? guardado : TAMANOS[0][0];
-  const d = dialogo(`<form><h2>Imprimir QR</h2>${etiqueta(p)}
+  let tamano = TAMANOS.some(t => t.id === guardado) ? guardado : TAMANOS[0].id;
+  // la dirección que lleva el QR: la ficha del panel; la cámara de la tablet la entiende igual
+  const direccion = x => new URL(`../#p/${x.qr}`, location.href.split(/[?#]/)[0]).href;
+  const d = dialogo(`<form><h2>Imprimir QR</h2>${etiqueta(p, direccion(p))}
     <h3>Tamaño de la etiqueta</h3>
-    <div class="fichas">${TAMANOS.map(([v, t]) => `<button type="button" class="ficha${v === tamano ? ' elegida' : ''}" data-tamano="${v}">${t}</button>`).join('')}</div>
+    <div class="fichas">${TAMANOS.map(t => `<button type="button" class="ficha${t.id === tamano ? ' elegida' : ''}" data-tamano="${t.id}">${t.nombre}</button>`).join('')}</div>
     <label class="campo">Cuántas<input name="copias" inputmode="numeric" autocomplete="off" maxlength="2" value="1"></label>
     <div class="pie"><button type="button" class="btn-linea" data-cerrar>Volver</button><button class="btn">Imprimir</button></div></form>`);
   d.addEventListener('click', ev => {
@@ -584,7 +586,7 @@ function pedirEtiqueta(p) {
     if (n < 1 || n > 50) return avisar('Pon entre 1 y 50 etiquetas.', true);
     localStorage.setItem('enlaza-pos-etiqueta', tamano);
     d.close();
-    setTimeout(() => imprimirQr(p, tamano, n), 50);   // primero se cierra la ventana
+    setTimeout(() => imprimirEtiquetas(Array(n).fill(p), tamano, direccion), 50);   // primero se cierra la ventana
   });
 }
 /** «¿Agregar, quitar o dejar en…?» y el resultado antes de guardar. */

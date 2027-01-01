@@ -1,6 +1,6 @@
 // Lo que habla con el servidor: el de la oficina (node servidor.js) o el de la web (función «inventario» de Supabase,
 // con la misma cuenta de Enlaza Canales). Si la app se abre sin ninguno, queda como demostración.
-import { NUBE } from './config.js?v=118';
+import { NUBE } from './config.js?v=119';
 
 export const CLIENTE = Math.random().toString(36).slice(2);   // para no avisarme de mis propios cambios
 export const enLaWeb = !!NUBE;

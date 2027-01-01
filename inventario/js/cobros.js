@@ -1,5 +1,5 @@
 // Lo que te deben: los pedidos de tus clientes y sus cuentas por cobrar. Sin pantalla, para poder probarlo.
-import * as L from './logica.js?v=118';
+import * as L from './logica.js?v=119';
 
 const redondo = n => Math.round(n * 100) / 100;
 export const plata = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -63,6 +63,7 @@ export function marcarPago(E, cuentaId, quien = '', cuando = {}, { monto, metodo
   const abono = { id: `${c.id}.${n}`, monto: entra, metodo: METODOS.includes(metodo) ? metodo : '', nota: String(nota).trim().slice(0, 120), quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '' };
   c.abonos = [...previos, abono];
   if (entra === falta) c.pagado = { quien, fecha: abono.fecha, hora: abono.hora };
+  delete clienteDe(E, c.clienteId).respuesta;   // lo que contestó ya quedó atrás
   const como = `${abono.metodo ? `, ${abono.metodo}` : ''}${abono.nota ? ` («${abono.nota}»)` : ''}`;
   L.registrar(E, { tipo: 'cobro', bodega: c.bodega, frase: `anotó que entró ${plata(entra)} de ${clienteDe(E, c.clienteId).nombre} (${c.pagado ? '' : 'abono al '}pedido ${c.numero}${como}${c.pagado ? '' : `; faltan ${plata(saldo(c))}`})` }, quien, cuando);
   return null;
@@ -96,7 +97,74 @@ export function mensajeCobro(E, clienteId, hoy) {
 export function anotarAviso(E, clienteId, quien = '', cuando = {}) {
   const c = clienteDe(E, clienteId);
   if (c.aviso?.fecha !== cuando.fecha) L.registrar(E, { tipo: 'cobro', frase: `abrió el recordatorio de cobro para ${c.nombre} (${plata(deuda(E, clienteId, cuando.fecha).vencido)} vencidos)` }, quien, cuando);
+  if (c.aviso?.fecha !== cuando.fecha) guardarGestion(c, 'Se le abrió el recordatorio', quien, cuando);
   c.aviso = { quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '' };
+}
+
+const guardarGestion = (cliente, texto, quien, cuando) => {
+  cliente.gestiones = [...(cliente.gestiones ?? []), { texto, quien, fecha: cuando.fecha ?? '', hora: cuando.hora ?? '' }].slice(-30);
+};
+
+export const RESPUESTAS = { promesa: 'Quedó en pagar', silencio: 'No contestó', reclamo: 'No está de acuerdo' };
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Lo que contestó sigue valiendo mientras deba alguno de los pedidos de los que habló. */
+export const respuestaDe = (cliente, d) => d.cuentas.some(c => cliente.respuesta?.cuentas.includes(c.id)) ? cliente.respuesta : null;
+
+/** Dónde va en la lista: se le cobra hoy, quedó para otro día, hay que aclarar algo o todavía no vence. */
+export function turno(cliente, d, hoy) {
+  if (!d.vencido) return 'porvencer';
+  const r = respuestaDe(cliente, d);
+  if (r?.tipo === 'reclamo') return 'aclarar';
+  return r && r.fecha > hoy ? 'espera' : 'hoy';
+}
+
+const incumplida = (x, hoy) => x.respuesta?.tipo === 'promesa' && x.respuesta.fecha < hoy;
+/** La lista de hoy: primero quien no cumplió, después del más atrasado al más reciente. */
+export function cobrosDeHoy(E, hoy) {
+  const grupos = { hoy: [], aclarar: [], espera: [], porvencer: [] };
+  for (const x of aQuienCobrar(E, hoy)) {
+    const fila = { ...x, respuesta: respuestaDe(x.cliente, x) };
+    grupos[turno(x.cliente, x, hoy)].push(fila);
+  }
+  grupos.hoy.sort((a, b) => incumplida(b, hoy) - incumplida(a, hoy));
+  grupos.espera.sort((a, b) => a.respuesta.fecha.localeCompare(b.respuesta.fecha));
+  return grupos;
+}
+
+/** Anota qué contestó. Con una promesa sale de la lista hasta ese día; si no contestó, hasta mañana. */
+export function anotarRespuesta(E, clienteId, { tipo, fecha = '', nota = '' }, quien = '', cuando = {}) {
+  const c = clienteDe(E, clienteId), d = deuda(E, clienteId, cuando.fecha);
+  if (tipo === 'quitar') {
+    if (!c.respuesta) return null;
+    delete c.respuesta;
+    guardarGestion(c, 'Volvió a la lista de hoy', quien, cuando);
+    return null;
+  }
+  if (!d.vencido) return 'Ese cliente no tiene nada vencido.';
+  if (!Object.hasOwn(RESPUESTAS, tipo)) return 'Elige qué te contestó.';
+  const texto = String(nota).trim().slice(0, 120);
+  if (tipo === 'reclamo' && !texto) return 'Escribe con qué no está de acuerdo.';
+  let dia = '';
+  if (tipo === 'silencio') dia = new Date(Date.parse(cuando.fecha) + 864e5).toISOString().slice(0, 10);
+  if (tipo === 'promesa') {
+    const faltan = FECHA.test(fecha) ? L.dias(cuando.fecha, fecha) : NaN;
+    if (!(faltan >= 0 && faltan <= 90)) return 'Elige un día de hoy en adelante, hasta 90 días.';
+    dia = fecha;
+  }
+  c.respuesta = { tipo, fecha: dia, nota: texto, quien, anotada: cuando.fecha ?? '', cuentas: d.cuentas.map(x => x.id) };
+  const frase = tipo === 'promesa' ? `Quedó en pagar el ${L.fechaLegible(dia, cuando.fecha)}` : RESPUESTAS[tipo];
+  const completa = `${frase}${texto ? `: «${texto}»` : ''}`;
+  guardarGestion(c, completa, quien, cuando);
+  L.registrar(E, { tipo: 'cobro', frase: `anotó de ${c.nombre}: ${completa}` }, quien, cuando);
+  return null;
+}
+
+/** Todo lo que ha pasado al cobrarle, de lo más nuevo a lo más viejo: avisos, respuestas y pagos. */
+export function gestionesDe(E, clienteId) {
+  const pagos = E.cuentas.filter(c => c.clienteId === clienteId).flatMap(c => abonosDe(c).map(a =>
+    ({ texto: `Entró ${plata(a.monto)} del pedido ${c.numero}${a.metodo ? ` · ${a.metodo}` : ''}`, quien: a.quien, fecha: a.fecha, hora: a.hora })));
+  return [...(clienteDe(E, clienteId).gestiones ?? []), ...pagos].reverse().sort((a, b) => enOrden(b).localeCompare(enOrden(a)));
 }
 
 export function textoAviso(cliente, hoy) {

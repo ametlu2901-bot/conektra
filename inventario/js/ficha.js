@@ -1,12 +1,13 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=118';
-import { svgQr, matrizQr } from './qr.js?v=118';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=118';
-import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=118';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=118';
-import { nuevoEnvio } from './pedidos.js?v=118';
-import { reportar } from './incidentes.js?v=118';
-import { escribirAlEncargado } from './bodega.js?v=118';
+import * as L from './logica.js?v=119';
+import { svgQr, matrizQr } from './qr.js?v=119';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=119';
+import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=119';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=119';
+import { nuevoEnvio } from './pedidos.js?v=119';
+import { reportar } from './incidentes.js?v=119';
+import { escribirAlEncargado } from './bodega.js?v=119';
+import { TAMANOS, etiqueta, imprimirEtiquetas, cuanto, porHoja } from './etiqueta.js?v=119';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */
@@ -76,27 +77,30 @@ export function vistaFicha(codigo) {
 
 /** Quien no arma pedidos (un operario, un vendedor) le avisa a compras. */
 // ---------- etiquetas ----------
-/** Manda a imprimir solo las etiquetas: nombre, código y su QR. */
-export function imprimirEtiquetas(productos) {
-  $('#impresion')?.remove();
-  const hoja = Object.assign(document.createElement('div'), { id: 'impresion' });
-  hoja.innerHTML = productos.map(p => `<div class="etiqueta">${svgQr(direccionQr(p))}<div><b>${esc(p.nombre)}</b><span>${esc(p.codigo || '')}</span><small>${esc(p.qr)}</small></div></div>`).join('');
-  document.body.append(hoja);
-  addEventListener('afterprint', () => hoja.remove(), { once: true });
-  print();
-}
-
-/** Antes de imprimir se pregunta cuántas copias de cada una. */
+/** Antes de imprimir se pregunta el tamaño y cuántas copias de cada una; el tamaño se recuerda. */
 export function pedirCopias(productos) {
-  const uno = productos.length === 1;
+  const uno = productos.length === 1, guardado = localStorage.getItem('enlaza-etiqueta');
+  const elegido = TAMANOS.some(t => t.id === guardado) ? guardado : 'carta';
   dialogo(`<h2>${uno ? 'Imprimir etiqueta' : `Imprimir ${productos.length} etiquetas`}</h2>
+    <div class="et-vista">${etiqueta(productos[0], direccionQr(productos[0]))}</div>
+    <fieldset class="et-tamanos"><legend>Tamaño</legend>${TAMANOS.map(t => `<label><input type="radio" name="tamano" value="${t.id}"${t.id === elegido ? ' checked' : ''}><span>${t.nombre}</span></label>`).join('')}</fieldset>
     <label class="campo">${uno ? 'Cuántas copias' : 'Copias de cada una'}<input name="copias" type="number" min="1" max="100" step="1" value="1"></label>
-    <p class="gris">Salen en hojas de 3 por fila. En la ventana de imprimir también puedes guardarlas como PDF.</p>`, 'Imprimir', f => {
-    const n = Math.round(Number(f.copias.value) || 0);
+    <p class="gris"><span data-cuanto></span>${uno ? ' <button type="button" class="enlace" data-llenar>Llenar la hoja</button>' : ''}</p>`, 'Imprimir', f => {
+    const n = Math.round(Number(f.copias.value) || 0), tamano = f.tamano.value;
     if (n < 1 || n > 100) return 'Pon entre 1 y 100 copias.';
-    setTimeout(() => imprimirEtiquetas(productos.flatMap(p => Array(n).fill(p))), 50);   // primero se cierra la ventana
+    localStorage.setItem('enlaza-etiqueta', tamano);
+    setTimeout(() => imprimirEtiquetas(productos.flatMap(p => Array(n).fill(p)), tamano, direccionQr), 50);   // primero se cierra la ventana
     return null;
   });
+  const form = $('#dialogo form'), llenar = $('[data-llenar]', form);
+  const contar = () => {
+    const f = form.elements, n = Math.round(Number(f.copias.value) || 0);
+    $('[data-cuanto]', form).textContent = n > 0 ? cuanto(f.tamano.value, n * productos.length) : '';
+    if (llenar) llenar.hidden = porHoja(f.tamano.value) === 1;
+  };
+  form.addEventListener('input', contar);
+  if (llenar) llenar.onclick = () => { form.elements.copias.value = porHoja(form.elements.tamano.value); contar(); };
+  contar();
 }
 
 export function conectarFicha(codigo) {

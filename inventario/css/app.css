@@ -1021,20 +1021,42 @@ img[data-foto]:not([src]) { visibility: hidden; }
 /* ---------- clientes: cobrar y despachar ---------- */
 .clientes { display: flex; flex-direction: column; gap: 12px; }
 .r-cifras > .debe b { color: var(--rojo); }
-.cobros, .pagos { list-style: none; padding: 0; }
-.cobros > li { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2.4fr) 214px; gap: 16px; align-items: start; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
-.cobros > li.atrasado { box-shadow: inset 3px 0 0 var(--rojo); }
-.cobros > li:last-child, .pagos > li:last-child { border-bottom: 0; }
-.quien-debe { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-.quien-debe b { font-size: 15.5px; font-weight: 600; }
-.cobros ul, .deuda ul { list-style: none; padding: 0; min-width: 0; }
-.cobros ul li, .deuda li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 0; }
-.cobros ul li b, .deuda li b { margin-right: 6px; font-variant-numeric: tabular-nums; }
-.cobros ul li small, .deuda li small, .pagos small { display: block; }
-.cuanto { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 120px; }
-.cuanto p { display: flex; align-items: baseline; gap: 6px; }
-.cuanto b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.atrasado .cuanto b { color: var(--rojo); }
+.pagos { list-style: none; padding: 0; }
+.pagos > li:last-child { border-bottom: 0; }
+.deuda ul, .cob-pedidos, .cob-pasos, .cob-grupo ul { list-style: none; padding: 0; min-width: 0; }
+.cob-pedidos li, .deuda li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 0; }
+.cob-pedidos li b, .deuda li b { margin-right: 6px; font-variant-numeric: tabular-nums; }
+.cob-pedidos li small, .deuda li small, .pagos small { display: block; }
+/* a quién cobrar: las cifras filtran, la lista a la izquierda y el detalle al lado */
+.cob-tramos > button { font: inherit; text-align: left; align-items: flex-start; }
+.cob-izq { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cob-grupo h3 { display: flex; justify-content: space-between; padding: 8px 14px 4px; font-size: 12px; font-weight: 600; color: var(--gris); }
+.cob-grupo button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 9px 14px; border-bottom: 1px solid var(--linea); font: inherit; text-align: left; }
+.cob-grupo button:hover { background: var(--fondo); }
+.cob-grupo button[aria-pressed=true] { background: var(--suave); box-shadow: inset 3px 0 0 var(--ok); }
+.cob-grupo button > span { min-width: 0; }
+.cob-grupo button b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cob-grupo button small { display: block; font-size: 12.5px; color: var(--gris); overflow-wrap: anywhere; }
+.cob-grupo button small.r { color: var(--rojo); }
+.cob-grupo button small.a { color: var(--ambar-t); }
+.cob-grupo .monto { flex: none; font-size: 17px; }
+.cob-grupo .monto.debe { color: var(--rojo); }
+.cob-vacio, .cli-al-dia { padding: 14px; }
+.cob-pagados > summary { padding: 10px 14px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.cob-pagados[open] > summary { border-bottom: 1px solid var(--linea); }
+.cob-ficha h2 .cli-nombre { font-weight: 600; }
+.cob-pedidos { font-size: 13.5px; }
+.cob-msj { padding: 8px 10px; border-radius: 6px; background: var(--fondo); font-size: 12.5px; color: var(--gris); flex: none; }
+.cob-msj p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; }
+.cob-resp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cli-botones.cob-avisar .btn.wa { flex: 1 1 0; order: 0; }
+.cli-botones.cob-avisar .btn-linea { flex: none; order: 1; }
+.cli-botones.cob-avisar .ultimo-aviso { order: 2; }
+.cob-resp-hay { font-size: 13.5px; color: var(--ambar-t); }
+.cob-resp-hay small { display: block; font-size: 12px; color: var(--gris); }
+.cob-pasos { font-size: 12.5px; }
+.cob-pasos li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.cob-pasos small { flex: none; color: var(--gris); }
 .btn.wa { display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; margin-top: 4px; white-space: nowrap; }
 .btn.wa .ico { width: 16px; height: 16px; }
 .ultimo-aviso { font-size: 11.5px; color: var(--gris); }
@@ -1042,7 +1064,6 @@ img[data-foto]:not([src]) { visibility: hidden; }
 .est.ok { background: var(--suave); color: var(--ok); }
 .cli-nombre { padding: 0; font: inherit; font-weight: 600; text-align: left; }
 .cli-nombre:hover { text-decoration: underline; }
-.quien-debe .cli-nombre { font-size: 15.5px; }
 .clientes section > header { flex-wrap: wrap; }
 .cli-busca { margin-left: auto; width: min(270px, 100%); font-size: 13px; padding: 5px 10px; }
 .cli-nada { padding: 14px; }
@@ -1085,7 +1106,7 @@ dialog.pago { width: min(430px, 94vw); }
 .pago .rotulo { font-size: 13px; margin: 12px 0 6px; }
 .pago .queda { font-weight: 600; color: var(--ambar-t); }
 @media (max-width: 1100px) { .cli-dir { grid-template-columns: minmax(0, 1fr); } .cli-dir > aside.cli-ficha { display: none; } }
-.pagos > li, .cobros > li.nada { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--linea); }
+.pagos > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--linea); }
 .pagos > li > span:first-child { min-width: 0; }
 .despachos .hacer { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .despachos .est { margin-top: 3px; }
@@ -1096,8 +1117,6 @@ dialog.pago { width: min(430px, 94vw); }
 .deuda .btn-linea { background: var(--papel); }
 .al-dia { color: var(--ok); font-weight: 600; }
 @media (max-width: 760px) {
-  .cobros > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .cuanto { align-items: flex-start; }
   .cli-busca { margin-left: 0; width: 100%; }
   .clientes .r-cifras > :first-child { grid-column: 1 / -1; }
   .pagos > li { flex-wrap: wrap; }
@@ -1127,17 +1146,24 @@ details.mas summary { cursor: pointer; font-weight: 700; color: var(--esmeralda)
 .f-etiqueta small { color: var(--ambar-t); font-size: 11.5px; }
 .f-qr svg, .f-qr { width: 150px; height: 150px; border-radius: 8px; }
 .f-codigo { font: 600 16px/1 ui-monospace, Consolas, monospace; letter-spacing: .08em; }
+.et-vista { display: flex; justify-content: center; margin-bottom: 4px; }
+.et-vista .etiqueta { display: flex; align-items: center; gap: 14px; width: min(320px, 100%); padding: 10px 14px; border: 1px dashed #999; border-radius: 8px; background: #fff; color: #000; }
+.et-vista svg { width: 92px; height: 92px; flex: none; }
+.et-vista .etiqueta div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.et-vista strong { font-size: 17px; }
+.et-vista small { font: 11px ui-monospace, Consolas, monospace; }
+.et-tamanos { border: 0; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.et-tamanos legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.et-tamanos label { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--linea); border-radius: 8px; cursor: pointer; }
+.et-tamanos label:has(:checked) { border-color: var(--esmeralda); box-shadow: inset 0 0 0 1px var(--esmeralda); }
+.et-tamanos input { accent-color: var(--esmeralda); }
 #impresion { display: none; }
 @media (max-width: 860px) { .f-cuerpo { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .ficha-qr .f-etiqueta { grid-template-columns: 1fr; justify-items: center; text-align: center; } .f-etiqueta > div:last-child { align-items: center; } }
 @media print {
   body { display: block; background: #fff; min-height: 0; height: auto; }
   body > *:not(#impresion) { display: none !important; }
-  #impresion { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; color: #000; }
-  .etiqueta { display: flex; align-items: center; gap: 3mm; padding: 2mm; border: .3mm dashed #999; break-inside: avoid; }
-  .etiqueta svg { width: 24mm; height: 24mm; flex: none; }
-  .etiqueta div { display: flex; flex-direction: column; min-width: 0; font-size: 9pt; }
-  .etiqueta small { font: 7pt ui-monospace, Consolas, monospace; }
+  #impresion { display: block; color: #000; }
 }
 
 /* ---------- lotes y vencimientos ---------- */

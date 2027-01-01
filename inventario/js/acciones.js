@@ -1,12 +1,12 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=118';
-import * as B from './bitacora.js?v=118';
-import * as C from './cobros.js?v=118';
-import * as D from './dinero.js?v=118';
-import * as Q from './cotizar.js?v=118';
-import * as G from './empleados.js?v=118';
-import * as P from './documentos.js?v=118';
+import * as L from './logica.js?v=119';
+import * as B from './bitacora.js?v=119';
+import * as C from './cobros.js?v=119';
+import * as D from './dinero.js?v=119';
+import * as Q from './cotizar.js?v=119';
+import * as G from './empleados.js?v=119';
+import * as P from './documentos.js?v=119';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -177,6 +177,8 @@ const ACCIONES = {
   nuevoCliente: [['vender'], (E, d) => C.nuevoCliente(E, { nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 30), correo: txt(d.correo, 80) })],
   editarCliente: [['vender'], (E, d) => E.clientes.some(x => x.id === d.clienteId) ? C.editarCliente(E, d.clienteId, d) : NO_ESTA],
   anotarAviso: [[], (E, d, c) => E.clientes.some(x => x.id === d.clienteId) ? C.anotarAviso(E, d.clienteId, c.quien, c.cuando) : NO_ESTA],
+  respuestaCobro: [['vender', 'mover'], (E, d, c) => E.clientes.some(x => x.id === d.clienteId)
+    ? C.anotarRespuesta(E, d.clienteId, { tipo: txt(d.tipo, 20), fecha: txt(d.fecha, 10), nota: txt(d.nota, 120) }, c.quien, c.cuando) : NO_ESTA],
 
   // ---------- pedidos y proveedores ----------
   /** Desde «Pedir» de un producto: si ya hay uno abierto se abre ese. */
