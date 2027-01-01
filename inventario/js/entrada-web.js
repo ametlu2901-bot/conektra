@@ -1,8 +1,8 @@
 // La puerta en la web: la cuenta es la de Enlaza (la misma de Canales). Entrar, crearla, confirmar el correo,
 // crear la empresa o unirse con una invitación.
-import { NUBE } from './config.js?v=119';
-import { cuentas, quienSoy, pedirServidor } from './nube.js?v=119';
-import { esc } from './ui.js?v=119';
+import { NUBE } from './config.js?v=120';
+import { cuentas, quienSoy, pedirServidor } from './nube.js?v=120';
+import { esc } from './ui.js?v=120';
 
 const INVITACION = 'inventario-invitacion';
 const campo = (rotulo, nombre, extra = '') => `<label class="campo">${rotulo}<input name="${nombre}" ${extra}></label>`;

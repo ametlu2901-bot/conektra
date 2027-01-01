@@ -1,12 +1,12 @@
 // El POS de bodega: pantallas. Lo que se guarda y lo que viaja está en datos.js; las reglas, en documentos.js.
-import * as D from './datos.js?v=119';
-import { S } from './datos.js?v=119';
-import * as P from '../documentos.js?v=119';
-import * as G from '../empleados.js?v=119';
-import * as L from '../logica.js?v=119';
-import { PINES_DEMO } from '../ejemplo.js?v=119';
-import { abrirCamara, reducir, CAMARA } from '../camara.js?v=119';
-import { TAMANOS, etiqueta, imprimirEtiquetas } from '../etiqueta.js?v=119';
+import * as D from './datos.js?v=120';
+import { S } from './datos.js?v=120';
+import * as P from '../documentos.js?v=120';
+import * as G from '../empleados.js?v=120';
+import * as L from '../logica.js?v=120';
+import { PINES_DEMO } from '../ejemplo.js?v=120';
+import { abrirCamara, reducir, CAMARA } from '../camara.js?v=120';
+import { TAMANOS, etiqueta, imprimirEtiquetas } from '../etiqueta.js?v=120';
 
 const $ = (s, en = document) => en.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

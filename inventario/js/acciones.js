@@ -1,12 +1,12 @@
 // Todo lo que cambia los datos pasa por aquí. Lo usan la app (demostración) y el servidor, así los permisos
 // se revisan igual en los dos y el servidor no se fía de lo que diga el navegador.
-import * as L from './logica.js?v=119';
-import * as B from './bitacora.js?v=119';
-import * as C from './cobros.js?v=119';
-import * as D from './dinero.js?v=119';
-import * as Q from './cotizar.js?v=119';
-import * as G from './empleados.js?v=119';
-import * as P from './documentos.js?v=119';
+import * as L from './logica.js?v=120';
+import * as B from './bitacora.js?v=120';
+import * as C from './cobros.js?v=120';
+import * as D from './dinero.js?v=120';
+import * as Q from './cotizar.js?v=120';
+import * as G from './empleados.js?v=120';
+import * as P from './documentos.js?v=120';
 
 const txt = (v, largo = 2000) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, largo) : '';
 const fechaOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';

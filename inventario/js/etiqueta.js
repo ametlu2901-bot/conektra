@@ -1,6 +1,6 @@
 // Las etiquetas con el QR de un producto, para el panel y para la tablet. La página va sin margen: así el navegador no
 // les agrega la fecha, el título ni la dirección. Medidas en milímetros y letra en puntos.
-import { svgQr } from './qr.js?v=119';
+import { svgQr } from './qr.js?v=120';
 
 export const TAMANOS = [
   { id: '50x30', nombre: '50 × 30 mm', ancho: 50, alto: 30, letra: 8.5 },

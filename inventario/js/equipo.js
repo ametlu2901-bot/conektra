@@ -1,8 +1,8 @@
 // Equipo: personas, invitaciones, solicitudes y lo que puede hacer cada rango.
-import * as L from './logica.js?v=119';
-import { pedirServidor, enLaWeb } from './nube.js?v=119';
-import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=119';
-import { vistaEquipoPos, conectarEquipoPos } from './equipo-pos.js?v=119';
+import * as L from './logica.js?v=120';
+import { pedirServidor, enLaWeb } from './nube.js?v=120';
+import { S, $, al, esc, yo, dialogo, avisar, repintar, hacer, copiar } from './ui.js?v=120';
+import { vistaEquipoPos, conectarEquipoPos } from './equipo-pos.js?v=120';
 
 const PESTANAS = [['panel', 'Acceso al panel'], ['rangos', 'Permisos del panel'], ['gente', 'Gente de bodega'], ['roles', 'Permisos del POS'], ['tablets', 'Tablets']];
 const cual = () => PESTANAS.some(([v]) => v === S.ver.eqTab) ? S.ver.eqTab : 'panel';

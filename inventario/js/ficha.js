@@ -1,13 +1,13 @@
 // La ficha que abre el QR de un producto: se piensa primero para el celular.
-import * as L from './logica.js?v=119';
-import { svgQr, matrizQr } from './qr.js?v=119';
-import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=119';
-import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=119';
-import { bloqueLotes, conectarLotes } from './vencimientos.js?v=119';
-import { nuevoEnvio } from './pedidos.js?v=119';
-import { reportar } from './incidentes.js?v=119';
-import { escribirAlEncargado } from './bodega.js?v=119';
-import { TAMANOS, etiqueta, imprimirEtiquetas, cuanto, porHoja } from './etiqueta.js?v=119';
+import * as L from './logica.js?v=120';
+import { svgQr, matrizQr } from './qr.js?v=120';
+import { S, $, al, esc, dinero, hoy, puede, mia, producto, proveedor, dialogo, avisar } from './ui.js?v=120';
+import { movimiento, fichaDatos, bloqueFoto, conectarFoto, fraseAlcance } from './productos.js?v=120';
+import { bloqueLotes, conectarLotes } from './vencimientos.js?v=120';
+import { nuevoEnvio } from './pedidos.js?v=120';
+import { reportar } from './incidentes.js?v=120';
+import { escribirAlEncargado } from './bodega.js?v=120';
+import { TAMANOS, etiqueta, imprimirEtiquetas, cuanto, porHoja } from './etiqueta.js?v=120';
 
 export const direccionQr = p => `${location.origin}${location.pathname}#p/${p.qr}`;
 /** El QR como imagen PNG, con el nombre debajo, para ponerlo en otra etiqueta o documento. */

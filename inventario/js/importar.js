@@ -1,9 +1,9 @@
 // Importar desde cada sección: se suelta lo que haya, se revisa en una hoja tipo Excel y solo entonces se guarda.
-import * as L from './logica.js?v=119';
-import * as D from './dinero.js?v=119';
-import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=119';
-import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=119';
-import { fichaCuenta } from './bancos.js?v=119';
+import * as L from './logica.js?v=120';
+import * as D from './dinero.js?v=120';
+import { leerArchivo, tablaDeTexto, filaTitulos, NECESITA_IA } from './leer.js?v=120';
+import { S, $, al, esc, hoy, yo, repintar, avisar, hacer } from './ui.js?v=120';
+import { fichaCuenta } from './bancos.js?v=120';
 
 const MAXIMO = 20000, ALTO = 31;
 const lista = texto => texto.split('\n').map(l => l.split('\t'));

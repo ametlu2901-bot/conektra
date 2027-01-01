@@ -1,6 +1,6 @@
 // Consulta de productos: cuántas unidades se vendieron, de qué, cuándo y dónde.
-import * as L from './logica.js?v=119';
-import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=119';
+import * as L from './logica.js?v=120';
+import { S, $, $$, al, esc, dinero, hoy, puede, yo, mia, avisar, copiar } from './ui.js?v=120';
 
 const opcion = (v, t, actual) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`;
 const n0 = x => Math.round(x).toLocaleString('en-US');
