@@ -15,7 +15,7 @@ VISTAS = [
 
 
 def _visual():
-    return ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/canales-chats.webp" width="1440" height="900" '
+    return ('<figure class="sn-inv"><img class="sn-inv__grande" src="/img/canales-chats.webp?v=2" width="1440" height="900" '
             'alt="Conversaciones de Enlaza Canales en la computadora, con datos de ejemplo" fetchpriority="high" decoding="async">'
             '<img class="sn-inv__cel" src="/img/canales-celular.webp" width="585" height="1266" '
             'alt="Un chat de Enlaza Canales en el teléfono, con datos de ejemplo" decoding="async"><figcaption>Datos de ejemplo</figcaption></figure>')
@@ -25,7 +25,7 @@ def _por_dentro():
     """Se elige en la lista y cambia la captura, solo con CSS."""
     radios = "".join(f'<input type="radio" name="sc-ver" id="sc-ver{i}"{" checked" if i == 1 else ""}>' for i in range(1, len(VISTAS) + 1))
     lista = "".join(f'<label for="sc-ver{i}"><b>{n}</b><span>{d}</span></label>' for i, (_, n, d, _a) in enumerate(VISTAS, 1))
-    fotos = "".join(f'<img src="/img/canales-{c}.webp" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
+    fotos = "".join(f'<img src="/img/canales-{c}.webp?v=2" width="1440" height="900" alt="{a}, con datos de ejemplo" loading="lazy" decoding="async">'
                     for c, _n, _d, a in VISTAS)
     return ('<section class="sc-dentro" aria-labelledby="dentro-titulo"><h2 id="dentro-titulo">Míralo por dentro</h2>'
             f'<div class="sc-dentro__caja">{radios}<div class="sc-dentro__lista">{lista}</div>'

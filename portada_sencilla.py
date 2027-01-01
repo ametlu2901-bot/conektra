@@ -59,7 +59,7 @@ def cuerpo(wa):
   </div>
   <div class="bz-der">
     <div class="bz-escena bz-canales ver" data-de="canales">
-      <span class="bz-pc"><img src="/img/canales-chats.webp" alt="La bandeja de Enlaza Canales con los chats de los clientes" fetchpriority="high"></span>
+      <span class="bz-pc"><img src="/img/canales-chats.webp?v=2" alt="La bandeja de Enlaza Canales con los chats de los clientes" fetchpriority="high"></span>
       <span class="bz-chica"><img src="/img/canales-celular.webp" alt=""></span>
       <p class="bz-aviso"><i></i><span>Nuevo mensaje de un cliente<small>WhatsApp · respondido por el bot</small></span></p>
     </div>

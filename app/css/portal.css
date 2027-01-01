@@ -366,7 +366,7 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .av { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--av) 14%, #fff); color: var(--av); font-size: .76rem; font-weight: 600; letter-spacing: .02em; }
 .av--md { width: 40px; height: 40px; font-size: .82rem; }
 .av--lg { width: 56px; height: 56px; font-size: 1.05rem; }
-.bandeja2 { display: grid; grid-template-columns: 320px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); height: max(480px, calc(100vh - 220px));
+.bandeja2 { display: grid; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(480px, calc(100vh - 220px));
   border-radius: var(--r-card); overflow: hidden; background: var(--papel); box-shadow: 0 0 0 1px var(--linea), 0 24px 48px -36px rgba(11, 31, 24, .35); }
 .en-chat .bandeja2 { flex: 1; min-height: 0; height: auto; }
 .bandeja2--vacia { display: grid; place-items: center; grid-template-columns: 1fr; padding: 40px 24px; }
@@ -469,7 +469,7 @@ a.kpi:hover { box-shadow: 0 0 0 1px var(--linea-2), 0 10px 24px -16px rgba(11, 3
 .ficha2__fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ficha2__fila span:first-child:not(.pill) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--tinta-2); }
 
-@media (max-width: 1099px) { .bandeja2 { grid-template-columns: 290px minmax(0, 1fr); } .ficha2 { display: none; } }
+@media (max-width: 1099px) { .bandeja2 { grid-template-columns: 290px minmax(0, 1fr); } }
 @media (max-width: 860px) {
   .bandeja2 { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; }
   .lista2 { max-height: 300px; border-right: 0; border-bottom: 1px solid var(--linea); }
@@ -1260,7 +1260,7 @@ body { background: var(--fondo); }
   .en-chat .lista2__wa > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .en-chat .lista2__wa b { color: var(--tinta); font-weight: 600; }
 
-  .en-chat .bandeja2 { grid-template-columns: 300px minmax(0, 1fr) 268px; border-radius: var(--r-card); }
+  .en-chat .bandeja2 { grid-template-columns: 300px minmax(0, 1fr); border-radius: var(--r-card); }
   /* lista */
   .en-chat .lista2__cab { gap: 8px; padding: 10px 10px 8px; }
   .en-chat .lista2__buscar { padding: 6px 10px; }
@@ -1813,14 +1813,12 @@ a.paso-cli:hover { text-decoration: underline; text-underline-offset: 2px; }
 .chat2__atajos { display: none; gap: 2px; margin-left: 4px; }
 .ficha2__cerrar { display: none; align-self: flex-end; margin: -6px -6px -4px 0; }
 .cab-chat__estado { font-size: 13px; }
-@media (max-width: 1099px) {
-  .chat2__atajos { display: inline-flex; }
-  .ficha2 { display: flex !important; position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(360px, 92vw); padding: 16px; background: var(--papel); border-left: 1px solid var(--borde); box-shadow: var(--sombra-flota); transform: translateX(104%); visibility: hidden; transition: transform var(--medio) var(--curva), visibility 0s linear var(--medio); }
-  .ficha-abierta .ficha2 { transform: none; visibility: visible; transition: transform var(--medio) var(--curva); }
-  .ficha2__cerrar { display: inline-grid; }
-  .ficha-abierta::after { content: ""; position: fixed; inset: 0; z-index: 39; background: rgba(9, 22, 17, .32); }
-  #ver-ficha[aria-expanded="true"] { background: var(--activo); color: var(--esmeralda); }
-}
+.chat2__atajos { display: inline-flex; }
+.ficha2 { display: flex !important; position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(360px, 92vw); padding: 16px; background: var(--papel); border-left: 1px solid var(--borde); box-shadow: var(--sombra-flota); transform: translateX(104%); visibility: hidden; transition: transform var(--medio) var(--curva), visibility 0s linear var(--medio); }
+.ficha-abierta .ficha2 { transform: none; visibility: visible; transition: transform var(--medio) var(--curva); }
+.ficha2__cerrar { display: inline-grid; }
+.ficha-abierta::after { content: ""; position: fixed; inset: 0; z-index: 39; background: rgba(9, 22, 17, .32); }
+#ver-ficha[aria-expanded="true"] { background: var(--activo); color: var(--esmeralda); }
 .cab-chat { gap: 12px; }
 .cab-chat h1 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
 .cab-chat__estado { padding: 5px 5px 5px 12px; background: var(--papel); color: var(--tinta-2); border: 1px solid var(--borde); }
@@ -2580,9 +2578,6 @@ body.en-chat .bandeja2 { border-radius: 0; box-shadow: none; }
 @media (min-width: 861px) {
   body.en-chat .bandeja2 { grid-template-columns: clamp(300px, 23vw, 390px) minmax(0, 1fr); }
 }
-@media (min-width: 1100px) {
-  body.en-chat .bandeja2 { grid-template-columns: clamp(300px, 23vw, 390px) minmax(0, 1fr) clamp(264px, 20vw, 360px); }
-}
 @media (max-width: 860px) {
   body.en-chat .cab-chat h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   body.en-chat .lista2__titulo { display: block; }
@@ -2931,8 +2926,6 @@ body .portal .vista .bandeja2 .chat2__manejo select { width: auto; max-width: 11
 body .portal .vista .bandeja2 .chat2__manejo #chat-asignado { border: 1px solid #dde5df; background: #fff; color: #17251e; }
 body .portal .vista .bandeja2 .chat2__manejo .chip2--abierta { background: #e5f4ec; color: #00663d; }
 body .portal .vista .bandeja2 .chat2__atajos { order: 0; display: inline-flex; flex: none; align-items: center; gap: 2px; margin: 0; }
-body .portal .vista .bandeja2 .bj__atajo { display: none; }
-body .portal .vista .bandeja2.bj--sin-ficha .bj__atajo { display: grid; }
 body .portal .vista .bandeja2 .bj__bot { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; min-height: 0; min-width: 30px; padding: 0 8px; border: 1px solid #dde5df; border-radius: var(--r-card); background: #fff; color: #00663d; font-size: .74rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 body .portal .vista .bandeja2 .bj__bot svg { width: 15px; height: 15px; }
 body .portal .vista .bandeja2 .bj__bot--pausa { border-color: #ecd392; background: #fff6de; color: #8a5a0a; }
@@ -3047,18 +3040,9 @@ body .portal .vista .bandeja2 .ficha2__notas { border-radius: var(--r-card); bac
 body .portal .vista .bandeja2 .ficha2__notas:focus { background: #fff; box-shadow: 0 0 0 1.5px #008f55 inset; }
 body .portal .vista .bandeja2 .ficha2__repetido { margin: 0; }
 
-/* anchos: tres columnas; sin ficha, el chat gana el espacio */
+/* anchos: lista y chat; la ficha del cliente se abre aparte */
 @media (min-width: 861px) {
   body .portal .vista .bandeja2 { grid-template-columns: clamp(264px, 21vw, 340px) minmax(0, 1fr); }
-}
-@media (min-width: 1100px) {
-  body .portal .vista .bandeja2 { grid-template-columns: clamp(264px, 21vw, 340px) minmax(0, 1fr) clamp(256px, 20vw, 320px); }
-  body .portal .vista .bandeja2.bj--sin-ficha { grid-template-columns: clamp(264px, 21vw, 340px) minmax(0, 1fr); }
-  body .portal .vista .bandeja2.bj--sin-ficha > .ficha2 { display: none; }
-  body .portal .vista .bandeja2 > .ficha2 { padding: 14px 14px 8px; border: 1px solid #dde5df; border-radius: var(--r-card); background: #fff; box-shadow: 0 1px 2px rgba(16, 40, 30, .04); }
-}
-@media (max-width: 1099px) {
-  body .portal .vista .bandeja2 .bj__atajo { display: grid; }
 }
 /* celular: nombre y accesos arriba; estado y quién atiende, en su propio renglón */
 @media (max-width: 860px) {
@@ -4794,9 +4778,6 @@ body .portal .flujo4__barra { padding-top: 8px; padding-bottom: 8px; border-bott
   body.en-chat .portal .bandeja2 :is(.lista2, .chat2) { border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--papel); box-shadow: var(--sombra-tarjeta); }
   body.en-chat .portal .bandeja2 :is(.lista2, .chat2) > :first-child { border-top-left-radius: 11px; border-top-right-radius: 11px; }
   body.en-chat .portal .bandeja2 :is(.lista2, .chat2) > :last-child { border-bottom-left-radius: 11px; border-bottom-right-radius: 11px; }
-}
-@media (min-width: 1100px) {
-  body.en-chat .portal .bandeja2 .ficha2 { border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--papel); box-shadow: var(--sombra-tarjeta); }
 }
 .portal .fc__pest { display: flex; flex: none; }
 .portal .fc__pest > button { flex: 1; }
