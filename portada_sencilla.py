@@ -64,8 +64,8 @@ def cuerpo(wa):
       <p class="bz-aviso"><i></i><span>Nuevo mensaje de un cliente<small>WhatsApp · respondido por el bot</small></span></p>
     </div>
     <div class="bz-escena bz-inventario" data-de="inventario">
-      <span class="bz-pc"><img src="/img/inventario-tablero.webp" alt="El tablero de Enlaza Inventario con las ventas por bodega"></span>
-      <span class="bz-chica"><img src="/img/inventario-pos.webp" alt="La pantalla de la tablet de bodega"></span>
+      <span class="bz-pc"><img src="/img/inventario-tablero.webp?v=4" alt="El tablero de Enlaza Inventario con las ventas por bodega"></span>
+      <span class="bz-chica"><img src="/img/inventario-pos.webp?v=4" alt="La pantalla de la tablet de bodega"></span>
       <p class="bz-aviso"><i></i><span>Traslado por recibir<small>Este · 10 baterías</small></span></p>
     </div>
   </div>
