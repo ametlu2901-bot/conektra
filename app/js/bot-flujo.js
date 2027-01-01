@@ -6,7 +6,7 @@
    Nada de vistas que cambiar ni paneles aparte: lo que se edita está donde se ve.
    Los cambios se guardan solos como borrador (en este navegador) y solo llegan a los clientes al «Publicar».
    Los datos son los de siempre (db.bot / db.guardarBot): no hay pasos que el servidor no sepa hacer. */
-import { leerArchivoBot, lecturaLocal, ACEPTA, ACEPTA_CATALOGO, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
+import { leerArchivoBot, lecturaLocal, ACEPTA, MAX_ARCHIVOS } from './archivo-bot.js?v=10';
 import * as Imp from './bot-importar.js?v=2';
 import * as Ln from './bot-linea.js?v=7';     // la línea de tiempo del modo «ia»
 import * as Pa from './bot-pasos.js?v=5';
@@ -14,7 +14,7 @@ import * as Pr from './bot-productos.js?v=2';
 import * as Ch from './bot-charla.js?v=2';   // importar información: comparar con lo que ya sabe y revisar antes de guardar
 import { menuAFlujo } from './flujo-motor.js?v=4';
 import { listaPagos, clicPago } from './pagos.js?v=1';
-import * as L from './bot-lienzo.js?v=8';     // el mapa del bot con flujo (modo «menu», para lo avanzado)
+import * as L from './bot-lienzo.js?v=9';     // el mapa del bot con flujo (modo «menu», para lo avanzado)
 import * as Li from './bot-lista.js?v=1';     // el menú como lista (la vista de entrada del modo «menu»)
 import * as G from './bot-guia.js?v=6';       // «Lo que sabe tu bot»: las secciones, su estado y con qué probarlo (modo «ia»)
 let C = null;               // utilidades del portal: db, I, esc, iniciales, aviso, dialogo, render, $, $$
@@ -27,6 +27,7 @@ let historia = [], ultimoGuardado = 0;
 let intro = false;          // primera configuración guiada (plantillas)
 let abierto = false;        // el editor ya está en pantalla: un redibujo (p. ej. al guardar el borrador) no borra la prueba ni el deshacer
 let convertido = false;     // el bot publicado todavía es el menú de antes: el lienzo muestra ese menú pasado a flujo
+let leidoDe = '';           // de qué negocio y bot publicado salió B (para no volver a leerlo en un redibujo)
 const conFlujo = () => !intro && B?.modo !== 'ia';
 const VISTA = 'enlaza-bot-vista';
 let conMapa = (() => { try { return localStorage.getItem(VISTA) === 'mapa'; } catch (_) { return false; } })();
@@ -175,12 +176,18 @@ const problemasDe = s => problemas().filter(p => p.sel === s || (s.split(':').le
 
 // ------------------------------------------------------------------ vista
 export function vista() {
-  const { db, I } = C;
+  const { db } = C;
   document.body.classList.remove('panel4-abierto', 'panel4-grande', 'panel4-oculto');
   const pub = db.bot(), bor = leerBorrador();
-  B = bor?.bot ? db.normalizarBot(bor.bot) : pub;
+  // Con el editor abierto, un redibujo (terminó de cargar el plan, llegó un mensaje) sigue con el mismo B: volver a
+  // leerlo daría otros pasos debajo de la pantalla, que no se redibuja, y lo que se escribe se perdería.
+  const fuente = JSON.stringify([db.negocio().id, { ...pub, activo: false }]);
+  if (!abierto || !B || fuente !== leidoDe) {
+    B = bor?.bot ? db.normalizarBot(bor.bot) : pub;
+    ultimoGuardado = bor?.fecha ?? 0;
+    leidoDe = fuente;
+  }
   B.activo = pub.activo;
-  ultimoGuardado = bor?.fecha ?? 0;
   // el menú de antes se muestra pasado a flujo (llega a los clientes al publicar)
   convertido = !pub.flujo;
   // con IA, el flujo es el respaldo (si la IA no puede contestar o el cliente escribe «menú»)
@@ -257,7 +264,7 @@ function reglasHtml() {
 }
 
 function guion() {
-  const { db, I, esc } = C;
+  const { db, esc } = C;
   const ia = B.modo === 'ia', puedeIA = db.permiteIA();
   const modo = `<div class="modo-bot" role="radiogroup" aria-label="Cómo contesta el bot">
       <button type="button" class="modo-bot__op" role="radio" aria-checked="${!ia}" data-modo="menu"><b>Con menú</b><span>Tu cliente toca botones y recibe lo que escribiste.</span></button>
@@ -567,7 +574,7 @@ function aplicarItems(items) {
   return r;
 }
 function guardarImportado() {
-  const { db, aviso } = C;
+  const { aviso } = C;
   const faltan = Imp.sinElegir(pendiente.items);
   if (faltan) {
     aviso(`Falta elegir ${faltan === 1 ? '1 dato' : `${faltan} datos`}: márcalo o quita la casilla.`, true);
@@ -943,7 +950,7 @@ export function iniciar() {
     if (t.hasAttribute('data-descartar')) {
       return C.dialogo('Descartar los cambios', '<p>Se borra el borrador y vuelves a lo que está publicado.</p>', () => {
         try { localStorage.removeItem(clave()); } catch (_) { /* nada */ }
-        B = db.bot(); historia = []; ultimoGuardado = 0; if (!elegido()) sel = ''; dibujar(); aviso('Cambios descartados');
+        B = db.bot(); if (!B.flujo) B.flujo = menuAFlujo(B); historia = []; ultimoGuardado = 0; if (!elegido()) sel = ''; dibujar(); aviso('Cambios descartados');
       }, 'Descartar');
     }
     if (t.id === 'bot-publicar') return publicar();

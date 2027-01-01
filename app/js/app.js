@@ -1,13 +1,13 @@
 /* Portal Enlaza Studio — interfaz (rutas, vistas y acciones) */
-import { I, LOGO } from './iconos.js?v=7';
+import { I, LOGO } from './iconos.js?v=8';
 import * as panel from './panel.js?v=3';
 import * as avisos from './avisos.js?v=1';
-import * as db from './datos.js?v=101';
+import * as db from './datos.js?v=103';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=2';
 import * as Rp from './reportes.js?v=3';
 import { metaListo, registroIntegrado, prepararMeta, mensajesListo, loginMensajes } from './meta.js?v=11';
-import * as flujo from './bot-flujo.js?v=51';
+import * as flujo from './bot-flujo.js?v=53';
 import { dialogoPago } from './pagos.js?v=1';
 import { loDeAhora } from './lo-que-sigue.js?v=1';
 import { esperaDesde, cuanto, tonoEspera, masEsperaPrimero, avanceDelDia, resolverHoy, soloAgradece, prioridad, quedaParaResponder } from './hoy.js?v=4';
@@ -30,6 +30,8 @@ window.addEventListener('storage', e => { if (e.key === 'enlaza-tema' && documen
 const dinero = n => db.dineroTexto(n);
 // iniciales: solo letras y números (el nombre puede venir del perfil de WhatsApp de cualquiera)
 const iniciales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x.match(/[\p{L}\p{N}]/u)?.[0] || '').join('').toUpperCase();
+// quién está usando el portal: a alguien del equipo no se le llama como al dueño
+const miNombre = () => (db.soyDueno() ? db.negocio().dueno : db.persona(db.miId())?.nombre) || '';
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 /** Fecha local (no UTC) en formato AAAA-MM-DD, `dias` después de hoy. */
 const fechaLocal = (dias = 0) => { const d = new Date(Date.now() + dias * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -433,9 +435,9 @@ function marco(ruta, contenido) {
       <button type="button" id="cel-mas" aria-controls="lado"${fijas.includes(ruta) ? '' : ' aria-current="page"'}>${ICONO_MAS}<span>Más</span>${pideAlgo ? '<em class="punto"><span class="solo-lector">Hay algo por atender</span></em>' : ''}</button>
     </nav>`;
   const cuentaHtml = `        <details class="micuenta" id="cuenta">
-          <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(N.dueno || N.nombre)}</span><span class="micuenta__nom">${esc((N.dueno || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <summary class="micuenta__btn" aria-label="Tu cuenta" title="Tu cuenta"><span class="micuenta__av">${iniciales(miNombre() || N.nombre)}</span><span class="micuenta__nom">${esc((miNombre() || N.nombre || '').split(' ')[0])}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="micuenta__menu">
-            <div class="micuenta__quien"><span class="micuenta__av micuenta__av--grande">${iniciales(N.dueno || N.nombre)}</span><span><b>${esc(N.dueno || N.nombre)}</b><small>${db.enModoReal() ? esc(db.correoUsuario()) : 'Modo demostración'}</small><small class="micuenta__negocio">${esc(N.nombre)}</small></span></div>
+            <div class="micuenta__quien"><span class="micuenta__av micuenta__av--grande">${iniciales(miNombre() || N.nombre)}</span><span><b>${esc(miNombre() || N.nombre)}</b><small>${db.enModoReal() ? esc(db.correoUsuario()) : 'Modo demostración'}</small><small class="micuenta__negocio">${esc(N.nombre)}</small></span></div>
             <a href="#/ajustes" class="micuenta__item"><span>${dueno ? 'Ajustes del negocio' : 'Tu equipo'}</span></a>
             ${dueno ? '<a href="#/plan" class="micuenta__item"><span>Tu plan y pagos</span></a>' : ''}
             ${db.esAdminEnlaza() ? '<a href="#/admin" class="micuenta__item"><span>Administración</span></a>' : ''}
@@ -468,9 +470,9 @@ function marco(ruta, contenido) {
         <a class="cel-logo" href="#/inicio" aria-label="Inicio">${LOGO}</a>
         <strong class="cel-titulo">${esc(titulo)}</strong>
         ${permitido('clientes') ? `<button type="button" class="cel-ico" id="cel-buscar" aria-label="Buscar clientes">${I.lupa}</button>` : ''}
-        <button type="button" class="cel-yo" id="cel-yo" aria-label="Menú y mi cuenta" aria-controls="lado">${iniciales(N.dueno || N.nombre)}</button>
+        <button type="button" class="cel-yo" id="cel-yo" aria-label="Menú y mi cuenta" aria-controls="lado">${iniciales(miNombre() || N.nombre)}</button>
         <button class="icono-btn barra__menu" id="abrir-menu" aria-label="Menú" aria-controls="lado" aria-expanded="false">${I.menu}</button>
-        <div class="barra__donde"><small>${saludo}${N.dueno ? `, ${esc(N.dueno.split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
+        <div class="barra__donde"><small>${saludo}${miNombre() ? `, ${esc(miNombre().split(' ')[0])}` : ''}</small><b>${esc(N.nombre)}</b></div>
         ${dueno ? `<a class="barra__planes" href="#/plan"${ruta === 'plan' ? ' aria-current="page"' : ''} title="Planes y pagos">${I.pago}<span>Planes</span></a>` : ''}
         <label class="buscar">${I.lupa}<input id="buscar" type="search" placeholder="Buscar clientes…" autocomplete="off" aria-label="Buscar clientes"></label>
 ${cuentaHtml}
@@ -513,11 +515,11 @@ function marcoPanel({ ruta, contenido, N, dueno, sinLeer, cobrosAccion, R, prueb
     .map(r => ({ r, t: nombreDe(r), icono: ICONO_MENU[r] ?? I[RUTAS.find(x => x[0] === r)[2]], ...detalle[r] }));
   secciones.push({ r: 'ajustes', t: dueno ? 'Ajustes' : 'Tu equipo', icono: ICONO_MENU.ajustes,
     sub: !dueno ? null : [...PESTANAS_AJUSTES, ['plan', 'Tu plan', '#/ajustes/plan']].map(([id, t, href]) => [id, t, ICO_AJUSTE[id], href, ajuste === id]) });
-  const quien = (N.dueno || N.nombre || '').split(' ')[0];
+  const quien = (miNombre() || N.nombre || '').split(' ')[0];
   return panel.marco({
     ruta: enRuta, contenido, secciones, bandas: pruebaHtml,
     puedeCrear: abreConPlan('clientes'), iconoMas: I.mas, canales: dueno ? canalesEnBarra() : '',
-    persona: `<span class="avatar">${iniciales(N.dueno || N.nombre)}</span><span class="pn-quien"><b>${esc(quien)}</b><small>${dueno ? 'Dueño' : 'Equipo'} · ${db.enModoReal() ? esc(N.nombre) : 'demostración'}</small></span>`,
+    persona: `<span class="avatar">${iniciales(miNombre() || N.nombre)}</span><span class="pn-quien"><b>${esc(quien)}</b><small>${dueno ? 'Dueño' : 'Equipo'} · ${db.enModoReal() ? esc(N.nombre) : 'demostración'}</small></span>`,
     // abajo del menú: el plan de la cuenta real; en la demostración, crear la cuenta (no la que va metida en la portada)
     extra: db.enModoReal() ? (dueno ? planArriba(ruta) : '') : db.INCRUSTADA || !db.hayConexion() ? ''
       : '<small>Modo demostración</small><button type="button" class="pn-demo" id="demo-crear">Crear cuenta</button>',
@@ -822,10 +824,14 @@ function tareasDeHoy() {
     return conv?.mensajes.at(-1)?.fecha ?? conv?.ultimo_mensaje ?? null;
   };
   // 1. clientes que escribieron y esperan respuesta
-  for (const c of db.conversaciones().filter(porResponder)) {
-    if (c.estado === 'resuelta' || soloAgradece(c.mensajes)) continue;   // ya está atendido, o solo dio las gracias
-    const x = db.contacto(c.contacto_id), m = c.mensajes.at(-1), desde = esperaDesde(c.mensajes) ?? c.ultimo_entrante;
-    T.push({ motivo: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te envió un archivo', chip: desde ? `${cuanto(desde)} esperando` : 'Sin responder', orden: 0, id: c.id, cid: c.contacto_id, desde: esperaDesde(c.mensajes) ?? c.ultimo_entrante, monto: db.cotizacionesAbiertas(c.contacto_id)[0]?.monto, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
+  // los que esperan respuesta y los que pidieron una persona (ahí el bot ya les contestó «ya te escribe alguien»)
+  for (const c of db.conversaciones().filter(c => porResponder(c) || pideAtencion(c))) {
+    const pide = pideAtencion(c);
+    if (c.estado === 'resuelta' || (!pide && soloAgradece(c.mensajes))) continue;   // ya está atendido, o solo dio las gracias
+    // si pidió una persona, lo último del chat es la respuesta del bot: se muestra lo que dijo el cliente
+    const x = db.contacto(c.contacto_id), m = pide ? c.mensajes.findLast(y => y.dir === 'in') : c.mensajes.at(-1);
+    const desde = (pide ? c.pide_atencion : esperaDesde(c.mensajes)) ?? c.ultimo_entrante;
+    T.push({ motivo: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te envió un archivo', chip: pide ? 'Pide atención' : desde ? `${cuanto(desde)} esperando` : 'Sin responder', orden: 0, id: c.id, cid: c.contacto_id, desde, monto: db.cotizacionesAbiertas(c.contacto_id)[0]?.monto, accion: 'Responder', quien: x.nombre, que: m?.texto ? `«${m.texto.slice(0, 80)}»` : 'Te escribió', fecha: m?.fecha ?? c.ultimo_entrante,
       boton: `<a class="btn btn--mini btn--verde" href="#/conversaciones/${encodeURIComponent(c.id)}">${I.chat} Responder</a>` });
   }
   // 2. cobros vencidos, que vencen pronto o con comprobante por revisar
@@ -1102,7 +1108,7 @@ function buscarCobros(escrito) {
 
 /** Un cobro «por confirmar» (el cliente mandó el comprobante): verlo, confirmar el pago o decir que no corresponde. */
 const botonesComprobante = cb => `<button type="button" class="btn btn--mini btn--suave" data-ver-comprobante="${esc(cb.id)}"${cb.comprobante_ruta ? '' : ' disabled title="No hay archivo guardado"'}>${I.factura} Ver comprobante</button>`
-  + `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente por WhatsApp">${I.check} Confirmar pago</button>`
+  + `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente en su chat">${I.check} Confirmar pago</button>`
   + `<button type="button" class="btn btn--mini btn--suave" data-no-corresponde="${esc(cb.id)}" title="El comprobante no corresponde: vuelve a pendiente y se le pide otra foto al cliente">Rechazar</button>`;
 
 // ---------- registrar un pago ----------
@@ -1233,9 +1239,29 @@ async function verComprobante(ruta, cb = null) {
   if (!r.url.startsWith('data:')) { const a = $('[data-abrir]', d); a.href = r.url; a.hidden = false; }
 }
 
+/** El comprobante dice menos de lo que falta: se pregunta cómo anotarlo en vez de marcar todo de un toque. */
+function pagoIncompletoUI(cb, leido, pago) {
+  const falta = Cl.saldo(cb), resto = falta - leido, abona = db.puedeAbonar();
+  const d = dialogo('El comprobante dice menos',
+    `<p>Faltan <b>${db.dineroExacto(falta)}</b> de la factura <b class="mono">${db.numFactura(cb.numero)}</b> y el comprobante dice <b>${db.dineroExacto(leido)}</b>.</p>` +
+    (abona ? `<fieldset class="rp__formas"><legend>¿Cómo lo anotas?</legend>
+      <label><input type="radio" name="tipo" value="abono" checked><span>Abono de ${db.dineroExacto(leido)}, quedan ${db.dineroExacto(resto)}</span></label>
+      <label><input type="radio" name="tipo" value="todo"><span>Pagado completo</span></label></fieldset>` : ''),
+    datos => {
+      const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
+      setTimeout(() => datos.tipo === 'abono'
+        ? registrarPagoUI(cb.id, { monto: leido, esAbono: true, metodo: pago.metodo || '', nota: 'Según el comprobante', fecha: '', recibo: !porQueSinRecibo(conv, cb.contacto_id, true) })
+        : confirmarPagoUI(cb.id, null, pago, true));
+    }, abona ? 'Anotar' : 'Marcar pagado completo');
+  d.classList.add('dialogo--pago');
+}
+
 /** «Confirmar pago»: queda pagado y se le avisa al cliente (en la demostración, en su chat). */
-async function confirmarPagoUI(cid, boton = null, pago = {}) {
+async function confirmarPagoUI(cid, boton = null, pago = {}, todo = false) {
+  const cb = db.cobros().find(c => c.id === cid), leido = cb && db.montoLeido(cb);
+  if (!todo && cb?.estado === 'por_confirmar' && leido > 0 && leido < Cl.saldo(cb) - 0.005) return pagoIncompletoUI(cb, leido, pago);
   if (boton) boton.disabled = true;
+  const contacto = db.cobros().find(c => c.id === cid)?.contacto_id;
   const demo = !db.enModoReal();
   if (!demo) aviso('Confirmando el pago…');
   const r = await db.confirmarPago(cid, pago);
@@ -1243,9 +1269,11 @@ async function confirmarPagoUI(cid, boton = null, pago = {}) {
   if (r.error) return aviso(r.error, true);
   if (r.ya_pagado) return aviso('Ese cobro ya estaba pagado: no le volvimos a escribir al cliente.');
   const base = r.movio ? 'Pago confirmado: su cotización pasó a Ganado.' : 'Pago confirmado.';
-  if (!r.avisado) return aviso(`${base} No se pudo avisar al cliente: ${r.aviso}`, true);
+  // un toque marca el saldo completo: se deja «Deshacer», como en «Registrar pago»
+  const deshacer = () => { db.deshacerPago(); aviso('Listo: el cobro quedó como estaba'); redibujar(); };
+  if (!r.avisado) return aviso(`${base} No se pudo avisar al cliente: ${r.aviso}`, true, deshacer);
   const verChat = r.conversacion_id && !$('#chat-id') ? { texto: 'Ver el chat', href: `#/conversaciones/${encodeURIComponent(r.conversacion_id)}` } : null;
-  aviso(`${base} ${demo ? 'Le avisamos en su chat (demostración).' : r.plantilla ? 'Le avisamos por WhatsApp con el mensaje aprobado (pasaron más de 24 h).' : 'Le avisamos por WhatsApp.'}`, false, null, verChat);
+  aviso(`${base} ${demo ? 'Le avisamos en su chat (demostración).' : r.plantilla ? 'Le avisamos por WhatsApp con el mensaje aprobado (pasaron más de 24 h).' : db.canalDelCliente(contacto) ? 'Le avisamos en su chat.' : 'Le avisamos por WhatsApp.'}`, false, deshacer, verChat);
 }
 
 /** «Rechazar»: se pregunta primero (al cliente le llega un mensaje); el cobro vuelve a pendiente. */
@@ -1253,11 +1281,12 @@ function noCorrespondeUI(cid) {
   const cb = db.cobros().find(c => c.id === cid); if (!cb) return;
   const x = db.contacto(cb.contacto_id);
   const conv = db.conversaciones().find(c => c.contacto_id === cb.contacto_id);
-  const puedeEscribir = !db.enModoReal() || (!!conv && db.dentroDe24h(conv));
+  // la regla de las 24 h es de Meta: el chat de la página, Telegram y el correo no la tienen
+  const puedeEscribir = !db.enModoReal() || (!!conv && (!db.CON_VENTANA.includes(db.canalDe(conv)) || db.dentroDe24h(conv)));
   dialogo('¿Rechazar el comprobante?',
     `<p>La factura <b class="mono">${db.numFactura(cb.numero)}</b> de ${esc(x.nombre)} (${dinero(Cl.saldo(cb) || cb.monto)}) vuelve a <b>pendiente</b>. El archivo se queda guardado.</p>` +
     (puedeEscribir ? `<p class="nota">Le escribiremos: «${esc(db.textoOtraFoto(cb))}»</p>`
-      : '<p class="nota">Pasaron más de 24 h desde su último mensaje: WhatsApp no deja escribirle ahora, así que solo se marca como pendiente.</p>'),
+      : `<p class="nota">Pasaron más de 24 h desde su último mensaje: ${db.CANALES[db.canalDe(conv)].nombre} no deja escribirle ahora, así que solo se marca como pendiente.</p>`),
     () => { rechazar(); }, 'Rechazar');
   async function rechazar() {
     if (db.enModoReal()) aviso('Marcando el comprobante…');
@@ -1575,7 +1604,7 @@ function listaChats(convs, actual) {
   const equipo = db.hayEquipo() && conEquipo();
   const tercera = equipo
     ? ['mio', 'Mis chats', convs.filter(c => c.asignado_a && c.asignado_a === db.miId()).length, 'Los chats que te asignaron']
-    : ['responder', 'Pendientes', convs.filter(porResponder).length, 'El último mensaje es del cliente'];
+    : ['responder', 'Pendientes', convs.filter(c => porResponder(c) || pideAtencion(c)).length, 'Esperan tu respuesta'];
   if (filtroChat === 'mio' && !equipo) filtroChat = 'todos';
   const tabs = [['todos', 'Todos', convs.length, ''], ['sinleer', 'Sin leer', sinLeer, ''], tercera];
   const waLista = N.whatsapp_conectado
@@ -1702,7 +1731,7 @@ function filtrosMas(convs, equipo) {
   const op = (v, t, sel) => `<option value="${v}"${sel === v ? ' selected' : ''}>${t}</option>`;
   const n = e => convs.filter(c => pasaEstado(estadoDe(c), e)).length;
   const caja = (rotulo, select) => `<label class="bj__campo"><span>${rotulo}</span>${select}</label>`;
-  const solo = (equipo ? [['responder', 'Pendientes', convs.filter(porResponder).length]] : []).concat([['persona', 'Atiendes tú', convs.filter(atiendeUno).length]]);
+  const solo = (equipo ? [['responder', 'Pendientes', convs.filter(c => porResponder(c) || pideAtencion(c)).length]] : []).concat([['persona', 'Atiendes tú', convs.filter(atiendeUno).length]]);
   return `<details class="bj__mas" id="bj-filtros" data-flota><summary title="Más filtros">${EMBUDO}<span>Filtros</span><b class="bj__n" hidden></b></summary>
       <div class="bj__menu">
         ${filtrosCanal(convs)}
@@ -3442,7 +3471,7 @@ function enlazarCanales(raiz) {
     if (window.__enlazaChat) return aviso('El chat ya está abajo a la derecha');
     // la misma burbuja que w.js, servida desde el portal (así se prueba también antes de publicar)
     const nuevo = document.createElement('script');
-    nuevo.src = 'js/chat-web.js?v=5';
+    nuevo.src = 'js/chat-web.js?v=6';
     if (db.enModoReal()) Object.assign(nuevo.dataset, { clave: claveWeb(), servidor: db.urlServidor() });
     else Object.assign(nuevo.dataset, { demo: '1', nombre: db.negocio().nombre });
     document.body.append(nuevo);
@@ -3568,7 +3597,7 @@ function chatSuelto(clave) {
   document.body.innerHTML = '<noscript>Este chat necesita JavaScript.</noscript>';
   document.title = 'Chat';
   const s = document.createElement('script');
-  s.src = 'js/chat-web.js?v=5';
+  s.src = 'js/chat-web.js?v=6';
   s.dataset.pantalla = 'completa';
   if (clave === 'demo' || !db.hayConexion()) Object.assign(s.dataset, { demo: '1', nombre: 'Acarreos Demo' });
   else Object.assign(s.dataset, { clave, servidor: db.urlServidor() });
@@ -3848,7 +3877,8 @@ function registro() {
 
 /** La primera vez que entra alguien con correo: crea su negocio. */
 function bienvenida(sinInvitacion = false) {
-  if (!sinInvitacion && db.enModoReal()) { db.miInvitacion().then(inv => (inv ? invitacion(inv) : bienvenida(true))); return; }
+  // (aquí todavía no hay negocio y db.enModoReal() aún es falso: miInvitacion() ya responde null si no hay sesión)
+  if (!sinInvitacion) { db.miInvitacion().then(inv => (inv ? invitacion(inv) : bienvenida(true))); return; }
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) bienvenida(true); }); return; }
   document.body.innerHTML = pantallaEntrada(`
       <h1>Bienvenido</h1><p>Entraste como <b>${esc(db.correoUsuario())}</b>. Ahora crea tu negocio: es lo que verás en tu portal.</p>
@@ -3894,7 +3924,6 @@ function invitacion(inv) {
 // ---------------------------------------------------------------- render y eventos
 const rutaDe = h => String(h || '').split('/')[1] || 'inicio';
 let hashMostrado = '';          // la dirección de la pantalla dibujada (para volver si se cancela la salida del bot)
-let redibujoPendiente = false;  // llegó un cambio en tiempo real mientras se arrastraba una tarjeta
 let htmlMostrado = '';          // lo último que se dibujó: si un cambio no altera nada visible, no se toca la pantalla
 /** Dibuja la pantalla. Con siCambio: solo si el resultado es distinto de lo que ya se ve (devuelve si dibujó). */
 // ------------------------------------------------------------------ Enlaza canales todavía no abre (dueño, 2026-12-18)
@@ -3947,7 +3976,6 @@ function quitarBarraEnChat() {
 function render({ siCambio = false } = {}) {
   // con la cuenta real, primero se revisa que sea del equipo de Enlaza
   if (db.enModoReal() && !CANALES_ABIERTO && paseEquipo !== true) { revisarPase().then(ok => { if (ok) render({ siCambio }); }); return false; }
-  redibujoPendiente = false;
   ponerTema(temaGuardado());
   const pedido = db.enModoReal() && db.soyDueno() && pagoPedido();
   if (pedido) {
@@ -4266,17 +4294,23 @@ function enlazar(vista) {
   $$('[data-cob-chat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; mandarAlChat('cobro', b.dataset.cobChat); }));
   // A qué cotización va el cobro (opcional): por defecto, la abierta más reciente del cliente.
   // Esa pasa a Agendado al crear el cobro y a Ganado cuando se pague.
-  const opcionesCotizacion = cid => `<option value="">Ninguna</option>` + db.cotizacionesAbiertas(cid)
-    .map((q, k) => `<option value="${esc(q.id)}"${k === 0 ? ' selected' : ''}>#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)}</option>`).join('');
+  // lo que ya se le cobró de esa cotización (los anulados no cuentan): así no se cobra dos veces sin darse cuenta
+  const cobrosDeCot = qid => db.cobros().filter(cb => cb.cotizacion_id === qid && cb.estado !== 'anulado');
+  const cubierta = q => { const ya = cobrosDeCot(q.id).reduce((s, cb) => s + Number(cb.monto || 0), 0); return ya > 0 && ya >= Number(q.monto || 0) - 0.005; };
+  const opcionesCotizacion = cid => {
+    const qs = db.cotizacionesAbiertas(cid), elegida = qs.find(q => !cubierta(q))?.id;
+    return `<option value="">Ninguna</option>` + qs.map(q => `<option value="${esc(q.id)}"${q.id === elegida ? ' selected' : ''}>#${q.numero} · ${esc(q.servicio)} · ${dinero(q.monto)}${cobrosDeCot(q.id).length ? ' · ya tiene cobro' : ''}</option>`).join('');
+  };
   const abrirCobro = sel => {
     if (sinClientes()) return;
     const cliente = sel || db.contactos()[0]?.id;
-    let prod;
+    let prod, confirmada = '';
     const d = dialogo('Nuevo cobro',
       `<p class="dialogo__numero">Factura <b class="mono">${db.numFactura(db.siguienteFactura())}</b><span>El número se pone solo y sigue en orden.</span></p>` +
       campo('Cliente', `<select name="contacto_id"${enChat() ? ' disabled' : ''}>${opcionesContactos(cliente)}</select>`) + (enChat() ? `<input type="hidden" name="contacto_id" value="${esc(sel)}">` : '') +
       campo('Cotización', `<select name="cotizacion_id" aria-describedby="nota-cot-cobro">${opcionesCotizacion(cliente)}</select>`) +
       '<p class="nota" id="nota-cot-cobro">Al crear el cobro, esa cotización pasa a Agendado; cuando te pague, a Ganado.</p>' +
+      '<p class="nota nota--ojo" data-ya-cobrada role="status" hidden></p>' +
       HUECO_LINEAS + '<p class="nota" data-lin-de-cot hidden>Los productos salen de la cotización.</p>' +
       campo('Concepto', '<input name="concepto" required placeholder="Ej.: mudanza del sábado">') +
       campo('Monto ($)', '<input name="monto" type="number" min="0" step="0.01" required>') + campo('Vence', `<input name="vence" type="date" required value="${fechaLocal(7)}">`) +
@@ -4284,6 +4318,9 @@ function enlazar(vista) {
       datos => {
         const { lineas, error } = prod.leer(); if (error) return error;
         if (!datos.concepto.trim() || !(+datos.monto > 0) || !datos.vence) return 'Completa el concepto, el monto y la fecha.';
+        // cobrada por completo: la primera vez avisa; si vuelve a tocar, se crea (puede ser a propósito)
+        const q = datos.cotizacion_id && db.cotizaciones().find(x => x.id === datos.cotizacion_id);
+        if (q && cubierta(q) && confirmada !== q.id) { confirmada = q.id; return `La cotización #${q.numero} ya está cobrada por completo. Si de verdad quieres cobrarla otra vez, toca «${enChat() ? 'Crear' : 'Guardar'}» de nuevo.`; }
         const cb = db.crearCobro({ ...datos, concepto: datos.concepto.trim(), lineas });
         if (datos.enviar) mandarAlChat('cobro', cb.id); else { aviso('Cobro agregado'); render(); }
       }, enChat() ? 'Crear' : 'Guardar');
@@ -4295,6 +4332,9 @@ function enlazar(vista) {
     let deCot = { texto: '', monto: '' };
     const segunCotizacion = () => {
       const q = db.cotizaciones().find(x => x.id === selCot.value), trae = !!Rp.lineasDe(q?.lineas).length;
+      const antes = q ? cobrosDeCot(q.id) : [], ojo = $('[data-ya-cobrada]', d);
+      ojo.hidden = !antes.length;
+      ojo.textContent = antes.length ? `Ojo: la cotización #${q.numero} ya tiene ${antes.map(cb => `el cobro ${db.numFactura(cb.numero)} por ${dinero(cb.monto)}`).join(' y ')}.` : '';
       hueco.hidden = trae; $('[data-lin-de-cot]', d).hidden = !trae;
       const nuevo = trae ? { texto: q.servicio, monto: String(q.monto || '') } : { texto: '', monto: '' };
       if (!concepto.value || concepto.value === deCot.texto) concepto.value = nuevo.texto;
@@ -4375,15 +4415,7 @@ function enlazar(vista) {
   $$('[data-escribir]').forEach(a => a.addEventListener('click', () => { if (db.escribioCliente(a.dataset.escribir)) setTimeout(() => { aviso('Su cotización pasó a Contactado'); redibujar(); }, 300); }));
   $$('[data-auto]').forEach(b => b.addEventListener('click', () => { const a = db.alternarAutomatizacion(b.dataset.auto); aviso(`${a.nombre}: ${a.activa ? 'activada' : 'pausada'}`); render(); }));
 
-  // tablero: arrastrar y soltar (computadora) y selector «Mover a» (celular)
-  $$('.tarj').forEach(t => t.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', t.dataset.id); t.classList.add('arrastrando'); }));
-  // si llegó un cambio en tiempo real durante el arrastre, se dibuja al soltar
-  $$('.tarj').forEach(t => t.addEventListener('dragend', () => { t.classList.remove('arrastrando'); if (redibujoPendiente) redibujar(); }));
-  $$('.col').forEach(col => {
-    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('encima'); });
-    col.addEventListener('dragleave', () => col.classList.remove('encima'));
-    col.addEventListener('drop', e => { e.preventDefault(); db.moverCotizacion(e.dataTransfer.getData('text/plain'), col.dataset.etapa); render(); });
-  });
+  // selector «Mover a» de una cotización
   $$('[data-mover]').forEach(s => s.addEventListener('change', () => { db.moverCotizacion(s.dataset.mover, s.value); aviso('Cotización movida'); render(); }));
   // la flecha regresa a donde estaba (lista de chats u «Hoy toca»)
   $('[data-volver]')?.addEventListener('click', e => {
@@ -4878,7 +4910,7 @@ async function arrancar() {
   db.cuandoFalle(texto => {
     aviso(texto, true);
     if (!puedeRedibujar() || (rutaDe(location.hash) === 'bot' && flujo.escribiendo())) return;
-    if ($('.tarj.arrastrando')) redibujoPendiente = true; else redibujar();
+    redibujar();
   });
   // Llegó un mensaje (tiempo real): se vuelve a dibujar sin perder lo que estaba escribiendo.
   // Cuando la base pone el número definitivo de una cotización o factura, se vuelve a dibujar.
@@ -4887,8 +4919,6 @@ async function arrancar() {
     if (!puedeRedibujar()) return;
     // en el editor del bot y en Ajustes no se vuelve a dibujar: borraría lo que está escribiendo
     if (['bot', 'ajustes'].includes(rutaDe(location.hash))) return;
-    // arrastrando una tarjeta de Cotizaciones: se dibuja al soltarla
-    if ($('.tarj.arrastrando')) { redibujoPendiente = true; return; }
     redibujar({ soloSiCambio: true });
   };
   db.cuandoNumere(alCambiarDatos);

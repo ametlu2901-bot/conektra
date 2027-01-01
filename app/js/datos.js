@@ -5,7 +5,7 @@
 */
 import { SUPABASE } from './config.js?v=10';
 import { unaALaVez, yaLlego } from './envios.js?v=1';
-import { normalizarFlujo, revisarFlujo } from './flujo-motor.js?v=4';
+import { normalizarFlujo } from './flujo-motor.js?v=4';
 import { entradas, entrado, saldo, abonado, abonosDe } from './cobros-lista.js?v=2';
 
 const CLAVE = 'conektra-portal-demo-v1';
@@ -145,24 +145,6 @@ export async function usoIA() {
   return { usadas: data?.respuestas ?? 0, tope: topeIA() };
 }
 
-/** Qué le falta al bot para poder encenderlo (vacío = está completo). */
-export function faltaBot(b) {
-  const x = normalizarBot(b);
-  if (x.modo === 'ia') return textoConocimiento(x.conocimiento, x.info_ia).trim().length < 20 ? 'Enséñale a la IA sobre tu negocio: productos, precios, horario' : '';
-  if (x.flujo) return revisarFlujo(x.flujo, { hayPagos: !!D?.pagos?.length }).find(p => p.error)?.texto ?? '';
-  if (!x.saludo.trim()) return 'Escribe el saludo del bot';
-  if (!x.opciones.length) return 'Agrega al menos una opción al menú';
-  for (const [i, o] of x.opciones.entries()) {
-    const n = `la opción ${i + 1}`;
-    if (!o.titulo.trim()) return `Ponle nombre a ${n}`;
-    if (o.tipo === 'texto' && !o.respuesta.trim()) return `Escribe la respuesta de «${o.titulo}»`;
-    if (o.tipo === 'submenu') {
-      if (!o.opciones.length) return `Agrega opciones al submenú «${o.titulo}»`;
-      if (o.opciones.some(s => !s.titulo.trim() || !s.respuesta.trim())) return `Completa nombre y respuesta de cada opción de «${o.titulo}»`;
-    }
-  }
-  return '';
-}
 // En un negocio nuevo, las respuestas que dependen del negocio (horario, ubicación) empiezan vacías:
 // el bot no se puede encender hasta llenarlas, para no mandarle a un cliente un horario inventado.
 const botInicial = () => ({
@@ -1297,7 +1279,7 @@ async function mandarAlCliente(contacto_id, tipo, ref) {
   const r = await llamar('whatsapp-enviar', cuerpo);
   if (!r.ok) return { error: errorDeEnvio(r, 'No se pudo enviar. Inténtalo otra vez.'), codigo: r.codigo };
   const conv = anotarEnChat(r.conversacion_id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: r.plantilla ? 'template' : 'interactive', botones: BOTONES[tipo] }, antes);
-  if (tipo === 'cobro') marcarRecordatorio(ref);
+  if (tipo === 'cobro') anotarCobroEnviado(ref, r.recordatorio);
   else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
   else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }
   return { ok: true, plantilla: !!r.plantilla, conversacion_id: conv.id };
@@ -1314,7 +1296,7 @@ async function enviarPorCanal(conv, contacto_id, tipo, ref) {
   const r = await llamar('canal-enviar', cuerpo);
   if (!r.ok) return { error: r.error || 'No se pudo enviar. Inténtalo otra vez.', codigo: r.codigo };
   anotarEnChat(conv.id, contacto_id, { texto: r.texto ?? cuerpo.texto ?? '', tipo: cuerpo.texto ? 'text' : 'interactive', ...(r.botones?.length ? { botones: r.botones.map(b => b.title) } : {}) }, antes);
-  if (tipo === 'cobro') marcarRecordatorio(ref);
+  if (tipo === 'cobro') anotarCobroEnviado(ref, r.recordatorio);
   else if (tipo === 'cotizacion') enviarCotizacion(ref, { soloLocal: true });
   else { marcarSeguimiento(ref); escribioCliente(contacto_id, { soloLocal: true }); }
   return { ok: true, plantilla: false, conversacion_id: conv.id };
@@ -1396,10 +1378,12 @@ export function simularEnvio(contacto_id, tipo, ref, texto) {
   if (modo !== 'demo') return { conv: null, movio: false };
   const m = tipo === 'texto' ? { texto, botones: [] } : mensajeParaCliente(tipo, ref);
   if (!m) return { conv: null, movio: false };
+  const re = tipo === 'cobro' && new RegExp(`(cobro|factura)\\s+${numFactura(D.cobros.find(x => x.id === ref)?.numero ?? 0)}\\b`, 'i');
+  const recordatorio = !!re && D.conversaciones.some(c => c.contacto_id === contacto_id && c.mensajes.some(x => x.dir === 'out' && re.test(x.texto ?? '')));
   const conv = anotarEnChat(null, contacto_id, { texto: m.texto, ...(m.botones.length ? { botones: m.botones } : {}) });
   let movio = false;
   if (tipo === 'cotizacion') enviarCotizacion(ref);
-  else if (tipo === 'cobro') marcarRecordatorio(ref);
+  else if (tipo === 'cobro') anotarCobroEnviado(ref, recordatorio);
   else { if (tipo === 'seguimiento') marcarSeguimiento(ref); movio = escribioCliente(contacto_id); }
   guardar();
   return { conv: conv.id, movio };
@@ -1993,7 +1977,7 @@ export function reporte(periodo = 'mes') {
   };
 }
 
-/* ---------- tablero: lo que se calcula de las conversaciones (canales, rapidez, horas) y los consejos ---------- */
+/* ---------- tablero: lo que se calcula de las conversaciones (canales, rapidez, horas) ---------- */
 /** Minutos entre dos fechas ISO. */
 const minutosEntre = (a, b) => (new Date(b) - new Date(a)) / 6e4;
 /** El texto de un tiempo en minutos: «8 min», «1 h 20 min», «2 días». */
@@ -2047,34 +2031,6 @@ export function tablero(periodo = 'mes') {
     respuesta: mediana(esperas), respuestaPersona: mediana(esperasPersona), respondidos: esperas.length,
   };
 }
-
-/**
- * Consejos para decidir: frases cortas con un número y qué hacer, a partir del reporte y del tablero.
- * Cada uno: { tono: 'rojo' | 'ambar' | 'verde' | 'azul', texto, accion: [texto, href] }. Los más urgentes primero.
- */
-export function consejos(periodo = 'mes') {
-  const R = reporte(periodo), T = tablero(periodo), S = resumen(), sal = [];
-  const plata = n => '$' + Math.round(n).toLocaleString('es-PA');
-  if (S.vencidos.length) sal.push({ tono: 'rojo', texto: `Tienes ${plata(S.vencidos.reduce((t, cb) => t + saldo(cb), 0))} vencido en ${S.vencidos.length} ${S.vencidos.length === 1 ? 'cobro' : 'cobros'}. Mándales un recordatorio hoy.`, accion: ['Ver cobros', '#/cobros'] });
-  if (S.porConfirmar) sal.push({ tono: 'ambar', texto: `${S.porConfirmar} ${S.porConfirmar === 1 ? 'cliente dice que ya pagó' : 'clientes dicen que ya pagaron'}: confirma los comprobantes para no dejarlos esperando.`, accion: ['Confirmar', '#/cobros'] });
-  if (T.sinRespuesta) sal.push({ tono: 'ambar', texto: `${T.sinRespuesta} ${T.sinRespuesta === 1 ? 'chat espera' : 'chats esperan'} respuesta. Cada hora que pasa baja la probabilidad de venta.`, accion: ['Responder', '#/conversaciones'] });
-  if (S.porSeguir) sal.push({ tono: 'ambar', texto: `${S.porSeguir} ${S.porSeguir === 1 ? 'cotización lleva' : 'cotizaciones llevan'} días sin respuesta del cliente. Un mensaje de seguimiento suele cerrar la venta.`, accion: ['Ver cotizaciones', '#/presupuestos'] });
-  if (T.respuestaPersona != null && T.respuestaPersona > 60) sal.push({ tono: 'azul', texto: `Una persona de tu equipo tarda ${duracionTexto(T.respuestaPersona)} en contestar (mediana). Si el bot atiende lo de siempre, tú respondes solo lo importante.`, accion: ['Revisar el bot', '#/bot'] });
-  const top = T.canales[0], totalChats = T.canales.reduce((t, c) => t + c.chats, 0);
-  if (top && totalChats >= 5 && T.canales.length > 1) sal.push({ tono: 'verde', texto: `${top.nombre} trae el ${Math.round(top.chats / totalChats * 100)}% de tus chats. Ponlo visible en tu página, tus redes y tus tarjetas.`, accion: ['Ver canales', '#/ajustes'] });
-  const totalHoras = T.horas.reduce((a, b) => a + b, 0);
-  if (totalHoras >= 30) {   // con menos, la «hora pico» sería casualidad
-    let mejor = 0; for (let h = 0; h < 24; h++) if (T.horas[h] + T.horas[(h + 1) % 24] > T.horas[mejor] + T.horas[(mejor + 1) % 24]) mejor = h;
-    const fuera = mejor < 8 || mejor >= 18;
-    sal.push({ tono: 'azul', texto: `Tus clientes escriben más entre las ${horaTexto(mejor)} y las ${horaTexto((mejor + 2) % 24)}${fuera ? ': es fuera de horario, deja el bot encendido para no perderlos.' : ': ten a alguien atento a esa hora.'}`, accion: fuera ? ['Ver el bot', '#/bot'] : null });
-  }
-  if (R.tasa != null && R.ganadas + R.perdidas >= 5) sal.push(R.tasa >= 50
-    ? { tono: 'verde', texto: `Cierras el ${R.tasa}% de tus cotizaciones. ¡Bien! Manda más cotizaciones: es tu mejor palanca.`, accion: ['Nueva cotización', '#/cotizaciones'] }
-    : { tono: 'ambar', texto: `Cierras el ${R.tasa}% de tus cotizaciones. Responder en menos de 1 hora y dar seguimiento a los 2 días suele subirlo.`, accion: ['Ver cotizaciones', '#/presupuestos'] });
-  if (!sal.length) sal.push({ tono: 'verde', texto: 'Todo al día: no hay cobros vencidos, chats esperando ni cotizaciones olvidadas.', accion: null });
-  return sal;
-}
-const horaTexto = h => { const p = h < 12 ? 'a. m.' : 'p. m.', x = h % 12 || 12; return `${x}:00 ${p}`; };
 
 /** La clave para guardar el tablero de esta persona en este negocio (en la demostración, una sola). */
 export const claveTablero = () => modo === 'real' ? `enlaza-tablero:${nid()}:${usuario?.id ?? ''}` : 'enlaza-tablero:demo';
@@ -2297,7 +2253,7 @@ const soltarComprobante = cid => D.conversaciones.forEach(c => { if (c.espera_co
 let ultimoPago = null;   // para «Deshacer»: el cobro, sus pagos y cómo estaban las cotizaciones del cliente
 export function marcarPagado(cid, { pagado_el = null, metodo = '', nota = '', fecha = '' } = {}) {
   const cb = D.cobros.find(x => x.id === cid); if (!cb || cb.estado === 'pagado') return false;
-  ultimoPago = { cid, abonos: abonosDe(cb).slice(), cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
+  ultimoPago = { cid, estado: cb.estado, abonos: abonosDe(cb).slice(), cotizaciones: D.cotizaciones.filter(q => q.contacto_id === cb.contacto_id).map(q => ({ id: q.id, etapa: q.etapa, ultimo_contacto: q.ultimo_contacto, ganada_el: q.ganada_el, perdida_el: q.perdida_el ?? null })) };
   const resto = saldo(cb), cuando = pagado_el || fecha || new Date().toISOString();
   const abono = puedeAbonar() && resto > 0 && (metodo || nota || abonosDe(cb).length) ? nuevoAbono(resto, metodo, cuando, nota) : null;
   if (abono) cb.abonos = [...abonosDe(cb), abono];
@@ -2314,6 +2270,14 @@ export function marcarPagado(cid, { pagado_el = null, metodo = '', nota = '', fe
   else movio = avanzarCliente(cb.contacto_id, 'ganado', `pagó ${dineroTexto(cb.monto)}`);
   guardar(); return movio;
 }
+/** Cuánto dice el comprobante de ese cobro, según lo que leyó la IA (va escrito en su mensaje); null si no se sabe. */
+export function montoLeido(cb) {
+  if (!cb?.comprobante_ruta) return null;
+  const m = D.conversaciones.flatMap(c => c.mensajes).find(m => m.comprobante === cb.comprobante_ruta);
+  // la última coincidencia: antes va lo que escribió el cliente, que podría decir cualquier cosa
+  const x = [...String(m?.texto ?? '').matchAll(/Leído por la IA: \$([\d,]+(?:\.\d+)?)/g)].at(-1);
+  return x ? Number(x[1].replace(/,/g, '')) : null;
+}
 /** Un abono: entra una parte y el cobro sigue abierto. Si cubre lo que falta, es un pago completo. */
 export function registrarAbono(cid, { monto, metodo = '', nota = '', fecha = '' }) {
   const cb = D.cobros.find(x => x.id === cid);
@@ -2323,7 +2287,7 @@ export function registrarAbono(cid, { monto, metodo = '', nota = '', fecha = '' 
   if (!(n > 0)) return { error: 'Escribe cuánto te abonó.' };
   if (n > saldo(cb)) return { error: `Solo faltan ${dineroTexto(saldo(cb))} de este cobro.` };
   if (n === saldo(cb)) return { completo: true, movio: marcarPagado(cid, { metodo, nota, fecha }) };
-  ultimoPago = { cid, abonos: abonosDe(cb).slice(), cotizaciones: [] };
+  ultimoPago = { cid, estado: cb.estado, recibido: cb.comprobante_recibido, abonos: abonosDe(cb).slice(), cotizaciones: [] };
   const abono = nuevoAbono(n, metodo, fecha || new Date().toISOString(), nota);
   cb.abonos = [...abonosDe(cb), abono];
   if (cb.estado === 'por_confirmar') Object.assign(cb, { estado: 'pendiente', comprobante_recibido: null });
@@ -2333,19 +2297,21 @@ export function registrarAbono(cid, { monto, metodo = '', nota = '', fecha = '' 
   guardar(); return { ok: true, resto: saldo(cb) };
 }
 /** El cobro vuelve a pendiente (en pantalla y en la base), con los pagos que le quedan. */
-function volverAPendiente(cb, detalle, abonos) {
-  cb.estado = 'pendiente'; cb.pagado_el = null; cb.abonos = abonos;
-  enSupabase(sb?.from('cobros').update({ estado: 'pendiente', pagado_el: null, ...(puedeAbonar() ? { abonos } : {}) }).eq('id', cb.id));
+function volverAPendiente(cb, detalle, abonos, estado = 'pendiente') {
+  cb.estado = estado; cb.pagado_el = null; cb.abonos = abonos;
+  enSupabase(sb?.from('cobros').update({ estado, pagado_el: null, ...(puedeAbonar() ? { abonos } : {}) }).eq('id', cb.id));
   registrar('cobro', `Pago deshecho · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${detalle}`);
 }
 /** Deshace el último «Pagado» o abono: el cobro queda como estaba y sus cotizaciones en la etapa que tenían. */
 export function deshacerPago() {
   const u = ultimoPago; ultimoPago = null; if (!u) return;
   const cb = D.cobros.find(x => x.id === u.cid); if (!cb) return;
-  if (cb.estado === 'pagado') volverAPendiente(cb, 'vuelve a pendiente', u.abonos);
+  // el que estaba «por confirmar» vuelve ahí: el comprobante sigue esperando
+  if (cb.estado === 'pagado') volverAPendiente(cb, u.estado === 'por_confirmar' ? 'vuelve a por confirmar' : 'vuelve a pendiente', u.abonos, u.estado === 'por_confirmar' ? 'por_confirmar' : 'pendiente');
   else {   // era un abono
-    cb.abonos = u.abonos;
-    enSupabase(Promise.resolve(guardando.get(cb.id)).then(() => sb?.from('cobros').update({ abonos: u.abonos }).eq('id', cb.id)));
+    const cambios = { abonos: u.abonos, ...(u.estado === 'por_confirmar' ? { estado: 'por_confirmar', comprobante_recibido: u.recibido ?? null } : {}) };
+    Object.assign(cb, cambios);
+    enSupabase(Promise.resolve(guardando.get(cb.id)).then(() => sb?.from('cobros').update(cambios).eq('id', cb.id)));
     registrar('cobro', `Abono deshecho · factura ${numFactura(cb.numero)}`, contacto(cb.contacto_id).nombre);
   }
   u.cotizaciones.forEach(antes => {
@@ -2459,6 +2425,12 @@ export async function urlComprobante(ruta) {
 
 /** Montos para textos: con centavos solo si los tiene ($49.99, $650). */
 export const dineroTexto = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 });
+/** Se mandó un cobro por la plataforma. La primera vez es el envío; solo volver a mandarlo cuenta como recordatorio. */
+function anotarCobroEnviado(cid, recordatorio) {
+  if (recordatorio !== false) return marcarRecordatorio(cid);
+  const cb = D.cobros.find(x => x.id === cid); if (!cb) return;
+  registrar('cobro', `Cobro enviado · factura ${numFactura(cb.numero)}`, `${contacto(cb.contacto_id).nombre} · ${estadoCobro(cb).texto.toLowerCase()}`); guardar();
+}
 export function marcarRecordatorio(cid) {
   const cb = D.cobros.find(x => x.id === cid);
   cb.recordado_el = new Date().toISOString();

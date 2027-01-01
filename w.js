@@ -45,10 +45,10 @@
   if (!demo && !clave) { console.warn('[Enlaza] Falta la clave del chat (data-clave="…" o ?c=…).'); return; }
   const URL_FN = `${servidor}/functions/v1/chat-web`;
   const TX = ingles ? {
-    abrir: 'Open chat', cerrar: 'Close chat', sub: 'We reply right here', escribe: 'Type your message…', enviar: 'Send',
+    abrir: 'Open chat', cerrar: 'Close chat', sub: 'We reply right here', adjuntar: 'Attach photo or PDF', foto: '📷 Photo', pesado: 'That file is too big. Send a photo or screenshot.', noVale: 'Only a photo or a PDF.', escribe: 'Type your message…', enviar: 'Send',
     enviando: 'Sending…', fallo: 'Not sent', miUbicacion: '📍 My location', sinUbicacion: 'We could not get your location. Please type your address.', con: 'Chat with', hola: 'Hi! 👋 Write to us and we will reply right here.', error: 'Could not send. Try again.',
   } : {
-    abrir: 'Abrir el chat', cerrar: 'Cerrar el chat', sub: 'Te respondemos por aquí', escribe: 'Escribe tu mensaje…', enviar: 'Enviar',
+    abrir: 'Abrir el chat', cerrar: 'Cerrar el chat', sub: 'Te respondemos por aquí', adjuntar: 'Adjuntar foto o PDF', foto: '📷 Imagen', pesado: 'El archivo pesa demasiado. Manda una foto o captura.', noVale: 'Solo se puede mandar una foto o un PDF.', escribe: 'Escribe tu mensaje…', enviar: 'Enviar',
     enviando: 'Enviando…', fallo: 'No se envió', miUbicacion: '📍 Mi ubicación', sinUbicacion: 'No pudimos obtener tu ubicación. Escríbenos la dirección.', con: 'Chat con', hola: '¡Hola! 👋 Escríbenos y te respondemos por aquí.', error: 'No se pudo enviar. Inténtalo otra vez.',
   };
 
@@ -67,6 +67,7 @@
   let mensajes = [];          // { id, ref?, dir: 'in'|'out', quien, texto, fecha, botones?, estado? }
   let ultimaFecha = '';       // para pedir solo lo nuevo
   let sinLeer = 0, enviando = false, reloj = 0, apagado = false;
+  let adjuntar = false;       // el servidor lo prende cuando hay un pago de por medio (comprobante)
 
   // ---------- eventos para la página (Enlaza.on) ----------
   const oyentes = {};
@@ -77,6 +78,7 @@
     const d = await r.json().catch(() => ({}));
     if (r.status === 404 && d.codigo === 'apagado') { apagado = true; host.remove(); }
     if (!r.ok) throw new Error(d.error || TX.error);
+    if (typeof d.adjuntar === 'boolean') { adjuntar = d.adjuntar; const clip = $('.clip'); if (clip) clip.hidden = !adjuntar; }
     return d;
   }
 
@@ -125,6 +127,8 @@
     textarea:focus { border-color: var(--c); }
     .enviar { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: var(--c); color: #fff; cursor: pointer; display: grid; place-items: center; align-self: end; }
     .enviar:disabled { opacity: .5; cursor: default; } .enviar svg { width: 18px; height: 18px; }
+    .clip { width: 40px; height: 40px; flex: none; border: 1px solid #d9dbd3; border-radius: 50%; background: #fff; color: #4b5a52; cursor: pointer; display: grid; place-items: center; align-self: end; }
+    .clip[hidden] { display: none; } .clip:disabled { opacity: .5; cursor: default; } .clip svg { width: 19px; height: 19px; }
     .error { padding: 0 12px 8px; color: #b3261e; font-size: 12px; background: #fff; }
     .pie { padding: 0 12px 8px; background: #fff; text-align: center; font-size: 11px; color: #8a958f; }
     .pie a { color: inherit; }
@@ -137,6 +141,8 @@
     <div class="hilo" aria-live="polite"></div>
     <p class="error" role="alert" hidden></p>
     <form class="escribir"><input class="trampa" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="button" class="clip" aria-label="${TX.adjuntar}" title="${TX.adjuntar}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15.5 7.3"/></svg></button>
+      <input type="file" class="elegir" accept="image/*,application/pdf" hidden>
       <textarea rows="1" maxlength="2000" placeholder="${TX.escribe}" aria-label="${TX.escribe}"></textarea>
       <button class="enviar" aria-label="${TX.enviar}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
     <p class="pie">${TX.con} <a href="https://enlazastudio.com" target="_blank" rel="noopener">Enlaza Studio</a></p>
@@ -252,6 +258,41 @@
     } finally { enviando = false; $('.enviar').disabled = false; }
   }
 
+  // ---------- mandar el comprobante (foto o PDF) ----------
+  const MAX_ARCHIVO = 5 * 1024 * 1024;
+  /** Las fotos del celular pesan mucho: se achican a 1600 px. Si el navegador no puede leerla, va como está. */
+  async function preparar(f) {
+    if (!f.type.startsWith('image/')) return f;
+    try {
+      const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      if (k === 1 && f.size <= 1024 * 1024) return f;
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise(ok => c.toBlob(b => ok(b || f), 'image/jpeg', .85));
+    } catch (_) { return f; }
+  }
+  const enBase64 = b => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = mal; r.readAsDataURL(b); });
+  async function mandarArchivo(f) {
+    if (!f || enviando || demo) return;
+    const foto = f.type.startsWith('image/'), fallo = t => { $('.error').textContent = t; $('.error').hidden = false; };
+    if (!foto && f.type !== 'application/pdf') return fallo(TX.noVale);
+    $('.error').hidden = true; enviando = true; $('.enviar').disabled = $('.clip').disabled = true;
+    const id = azar(), texto = foto ? TX.foto : `📄 ${f.name}`;
+    try {
+      const archivo = await preparar(f);
+      if (archivo.size > MAX_ARCHIVO) throw new Error(TX.pesado);
+      mensajes.push({ id, dir: 'in', quien: 'tu', texto, fecha: new Date().toISOString(), estado: 'enviando' });
+      dibujar({ alFinal: true });
+      const d = await llamar({ accion: 'enviar', id, archivo: { nombre: f.name, datos: await enBase64(archivo) } });
+      juntar(d.mensajes);
+      emitir('enviado', { texto });
+    } catch (e) {
+      const m = mensajes.find(x => x.id === id); if (m) m.estado = 'fallo';
+      fallo(e.message); dibujar();
+    } finally { enviando = false; $('.enviar').disabled = $('.clip').disabled = false; }
+  }
+
   // ---------- demostración: un bot de ejemplo, sin servidor ----------
   const OPC = [{ id: 'd1', title: 'Precios' }, { id: 'd2', title: 'Horario' }, { id: 'd3', title: 'Hablar con alguien' }];
   const RESP = { d1: 'Con gusto te cotizamos. Cuéntanos qué necesitas y para qué fecha.', d2: 'Atendemos de lunes a sábado, de 8:00 a. m. a 6:00 p. m.', d3: 'Listo, ya le avisamos al equipo. En un momento te escribe una persona.' };
@@ -278,6 +319,8 @@
   $('.cerrar').addEventListener('click', () => abrir(false));
   $('.globito').addEventListener('click', () => abrir(true));
   raiz.addEventListener('keydown', e => { if (e.key === 'Escape' && abierto && !completa) abrir(false); });
+  $('.clip').addEventListener('click', () => $('.elegir').click());
+  $('.elegir').addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; mandarArchivo(f); });
   const caja = $('textarea');
   caja.addEventListener('input', () => { caja.style.height = 'auto'; caja.style.height = Math.min(caja.scrollHeight, 110) + 'px'; });
   caja.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('.escribir').requestSubmit(); } });

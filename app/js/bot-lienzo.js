@@ -49,7 +49,6 @@ function flujo() {
   return f;
 }
 const pasos = f => Object.keys(f?.pasos ?? {}).length;
-const totalPasos = () => doc()?.flujos.reduce((n, f) => n + pasos(f), 0) ?? 0;
 /** Quién lleva a este paso: { pid, clave } ({ pid: '' , clave: 'inicio' } si es el primero). */
 function padreDe(f, id) {
   if (f.inicio === id) return { pid: '', clave: 'inicio' };
@@ -65,7 +64,6 @@ function preguntas() {
   return (doc()?.flujos ?? []).flatMap(f => Object.entries(f.pasos).filter(([, p]) => p.tipo === 'pregunta').map(([id, p]) => ({ id, p, f })));
 }
 const nombrePregunta = (id, p) => `Respuesta a «${corto(p.nombre || p.texto || 'Pregunta', 34)}»`;
-const nombreCampo = c => c?.startsWith('p:') ? (preguntas().find(q => q.id === c.slice(2)) ? nombrePregunta(c.slice(2), preguntas().find(q => q.id === c.slice(2)).p) : 'Una pregunta borrada') : (CAMPOS.find(([k]) => k === c)?.[1] ?? 'Elige qué revisar');
 
 function pasoNuevo(tipo, f, padre) {
   if (tipo === 'mensaje') return { tipo, nombre: '', texto: '', sig: null };
@@ -498,7 +496,7 @@ function panelDisparador(f) {
 }
 
 function panelPaso(f, pid, p) {
-  const { esc, I, db } = A.C;
+  const { esc, I } = A.C;
   const botones = `${salidasDe(p).length ? `<button type="button" class="icono-btn" data-fl-copiar="${pid}" title="Duplicar" aria-label="Duplicar">${I.copiar}</button>` : ''}<button type="button" class="icono-btn" data-fl-borrar="${pid}" title="Borrar" aria-label="Borrar">${I.basura}</button>`;
   let cuerpo = '';
   if (p.tipo === 'mensaje') cuerpo = campoTexto('El bot le escribe', 'texto', p.texto, 'Ej.: ¡Gracias! En un momento te respondemos.', 4000, 4);
@@ -850,4 +848,3 @@ export function elegir(sel) {
 export function problemasDe(flujoDoc, hayPagos) {
   return revisarFlujo(flujoDoc, { hayPagos }).map(p => ({ ...p, sel: p.p ? `fl:${p.f}:${p.p}` : `fl:${p.f ?? ''}:${p.f ? 'disparador' : ''}` }));
 }
-export const haySeleccion = () => !!pSel;

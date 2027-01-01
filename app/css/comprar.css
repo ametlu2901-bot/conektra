@@ -51,7 +51,6 @@
 .cp-resumen .cp-link { margin: 2px 0 0; }
 .cp-resumen b { font-size: 26px; text-align: right; }
 .cp-resumen small { display: block; color: var(--t3); font-size: 12px; font-weight: 500; }
-.cp-ojo { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e8a93a; font-size: 13.5px; }
 /* el botón oficial de Yappy a todo lo ancho */
 .cp-yappy { min-height: 50px; }
 .cp-yappy btn-yappy { display: block; width: 100%; }
