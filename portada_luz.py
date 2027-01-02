@@ -8,7 +8,7 @@ import math
 import os
 import re
 
-V = "5"
+V = "7"
 WA = "https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20empresa."
 
 LOGO = ('<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5">'
@@ -160,7 +160,7 @@ def cabecera(wa):
       <button class="cb-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><i></i><i></i></button>
     </div>
     <a class="cb-mas" href="{wa}" target="_blank" rel="noopener">
-      <b>¿Hablamos?</b><span>Por WhatsApp, con una persona</span><span>+507 6552-3134 {FLECHA}</span>
+      <b>¿Hablamos?</b><span>Por WhatsApp, con una persona</span><span class="cb-tel">+507 6552-3134 {FLECHA}</span>
     </a>
     <svg class="sello" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59"/><defs><path id="aro" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1 -90 0"/></defs>
       <text><textPath href="#aro" textLength="276">HECHO EN PANAMÁ · ENLAZA STUDIO · </textPath></text>
