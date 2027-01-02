@@ -549,7 +549,7 @@ function hojaCrear(grupos, elegir) {
 }
 /** En el celular las pestañas van en una fila que se desliza: la elegida siempre se ve completa. */
 function verPestanaElegida() {
-  for (const fila of $$('.aj-tabs, .agenda__filtros, .periodos, .cob__tabs, .lista2__tabs, .filtros-cli__etapas')) {
+  for (const fila of $$('.aj-tabs, .periodos, .cob__tabs, .lista2__tabs, .filtros-cli__etapas')) {
     if (fila.scrollWidth <= fila.clientWidth + 1) continue;
     const el = fila.querySelector('.activo, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]'); if (!el) continue;
     const a = el.getBoundingClientRect(), b = fila.getBoundingClientRect();
@@ -864,8 +864,7 @@ function tareasDeHoy() {
 
 // «Hoy toca» es la agenda del día: qué falta, qué urge y qué hacer con cada cosa. Cada una se resuelve ahí
 // mismo y sale de la lista.
-const HOY = { ver: 'todo', de: 'todos', abiertos: new Set(), todas: false, cuantas: 15, memoria: null };
-const FILAS_HOY = 6;   // cuántas se ven de cada grupo antes de «Ver más»
+const HOY = { ver: 'todo', de: 'todos', todas: false, cuantas: 15, memoria: null };
 const TIPOS_HOY = [['conversaciones', 'Conversaciones', 'por atender', [0]], ['cotizaciones', 'Cotizaciones', 'por mandar', [3]],
   ['cobros', 'Cobros', 'por cobrar o confirmar', [1, 2]], ['seguimientos', 'Seguimientos', 'sin respuesta', [4]]];
 
@@ -911,7 +910,7 @@ function vistaHoy(todas) {
     if (x.orden === 1) {
       const cb = db.cobros().find(c => c.id === x.id);
       return cb.comprobante_ruta
-        ? `<button type="button" class="btn btn--mini btn--tinta" data-ver-comprobante="${esc(cb.id)}">${I.factura} Ver y confirmar</button>`
+        ? `<button type="button" class="btn btn--mini btn--tinta" data-ver-comprobante="${esc(cb.id)}">${I.factura} Revisar pago</button>`
         : `<button type="button" class="btn btn--mini btn--tinta" data-confirmar="${esc(cb.id)}" title="Queda pagado y se le avisa al cliente">${I.check} Confirmar</button>`;
     }
     if (x.orden === 0) {   // pasaron más de 24 h: además del chat, puede escribirle desde su celular
@@ -926,28 +925,41 @@ function vistaHoy(todas) {
   const queda = x => {
     const c = x.orden === 0 && chats.get(x.conv);
     const q = c && quedaParaResponder(canalInfo(c).id, c.ultimo_entrante);
-    return q ? `<span class="tar__queda tar__queda--${q.tono}" title="${q.tono === 'cerrada' ? 'Pasaron más de 24 h desde su último mensaje' : 'Después de 24 h desde su último mensaje ya no puedes escribirle libremente desde aquí'}">${I.reloj} ${q.texto}</span>` : '';
+    return q ? `<span class="tar__queda tar__queda--${q.tono}" title="${q.tono === 'cerrada' ? 'Pasaron más de 24 h desde su último mensaje' : 'Después de 24 h desde su último mensaje ya no puedes escribirle libremente desde aquí'}">${I.reloj} <span class="tar__queda-largo">${q.texto}</span><span class="tar__queda-corto">${q.texto.replace(/^Te (quedan?) (.+) para responder$/, (_, v, n) => `${v[0].toUpperCase()}${v.slice(1)} ${n}`).replace(/^Se cerró.*/, 'Se cerró')}</span></span>` : '';
   };
   const fila = x => {
     const p = persona(x.quien, chats.get(x.conv));
     return `<li class="tar tar--${prioridad(x)}">${p.av}
-      <span class="tar__txt"><b>${p.nombre}</b><small>${p.k ? `${esc(p.k.nombre)} · ` : ''}${esc(x.motivo)}</small></span>
-      <span class="tar__dato"><span class="tar__chip">${esc(x.chip)}</span>${queda(x)}${x.monto ? `<b>${dinero(x.monto)}</b>` : ''}</span>
+      <span class="tar__txt"><b>${p.nombre}</b><small>${p.k ? `<i class="tar__canal">${esc(p.k.nombre)} · </i>` : ''}${esc(x.motivo)}</small></span>
+      <span class="tar__dato"><span class="tar__chip">${esc(x.orden === 4 ? x.chip.replace(' sin respuesta', '') : x.chip)}</span>${queda(x)}${x.monto ? `<b>${dinero(x.monto)}</b>` : ''}</span>
       <span class="tar__acc">${accion(x)}</span></li>`;
   };
-  const grupo = (id, titulo, lista) => {
-    if (!lista.length) return '';
-    const abierto = HOY.abiertos.has(id), suma = lista.every(x => x.orden) ? lista.reduce((s, x) => s + (Number(x.monto) || 0), 0) : 0;
-    return `<section class="caja agr agr--${id}" aria-label="${titulo}">
-      <header><h2>${titulo}</h2><span>${lista.length}</span>${suma ? `<b>${dinero(suma)}</b>` : ''}</header>
-      <ul>${(abierto ? lista : lista.slice(0, FILAS_HOY)).map(fila).join('')}</ul>
-      ${lista.length > FILAS_HOY ? `<button type="button" class="agr__mas" data-agenda-mas="${id}">${abierto ? 'Ver menos' : `Ver ${lista.length - FILAS_HOY} más`}</button>` : ''}</section>`;
-  };
+  // cuatro cajas fijas, siempre en el mismo sitio: cada una muestra sus primeros; al tocarla se ve completa
+  const filas = innerWidth > 860 ? Math.max(3, Math.min(8, Math.floor((innerHeight - 340) / 132))) : 3;
+  const urgentePrimero = lista => [...lista].sort((a, b) => (prioridad(b) === 'urgente') - (prioridad(a) === 'urgente') || masEsperaPrimero(a, b));
   // quien solo agradeció queda a la mano, pero no cuenta como pendiente
-  const soloGracias = !gracias.length ? '' : `<details class="caja agr agr--gracias"><summary><h2>Solo dieron las gracias</h2><span>${gracias.length}</span><small>No cuentan como pendientes</small></summary>
+  const soloGracias = !gracias.length ? '' : `<details class="gracias"><summary><b>Solo dieron las gracias</b><span>${gracias.length}</span><small>No cuentan como pendientes</small></summary>
     <ul>${gracias.map(c => { const quien = db.contacto(c.contacto_id).nombre, p = persona(quien, c);
       return `<li class="tar">${p.av}<span class="tar__txt"><b>${p.nombre}</b><small>${esc(p.k.nombre)} · «${esc(c.mensajes.at(-1)?.texto?.slice(0, 80) || '')}»</small></span><span class="tar__dato"></span>
         <span class="tar__acc"><a class="btn btn--mini btn--suave" href="${chatHref(c.id)}">Abrir</a>${db.hayEquipo() ? `<button type="button" class="btn btn--mini btn--suave" data-resolver="${c.id}">${I.check} Resolver</button>` : ''}</span></li>`; }).join('')}</ul></details>`;
+  const cuadro = ({ id, titulo, sub, lista }, abierto) => {
+    const n = lista.length, urgentes = lista.filter(y => prioridad(y) === 'urgente').length;
+    const suma = id === 'conversaciones' ? 0 : lista.reduce((s, y) => s + (Number(y.monto) || 0), 0);
+    const ordenada = urgentePrimero(lista), conGracias = id === 'conversaciones' ? gracias.length : 0;
+    const pie = abierto ? '' : [
+      n > filas && `<button type="button" data-agenda-ver="${id}">Ver ${n - filas} más</button>`,
+      conGracias && `<button type="button" class="cuadro__gracias" data-agenda-ver="${id}">${plural(conGracias, 'solo dio las gracias', 'solo dieron las gracias')}</button>`,
+    ].filter(Boolean).join('');
+    return `<section class="caja cuadro cuadro--${id}" aria-label="${titulo}" data-cuadro="${id}">
+      <header class="cuadro__cab"><i class="cuadro__ico" aria-hidden="true"></i>
+        <div><h2><button type="button" data-agenda-ver="${id}" aria-expanded="${abierto}">${titulo}</button></h2><small>${sub}${urgentes ? ` · <em>${plural(urgentes, 'urgente', 'urgentes')}</em>` : ''}</small></div>
+        ${abierto ? `<button type="button" class="btn btn--mini btn--suave cuadro__volver" data-agenda-ver="${id}">← Ver las cuatro</button>` : ''}
+        ${suma ? `<b>${dinero(suma)}</b>` : ''}<span class="cuadro__n">${n}</span></header>
+      <div class="cuadro__cuerpo" id="lista-${id}">
+        ${n ? `<ul>${(abierto ? ordenada : ordenada.slice(0, filas)).map(fila).join('')}</ul>` : `<p class="cuadro__vacio">${I.check} Nada pendiente</p>`}
+        ${abierto && conGracias ? soloGracias : ''}</div>
+      ${pie ? `<footer class="cuadro__pie">${pie}</footer>` : ''}</section>`;
+  };
 
   // la tabla con todas las cotizaciones, en lugar del tablero mientras se mira
   const tabla = () => {
@@ -964,29 +976,15 @@ function vistaHoy(todas) {
   };
 
   const agenda = () => {
-    const tipos = TIPOS_HOY.map(([id, titulo, sub, ordenes]) => ({ id, titulo, sub, lista: tareas.filter(x => ordenes.includes(x.orden)) })).filter(x => x.lista.length);
-    if (!tipos.some(x => x.id === HOY.ver)) HOY.ver = 'todo';
-    const urgentePrimero = lista => [...lista].sort((a, b) => (prioridad(b) === 'urgente') - (prioridad(a) === 'urgente') || masEsperaPrimero(a, b));
-    const boton = (id, html, clase) => `<button type="button" class="${clase}" data-agenda-ver="${id}" aria-pressed="${HOY.ver === id}">${html}</button>`;
-    const resumen = tipos.length ? `<div class="agenda__resumen">${tipos.map(x => { const u = x.lista.filter(y => prioridad(y) === 'urgente').length;
-      return boton(x.id, `<span>${x.titulo}</span><b>${x.lista.length}</b><small>${x.sub}${u ? ` · <em>${plural(u, 'urgente', 'urgentes')}</em>` : ''}</small>`, `agres agres--${x.id}`); }).join('')}</div>` : '';
+    const tipos = TIPOS_HOY.map(([id, titulo, sub, ordenes]) => ({ id, titulo, sub, lista: tareas.filter(x => ordenes.includes(x.orden)) }));
+    const uno = tipos.find(x => x.id === HOY.ver && (x.lista.length || (x.id === 'conversaciones' && gracias.length)));
+    if (!uno) HOY.ver = 'todo';
     const deQuien = !equipo ? '' : `<select id="agenda-de" aria-label="De quién">${[['todos', 'Todo el equipo'], ['mio', 'Las mías'], ['nadie', 'Sin asignar']].map(([v, n]) => `<option value="${v}"${HOY.de === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-    const filtros = `<div class="agenda__filtros" role="group" aria-label="Qué ver">${tipos.length > 1 ? [boton('todo', 'Todo', 'chip-f'), ...tipos.map(x => boton(x.id, `${x.titulo} <span>${x.lista.length}</span>`, 'chip-f'))].join('') : ''}${deQuien}</div>`;
-
-    let cuerpo;
-    const uno = tipos.find(x => x.id === HOY.ver);
-    if (uno) cuerpo = `<div class="agenda__col">${grupo(uno.id, `${uno.titulo} ${uno.sub}`, urgentePrimero(uno.lista))}${uno.id === 'conversaciones' ? soloGracias : ''}</div>`;
-    else {
-      const calma = x => prioridad(x) !== 'urgente';
-      const de = (...o) => tareas.filter(x => o.includes(x.orden) && calma(x));
-      const izq = grupo('urgente', 'Urgente', tareas.filter(x => !calma(x)).sort(masEsperaPrimero)) + grupo('conversaciones', 'Conversaciones por atender', de(0)) + soloGracias;
-      const der = grupo('cobros', 'Cobros', de(1, 2)) + grupo('cotizaciones', 'Cotizaciones por mandar', de(3)) + grupo('seguimientos', 'Seguimientos', de(4));
-      cuerpo = [izq, der].filter(Boolean).map(c => `<div class="agenda__col">${c}</div>`).join('');
-    }
-    return `${total ? `<div class="hoyav"><span>Progreso de hoy</span><progress max="${total}" value="${hechas}" aria-label="Avance de hoy"></progress><span><b>${hechas} de ${total}</b> resueltas</span></div>` : ''}
-      ${resumen}${filtros}
-      ${tareas.length ? '' : `<div class="caja hoy__vacio">${I.check}<b>${deHoy.length ? 'Nada tuyo por ahora' : 'Todo al día'}</b><p>${deHoy.length ? 'Cambia el filtro para ver lo del resto del equipo.' : 'Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.'}</p></div>`}
-      <div class="agenda__cols${uno || !cuerpo.includes('</div><div class="agenda__col">') ? ' agenda__cols--una' : ''}">${cuerpo}</div>`;
+    const avance = total ? `<div class="hoyav"><span>Progreso de hoy</span><progress max="${total}" value="${hechas}" aria-label="Avance de hoy"></progress><span><b>${hechas} de ${total}</b> resueltas</span></div>` : '';
+    const barra = avance || deQuien ? `<div class="agenda__barra">${avance}${deQuien}</div>` : '';
+    if (!tareas.length && !uno) return `${barra}<div class="caja hoy__vacio">${I.check}<b>${deHoy.length ? 'Nada tuyo por ahora' : 'Todo al día'}</b><p>${deHoy.length ? 'Cambia el filtro para ver lo del resto del equipo.' : 'Nadie espera respuesta, no hay cobros vencidos ni cotizaciones sin seguimiento.'}</p></div>
+      ${soloGracias ? `<div class="caja cuadros__gracias">${soloGracias}</div>` : ''}`;
+    return `${barra}<div class="cuadros${uno ? ' cuadros--uno' : ''}">${uno ? cuadro(uno, true) : tipos.map(x => cuadro(x, false)).join('')}</div>`;
   };
 
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -4175,7 +4173,7 @@ function alSalir(r, contactoId) {
   if ($('.bandeja2')) redibujar();
 }
 const CONSERVAR = ['#filtro-cli', '#buscar-chat', '#buscar', '#escribir textarea', '#ficha-nota', '#nueva-etiqueta'];
-const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel', '#hoy-plata', '#hoy-ventas', '#hoy-tabla'];
+const CON_SCROLL = ['.lista2__items', '.ficha2', '.lado', '.flujo4__panel', '#hoy-tabla', '#lista-conversaciones', '#lista-cotizaciones', '#lista-cobros', '#lista-seguimientos'];
 const claveDetalle = d => d.id || d.querySelector('summary')?.textContent.trim() || '';
 function redibujar({ soloSiCambio = false } = {}) {
   const chat = $('#chat-id')?.value;
@@ -4578,8 +4576,7 @@ function enlazar(vista) {
     if (!/#\/(conversaciones$|cotizaciones)/.test(veniaDe)) return;   // entró directo: va a la lista
     e.preventDefault(); history.back();
   });
-  $$('[data-agenda-ver]').forEach(b => b.addEventListener('click', () => { HOY.ver = HOY.ver === b.dataset.agendaVer ? 'todo' : b.dataset.agendaVer; redibujar(); }));
-  $$('[data-agenda-mas]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.agendaMas; if (!HOY.abiertos.delete(id)) HOY.abiertos.add(id); redibujar(); }));
+  $$('[data-agenda-ver]').forEach(b => b.addEventListener('click', () => { HOY.ver = HOY.ver === b.dataset.agendaVer ? 'todo' : b.dataset.agendaVer; redibujar(); window.scrollTo(0, 0); }));
   $('#agenda-de')?.addEventListener('change', e => { HOY.de = e.target.value; redibujar(); });
   $$('[data-resolver]').forEach(b => b.addEventListener('click', () => { db.ponerEstado(b.dataset.resolver, 'resuelta'); aviso('Chat resuelto. Si el cliente vuelve a escribir, se abre solo.'); redibujar(); }));
   $('[data-hoy-mas-cot]')?.addEventListener('click', () => { HOY.cuantas += 15; redibujar(); });

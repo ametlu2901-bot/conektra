@@ -1545,24 +1545,28 @@ html[data-tema="oscuro"] .micuenta__sep { border-top-color: var(--linea); }
   html[data-tema="oscuro"] body .portal .demo-banda #demo-volver:hover { background-color: var(--n-2, #233029); background-image: none; }
 }
 html[data-tema="oscuro"] body .portal .vista .agenda .hoyav { border-color: var(--borde); background-color: var(--papel); background-image: none; }
-html[data-tema="oscuro"] .agres { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta); }
-html[data-tema="oscuro"] .agres:hover, html[data-tema="oscuro"] .agres[aria-pressed="true"] { border-color: var(--esmeralda); }
-html[data-tema="oscuro"] .agres[aria-pressed="true"] { background-color: var(--n-1, #1e2a24); background-image: none; }
-html[data-tema="oscuro"] .agres small { color: var(--gris); }
-html[data-tema="oscuro"] .agres em { color: #e89787; }
-html[data-tema="oscuro"] .agenda__filtros select { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta); }
-html[data-tema="oscuro"] .agr > header span, html[data-tema="oscuro"] .agr > summary span { background-color: var(--neutro-s); background-image: none; color: var(--gris); }
-html[data-tema="oscuro"] .agr > summary small { color: var(--gris); }
-html[data-tema="oscuro"] .agr--urgente > header h2 { color: #e89787; }
-html[data-tema="oscuro"] .agr--urgente > header span { background-color: #341c18; background-image: none; color: var(--error-t); }
+html[data-tema="oscuro"] .agenda__barra select { border-color: var(--borde); background-color: var(--papel); background-image: none; color: var(--tinta); }
+html[data-tema="oscuro"] .cuadro__cab { background-color: color-mix(in srgb, var(--c) 10%, transparent); background-image: none; }
+html[data-tema="oscuro"] .cuadro__cab h2 button { background-color: transparent; background-image: none; color: inherit; }
+html[data-tema="oscuro"] .cuadro__cab small { color: var(--gris); }
+html[data-tema="oscuro"] .cuadro__cab em { color: var(--error-t); }
+html[data-tema="oscuro"] .cuadro__ico { background-color: var(--c); background-image: none; }
+html[data-tema="oscuro"] .cuadro__ico::after { background-color: var(--n-papel, #19221d); background-image: none; }
+html[data-tema="oscuro"] .cuadro__vacio { color: var(--gris); }
+html[data-tema="oscuro"] .cuadro__vacio svg { color: #62d2a0; }
+html[data-tema="oscuro"] .cuadro__pie { border-top-color: var(--borde); }
+html[data-tema="oscuro"] .cuadro__pie button { background-color: transparent; background-image: none; color: #62d2a0; }
+html[data-tema="oscuro"] .cuadro__pie button:hover { background-color: var(--n-1, #1d2823); background-image: none; }
+html[data-tema="oscuro"] .cuadro__pie .cuadro__gracias { color: var(--gris); }
+html[data-tema="oscuro"] .gracias > summary { border-top-color: var(--borde); }
+html[data-tema="oscuro"] .gracias > summary span { background-color: var(--neutro-s); background-image: none; color: var(--gris); }
+html[data-tema="oscuro"] .gracias > summary small { color: var(--gris); }
 html[data-tema="oscuro"] .tar { border-top-color: var(--borde); }
 html[data-tema="oscuro"] .tar__txt b a { color: var(--tinta); }
 html[data-tema="oscuro"] .tar__txt small { color: var(--gris); }
 html[data-tema="oscuro"] .tar__chip { background-color: var(--aviso-s); background-image: none; color: var(--aviso-t); }
 html[data-tema="oscuro"] .tar--urgente .tar__chip { background-color: #341c18; background-image: none; color: var(--error-t); }
 html[data-tema="oscuro"] .tar--programado .tar__chip { background-color: #172134; background-image: none; color: var(--info-t); }
-html[data-tema="oscuro"] .agr__mas { border-top-color: var(--borde); background-color: transparent; background-image: none; color: #62d2a0; }
-html[data-tema="oscuro"] .agr__mas:hover { background-color: var(--n-1, #1d2823); background-image: none; }
 html[data-tema="oscuro"] .ln__avance p { color: var(--tinta-2); }
 html[data-tema="oscuro"] .ln__nota { color: var(--aviso-t); }
 html[data-tema="oscuro"] .ln__nota::before { background-color: var(--ambar); background-image: none; }
