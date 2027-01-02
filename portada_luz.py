@@ -8,7 +8,7 @@ import math
 import os
 import re
 
-V = "13"
+V = "15"
 WA = "https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20empresa."
 
 LOGO = ('<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5">'
@@ -96,34 +96,12 @@ def equipo_vivo():
       <div class="tab" aria-hidden="true"><div class="tb"><div class="tb-pantalla">{img("dia-tb", 760, 1007, "dia")}{img("noche-tb", 760, 1006, "nit")}</div></div></div></div>"""
 
 
-def pantalla(k):
-    """Pantallas de las tarjetas: una sola idea, en grande. Datos de ejemplo."""
-    def cab(s):
-        return f"<header>{LOGO}<span>{s}</span></header>"
-    if k == "chats":
-        filas = "".join(f'<li class="{c}"><i>{n[0]}</i><b>{n}</b><time>{h}</time><span>{m}</span></li>' for n, h, m, c in [
-            ("Daniela", "1:07", "Un apartamento, de Betania", "nuevo"), ("Andrés", "1:01", "¿Me mandan la cotización?", "nuevo"),
-            ("Rosa", "12:40", "Ya te envié el comprobante", ""), ("Jorge", "10:44", "El domingo en la mañana", "")])
-        return f'{cab("Canales")}<h4>Dos clientes <em>esperan</em></h4><ul class="li-chats">{filas}</ul>'
-    if k == "cobros":
-        filas = "".join(f'<li><b>{n}</b><strong>{v}</strong><span class="{c}">{e}</span></li>' for n, v, e, c in [
-            ("Carlos", "$500", "Venció hace 8 días", "rojo"), ("Rosa", "$320", "Pago por confirmar", "ambar"), ("Taller Díaz", "$450", "Vence mañana", "")])
-        return f'{cab("Canales")}<small>Por cobrar</small><h4 class="cifra">$1,270</h4><ul class="li-cobros">{filas}</ul>'
-    barras = "".join(f'<li><strong>{v}</strong><i style="--v:{h}%" class="{c}"></i><span>{n}</span></li>' for n, v, h, c in [("Central", 420, 100, ""), ("Este", 180, 45, ""), ("Oeste", 15, 7, "ambar")])
-    return f'{cab("Inventario")}<h4>Caja mediana</h4><p class="aviso">A Oeste le quedan 3 días</p><ul class="li-bodegas">{barras}</ul>'
-
-
-def tableta_dibujada(k, alt):
-    return f'<div class="tb viva" role="img" aria-label="{alt}"><div class="tb-pantalla" aria-hidden="true"><div class="pv t-{k}">{pantalla(k)}</div></div></div>'
-
-
-def tableta_bodega():
-    botones = "".join(f"<li>{dibujo(k)}<b>{t}</b></li>" for k, t in [("caja", "Recibir"), ("sale", "Despachar"), ("traslado", "Trasladar"), ("contar", "Contar")])
-    return f"""<div class="tb viva ancha" role="img" aria-label="Enlaza Bodega en una tableta: recibir un traslado y los botones de todos los días"><div class="tb-pantalla" aria-hidden="true"><div class="pv t-bodega">
-      <header>{LOGO}<span>Bodega Este</span><time>Rosa · Bodega</time></header>
-      <div class="bd"><div><h4>Llegó un traslado<br><em>de Central</em></h4>
-        <ul class="li-llego"><li><b>Batería 12 V</b><span><i>−</i>10<i>+</i></span></li><li><b>Filtro de aceite</b><span><i>−</i>24<i>+</i></span></li></ul><p class="boton">Todo llegó bien</p></div>
-        <ul class="li-botones">{botones}</ul></div></div></div></div>"""
+def tableta(n, alt, ancha=False):
+    """Una tableta con la captura real de la demostración (datos de ejemplo)."""
+    an, al, chica, tam = (1440, 970, 720, "(max-width:900px) 92vw, 46vw") if ancha else (760, 1007, 360, "(max-width:900px) 58vw, 20vw")
+    return (f'<div class="tb{" ancha" if ancha else ""}"><div class="tb-pantalla"><img src="/img/luz-pantalla-{n}.webp?v={V}" '
+            f'srcset="/img/luz-pantalla-{n}-{chica}.webp?v={V} {chica}w, /img/luz-pantalla-{n}.webp?v={V} {an}w" sizes="{tam}" '
+            f'width="{an}" height="{al}" alt="{alt}" loading="lazy" decoding="async"></div></div>')
 
 
 def rasgos(lista):
@@ -172,11 +150,11 @@ def cabecera(wa):
 
 def cuerpo(wa):
     tarjetas = "".join(
-        f'<li><a href="{u}"><div class="tj-foto {c}">{tableta_dibujada(i, a)}</div><div class="tj-pie"><h3>{t}</h3><p>{d}</p></div></a></li>'
+        f'<li><a href="{u}"><div class="tj-foto {c}">{tableta(i, a)}</div><div class="tj-pie"><h3>{t}</h3><p>{d}</p></div></a></li>'
         for c, i, a, t, d, u in [
             ("tj1", "chats", "Lista de chats en Enlaza Canales", "Chats", "Todo tu equipo contesta desde la misma bandeja", "/producto/bandeja-de-chats/"),
             ("tj2", "cobros", "Cobros pendientes en Enlaza Canales", "Cobros", "Quién te debe, desde cuándo y cuánto falta", "/producto/cotizaciones-y-cobros/"),
-            ("tj3", "bodegas", "Existencias por bodega en Enlaza Inventario", "Inventario", "Cuánto hay en cada bodega y para cuántos días", "/enlaza-inventario/"),
+            ("tj3", "productos", "Existencias por bodega en Enlaza Inventario", "Inventario", "Cuánto hay en cada bodega y para cuántos días", "/enlaza-inventario/"),
         ])
     apps = "".join(f'<li class="{"pronto" if p else ""}"><span>{dibujo(k)}</span><small>{n}{" · pronto" if p else ""}</small></li>' for k, n, p in APPS)
     mas = "".join(f'<li><a href="{u}"><span>{dibujo(k)}</span><b>{t} {FLECHA}</b></a></li>' for k, t, u in MAS)
@@ -231,7 +209,7 @@ def cuerpo(wa):
     </article>
 
     <article class="p-pos"><div class="p-pos-foto"><img class="fondo" src="/img/luz-mesa.webp" width="1920" height="1080" alt="" loading="lazy">
-      {tableta_bodega()}</div>
+      {tableta("bodega", "Enlaza Bodega en una tableta: recibir, despachar, trasladar y contar", True)}</div>
       {rasgos([("qr", "Código QR", "Uno por producto, listo para imprimir"), ("pin", "PIN por persona", "Cada quien hace solo lo que le toca"), ("nube", "Sin internet sigue", "Sube solo cuando vuelve la señal")])}
     </article>
   </div></div>
