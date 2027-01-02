@@ -618,6 +618,7 @@ html[data-tema="oscuro"] .campo input:hover, html[data-tema="oscuro"] .campo sel
 html[data-tema="oscuro"] .campo input:focus, html[data-tema="oscuro"] .campo select:focus, html[data-tema="oscuro"] .campo textarea:focus { background-color: var(--papel); background-image: none; box-shadow: inset 0 0 0 2px var(--esmeralda), 0 0 0 4px rgba(255, 255, 255, 0.12); }
 html[data-tema="oscuro"] .campo input:disabled, html[data-tema="oscuro"] .campo select:disabled { background-color: var(--fondo); background-image: none; color: var(--gris); }
 html[data-tema="oscuro"] .nota { color: var(--gris); }
+html[data-tema="oscuro"] .nota.nota--ojo { background-color: var(--aviso-s); background-image: none; color: var(--aviso-t); }
 html[data-tema="oscuro"] .check-linea { background-color: var(--menta-s); background-image: none; }
 html[data-tema="oscuro"] .interruptor { background-color: var(--n-3, #304239); background-image: none; }
 html[data-tema="oscuro"] .interruptor[aria-checked="true"] { background-color: var(--esmeralda); background-image: none; }
@@ -910,8 +911,6 @@ html[data-tema="oscuro"] .bandeja2 .conv2__espera { background-color: var(--verd
 html[data-tema="oscuro"] .etq { background-color: var(--fondo-2); background-image: none; color: var(--gris); }
 html[data-tema="oscuro"] .etq--persona { background-color: #221734; background-image: none; color: #ae93dc; }
 html[data-tema="oscuro"] .bandeja2 .chat2__hilo { background: var(--n-1, #1f2b25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%230f6b4a' stroke-opacity='.09' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 26h34a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H38l-12 9v-9h-4a6 6 0 0 1-6-6V32a6 6 0 0 1 6-6Z'/%3E%3Cpath d='M140 30h34v32h-34zM140 40h34M149 24v10M165 24v10'/%3E%3Cpath d='M92 112h20l18 18-20 20-18-18zM101 121h.1'/%3E%3Cpath d='M186 130l18 9v20l-18 9-18-9v-20zM168 139l18 9 18-9M186 148v20'/%3E%3Ccircle cx='38' cy='178' r='17'/%3E%3Cpath d='m30 178 6 6 11-12'/%3E%3Cpath d='M108 196c0-8 24-8 24 4 0 9-12 18-12 18s-12-9-12-18'/%3E%3C/svg%3E"); }
-html[data-tema="oscuro"] .chat2__pestanas button { border-bottom-color: transparent; background-color: transparent; background-image: none; color: var(--gris); }
-html[data-tema="oscuro"] .chat2__pestanas button[aria-selected="true"] { border-bottom-color: var(--esmeralda); color: #62d2a0; }
 html[data-tema="oscuro"] .chat2__herr { color: var(--gris); }
 html[data-tema="oscuro"] .chat2__herr:hover, html[data-tema="oscuro"] .emojis[open] .chat2__herr { background-color: var(--fondo-2); background-image: none; color: var(--tinta); }
 html[data-tema="oscuro"] .emojis__menu { background-color: var(--papel); background-image: none; box-shadow: 0 0 0 1px var(--linea), 0 20px 40px -20px rgba(11, 31, 24, .45); }
@@ -920,7 +919,6 @@ html[data-tema="oscuro"] .emojis__menu button:hover { background-color: var(--fo
 html[data-tema="oscuro"] .bandeja2 .chat2__enviar { background-color: var(--verde); background-image: none; color: #04170f; }
 html[data-tema="oscuro"] .bandeja2 .chat2__escribir--nota { background-color: #2f2615; background-image: none; }
 html[data-tema="oscuro"] .bandeja2 .chat2__escribir--nota textarea { background-color: #39301a; background-image: none; }
-html[data-tema="oscuro"] .bandeja2 .chat2__escribir--nota .chat2__pestanas button[aria-selected="true"] { border-bottom-color: #b57417; color: #edc582; }
 html[data-tema="oscuro"] .bandeja2 .chat2__escribir--nota .chat2__enviar { background-color: #f2c25b; background-image: none; color: #3b2604; }
 html[data-tema="oscuro"] .ficha2__notas { background-color: var(--papel); background-image: none; box-shadow: 0 0 0 1px var(--linea-2) inset; color: var(--tinta); }
 html[data-tema="oscuro"] .ficha2__notas:focus { box-shadow: 0 0 0 1.5px var(--esmeralda) inset, 0 0 0 4px rgba(54, 201, 138, .14); }
@@ -1091,29 +1089,42 @@ html[data-tema="oscuro"] body .portal .vista .bandeja2 .burb__botones span { bac
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__retomar { border-top-color: #574b2b; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__escribir { border-top-color: var(--n-borde, #304339); background-color: var(--n-papel, #19221d); background-image: none; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__aviso { background-color: #362e18; background-image: none; color: #edc682; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__pestanas button { background-color: transparent; background-image: none; color: var(--n-gris, #a8c0b4); }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__pestanas button[aria-selected="true"] { background-color: var(--n-2, #222f28); background-image: none; color: #82edc2; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .ia-btn { border-color: #352750; background-color: var(--n-papel, #19221d); background-image: none; color: #ae9bd4; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .ia-btn:hover { background-color: #1e152f; background-image: none; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__privado { color: #edc582; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__fila { border-color: var(--n-borde, #34473e); background-color: var(--n-papel, #19221d); background-image: none; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__fila:focus-within { border-color: #008f55; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__fila textarea { background-color: transparent; background-image: none; box-shadow: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__privado { color: #edc582; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__bot { background-color: transparent; background-image: none; color: var(--n-gris, #a8c0b4); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__bot:hover, html[data-tema="oscuro"] body .portal .vista .bandeja2 details[open] > .redac__bot { background-color: var(--n-1, #1e2a24); background-image: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__ia { color: #ae9bd4; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__nota[aria-pressed="true"] { background-color: #42381e; background-image: none; color: #edc582; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__mic { background-color: #008f55; background-image: none; color: #fff; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .redac__mic:hover { background-color: #007a48; background-image: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .voz__punto { background-color: #d64545; background-image: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .voz--quieta .voz__punto { background-color: #9aa8a0; background-image: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .voz__texto { color: var(--n-gris, #a8c0b4); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__herr { background-color: transparent; background-image: none; color: var(--n-gris, #a8c0b4); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__herr:hover, html[data-tema="oscuro"] body .portal .vista .bandeja2 details[open] > .chat2__herr { background-color: var(--n-1, #1e2a24); background-image: none; color: var(--n-tinta, #dae4df); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 #escribir .redactar .chat2__herr { color: #ae9bd4; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__rapidas > summary { color: #82edc2; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista { border-color: var(--n-borde, #34473e); background-color: var(--n-papel, #19221d); background-image: none; box-shadow: 0 18px 40px -18px rgba(11, 31, 24, .4); }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista-titulo { color: var(--n-gris, #a8c0b4); }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista button { background-color: transparent; background-image: none; color: var(--n-tinta, #dae4df); }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista button:hover { background-color: var(--n-1, #1e2a24); background-image: none; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista button small { color: var(--n-gris, #a8c0b4); }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .bj__lista .bj__lista-mas { border-top-color: var(--n-borde, #304339); color: #82edc2; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir > summary { color: #82edc2; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja { border-color: var(--n-borde, #34473e); background-color: var(--n-papel, #19221d); background-image: none; box-shadow: 0 18px 40px -18px rgba(11, 31, 24, .4); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja button { background-color: transparent; background-image: none; color: var(--n-tinta, #dae4df); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja button:hover { background-color: var(--n-1, #1e2a24); background-image: none; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-adj="documento"] svg { color: #a795da; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-adj="foto"] svg { color: #85b7ea; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-adj="camara"] svg { color: #dc93b4; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-adj="audio"] svg { color: #e5a38a; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-anadir-ver="productos"] svg { color: #82edcf; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja [data-anadir-ver="rapidas"] svg { color: #edc882; }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja hr { border-top-color: var(--n-borde, #304339); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja .anadir__volver { color: var(--n-gris, #a8c0b4); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja .anadir__dos small { color: var(--n-gris, #a8c0b4); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__buscar { border-color: var(--n-borde, #34473e); background-color: var(--n-papel, #19221d); background-image: none; color: var(--n-tinta, #dae4df); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__vacio { color: var(--n-gris, #a8c0b4); }
+html[data-tema="oscuro"] body .portal .vista .bandeja2 .anadir__caja .anadir__editar { border-top-color: var(--n-borde, #304339); color: #82edc2; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__enviar { background-color: #008f55; background-image: none; color: #fff; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__enviar:disabled { background-color: var(--n-3, #28372f); background-image: none; color: #8a968f; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__escribir--nota { background-color: #2f2615; background-image: none; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__escribir--nota .chat2__fila { border-color: #625430; background-color: #362e18; background-image: none; }
-html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__escribir--nota .chat2__pestanas button[aria-selected="true"] { background-color: #42381e; background-image: none; color: #edc582; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .chat2__escribir--nota .chat2__enviar { background-color: #f2c25b; background-image: none; color: #3b2604; }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .fc__perfil small { color: var(--n-gris, #a8c0b4); }
 html[data-tema="oscuro"] body .portal .vista .bandeja2 .fc__acciones button { border-color: #008f55; background-color: var(--n-papel, #19221d); background-image: none; color: #82edc2; }
@@ -1299,6 +1310,7 @@ html[data-tema="oscuro"] .ficha2__personas li { border-bottom-color: var(--borde
 html[data-tema="oscuro"] .ficha2__personas small { color: var(--gris); }
 html[data-tema="oscuro"] button.chat2__herr { background-color: transparent; background-image: none; }
 html[data-tema="oscuro"] button.chat2__herr:hover { background-color: var(--fondo-2); background-image: none; }
+html[data-tema="oscuro"] #escribir .redactar__menu hr { border-top-color: var(--n-borde, #304339); }
 html[data-tema="oscuro"] #escribir .redactar .chat2__herr { color: #ae9bd4; }
 html[data-tema="oscuro"] .equipo__reparto { border-top-color: var(--borde); }
 html[data-tema="oscuro"] .equipo__reparto small { color: var(--gris); }

@@ -3,6 +3,7 @@ import { I, LOGO } from './iconos.js?v=8';
 import * as panel from './panel.js?v=3';
 import * as avisos from './avisos.js?v=1';
 import * as db from './datos.js?v=103';
+import * as voz from './voz.js?v=1';
 import { abrirMensajes, sugeridos } from './mensajes-aprobados.js?v=2';
 import * as Cl from './cobros-lista.js?v=2';
 import * as Rp from './reportes.js?v=3';
@@ -1339,10 +1340,7 @@ let fichaPestana = 'ahora';   // «Lo de ahora» o «Ficha y notas»: se queda l
 const plegadas = new Set();  // secciones de la ficha que cerró: siguen cerradas al redibujar
 /** El bot está callado en este chat: lo atiende una persona. */
 const atiendeUno = c => !!c.bot_pausado_hasta && new Date(c.bot_pausado_hasta) > new Date();
-const CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>';
 const CHISPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
-const RENGLONES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
-const VARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11M13.5 6.5l4 4M7 4v4M5 6h4M19 14v4M17 16h4"/></svg>';
 const REDACTAR = [['mejorar', 'Mejorar redacción'], ['formal', 'Más formal'], ['cercano', 'Más cercano'], ['corto', 'Más corto'], ['ingles', 'Traducir al inglés']];
 let antesDeRedactar = null;   // { chat, texto }: lo que había antes del último retoque
 const CARITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
@@ -1353,6 +1351,18 @@ const marcaCanal = (k, clase = '') => `<span class="canal-marca canal-marca--${k
 const trazoBj = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const EMBUDO = trazoBj('<path d="M4 6h16M7 12h10M10 18h4"/>');
 const PANEL = trazoBj('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>');
+const MAS = trazoBj('<path d="M12 5v14M5 12h14"/>'), VOLVER = trazoBj('<path d="m15 6-6 6 6 6"/>');
+const NOTA = trazoBj('<path d="M5 4h14v10l-6 6H5z"/><path d="M19 14h-6v6M9 9h6"/>');
+const MIC = trazoBj('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+const BASURA = trazoBj('<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M10 11v5M14 11v5"/>');
+const ICO_ANADIR = {
+  documento: trazoBj('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  foto: trazoBj('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 4 4 3-3 4 4"/>'),
+  camara: trazoBj('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
+  audio: trazoBj('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
+  producto: trazoBj('<path d="M12.6 3H5a2 2 0 0 0-2 2v7.6a2 2 0 0 0 .6 1.4l7 7a2 2 0 0 0 2.8 0l7.6-7.6a2 2 0 0 0 0-2.8l-7-7a2 2 0 0 0-1.4-.6z"/><circle cx="8" cy="8" r="1.2"/>'),
+  rapida: trazoBj('<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>'),
+};
 const CANDADO = trazoBj('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 const QUIEN = { bot: 'Bot: ', portal: 'Tú: ', celular: 'Tú: ', automatizacion: 'Auto: ' };
 const ESTADOS_CHAT = { abierta: 'Abierta', pendiente: 'En espera', resuelta: 'Resuelta' };
@@ -1447,7 +1457,7 @@ function adjunto({ ruta, mime, nombre }) {
   const r = `data-archivo="${esc(ruta)}"`;
   switch (db.claseDeArchivo(mime)) {
     case 'image': return `<a class="burb__foto" ${r} target="_blank" rel="noopener" title="Abrir ${esc(nombre)}"><img alt="${esc(nombre)}"></a>`;
-    case 'audio': return `<audio class="burb__audio" ${r} controls preload="none"></audio>`;
+    case 'audio': return `<audio class="burb__audio" ${r} controls preload="metadata"></audio>`;
     case 'video': return `<video class="burb__video" ${r} controls preload="metadata"></video>`;
     default: return `<a class="burb__doc" ${r} target="_blank" rel="noopener">${I.factura}<span>${esc(nombre)}</span></a>`;
   }
@@ -1667,14 +1677,12 @@ V.conversaciones = (abierta) => {
   const botAqui = B.activo && !(canal.id === 'correo' && db.enModoReal() && !db.canalNegocio('correo')?.ajustes?.bot);
   const botonBot = botAqui ? `<button type="button" class="bj__bot${pausado ? ' bj__bot--pausa' : ''}" data-pausar-bot="${actual.id}" data-pausado="${pausado ? 1 : 0}" title="${pausado ? `El bot no responde en este chat hasta ${horaDe(actual.bot_pausado_hasta)}. Tócalo para reanudarlo` : 'El bot responde en este chat. Tócalo para pausarlo 12 h y atender tú'}">${I.bot}<span>${pausado ? 'Bot en pausa' : 'Bot activo'}</span></button>` : '';
 
-  const r = rapidas();
   const envia = ['api', 'canal', 'demo'].includes(chatModo);   // desde aquí el mensaje sí sale
   const conIA = !nota && envia && db.permiteIA();
+  const conVoz = !nota && envia && canal.id !== 'correo' && db.hayEquipo() && voz.puedeGrabar();
   const sinEnvio = nota || envia ? ''
     : chatModo === 'sin-conectar' ? `<div class="bj__aviso" role="note">${I.wa}<span><b>Tu WhatsApp no está conectado.</b> Desde aquí no se puede enviar.</span><a class="btn btn--mini btn--verde" href="#/ajustes">Conectar</a><button type="button" class="enlace-btn" data-por-celular>Desde mi celular</button></div>`
     : chatModo === 'cerrado' ? `<div class="bj__aviso" role="note">${I.reloj}<span>${esc(pista)}</span></div>` : '';
-  const menuRapidas = nota ? '' : `<details class="bj__rapidas" id="bj-rapidas" data-flota><summary class="chat2__herr" title="Respuestas rápidas" aria-label="Respuestas rápidas">${I.rayo}</summary>
-              <div class="bj__lista" role="group" aria-label="Respuestas rápidas"><b class="bj__lista-titulo">Respuestas rápidas</b>${r.map(([t, txt], j) => `<button type="button" data-rapida="${j}"><b>${esc(t)}</b><small>${esc(txt)}</small></button>`).join('')}${db.hayExtras() ? '<button type="button" class="bj__lista-mas" data-mis-respuestas>+ Mis respuestas</button>' : ''}</div></details>`;
   const persona = `${avatar(x.nombre, 'av--md')}
           <span class="chat2__quien"><b>${esc(x.nombre)}</b><small class="chat2__canal"${canal.id === 'web' ? ' title="Le llega en la burbuja de chat de tu página. Si ya cerró la página, lo verá cuando vuelva a entrar"' : ''}>${marcaCanal(canal, 'canal-marca--suelta')}<span>${esWa && x.telefono ? `<span class="chat2__red">${esc(canal.nombre)} · </span><span class="mono">${esc(telTexto(x.telefono))}</span>` : esc(canal.nombre)}</span></small></span>`;
   // en computadora, con WhatsApp conectado, el título y el estado se esconden y el número va arriba de la lista
@@ -1692,28 +1700,24 @@ V.conversaciones = (abierta) => {
         <div class="chat2__hilo" id="hilo"${actual.mensajes.length || actual.cargada ? '' : ' data-cargar="1"'}>${actual.mensajes.length ? hiloDe(actual)
           : `<p class="hilo__cargando">${actual.error_mensajes ? 'No se pudieron traer los mensajes de este chat. Recarga la página para intentarlo otra vez.' : actual.cargada ? 'Todavía no hay mensajes en este chat.' : 'Cargando mensajes…'}</p>`}</div>
         ${retomar}
-        <form class="chat2__escribir${nota ? ' chat2__escribir--nota' : ''}" id="escribir">
+        <form class="chat2__escribir${nota ? ' chat2__escribir--nota' : ''}${conVoz ? ' chat2__escribir--voz' : ''}" id="escribir">
           ${sinEnvio}
-          <div class="bj__cab-escribir">
-            <div class="chat2__pestanas" role="tablist" aria-label="Qué vas a escribir">
-              <button type="button" role="tab" aria-selected="${!nota}" data-escribe="mensaje">Mensaje</button>
-              <button type="button" role="tab" aria-selected="${nota}" data-escribe="nota">Nota interna</button></div>
-            ${nota ? `<span class="bj__privado">${CANDADO} Solo visible para tu equipo</span>`
-              : conIA ? `<span class="bj__ia"><button type="button" class="ia-btn" data-ia="sugerir" title="La IA escribe un borrador y tú lo revisas">${CHISPA}<span>Sugerir</span></button><button type="button" class="ia-btn" data-ia="resumir" title="La IA cuenta en qué va este chat">${movil ? CHISPA : RENGLONES}<span>Resumir</span></button></span>` : ''}
-            ${movil ? '' : ventasDeChat(x, actual, canal)}
-          </div>
-          <div class="chat2__fila">
+          <div class="chat2__fila${grabando?.chat === actual.id ? ' chat2__fila--voz' : ''}">
+            ${grabando?.chat === actual.id ? barraVoz() : ''}
+            ${nota ? `<span class="bj__privado">${CANDADO} Nota interna: solo la ve tu equipo</span>` : ''}
             <textarea name="texto" rows="1" maxlength="${nota ? 500 : 4096}" placeholder="${esc(nota ? 'Nota para tu equipo: el cliente no la ve' : envia ? 'Escribe un mensaje…' : pista)}" title="${esc(nota ? 'Se guarda en la ficha del cliente' : pista)}" aria-label="${nota ? 'Nota interna' : 'Mensaje'}"></textarea>
-            ${!nota && envia && canal.id !== 'correo' && (db.hayEquipo()) ? `<button type="button" class="chat2__herr" id="adjuntar" title="Enviar una foto o un archivo" aria-label="Adjuntar un archivo">${CLIP}</button>
-            <input type="file" id="archivo" hidden accept="${canal.id === 'instagram' ? 'image/*,audio/*,video/*' : db.TIPOS_ARCHIVO.join(',')}">` : ''}
-            ${conIA ? `<details class="emojis redactar"><summary class="chat2__herr" title="Mejorar o traducir con IA" aria-label="Mejorar o traducir con IA">${VARITA}</summary>
-              <div class="emojis__menu redactar__menu">${REDACTAR.map(([v, t]) => `<button type="button" data-redactar="${v}">${t}</button>`).join('')}
-                <button type="button" data-redactar="espanol">Traducir lo del cliente</button>
-                <button type="button" data-deshacer${antesDeRedactar ? '' : ' hidden'}>Volver a como lo escribí</button></div></details>` : ''}
-            <details class="emojis"><summary class="chat2__herr" title="Caritas" aria-label="Poner una carita">${CARITA}</summary>
-              <div class="emojis__menu">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></details>
-            ${menuRapidas}
-            <button class="chat2__enviar${!nota && chatModo === 'plantilla' ? ' chat2__enviar--cerrado' : ''}"${nota || envia || chatModo === 'plantilla' ? '' : ' disabled'} aria-label="${nota ? 'Guardar nota' : 'Enviar'}" title="${nota ? 'Guardar en la ficha' : 'Enviar'}">${nota ? I.check : I.enviar}</button>
+            <div class="redac">
+              ${nota ? '' : menuAnadir(canal, envia)}
+              <details class="emojis"><summary class="chat2__herr" title="Caritas" aria-label="Poner una carita">${CARITA}</summary>
+                <div class="emojis__menu">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></details>
+              ${conIA ? menuIA() : ''}
+              <button type="button" class="redac__bot redac__nota" data-escribe="${nota ? 'mensaje' : 'nota'}" aria-pressed="${nota}" title="${nota ? 'Volver a escribirle al cliente' : 'Escribir una nota que solo ve tu equipo'}">${NOTA}<span>Nota</span></button>
+              <span class="redac__fin">
+                ${movil ? '' : ventasDeChat(x, actual, canal)}
+                ${conVoz ? `<button type="button" class="redac__mic" data-voz="grabar" data-canal="${esc(canal.id)}" title="Grabar un audio" aria-label="Grabar un audio">${MIC}</button>` : ''}
+                <button class="chat2__enviar${!nota && chatModo === 'plantilla' ? ' chat2__enviar--cerrado' : ''}"${nota || envia || chatModo === 'plantilla' ? '' : ' disabled'} aria-label="${nota ? 'Guardar nota' : 'Enviar'}" title="${nota ? 'Guardar en la ficha' : 'Enviar'}">${nota ? I.check : I.enviar}</button>
+              </span>
+            </div>
           </div>
         </form>
         <input type="hidden" id="chat-tel" value="${esc(x.telefono)}"><input type="hidden" id="chat-id" value="${esc(actual.id)}"><input type="hidden" id="chat-contacto" value="${esc(x.id)}">
@@ -1722,6 +1726,159 @@ V.conversaciones = (abierta) => {
       ${fichaCliente(x, canal, { conv: actual, conBot: B.activo })}
       </div>`;
 };
+
+// La nota de voz en curso vive fuera de la pantalla, para aguantar que el chat se redibuje mientras se graba.
+let grabando = null;   // { chat, grabadora, desde, segundos, reloj, archivo, enviando, lleno }
+const minutos = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** La fila que reemplaza al cuadro mientras se graba. */
+function barraVoz() {
+  const { segundos, enviando, archivo, lleno } = grabando;
+  const que = enviando ? 'Enviando…' : archivo ? 'No se envió. Toca enviar para reintentar.' : lleno ? 'Llegaste a 3 minutos.' : 'Grabando…';
+  const no = enviando ? ' disabled' : '';
+  return `<div class="voz${enviando || archivo || lleno ? ' voz--quieta' : ''}">
+    <button type="button" class="redac__bot" data-voz="borrar" title="Borrar el audio" aria-label="Borrar el audio"${no}>${BASURA}</button>
+    <span class="voz__punto" aria-hidden="true"></span><b class="voz__tiempo" role="timer">${minutos(segundos)}</b><span class="voz__texto" role="status">${que}</span>
+    <button type="button" class="redac__mic redac__mic--enviar" data-voz="enviar" title="Enviar el audio" aria-label="Enviar el audio"${no}>${I.enviar}</button>
+  </div>`;
+}
+
+async function grabarVoz(canal) {
+  const chat = $('#chat-id').value;
+  if (grabando?.chat === chat || grabando?.enviando) return;
+  borrarVoz();
+  const yo = grabando = { chat, canal, segundos: 0 };
+  try {
+    yo.grabadora = await voz.empezar();
+  } catch (e) {
+    grabando = null;
+    return aviso(e.name === 'NotAllowedError' ? 'El navegador no dejó usar el micrófono. Actívalo en el candado, junto a la dirección de la página.'
+      : 'No encontramos un micrófono que se pueda usar.', true);
+  }
+  if (grabando !== yo || $('#chat-id')?.value !== chat) return borrarVoz(yo);   // se fue del chat mientras daba el permiso
+  yo.desde = Date.now();
+  yo.reloj = setInterval(relojVoz, 250);
+  redibujar();
+}
+
+function borrarVoz(cual = grabando) {
+  if (!cual) return;
+  clearInterval(cual.reloj);
+  cual.grabadora?.cancelar();
+  if (grabando === cual) { grabando = null; redibujar(); }
+}
+
+function relojVoz() {
+  if (!grabando) return;
+  if ($('#chat-id')?.value !== grabando.chat) return borrarVoz();   // salió del chat: el micrófono se apaga
+  const segundos = Math.min(voz.MAX_SEGUNDOS, Math.floor((Date.now() - grabando.desde) / 1000));
+  if (segundos === grabando.segundos) return;
+  grabando.segundos = segundos;
+  const marca = $('.voz__tiempo'); if (marca) marca.textContent = minutos(segundos);
+  if (segundos >= voz.MAX_SEGUNDOS) {   // no se envía solo: queda esperando
+    clearInterval(grabando.reloj); grabando.grabadora.pausar(); grabando.lleno = true;
+    redibujar();
+  }
+}
+
+async function enviarVoz() {
+  const yo = grabando;
+  if (!yo?.grabadora || yo.enviando) return;
+  if (!yo.archivo && Date.now() - yo.desde < 900) { borrarVoz(); return aviso('El audio quedó muy corto. Habla y luego toca enviar.', true); }
+  yo.enviando = true; clearInterval(yo.reloj);
+  redibujar();
+  try {
+    yo.archivo ??= await voz.paraCanal(await yo.grabadora.terminar(), yo.canal);
+    const r = await db.enviarArchivo(yo.chat, yo.archivo);
+    if (r.error) { yo.enviando = false; aviso(r.error, true); return redibujar(); }   // el audio se queda para reintentar
+  } catch (e) {
+    console.error('[portal] nota de voz', e);
+    borrarVoz(yo); return aviso('No se pudo preparar el audio. Grábalo otra vez.', true);
+  }
+  if (grabando === yo) grabando = null;
+  redibujar();
+  const hilo = $('#hilo'); if (hilo) hilo.scrollTop = hilo.scrollHeight;
+}
+
+/** La ayuda de la IA en un solo menú: sugerir, resumir y retocar lo escrito. */
+const menuIA = () => `<details class="emojis redactar" id="bj-ia"><summary class="redac__bot redac__ia" title="Ayuda de la IA">${CHISPA}<span>IA</span></summary>
+  <div class="emojis__menu redactar__menu">
+    <button type="button" data-ia="sugerir" title="La IA escribe un borrador y tú lo revisas">Sugerir respuesta</button>
+    <button type="button" data-ia="resumir" title="La IA cuenta en qué va este chat">Resumir el chat</button>
+    <hr>
+    ${REDACTAR.map(([v, t]) => `<button type="button" data-redactar="${v}">${t}</button>`).join('')}
+    <button type="button" data-redactar="espanol">Traducir lo del cliente</button>
+    <button type="button" data-deshacer${antesDeRedactar ? '' : ' hidden'}>Volver a como lo escribí</button>
+  </div></details>`;
+
+/** El precio como se muestra: si es solo un número, con su signo; si no, como lo escribieron («desde 20»). */
+const precioDe = p => { const v = p.precio.trim(), n = Rp.precioFijo(v); return n === null ? v : dinero(n); };
+
+/** El «+» junto al cuadro: todo lo que se puede meter en el mensaje. De archivos solo sale lo que ese canal deja mandar. */
+function menuAnadir(canal, envia) {
+  const archivos = envia && canal.id !== 'correo' && db.hayEquipo();
+  const op = (datos, icono, nombre) => `<button type="button" class="anadir__op" ${datos}>${icono}<span>${nombre}</span></button>`;
+  const volver = titulo => `<button type="button" class="anadir__volver" data-anadir-ver="menu" aria-label="Volver">${VOLVER}<span>${titulo}</span></button>`;
+  const dos = (datos, titulo, texto) => `<button type="button" class="anadir__dos" ${datos}><b>${esc(titulo)}</b><small>${esc(texto)}</small></button>`;
+  const productos = productosDelNegocio(), dueno = db.soyDueno();
+  return `<details class="anadir" id="bj-anadir" data-flota><summary class="chat2__herr" title="Adjuntar, productos y respuestas rápidas" aria-label="Adjuntar, productos y respuestas rápidas">${MAS}</summary>
+              <div class="anadir__caja">
+                <div class="anadir__vista" data-vista="menu">
+                  ${archivos ? `${canal.id === 'instagram' ? '' : op('data-adj="documento"', ICO_ANADIR.documento, 'Documento')}
+                  ${op('data-adj="foto"', ICO_ANADIR.foto, 'Fotos y videos')}
+                  ${op('data-adj="camara"', ICO_ANADIR.camara, 'Cámara')}
+                  ${op('data-adj="audio"', ICO_ANADIR.audio, 'Audio')}<hr>` : ''}
+                  ${op('data-anadir-ver="productos"', ICO_ANADIR.producto, 'Producto')}
+                  ${op('data-anadir-ver="rapidas"', ICO_ANADIR.rapida, 'Respuestas rápidas')}
+                </div>
+                <div class="anadir__vista" data-vista="productos" hidden>${volver('Productos')}
+                  ${productos.length > 6 ? '<input type="search" class="anadir__buscar" placeholder="Buscar producto" aria-label="Buscar producto" autocomplete="off">' : ''}
+                  ${productos.map((p, j) => dos(`data-producto="${j}"`, p.nombre, precioDe(p) || 'Sin precio')).join('')}
+                  ${productos.length ? '' : `<p class="anadir__vacio">Todavía no tienes productos en tu lista.${dueno ? '' : ' Pídele al dueño del negocio que los agregue.'}</p>`}
+                  ${dueno ? '<button type="button" class="anadir__editar" data-anadir-productos>+ Tus productos</button>' : ''}</div>
+                <div class="anadir__vista" data-vista="rapidas" hidden>${volver('Respuestas rápidas')}
+                  ${rapidas().map(([titulo, texto], j) => dos(`data-rapida="${j}"`, titulo, texto)).join('')}
+                  ${db.hayExtras() ? '<button type="button" class="anadir__editar" data-mis-respuestas>+ Mis respuestas</button>' : ''}</div>
+              </div></details>${archivos ? '<input type="file" id="archivo" hidden>' : ''}`;
+}
+
+/** Los botones del «+»: abrir cada lista, elegir archivo y dejar el producto escrito en el cuadro. */
+function conectarAnadir(escribir, campoTexto, crecer) {
+  const menu = $('#bj-anadir', escribir);
+  if (!menu) return;
+  const ver = cual => $$('[data-vista]', menu).forEach(v => { v.hidden = v.dataset.vista !== cual; });
+  menu.addEventListener('toggle', () => { if (!menu.open) ver('menu'); });
+  $$('[data-anadir-ver]', menu).forEach(b => b.addEventListener('click', e => {
+    ver(b.dataset.anadirVer);
+    if (!e.detail) $(`[data-vista="${b.dataset.anadirVer}"] button`, menu)?.focus();   // con teclado, el foco pasa a la lista
+  }));
+  $$('[data-adj]', menu).forEach(b => b.addEventListener('click', () => {
+    const campo = $('#archivo'), como = b.dataset.adj;
+    const de = (...clases) => db.TIPOS_ARCHIVO.filter(t => clases.includes(db.claseDeArchivo(t))).join(',');
+    campo.accept = como === 'foto' ? de('image', 'video') : como === 'camara' ? de('image') : de(como === 'audio' ? 'audio' : 'document');
+    if (como === 'camara') campo.setAttribute('capture', 'environment'); else campo.removeAttribute('capture');
+    menu.open = false;
+    campo.click();
+  }));
+  // el producto queda escrito, no se envía solo: se revisa y se manda
+  $$('[data-producto]', menu).forEach(b => b.addEventListener('click', () => {
+    const p = productosDelNegocio()[+b.dataset.producto];
+    if (!p) return;
+    const precio = precioDe(p);
+    const linea = [precio ? `${p.nombre}: ${precio}` : p.nombre, p.detalle?.trim()].filter(Boolean).join('\n');
+    const antes = campoTexto.value.trimEnd();
+    campoTexto.value = (antes ? `${antes}\n${linea}` : linea).slice(0, 4096);
+    menu.open = false; crecer(); campoTexto.focus();
+  }));
+  const buscar = $('.anadir__buscar', menu);
+  buscar?.addEventListener('input', () => {
+    const q = Rp.claveProducto(buscar.value);
+    $$('[data-producto]', menu).forEach(b => { b.hidden = !Rp.claveProducto($('b', b).textContent).includes(q); });
+  });
+  // Enter en el buscador elige el primero; sin esto mandaría el mensaje
+  buscar?.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); $('[data-producto]:not([hidden])', menu)?.click(); });
+  $('[data-anadir-productos]', menu)?.addEventListener('click', () => { menu.open = false; dialogoProductos(); });
+}
 
 /** Lo que no está en las pestañas: canal, estado, de quién, etiqueta y los pendientes. */
 function filtrosMas(convs, equipo) {
@@ -1771,17 +1928,16 @@ function ventasDeChat(x, conv, canal) {
     if (!caso) return '';
     const { tipo, doc } = caso;
     if (tipo === 'cobro') {
-      if (doc.estado === 'por_confirmar') return doc.comprobante_ruta ? `<button type="button" class="bj__pend" data-ver-comprobante="${esc(doc.id)}">${I.factura}<span>Revisar comprobante</span></button>` : '';
+      if (doc.estado === 'por_confirmar') return doc.comprobante_ruta ? `<button type="button" class="bj__pend" data-ver-comprobante="${esc(doc.id)}">${I.factura}<span>Revisar pago</span></button>` : '';
       return `<button type="button" class="bj__pend" data-revisar-cob="${esc(doc.id)}" title="Factura ${db.numFactura(doc.numero)} · ${esc(doc.concepto)}">${I[canal.ico]}<span>Enviar<i> cobro</i> ${dinero(Cl.saldo(doc))}</span></button>`;
     }
     if (doc.etapa === 'agendado') return '';
     if (!(doc.monto > 0)) return `<button type="button" class="bj__pend" data-editar-cot="${esc(doc.id)}" title="Cotización #${doc.numero} · ${esc(doc.servicio)}">${I.lapiz}<span>Poner precio</span></button>`;
     return `<button type="button" class="bj__pend" data-revisar-cot="${esc(doc.id)}" title="Cotización #${doc.numero} · ${esc(doc.servicio)}">${I[canal.ico]}<span>${doc.etapa === 'cotizado' ? 'Reenviar' : 'Enviar'}<i> cotización</i> ${dinero(doc.monto)}</span></button>`;
   };
-  return `<span class="bj__vender">
+  return `<span class="bj__vender">${pendiente()}
     <button type="button" data-cot-para="${esc(x.id)}" title="Nueva cotización para ${esc(x.nombre)}">${I.factura}<span>Cotizar</span></button>
-    <button type="button" data-cobro-para="${esc(x.id)}" title="Nuevo cobro para ${esc(x.nombre)}">${I.pago}<span>Cobrar</span></button>
-    ${pendiente()}</span>`;
+    <button type="button" data-cobro-para="${esc(x.id)}" title="Nuevo cobro para ${esc(x.nombre)}">${I.pago}<span>Cobrar</span></button></span>`;
 }
 
 /** La ficha del chat: quién es, qué toca hacer ahora, y lo demás plegado. */
@@ -4437,7 +4593,7 @@ function enlazar(vista) {
     campoTexto.addEventListener('input', crecer);
     // Enter envía; Shift + Enter hace salto de línea
     campoTexto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); escribir.requestSubmit(); } });
-    $('#adjuntar')?.addEventListener('click', () => $('#archivo').click());
+    conectarAnadir(escribir, campoTexto, crecer);
     if (antesDeRedactar && antesDeRedactar.chat !== $('#chat-id')?.value) antesDeRedactar = null;
     const volver = $('[data-deshacer]', escribir);
     if (volver) volver.hidden = !antesDeRedactar;
@@ -4465,11 +4621,13 @@ function enlazar(vista) {
     }));
     $$('[data-ia]').forEach(b => b.addEventListener('click', async () => {
       const chat = $('#chat-id').value, accion = b.dataset.ia, botones = $$('[data-ia]');
+      const menu = b.closest('details'), rotulo = $('summary span', menu);
+      menu.open = false;
       botones.forEach(x => { x.disabled = true; });
-      $('span', b).textContent = accion === 'sugerir' ? 'Pensando…' : 'Leyendo el chat…';
+      rotulo.textContent = accion === 'sugerir' ? 'Pensando…' : 'Leyendo…';
       const r = await db.ayudaIA(chat, accion).catch(() => ({ error: 'La IA no respondió. Inténtalo otra vez.' }));
       botones.forEach(x => { x.disabled = false; });
-      $$('[data-ia] span').forEach((x, j) => { x.textContent = ['Sugerir', 'Resumir'][j]; });
+      rotulo.textContent = 'IA';
       if ($('#chat-id')?.value !== chat) return;          // ya está en otro chat
       if (!r.texto) return aviso(r.error || 'La IA no respondió.', true);
       if (accion === 'resumir') return dialogo('Resumen del chat', `<p class="resumen-ia">${esc(r.texto)}</p>`, () => null, 'Listo');
@@ -4479,11 +4637,16 @@ function enlazar(vista) {
       else t.value = r.texto;
       t.dispatchEvent(new Event('input', { bubbles: true })); t.focus();
     }));
+    $$('[data-voz]', escribir).forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.voz === 'grabar') grabarVoz(b.dataset.canal);
+      else if (b.dataset.voz === 'enviar') enviarVoz();
+      else borrarVoz();
+    }));
     $('#archivo')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) mandarArchivo($('#chat-id').value, f); });
     // pegar una captura de pantalla en el cuadro la prepara para enviar
     campoTexto.addEventListener('paste', e => {
       const f = [...(e.clipboardData?.files ?? [])][0];
-      if (f && $('#adjuntar')) { e.preventDefault(); mandarArchivo($('#chat-id').value, f); }
+      if (f && $('#archivo')) { e.preventDefault(); mandarArchivo($('#chat-id').value, f); }
     });
     $$('[data-rapida]', escribir).forEach(b => b.addEventListener('click', () => {
       b.closest('details').open = false;

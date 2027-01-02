@@ -356,22 +356,31 @@
   html body.ficha-abierta .portal.pn .vista .bandeja2 > .ficha2 { transform: none; opacity: 1; visibility: visible; transition: opacity .16s, transform .16s; }
   html body.ficha-abierta::after { background: rgba(4, 10, 18, .55); }
 
-  /* cotizar, cobrar y lo pendiente, junto al cuadro de escribir */
-  html body .portal.pn .vista .bandeja2 .bj__cab-escribir { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; }
-  .portal.pn .bj__cab-escribir > :is(.bj__ia, .bj__privado) { margin-left: auto; }
-  .portal.pn .bj__vender { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
-  .portal.pn .bj__cab-escribir > .chat2__pestanas + .bj__vender { margin-left: auto; }
-  html body .portal.pn .bj__vender button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 12px; border: 1px solid var(--borde); border-radius: 999px; background: none; color: var(--tinta); font: inherit; font-size: .76rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  /* cotizar, cobrar y lo pendiente, dentro de la caja de escribir */
+  .portal.pn .bj__vender { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; }
+  html body .portal.pn .bj__vender button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--tinta); font: inherit; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
   html body .portal.pn .bj__vender button:hover { border-color: #35d89a; }
-  html body .portal.pn .bj__vender button svg { width: 14px; height: 14px; }
+  html body .portal.pn .bj__vender button svg { width: 16px; height: 16px; }
   html body .portal.pn .bj__vender .bj__pend { border-color: transparent; background: linear-gradient(110deg, #4ff0b4, #c9f76a); color: #05251a; font-weight: 700; }
   html body .portal.pn .bj__vender .bj__pend:hover { filter: brightness(1.06); }
   html body .portal.pn .bj__vender .bj__pend i { font-style: normal; white-space: pre; }
   @container (max-width: 800px) {
     html body .portal.pn .vista .bandeja2 .bj__pend i { display: none; }
   }
-  @container (max-width: 690px) {
-    html body .portal.pn .vista .bandeja2 .ia-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* con el chat angosto quedan los dibujos: el nombre sigue para quien usa lector de pantalla */
+  @container (max-width: 620px) {
+    html body .portal.pn .vista .bandeja2 .redac__nota span,
+    html body .portal.pn .vista .bandeja2 .bj__vender button:not(.bj__pend) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  /* muy angosto: todo se aprieta para seguir en una línea */
+  @container (max-width: 470px) {
+    html body .portal.pn .vista .bandeja2 .redac .chat2__herr { width: 30px; min-width: 30px; }
+    html body .portal.pn .vista .bandeja2 .redac .redac__bot { min-width: 30px; padding: 0 5px; }
+    html body .portal.pn .vista .bandeja2 .redac__ia span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    html body .portal.pn .vista .bandeja2 .redac__fin { gap: 0; }
+    html body .portal.pn .vista .bandeja2 .bj__vender button { gap: 4px; padding: 3px 7px; }
+    html body .portal.pn .vista .bandeja2 .bj__vender .bj__pend svg { display: none; }
+    html body .portal.pn .vista .bandeja2 .redac .chat2__enviar { width: 34px; height: 34px; margin-left: 2px; }
   }
 }
 .envio-resumen { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; font-size: 1rem; }
