@@ -544,6 +544,9 @@ if __name__ == "__main__":
         print("   sin traducir:", t[:100].replace("\n", " "))
     import sin_cuentas  # Enlaza Cuentas en pausa (dueño, 2026-12-27): el sitio no lo anuncia
     print("ok sin Cuentas en", sin_cuentas.aplicar(RAIZ), "páginas")
+    import portada_luz  # la portada de día y de noche, solo en la página de inicio en español (dueño, 2027-01-02)
+    portada_luz.aplicar(RAIZ)
+    print("ok portada de día y de noche")
     if copiar_portal():
         print("ok portal -> app/")
     if inventario.copiar_demo(RAIZ):
