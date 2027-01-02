@@ -8,7 +8,7 @@ import math
 import os
 import re
 
-V = "1"
+V = "5"
 WA = "https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20empresa."
 
 LOGO = ('<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5">'
@@ -20,6 +20,9 @@ _D = {
     "chat": '<path d="M5 9h20a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H14l-6 5v-5H5a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3zM8 15h14M8 20h9M33 17h5v14h-3v4l-5-4H19"/>',
     "cobro": '<path d="M4 12h32v19H4zM4 17h32"/><circle cx="29" cy="28" r="7.500" class="tapa"/><path d="M29 23.500v9M31.500 25.500c-1-1.300-5-1.300-5 .8s5 1.200 5 3.400-4 2-5.200.6"/>',
     "caja": '<path d="M20 4l16 8v17l-16 8-16-8V12zM4 12l16 8 16-8M20 20v17M12 8l16 8v6"/>',
+    "sale": '<path d="M20 25V4M12 12l8-8 8 8M5 22v13h30V22"/>',
+    "traslado": '<path d="M4 13h28M25 6l7 7-7 7M36 27H8M15 20l-7 7 7 7"/>',
+    "contar": '<path d="M17 9h19M17 20h19M17 31h19M4 9l3 3 6-7M4 20l3 3 6-7M4 31l3 3 6-7"/>',
     "qr": '<path d="M5 5h11v11H5zM24 5h11v11H24zM5 24h11v11H5zM9 9h3v3H9zM28 9h3v3h-3zM9 28h3v3H9zM24 24h5v5h-5zM33 24v5M29 34h6M24 34v1M35 34v1"/>',
     "pin": '<circle cx="20" cy="12" r="7"/><path d="M6 36c0-9 6-14 14-14s14 5 14 14zM15 30h.5M20 30h.5M25 30h.5"/>',
     "nube": '<path d="M12 29h17a7 7 0 0 0 1-14 10 10 0 0 0-19-1 8 8 0 0 0 1 15zM20 36V20M15 25l5-5 5 5"/>',
@@ -81,10 +84,49 @@ def foto(n, alt, primera=False, tam="100vw"):
             f'width="1920" height="1080" alt="{alt}" {carga} decoding="async">')
 
 
-def tableta(imagen, alt, clase="", noche=None):
-    otra = f'<img class="tb-noche" src="/img/luz-t-{noche}.webp" width="810" height="1080" alt="">' if noche else ""
-    return (f'<div class="tb {clase}"><div class="tb-pantalla"><img src="/img/luz-t-{imagen}.webp" width="810" height="1080" alt="{alt}">{otra}</div>'
-            '<i class="tb-sombra"></i></div>')
+def tableta_viva():
+    """La del inicio: pantallas dibujadas para leerse de lejos. De día, Inventario; de noche, Canales."""
+    filas = "".join(f'<li><b>{n}</b><span>{d}</span><i style="--v:{v}%"></i></li>' for n, d, v in [
+        ("Caja mediana", "alcanza 3 días", 14), ("Cinta de empaque", "alcanza 5 días", 26), ("Aceite 20W-50", "alcanza 22 días", 82)])
+    return f"""<div class="tb viva" role="img" aria-label="Enlaza en una tableta: de día, el inventario; de noche, el bot contestando un chat"><div class="tb-pantalla" aria-hidden="true">
+      <div class="pv dia"><header>{LOGO}<span>Inventario</span><time>9:41 a. m.</time></header>
+        <h4>Buenos días.<br>Dos productos<br><em>se están acabando</em></h4><ul>{filas}</ul>
+        <footer><div><small>Venta de hoy</small><strong>$891</strong></div><svg viewBox="0 0 200 70"><path class="ar" d="M2 64C30 62 44 58 62 52S98 46 116 30S160 20 190 9V70H2z"/><path d="M2 64C30 62 44 58 62 52S98 46 116 30S160 20 190 9"/><circle cx="190" cy="9" r="5"/></svg></footer></div>
+      <div class="pv nit"><header>{LOGO}<span>Canales</span><time>10:42 p. m.</time></header>
+        <h4>Buenas noches.<br><em>El bot sigue aquí</em></h4>
+        <div class="ch"><p>¿Cuánto cobran por una mudanza?</p><p class="bo">¡Hola! ¿Desde dónde sales y para qué día?</p><p>De Betania, el viernes</p><p class="bo">Perfecto, te preparo la cotización.</p></div></div>
+    </div><i class="tb-sombra"></i></div>"""
+
+
+
+def pantalla(k):
+    """Pantallas de las tarjetas: una sola idea, en grande. Datos de ejemplo."""
+    def cab(s):
+        return f"<header>{LOGO}<span>{s}</span></header>"
+    if k == "chats":
+        filas = "".join(f'<li class="{c}"><i>{n[0]}</i><b>{n}</b><time>{h}</time><span>{m}</span></li>' for n, h, m, c in [
+            ("Daniela", "1:07", "Un apartamento, de Betania", "nuevo"), ("Andrés", "1:01", "¿Me mandan la cotización?", "nuevo"),
+            ("Rosa", "12:40", "Ya te envié el comprobante", ""), ("Jorge", "10:44", "El domingo en la mañana", "")])
+        return f'{cab("Canales")}<h4>Dos clientes <em>esperan</em></h4><ul class="li-chats">{filas}</ul>'
+    if k == "cobros":
+        filas = "".join(f'<li><b>{n}</b><strong>{v}</strong><span class="{c}">{e}</span></li>' for n, v, e, c in [
+            ("Carlos", "$500", "Venció hace 8 días", "rojo"), ("Rosa", "$320", "Pago por confirmar", "ambar"), ("Taller Díaz", "$450", "Vence mañana", "")])
+        return f'{cab("Canales")}<small>Por cobrar</small><h4 class="cifra">$1,270</h4><ul class="li-cobros">{filas}</ul>'
+    barras = "".join(f'<li><strong>{v}</strong><i style="--v:{h}%" class="{c}"></i><span>{n}</span></li>' for n, v, h, c in [("Central", 420, 100, ""), ("Este", 180, 45, ""), ("Oeste", 15, 7, "ambar")])
+    return f'{cab("Inventario")}<h4>Caja mediana</h4><p class="aviso">A Oeste le quedan 3 días</p><ul class="li-bodegas">{barras}</ul>'
+
+
+def tableta_dibujada(k, alt):
+    return f'<div class="tb viva" role="img" aria-label="{alt}"><div class="tb-pantalla" aria-hidden="true"><div class="pv t-{k}">{pantalla(k)}</div></div></div>'
+
+
+def tableta_bodega():
+    botones = "".join(f"<li>{dibujo(k)}<b>{t}</b></li>" for k, t in [("caja", "Recibir"), ("sale", "Despachar"), ("traslado", "Trasladar"), ("contar", "Contar")])
+    return f"""<div class="tb viva ancha" role="img" aria-label="Enlaza Bodega en una tableta: recibir un traslado y los botones de todos los días"><div class="tb-pantalla" aria-hidden="true"><div class="pv t-bodega">
+      <header>{LOGO}<span>Bodega Este</span><time>Rosa · Bodega</time></header>
+      <div class="bd"><div><h4>Llegó un traslado<br><em>de Central</em></h4>
+        <ul class="li-llego"><li><b>Batería 12 V</b><span><i>−</i>10<i>+</i></span></li><li><b>Filtro de aceite</b><span><i>−</i>24<i>+</i></span></li></ul><p class="boton">Todo llegó bien</p></div>
+        <ul class="li-botones">{botones}</ul></div></div></div></div>"""
 
 
 def rasgos(lista):
@@ -117,8 +159,8 @@ def cabecera(wa):
       <a class="nv__crear cb-crear" href="/app/#registro">Crear cuenta</a>
       <button class="cb-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><i></i><i></i></button>
     </div>
-    <a class="cb-mas" href="/app/#demo" data-demo="canales">
-      <b>Míralo por dentro</b><span>Datos de ejemplo</span><span>Ver demostración {FLECHA}</span>
+    <a class="cb-mas" href="{wa}" target="_blank" rel="noopener">
+      <b>¿Hablamos?</b><span>Por WhatsApp, con una persona</span><span>+507 6552-3134 {FLECHA}</span>
     </a>
     <svg class="sello" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59"/><defs><path id="aro" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1 -90 0"/></defs>
       <text><textPath href="#aro" textLength="276">HECHO EN PANAMÁ · ENLAZA STUDIO · </textPath></text>
@@ -133,11 +175,11 @@ def cabecera(wa):
 
 def cuerpo(wa):
     tarjetas = "".join(
-        f'<li><a href="{u}"><div class="tj-foto {c}">{tableta(i, a)}</div><div class="tj-pie"><h3>{t}</h3><p>{d}</p></div></a></li>'
+        f'<li><a href="{u}"><div class="tj-foto {c}">{tableta_dibujada(i, a)}</div><div class="tj-pie"><h3>{t}</h3><p>{d}</p></div></a></li>'
         for c, i, a, t, d, u in [
             ("tj1", "chats", "Lista de chats en Enlaza Canales", "Chats", "Todo tu equipo contesta desde la misma bandeja", "/producto/bandeja-de-chats/"),
             ("tj2", "cobros", "Cobros pendientes en Enlaza Canales", "Cobros", "Quién te debe, desde cuándo y cuánto falta", "/producto/cotizaciones-y-cobros/"),
-            ("tj3", "productos", "Existencias por bodega en Enlaza Inventario", "Inventario", "Cuánto hay en cada bodega y para cuántos días", "/enlaza-inventario/"),
+            ("tj3", "bodegas", "Existencias por bodega en Enlaza Inventario", "Inventario", "Cuánto hay en cada bodega y para cuántos días", "/enlaza-inventario/"),
         ])
     apps = "".join(f'<li class="{"pronto" if p else ""}"><span>{dibujo(k)}</span><small>{n}{" · pronto" if p else ""}</small></li>' for k, n, p in APPS)
     mas = "".join(f'<li><a href="{u}"><span>{dibujo(k)}</span><b>{t} {FLECHA}</b></a></li>' for k, t, u in MAS)
@@ -150,13 +192,13 @@ def cuerpo(wa):
   <div class="hr-marco">
     <div class="hr-foto">{foto("mesa", "", True)}</div>
     <i class="hr-ocaso"></i>
-    <div class="hr-tb">{tableta("tablero", "Enlaza Inventario en una tableta, con las ventas del día", "", "chat")}</div>
+    <div class="hr-tb">{tableta_viva()}</div>
     <i class="hr-hojas"></i>
     <div class="hr-texto">
       <h1 id="titulo">Tu empresa, desenredada</h1>
       <p>Conoce Enlaza: sistemas claros para atender, cobrar y llevar tu inventario.</p>
     </div>
-    <a class="hr-video" href="/app/#demo" data-demo="canales" aria-label="Ver la demostración"><img src="/img/foto-atencion-960.webp" width="960" height="540" alt=""><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 2l34 18L4 38z"/></svg></a>
+    <div class="hr-demo"><h2>Pruébalo tú mismo</h2><p>Con datos de ejemplo, sin crear cuenta</p><a href="/app/#demo" data-demo="canales"><b>Canales</b><span>chats y cobros</span>{FLECHA}</a><a href="/inventario/?demo" data-demo="inventario"><b>Inventario</b><span>bodegas</span>{FLECHA}</a></div>
     <div class="hr-accion"><p>✓ Canales: 2 días gratis<span> · sin tarjeta</span></p><a class="bt nv__crear" href="/app/#registro">Crear cuenta</a></div>
   </div>
 </section>
@@ -192,7 +234,7 @@ def cuerpo(wa):
     </article>
 
     <article class="p-pos"><div class="p-pos-foto"><img class="fondo" src="/img/luz-mesa.webp" width="1920" height="1080" alt="" loading="lazy">
-      <div class="tb ancha"><div class="tb-pantalla"><img src="/img/inventario-pos.webp?v=4" width="1280" height="800" alt="Pantalla de bodega: recibir, despachar, trasladar y contar" loading="lazy"></div><i class="tb-sombra"></i></div></div>
+      {tableta_bodega()}</div>
       {rasgos([("qr", "Código QR", "Uno por producto, listo para imprimir"), ("pin", "PIN por persona", "Cada quien hace solo lo que le toca"), ("nube", "Sin internet sigue", "Sube solo cuando vuelve la señal")])}
     </article>
   </div></div>

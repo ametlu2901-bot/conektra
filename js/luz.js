@@ -8,11 +8,11 @@
   const suave = t => t * t * (3 - 2 * t);
   const mezcla = (a, b, t) => a + (b - a) * t;
 
-  // ── letras: cada una en su caja, sin partir palabras; el lector de pantalla lee la frase completa ──
-  function partir(el) {
+  // ── frases por palabras: aquí solo se decide el momento; el movimiento está en css/luz.css ──
+  $$('.letras').forEach(el => {
     el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
     if (!/^H\d$/.test(el.tagName)) el.setAttribute('role', 'text');
-    const letras = [];
+    let i = 0;
     (function recorre(n) {
       [...n.childNodes].forEach(h => {
         if (h.nodeType !== 3) return recorre(h);
@@ -20,25 +20,17 @@
         h.textContent.split(/(\s+)/).forEach(p => {
           if (!p) return;
           if (/^\s+$/.test(p)) return f.append(' ');
-          const palabra = document.createElement('span');
-          palabra.style.cssText = 'display:inline-block;white-space:nowrap'; palabra.setAttribute('aria-hidden', 'true');
-          for (const c of p) { const l = document.createElement('span'); l.className = 'l'; l.textContent = c; letras.push(l); palabra.append(l); }
-          f.append(palabra);
+          const l = document.createElement('span'); l.className = 'l'; l.textContent = p; l.setAttribute('aria-hidden', 'true'); l.style.setProperty('--i', i++); f.append(l);
         });
         h.replaceWith(f);
       });
     })(el);
-    return letras;
-  }
-  const frases = new Map($$('.letras').map(el => [el, { letras: partir(el), p: -1 }]));
-  /** p: 0 = sin escribir, 1 = escrita. */
-  function escribir(el, p) {
-    const f = frases.get(el); if (!f || Math.abs(f.p - p) < .002) return; f.p = p;
-    const n = f.letras.length, cola = 9;
-    f.letras.forEach((l, i) => {
-      const t = quieto ? 1 : suave(entre(p * (n + cola), i, i + cola));
-      l.style.opacity = t; l.style.transform = t === 1 ? '' : `translateY(${(1 - t) * -.09}em)`;
-    });
+    el.classList.add('antes');
+  });
+  /** La frase se ve entre `entra` y `sale`; antes espera abajo y después se va hacia arriba. */
+  function frase(el, x, entra, sale = Infinity) {
+    const c = x < entra ? 'antes' : x < sale ? 'ya' : 'fue';
+    if (!el.classList.contains(c)) { el.classList.remove('antes', 'ya', 'fue'); el.classList.add(c); }
   }
 
   // ── piezas ──
@@ -46,6 +38,8 @@
   const [f1, f2] = $$('.fr h2'), f3 = $('.no-frase'), manos = $('.no-manos'), verde = $('.no-verde'), textoNo = $('.no-texto'), burbujas = $$('.no-pantalla > *');
   const puerta = $('.p-puerta'), local = $('.p-local'), duda = $('.du h2'), dudas = $$('.du h2 .letras');
   let W, V, largo, desde, fin, arriba = [];
+
+  f2.style.setProperty('--espera', '340ms');   // deja que la primera termine de irse
 
   function medir() {
     W = document.documentElement.clientWidth; V = innerHeight;
@@ -66,10 +60,10 @@
   const PAPEL = [250, 245, 242], MENTA = [126, 205, 164];
   function noche(s, ver) {
     if (!ver) { f3.style.visibility = manos.style.visibility = textoNo.style.visibility = 'hidden'; verde.style.opacity = 0; return; }
-    escribir(f3, entre(s, 0, .75));
+    frase(f3, s, .1, 1.5);
     const pleno = entre(s, .95, 1.3), lejos = suave(entre(s, 1.5, 2.7)), lado = suave(entre(s, 2.5, 3.3));
     f3.style.visibility = s > 2 ? 'hidden' : 'visible';
-    f3.style.opacity = 1 - entre(s, 1.55, 1.85); f3.style.color = pleno > .5 ? '#08210f' : '#fff';
+    f3.style.color = pleno > .5 ? '#08210f' : '#fff';
     verde.style.opacity = pleno;
     manos.style.visibility = s > 1.4 ? 'visible' : 'hidden'; manos.style.opacity = s > 1.4 ? 1 : 0;
     no.firstElementChild.style.background = s > 1.45 ? '#000' : '';
@@ -96,8 +90,7 @@
     if (!c) {
       const s = -rE.top;                                   // píxeles recorridos dentro del tramo
       if (rE.bottom > 0 && rE.top < V) {
-        escribir(f1, entre(s, -.35 * V, .45 * V)); f1.style.opacity = 1 - entre(s, .8 * V, 1.02 * V);
-        escribir(f2, entre(s, 1.02 * V, 1.75 * V)); f2.style.opacity = s > desde + W ? 0 : 1;
+        frase(f1, s / V, -.35, .9); frase(f2, s / V, .9); f2.style.opacity = s > desde + W ? 0 : 1;
         const x = W - (s - desde);
         via.style.transform = `translate3d(${Math.max(-largo, Math.min(W, x))}px,0,0)`;
         via.style.visibility = x < W && x > -largo ? 'visible' : 'hidden';
@@ -110,8 +103,7 @@
       }
     } else {
       const rF = fr.getBoundingClientRect(), sF = -rF.top / V, rN = no.getBoundingClientRect(), sN = -rN.top / V;
-      escribir(f1, entre(sF, -.3, .5)); f1.style.opacity = 1 - entre(sF, .9, 1.1);
-      escribir(f2, entre(sF, 1.1, 1.8)); f2.style.opacity = 1;
+      frase(f1, sF, -.35, .75); frase(f2, sF, .75);
       mezclaBg = entre(-rN.top, -V, 0); noche(mezcla(0, 3.6, entre(sN, -.1, 2.05)), rN.top < V && rN.bottom > 0);
       if (entre(sN, -.1, 2.05) * 3.6 > 1.9 && rN.top < 0) tono = 'noche';
     }
@@ -123,8 +115,8 @@
     cubierto = rO.top <= 0 || (rH.bottom >= V && !c);
     // el título grande se escribe al llegar y se borra cuando las respuestas lo tapan
     const rD = duda.getBoundingClientRect(), ul = duda.parentNode.nextElementSibling.getBoundingClientRect();
-    const p = entre(rD.top, V * .95, V * .35), q = entre(ul.top, -V * .9, -V * .25);
-    dudas.forEach((d, i) => { escribir(d, entre(p, i * .35, .65 + i * .35)); d.style.opacity = c ? entre(ul.top, V * .1, V * .45) : q; });
+    const q = entre(ul.top, -V * .9, -V * .25);
+    dudas.forEach((d, i) => { d.style.setProperty('--espera', i * 220 + 'ms'); frase(d, -rD.top, -V * .72); d.style.opacity = c ? entre(ul.top, V * .1, V * .45) : q; });
   }
   let pedido = 0;
   const pedir = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; pintar(); }); };
