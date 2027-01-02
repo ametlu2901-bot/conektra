@@ -8,7 +8,7 @@ import math
 import os
 import re
 
-V = "7"
+V = "13"
 WA = "https://wa.me/50765523134?text=Hola%20Enlaza%20Studio%2C%20quiero%20saber%20m%C3%A1s%20del%20sistema%20para%20mi%20empresa."
 
 LOGO = ('<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="none" stroke-width="3.5">'
@@ -84,19 +84,16 @@ def foto(n, alt, primera=False, tam="100vw"):
             f'width="1920" height="1080" alt="{alt}" {carga} decoding="async">')
 
 
-def tableta_viva():
-    """La del inicio: pantallas dibujadas para leerse de lejos. De día, Inventario; de noche, Canales."""
-    filas = "".join(f'<li><b>{n}</b><span>{d}</span><i style="--v:{v}%"></i></li>' for n, d, v in [
-        ("Caja mediana", "alcanza 3 días", 14), ("Cinta de empaque", "alcanza 5 días", 26), ("Aceite 20W-50", "alcanza 22 días", 82)])
-    return f"""<div class="tb viva" role="img" aria-label="Enlaza en una tableta: de día, el inventario; de noche, el bot contestando un chat"><div class="tb-pantalla" aria-hidden="true">
-      <div class="pv dia"><header>{LOGO}<span>Inventario</span><time>9:41 a. m.</time></header>
-        <h4>Buenos días.<br>Dos productos<br><em>se están acabando</em></h4><ul>{filas}</ul>
-        <footer><div><small>Venta de hoy</small><strong>$891</strong></div><svg viewBox="0 0 200 70"><path class="ar" d="M2 64C30 62 44 58 62 52S98 46 116 30S160 20 190 9V70H2z"/><path d="M2 64C30 62 44 58 62 52S98 46 116 30S160 20 190 9"/><circle cx="190" cy="9" r="5"/></svg></footer></div>
-      <div class="pv nit"><header>{LOGO}<span>Canales</span><time>10:42 p. m.</time></header>
-        <h4>Buenas noches.<br><em>El bot sigue aquí</em></h4>
-        <div class="ch"><p>¿Cuánto cobran por una mudanza?</p><p class="bo">¡Hola! ¿Desde dónde sales y para qué día?</p><p>De Betania, el viernes</p><p class="bo">Perfecto, te preparo la cotización.</p></div></div>
-    </div><i class="tb-sombra"></i></div>"""
-
+def equipo_vivo():
+    """Lo del inicio: una computadora y una tableta con capturas reales de las demostraciones (dueño, 2027-01-02).
+    De día, Inventario y los chats de Canales; de noche, el bot de Canales e Inventario en modo oscuro."""
+    def img(n, an, al, clase):
+        chica, tam = (720, "(max-width:900px) 115vw, 41vw") if n.endswith("pc") else (300, "(max-width:900px) 43vw, 15vw")
+        return (f'<img class="{clase}" src="/img/luz-{n}.webp?v={V}" srcset="/img/luz-{n}-{chica}.webp?v={V} {chica}w, /img/luz-{n}.webp?v={V} {an}w" sizes="{tam}" '
+                f'width="{an}" height="{al}" alt="" decoding="async">')
+    return f"""<div class="hr-eq" role="img" aria-label="Enlaza Inventario en una computadora y Enlaza Canales en una tableta, con datos de ejemplo">
+      <div class="pc" aria-hidden="true"><div class="pc-marco"><div class="tb-pantalla">{img("dia-pc", 1440, 876, "dia")}{img("noche-pc", 1440, 876, "nit")}</div></div><i class="pc-cuello"></i><i class="pc-base"></i></div>
+      <div class="tab" aria-hidden="true"><div class="tb"><div class="tb-pantalla">{img("dia-tb", 760, 1007, "dia")}{img("noche-tb", 760, 1006, "nit")}</div></div></div></div>"""
 
 
 def pantalla(k):
@@ -190,9 +187,9 @@ def cuerpo(wa):
     return f"""<main id="contenido">
 <section class="hr" aria-labelledby="titulo">
   <div class="hr-marco">
-    <div class="hr-foto">{foto("mesa", "", True)}</div>
+    <div class="hr-foto">{foto("escritorio", "", True)}</div>
     <i class="hr-ocaso"></i>
-    <div class="hr-tb">{tableta_viva()}</div>
+    {equipo_vivo()}
     <i class="hr-hojas"></i>
     <div class="hr-texto">
       <h1 id="titulo">Tu empresa, desenredada</h1>
